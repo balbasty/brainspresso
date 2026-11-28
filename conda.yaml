@@ -10,5 +10,7 @@ dependencies:
   - numpy
   - xlrd
   - openpyxl
+  - git             # pip installs brainfilter from git
   - pip:
     - pyout
+    - brainfilter @ git+https://github.com/balbasty/brainfilter@8f868a78451b9030e625bdf973f53e7107686e96

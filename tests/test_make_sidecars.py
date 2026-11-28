@@ -3,6 +3,7 @@ import configparser
 import importlib.util
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -648,9 +649,15 @@ def test_printouts_not_packaged():
     # protocol2bids (a git URL, which PyPI rejects in package metadata)
     # is only in requirements-maint.txt, pinned to the locked commit
     assert "maint" not in cfg["options.extras_require"]
+    # The one exception, until brainfilter 0.1.0 is on PyPI: brainfilter,
+    # pinned to a full commit (then a version range, before a release)
+    brainfilter = re.compile(
+        r"^brainfilter @ git\+https://github\.com/balbasty/brainfilter"
+        r"@[0-9a-f]{40}$", re.M)
     for value in [cfg["options"].get("install_requires", ""),
                   *cfg["options.extras_require"].values()]:
         assert "protocol2bids" not in value
+        value = brainfilter.sub("", value)
         assert "git+" not in value and " @ " not in value
     reqs = [line for line in
             (ROOT / "requirements-maint.txt").read_text().splitlines()

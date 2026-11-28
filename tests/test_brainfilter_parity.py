@@ -22,6 +22,9 @@ each upstream (or brainspresso) fix flips one of them:
 Optional folders (`derivatives/`, `docs/`...) stay brainspresso policy and
 never reach brainfilter, so they are left out of the comparison.
 """
+import re
+from pathlib import Path
+
 import pytest
 import test_bids_select as flat
 import test_bids_select_modalities as modalities
@@ -93,7 +96,7 @@ ORPHANS = [
 def alone(path: str) -> list[str]:
     """A file with what its folder holds (`test_bids_select_modalities`)."""
     folder = path.rsplit("/", 1)[0]
-    return [p for p in modalities.LISTING if p.startswith(folder)]
+    return [p for p in modalities.LISTING if p.startswith(folder + "/")]
 
 
 def case(name, listing, kwargs, mark=None):
@@ -104,7 +107,6 @@ def case(name, listing, kwargs, mark=None):
 SELECT_CASES = [
     # test_bids_select.py
     case("flat-all", FLAT, {}),
-    case("flat-folders", FLAT, {"folders": ["derivatives"]}),
     case("flat-suffix", FLAT, {"suffix": ["T1w"]}),
     case("flat-task", FLAT, {"task": ["motor"]}),
     case("flat-sub-datatype", FLAT, {"sub": ["sub-02"],
@@ -217,3 +219,14 @@ def test_complete_sidecar_follows_its_recording():
     sel = Selection(task=["rest"])
     path = "sub-01/anat/sub-01_T1w.json"
     assert sel.keeps(path) == as_filter(sel).keep_data(path)
+
+
+def test_brainfilter_pins_agree():
+    # setup.cfg and conda.yaml pin the same brainfilter commit
+    root = Path(__file__).resolve().parent.parent
+    pin = re.compile(r"brainfilter @ git\+https://github\.com/balbasty/"
+                     r"brainfilter@([0-9a-f]{40})")
+    pins = {name: pin.findall((root / name).read_text())
+            for name in ("setup.cfg", "conda.yaml")}
+    assert all(len(found) == 1 for found in pins.values()), pins
+    assert pins["setup.cfg"] == pins["conda.yaml"]

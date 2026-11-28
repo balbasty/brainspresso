@@ -157,10 +157,13 @@ def test_root_help_imports_no_dataset():
         "mods = [m for m in sys.modules if m.startswith("
         "'brainspresso.datasets.') and m != 'brainspresso.datasets.catalog']\n"
         "print('MODULES', mods)\n"
+        "print('BRAINFILTER', 'brainfilter' in sys.modules)\n"
     )
     out = run_python("-c", code)
     assert out.returncode == 0, out.stderr
     assert "MODULES []" in out.stdout
+    # brainfilter is imported where a selection runs, not at startup
+    assert "BRAINFILTER False" in out.stdout
 
 
 def test_dataset_help_is_the_long_help(capsys):

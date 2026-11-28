@@ -12,3 +12,4 @@ dependencies:
   - openpyxl
   - pip:
     - pyout
+    - brainfilter @ git+https://github.com/balbasty/brainfilter@8f868a78451b9030e625bdf973f53e7107686e96

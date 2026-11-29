@@ -39,7 +39,8 @@ from brainspresso.bids.repair import (
 )
 
 __all__ = [
-    "ACCESS", "BUCKET_PREFIX", "Citation", "Collection", "FILES",
+    "ACCESS", "BUCKET_PREFIX", "Citation", "Collection", "DERIVATIVES",
+    "Derivative", "FILES",
     "INDI_PAGES", "JUNK", "KINDS", "LABEL", "LEVELS", "LICENCES",
     "PARTICIPANTS", "PRIME_DE", "Phenotype", "SUFFIX_KEYS", "TEMPLATES",
     "UNITS", "DATA_EXTRA", "DATA_INSTALL", "DATA_PACKAGE", "DATA_VERSION",
@@ -89,6 +90,14 @@ UNITS = {
 _SPDX = re.compile(r"(LicenseRef-)?[A-Za-z0-9][A-Za-z0-9.+-]*")
 #: A BIDS label
 LABEL = re.compile(r"[A-Za-z0-9]+")
+#: Key of the derivatives of a collection's archives (`Derivative`)
+DERIVATIVES = "derivatives"
+#: A folder name of a derivative dataset
+_FOLDER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._@-]*")
+#: A subject entity in a path (`sub-<label>`, in a folder or a file name)
+_SUBJECT = re.compile(r"(?<![A-Za-z0-9])sub-([A-Za-z0-9]+)")
+#: A BIDS URI (`bids:<dataset>:<path>`)
+_URI = re.compile(r"bids:([^:]*):(.*)")
 
 #: SPDX licence -> (short name, URL, terms of the INDI page)
 LICENCES: Mapping[str, tuple[str, str, str]] = {
@@ -116,7 +125,7 @@ DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
 DATA_PACKAGE = f"the brainspresso-prime-data package (`{DATA_EXTRA}` extra)"
 #: Version of the data package with a table for every declared collection
 #: (that of the `prime-data` extra, `setup.cfg`)
-DATA_VERSION = "0.3.0"
+DATA_VERSION = "0.4.0"
 
 
 def data_version() -> str | None:
@@ -298,6 +307,91 @@ class Phenotype:
 
 
 @dataclass(frozen=True)
+class Derivative:
+    """
+    A derivative dataset in a collection's archives (`derivatives/<folder>/`).
+
+    Roasted with the key `derivatives` (off by default) into
+    `derivatives/<name>/` of the dataset: its members copied as they are,
+    after its rename rules; its sidecars completed (`fields`, the
+    `SpatialReference` of non-standard spaces: `Collection.spaces`) and
+    their `bids:` URIs pointed at the renamed files; a curated
+    `dataset_description.json`, `README` and `.bidsignore` (members that
+    no BIDS rule describes, or whose REQUIRED metadata no source gives).
+
+    Parameters
+    ----------
+    folder : str
+        Its folder below `derivatives/` in the archives (`versaflow`)
+    title : str
+        What it is (its description's `Name`, after the collection's)
+    name : str
+        Its folder below `derivatives/` in the dataset (default: `folder`)
+    link : str
+        Its name in the `DatasetLinks` of the archive's descriptions
+        (`bids:<link>:<path>` URIs become `bids:<name>:<path>`); default:
+        `name`
+    generated_by : tuple[dict]
+        `GeneratedBy` of its description
+    renames : tuple[tuple[str, str]]
+        `(pattern, replacement)` regular expressions applied in order to
+        the path of each member below its folder (`bids:` URIs to its
+        files too)
+    fields : tuple[tuple[str, dict]]
+        `(pattern, fields)`: fields added to the sidecar of each file
+        whose path (renamed) matches the pattern (`re.search`), where the
+        sidecar has none of them
+    bidsignore : tuple[str]
+        Its `.bidsignore` patterns
+    summary : str
+        What it holds (its README)
+    """
+
+    folder: str
+    title: str
+    name: str = ""
+    link: str = ""
+    generated_by: tuple[Mapping, ...] = ()
+    renames: tuple[tuple[str, str], ...] = ()
+    fields: tuple[tuple[str, Mapping], ...] = ()
+    bidsignore: tuple[str, ...] = ()
+    summary: str = ""
+
+    def __post_init__(self):
+        """Check the declaration."""
+        for value in (self.folder, self.output, self.dataset_link):
+            if not _FOLDER.fullmatch(value) or ":" in value:
+                raise ValueError(f"derivative {self.folder!r}: {value!r} is "
+                                 f"not a folder name")
+        for pattern, _ in (*self.renames, *self.fields):
+            re.compile(pattern)
+
+    @property
+    def output(self) -> str:
+        """Its folder below `derivatives/` in the dataset."""
+        return self.name or self.folder
+
+    @property
+    def dataset_link(self) -> str:
+        """Its name in the `DatasetLinks` of the archive."""
+        return self.link or self.output
+
+    def rename(self, rel: str) -> str:
+        """The path of one of its members (below its folder), renamed."""
+        for pattern, replacement in self.renames:
+            rel = re.sub(pattern, replacement, rel)
+        return rel
+
+    def extra_fields(self, rel: str) -> dict:
+        """The `fields` of a file (its path, renamed)."""
+        out: dict = {}
+        for pattern, values in self.fields:
+            if re.search(pattern, rel):
+                out.update(values)
+        return out
+
+
+@dataclass(frozen=True)
 class Collection:
     """
     A PRIME-DE collection (one dataset, `bx prime-<site>`).
@@ -394,6 +488,23 @@ class Collection:
     column_notes : dict[str, str]
         Notes appended to the descriptions of columns in
         `participants.json` (where a value comes from)
+    label_species : str
+        A regular expression of the subject labels of the archives that
+        hold a species (`032224PanTroglodytesTroglodytes`), with the
+        groups `label` (the BIDS label: `032224`) and `species` (the
+        species in CamelCase: *Pan troglodytes troglodytes*); "" if they
+        do not. Subjects whose label matches are written with the BIDS
+        label, their species in `participants.tsv` (`split_label`); one
+        whose BIDS label another subject of the archive already has keeps
+        the archive's label (the roaster, with a note)
+    derivatives : tuple[Derivative]
+        The derivative datasets of its archives (`derivatives/<folder>/`,
+        the key `derivatives`, off by default)
+    spaces : dict[str, str]
+        Non-standard spaces of its derivatives (`space-<label>`) -> their
+        `SpatialReference` (a URL, or a BIDS URI; `{sub}` is the subject
+        label of the file), added to the sidecars that have none (BIDS
+        requires it of a space that is not a standard template)
     """
 
     site: str
@@ -431,6 +542,9 @@ class Collection:
     harvest_subjects: bool = False
     defaults: Mapping[str, str] = field(default_factory=dict)
     column_notes: Mapping[str, str] = field(default_factory=dict)
+    label_species: str = ""
+    derivatives: tuple[Derivative, ...] = ()
+    spaces: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self):
         """Check the declaration."""
@@ -466,6 +580,16 @@ class Collection:
                   f"sidecar template {self.templates / name} not found")
         unknown = set(self.defaults) - {"sex", "age", "weight"}
         check(not unknown, f"defaults of unknown columns {sorted(unknown)}")
+        if self.label_species:
+            groups = re.compile(self.label_species).groupindex
+            check({"label", "species"} <= set(groups),
+                  "label_species has no `label` or `species` group")
+        outputs = [d.output for d in self.derivatives]
+        check(len(set(outputs)) == len(outputs) and
+              len({d.folder for d in self.derivatives}) == len(outputs),
+              "two derivatives of one folder")
+        check(all(LABEL.fullmatch(s) for s in self.spaces),
+              "spaces: a label that is not a BIDS label")
 
     # ------------------------------------------------------------------
     #   Names
@@ -546,9 +670,10 @@ class Collection:
         return {**SUFFIX_KEYS, **self.extra_keys}
 
     def key_aliases(self) -> KeyAliases:
-        """Keys of its roast: `meta` and its BIDS keys."""
+        """Keys of its roast: `meta`, its BIDS keys (and `derivatives`)."""
         predicates = self.predicates
-        return KeyAliases({"meta", *self.keys},
+        extra = {DERIVATIVES} if self.derivatives else set()
+        return KeyAliases({"meta", *self.keys, *extra},
                           bids={k: predicates[k] for k in self.keys})
 
     def licence_info(self) -> tuple[str, str, str]:
@@ -564,7 +689,8 @@ class Collection:
     # ------------------------------------------------------------------
     #   Archive members
     # ------------------------------------------------------------------
-    def remap(self, parts: tuple[str, ...]) -> str | None:
+    def remap(self, parts: tuple[str, ...],
+              relabel: bool = True) -> str | None:
         """
         BIDS path of an archive member.
 
@@ -572,14 +698,44 @@ class Collection:
         ----------
         parts : tuple[str]
             Normalised parts of its name (`utils.archive.member_parts`)
+        relabel : bool
+            Subject labels that hold a species (`label_species`) take
+            their BIDS label (False: kept as they are)
 
         Returns
         -------
         str | None
-            Its path in the raw dataset: the wrapper stripped, the rename
-            rules then `bids.repair.repair_name` applied; None for junk
-            (`._*`, `JUNK`) and members outside the wrapper. Top-level
-            files are returned too (the roaster does not copy them).
+            Its path in the raw dataset: the wrapper stripped, the
+            subject labels (`label_species`), the rename rules then
+            `bids.repair.repair_name` applied; None for junk (`._*`,
+            `JUNK`) and members outside the wrapper. Top-level files are
+            returned too (the roaster does not copy them).
+        """
+        parts = self.unwrap(parts)
+        if parts is None:
+            return None
+        path = "/".join(parts)
+        if relabel and self.label_species:
+            path = _SUBJECT.sub(
+                lambda m: f"sub-{self.split_label(m[1])[0]}", path)
+        for pattern, replacement in self.renames:
+            path = re.sub(pattern, replacement, path)
+        return self.rename(repair_name(path))
+
+    def unwrap(self, parts: tuple[str, ...]) -> tuple[str, ...] | None:
+        """
+        The parts of a member below the wrapper (None: junk, outside).
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of its name
+
+        Returns
+        -------
+        tuple[str] | None
+            None for junk (`._*`, `JUNK`: macOS metadata) and members
+            outside the wrapper
         """
         if not parts or any(p in JUNK or p.startswith("._") for p in parts):
             return None
@@ -587,10 +743,7 @@ class Collection:
             if parts[0] != self.wrapper or len(parts) < 2:
                 return None
             parts = parts[1:]
-        path = "/".join(parts)
-        for pattern, replacement in self.renames:
-            path = re.sub(pattern, replacement, path)
-        return self.rename(repair_name(path))
+        return tuple(parts)
 
     def rename(self, path: str) -> str:
         """
@@ -649,6 +802,207 @@ class Collection:
         if not first.startswith("sub-") or not LABEL.fullmatch(first[4:]):
             return None
         return first[4:]
+
+    def archive_label(self, parts: tuple[str, ...]) -> str | None:
+        """
+        Subject label of a member as the archive writes it (its folder).
+
+        ```python
+        UTRECHT.archive_label(("site-utrecht",
+                               "sub-032224PanTroglodytesTroglodytes", ...))
+        # "032224PanTroglodytesTroglodytes"
+        ```
+        """
+        parts = self.unwrap(parts)
+        if not parts or len(parts) < 2 or not parts[0].startswith("sub-"):
+            return None
+        label = parts[0][4:]
+        return label if LABEL.fullmatch(label) else None
+
+    def split_label(self, label: str) -> tuple[str, str | None]:
+        """
+        BIDS label and species of a subject label of the archive.
+
+        ```python
+        UTRECHT.split_label("032224PanTroglodytesTroglodytes")
+        # ("032224", "Pan troglodytes troglodytes")
+        ECNU.split_label("032209")      # ("032209", None)
+        ```
+
+        Parameters
+        ----------
+        label : str
+            A label of the archive (without `sub-`)
+
+        Returns
+        -------
+        label : str
+            The BIDS label (`label_species`: its `label` group; else the
+            label as it is)
+        species : str | None
+            The species of its `species` group: CamelCase words, the
+            first capitalised, the others lower case, in the spelling of
+            the declared species when it is one of them (any case);
+            None if the label holds none
+        """
+        if not self.label_species:
+            return label, None
+        found = re.fullmatch(self.label_species, label)
+        if found is None or not LABEL.fullmatch(found["label"] or ""):
+            return label, None
+        words = re.findall(r"[A-Z][a-z]*|[a-z]+", found["species"] or "")
+        if not words:
+            return found["label"], None
+        name = " ".join([words[0].capitalize(),
+                         *(w.lower() for w in words[1:])])
+        known = {s.casefold(): s for s in self.species_names}
+        return found["label"], known.get(name.casefold(), name)
+
+    # ------------------------------------------------------------------
+    #   Derivatives
+    # ------------------------------------------------------------------
+    def remap_derivative(self, parts: tuple[str, ...]
+                         ) -> tuple[Derivative, str] | None:
+        """
+        The derivative of a member, and its path in it (renamed).
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of its name
+
+        Returns
+        -------
+        (Derivative, str) | None
+            None for a member that is not below the folder of one of its
+            `derivatives` (`derivatives/<folder>/<path>`)
+        """
+        parts = self.unwrap(parts)
+        if not self.derivatives or not parts or len(parts) < 3 or \
+                parts[0] != DERIVATIVES:
+            return None
+        for derivative in self.derivatives:
+            if parts[1] == derivative.folder:
+                return derivative, derivative.rename("/".join(parts[2:]))
+        return None
+
+    def derivative(self, link: str) -> Derivative | None:
+        """
+        The derivative of a name of the archive's `DatasetLinks` (its
+        `link`, its name or its folder in the archive).
+        """
+        for derivative in self.derivatives:
+            if link in (derivative.dataset_link, derivative.output,
+                        derivative.folder):
+                return derivative
+        return None
+
+    def rewrite_uri(self, value):
+        """
+        A `bids:` URI of the archive, pointed at the renamed files.
+
+        `bids:<link>:<path>` of a derivative of the collection (its name
+        in the archive's `DatasetLinks`) becomes `bids:<name>:<renamed
+        path>`; other values (other datasets, `raw`, lists, objects: each
+        value) as they are.
+        """
+        if isinstance(value, list):
+            return [self.rewrite_uri(v) for v in value]
+        if isinstance(value, dict):
+            return {k: self.rewrite_uri(v) for k, v in value.items()}
+        if not isinstance(value, str):
+            return value
+        found = _URI.fullmatch(value)
+        derivative = found and self.derivative(found[1])
+        if not derivative:
+            return value
+        return f"bids:{derivative.output}:{derivative.rename(found[2])}"
+
+    def spatial_reference(self, rel: str) -> str | None:
+        """
+        The `SpatialReference` of a derivative file (None: none known).
+
+        Parameters
+        ----------
+        rel : str
+            Its path in its derivative dataset
+
+        Returns
+        -------
+        str | None
+            That of its `space-<label>` in `spaces` (`{sub}`: its subject
+            label; None if it has none)
+        """
+        name = rel.rsplit("/", 1)[-1].split(".", 1)[0]
+        entities = dict(t.split("-", 1) for t in name.split("_") if "-" in t)
+        reference = self.spaces.get(entities.get("space", ""))
+        if reference is None:
+            return None
+        if "{sub}" in reference:
+            if "sub" not in entities:
+                return None
+            return reference.replace("{sub}", entities["sub"])
+        return reference
+
+    def derivative_description(self, derivative: Derivative,
+                               links: Mapping[str, str]) -> dict:
+        """
+        The `dataset_description.json` of a derivative.
+
+        Parameters
+        ----------
+        derivative : Derivative
+        links : dict[str, str]
+            Its `DatasetLinks` (`raw`, the other derivatives: relative
+            paths)
+        """
+        raw = self.description()
+        out = {
+            "Name": f"PRIME-DE: {self.title}: {derivative.title}",
+            "BIDSVersion": BIDS_VERSION,
+            "DatasetType": "derivative",
+            "License": self.licence,
+            "Authors": raw.get("Authors"),
+            "HowToAcknowledge": raw.get("HowToAcknowledge"),
+            "ReferencesAndLinks": raw.get("ReferencesAndLinks"),
+            "GeneratedBy": [dict(g) for g in derivative.generated_by] + [{
+                "Name": "brainspresso",
+                "Description": (
+                    f"Copied from derivatives/{derivative.folder}/ of the "
+                    f"PRIME-DE archive (file names and sidecars repaired; "
+                    f"see the README)"),
+                "CodeURL": "https://github.com/balbasty/brainspresso",
+            }],
+            "DatasetLinks": dict(links),
+        }
+        return {k: v for k, v in out.items() if v}
+
+    def derivative_readme(self, derivative: Derivative) -> str:
+        """The `README` of a derivative."""
+        short, url, terms = self.licence_info()
+        lines = [f"# PRIME-DE: {self.title}: {derivative.title}", ""]
+        if derivative.summary:
+            lines += [derivative.summary, ""]
+        lines += [
+            f"Copied by brainspresso (`bx {self.name} roast --keys "
+            f"{DERIVATIVES}`) from `derivatives/{derivative.folder}/` of "
+            f"the archive{'s' if len(self.archives) > 1 else ''} of the "
+            f"collection: files as they are"
+            + (", after renames where the archive's names are not BIDS "
+               "names and the new one is unambiguous" if derivative.renames
+               else "")
+            + "; sidecars completed (the `SpatialReference` of spaces "
+              "that are not standard templates) and their `bids:` URIs "
+              "pointed at the renamed files."
+            + (" Files that no BIDS rule describes, or whose REQUIRED "
+               "metadata no source gives, are listed in `.bidsignore`."
+               if derivative.bidsignore else ""),
+            "", "## Terms of use", "",
+            f"License: {short}" + (f" ({url})" if url else "") + "."
+            + (f" {terms}." if terms else ""),
+            "", "See the README of the raw dataset for how to cite.",
+        ]
+        return "\n".join(lines) + "\n"
 
     # ------------------------------------------------------------------
     #   Top-level files
@@ -753,7 +1107,20 @@ class Collection:
             "entity order); sidecars repaired (misspelt keys, numbers "
             "stored as text, `TaskName` from the task entity); "
             f"{table}, with the species of "
-            "each subject. The description and README of the archive are "
-            "replaced by these.",
+            "each subject"
+            + (" (from the subject labels of the archive, which hold it: "
+               "the subjects take the BIDS label of their label)"
+               if self.label_species else "")
+            + ". The description and README of the archive are replaced "
+              "by these.",
         ]
+        if self.derivatives:
+            lines += ["", "## Derivatives", "",
+                      f"With `--keys {DERIVATIVES}` (not roasted by "
+                      f"default), the derivatives of the archive are "
+                      f"copied to `{DERIVATIVES}/`:", ""]
+            lines += [f"* `{DERIVATIVES}/{d.output}/`: {d.title}"
+                      + (f" (`{DERIVATIVES}/{d.folder}/` in the archive)"
+                         if d.output != d.folder else "")
+                      for d in self.derivatives]
         return "\n".join(lines) + "\n"

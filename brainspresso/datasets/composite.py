@@ -349,7 +349,10 @@ class CompositeDataset(Dataset):
             dict.fromkeys(k for c in choices for k in c))
         default = () if any(not s.default for s in specs) else tuple(
             dict.fromkeys(k for s in specs for k in s.default))
-        return KeySpec(_merge_aliases(specs), choices, default)
+        # (a key off by default in a member is off in the composite: its
+        # default still covers every choice)
+        off = tuple(dict.fromkeys(k for s in specs for k in s.off))
+        return KeySpec(_merge_aliases(specs), choices, default, off=off)
 
     def groups(self, command: str) -> tuple:
         """Standard groups of a command: those of its members, `--site`."""

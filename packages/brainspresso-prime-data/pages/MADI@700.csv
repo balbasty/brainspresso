@@ -1,0 +1,10 @@
+Animal ID,Sex,Age at anatomical MRI (years),Age at diffusion MRI (years),Weight (kg)
+M01,M,23,22.5,11.5
+M02,M,22.2,21.7,10.3
+M03,F,13.5,13.7,4
+M04,F,13.5,13,4.9
+M05,M,4.8,4.6,8.5
+M06,F,3.4,3.3,3.1
+M07,F,3.4,4.1,2.8
+M08,M,3.2,3.3,3.1
+M09,M,3,3.1,2.5

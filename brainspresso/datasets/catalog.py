@@ -129,6 +129,10 @@ CATALOG: dict[str, tuple[str, str]] = {
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: Lyon Neuroscience Research Center",
     ),
+    "prime-madi700": (
+        "brainspresso.datasets.indi.prime.dataset:dataset",
+        "PRIME-DE: MADI@700 (University of Bordeaux)",
+    ),
     "prime-mcgill": (
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: McGill University",
@@ -189,6 +193,10 @@ CATALOG: dict[str, tuple[str, str]] = {
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: University of Minnesota",
     ),
+    "prime-utrecht": (
+        "brainspresso.datasets.indi.prime.dataset:dataset",
+        "PRIME-DE: NIN Primate Brain Bank / Utrecht University",
+    ),
     "prime-uwmadison": (
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: University of Wisconsin\u2013Madison",
@@ -227,6 +235,7 @@ GROUPS: dict[str, str] = {
     "prime-ion": "PRIME-DE collections",
     "prime-iscmj": "PRIME-DE collections",
     "prime-lyon": "PRIME-DE collections",
+    "prime-madi700": "PRIME-DE collections",
     "prime-mcgill": "PRIME-DE collections",
     "prime-mountsinai-p": "PRIME-DE collections",
     "prime-mountsinai-s": "PRIME-DE collections",
@@ -242,6 +251,7 @@ GROUPS: dict[str, str] = {
     "prime-sbri": "PRIME-DE collections",
     "prime-ucdavis": "PRIME-DE collections",
     "prime-uminn": "PRIME-DE collections",
+    "prime-utrecht": "PRIME-DE collections",
     "prime-uwmadison": "PRIME-DE collections",
     "prime-uwo": "PRIME-DE collections",
     # END GROUPS

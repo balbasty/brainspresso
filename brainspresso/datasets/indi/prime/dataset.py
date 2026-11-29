@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.prime.collection import (
     DATA_PACKAGE,
+    DERIVATIVES,
     Collection,
 )
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
@@ -21,6 +22,7 @@ from brainspresso.datasets.indi.prime.harvest import DEFAULTS, sources
 from brainspresso.datasets.indi.prime.roaster import (
     ARCHIVE_TABLES,
     check_subjects,
+    roast_spec,
     roasted_subjects,
 )
 from brainspresso.errors import UsageError
@@ -123,10 +125,12 @@ class PrimeDataset(Dataset):
         return folder if folder.is_dir() else None
 
     def keys_for(self, command):
-        """Roast keys: `meta` and the BIDS keys of the collection."""
+        """
+        Roast keys: `meta` and the BIDS keys of the collection, and
+        `derivatives` (off by default) if its archives hold derivatives.
+        """
         if command == "roast":
-            keys = ("meta", *self.collection.keys)
-            return KeySpec(self.collection.key_aliases(), keys, keys)
+            return roast_spec(self.collection)
         return self.keys
 
     def groups(self, command):
@@ -260,6 +264,11 @@ class PrimeDataset(Dataset):
                 f"{DATA_PACKAGE}; it lists the subjects whose folder is on "
                 "disk (all of them are in the pristine copy, "
                 "`.brainspresso/orig/`)."
+                + (f"\n\nThe derivatives of the archive (`--keys "
+                   f"{DERIVATIVES}`, not roasted by default) are copied to "
+                   f"`derivatives/`: "
+                   + ", ".join(f"`{d.output}`" for d in c.derivatives)
+                   + "." if c.derivatives else "")
             )
         return super().describe(command)
 
@@ -304,6 +313,9 @@ class PrimeDataset(Dataset):
         if c.kind != "raw":
             print(f"  kind: {c.kind}")
         print(f"  archives: {c.archive_summary()}")
+        if c.derivatives:
+            print(f"  derivatives (--keys {DERIVATIVES}): "
+                  + ", ".join(d.output for d in c.derivatives))
         pages = ", ".join(p.url for p in c.phenotypes)
         print("  participants: " + (
             "the archive's own table" + (f" (else {pages})" if pages

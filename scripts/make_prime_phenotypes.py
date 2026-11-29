@@ -21,7 +21,8 @@ the map reads). `--sessions` also writes its `sessions.tsv` from the
 collection's table of sessions. A collection whose page has no table
 (`--listing`) gets the subjects of a listing of its archive (names of
 members, `tests/data/prime/<site>.txt`), with the species of the
-collection and its `defaults` (what its page says of every subject).
+collection (or that of the subject label, where it holds one: Utrecht)
+and its `defaults` (what its page says of every subject).
 Collections with one participants table that a map reads, or with none,
 are offered; the others get a table written by hand.
 
@@ -46,6 +47,9 @@ from brainspresso.datasets.indi.prime.phenotype import (  # noqa: E402
     read_page,
     render,
     session_header,
+)
+from brainspresso.datasets.indi.prime.roaster import (  # noqa: E402
+    label_species,
 )
 from brainspresso.roast.tables import TableError  # noqa: E402
 
@@ -78,7 +82,15 @@ def from_listing(collection, listing: Path) -> str:
                 for name in names if name}
     rows = apply_defaults(complete([], subjects - {None}, collection),
                           collection)
-    return text_of(render(rows, header(collection)))
+    # (labels that hold a species: Utrecht's)
+    found = {}
+    for name in filter(None, names):
+        label = collection.archive_label(tuple(name.split("/")))
+        if label is not None:
+            bids, species = collection.split_label(label)
+            if species:
+                found.setdefault(f"sub-{bids}", species)
+    return text_of(render(label_species(rows, found), header(collection)))
 
 
 def text_of(rows: list[list[str]]) -> str:

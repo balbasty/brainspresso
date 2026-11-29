@@ -1,0 +1,3 @@
+site-uminn/sub-032122/ses-001/anat/sub-032122_ses-001_run-1_T1w.nii.gz
+site-uminn/sub-032122/ses-001/anat/sub-032122_ses-001_run-1_T1w.json
+site-uminn/sub-032122/ses-001/anat/sub-032122_ses-001_run-1_T2w.nii.gz

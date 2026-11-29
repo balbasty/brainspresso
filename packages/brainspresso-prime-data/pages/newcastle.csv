@@ -1,0 +1,15 @@
+Subject ID,Species,DOB,Scan date,Age (years),Weight,Sex,T1,T2,Rest,Scanned Awake
+32097,Macaca Mulatta,7/15/08,5/5/15,6.81,14.2,M,2,1,2,Y
+32098,Macaca Mulatta,5/14/06,10/20/11,5.44,NA,M,2,0,0,Y
+32099,Macaca Mulatta,6/1/06,9/25/13,7.32,14.4,M,1,0,0,N
+32100,Macaca Mulatta,2/6/06,5/22/15,9.29,12.2,M,3,1,2,Y
+32101,Macaca Mulatta,11/2/09,9/25/13,3.9,8.6,M,1,0,0,N
+32102,Macaca Mulatta,7/22/08,12/16/15,7.41,12.8,M,2,1,2,Y
+32103,Macaca Mulatta,10/20/11,NA,6,NA,M,2,0,0,Y
+32104,Macaca Mulatta,4/1/02,5/20/15,13.14,18,M,3,1,2,Y
+32105,Macaca Mulatta,12/13/06,5/21/15,8.44,13.6,M,1,1,2,Y
+32106,Macaca Mulatta,12/18/05,6/16/15,9.5,13.3,M,1,1,2,Y
+32107,Macaca Mulatta,3/3/05,6/16/15,10.29,9.7,M,1,1,2,Y
+32108,Macaca Mulatta,4/23/11,5/10/17,6.05,9.3,F,1,1,2,Y
+32109,Macaca Mulatta,6/4/10,5/3/16,5.92,7.2,M,1,1,2,Y
+32110,Macaca Mulatta,5/27/11,5/12/17,5.96,7.3,F,1,1,2,Y

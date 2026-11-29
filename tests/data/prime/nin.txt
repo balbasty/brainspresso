@@ -1,0 +1,10 @@
+site-nin/sub-032222/ses-001/anat/sub-032222_ses-001_run_1_T1w.json
+site-nin/sub-032222/ses-001/anat/sub-032222_ses-001_run_2_T1w.json
+site-nin/sub-032222/ses-001/anat/sub-032222_ses-001_run_3_T1w.json
+site-nin/sub-032222/ses-001/anat/sub-032222_ses-001_run_1_T1w.nii.gz
+site-nin/sub-032222/ses-001/anat/sub-032222_ses-001_run_2_T1w.nii.gz
+site-nin/sub-032222/ses-001/anat/sub-032222_ses-001_run_3_T1w.nii.gz
+site-nin/sub-032222/ses-001/fmap/sub-032222_ses-001_run_1_phasediff.json
+site-nin/sub-032222/ses-001/fmap/sub-032222_ses-001_run_1_magnitude1.nii.gz
+site-nin/sub-032222/ses-001/fmap/sub-032222_ses-001_run_1_phasediff.nii.gz
+site-nin/sub-032222/ses-001/func/sub-032222_ses-001_task-resting_run-1_bold.nii.gz

@@ -13,11 +13,28 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 
 | Command | Collection | Species | Subjects | Modalities | License |
 |---------|------------|---------|----------|------------|---------|
+| [`prime-amu`](amu.md) | Aix-Marseille Université | *Macaca mulatta* | 4 | T1w, T2w, DWI | CC BY-NC-SA 4.0 |
 | [`prime-ecnu`](ecnu.md) | East China Normal University (Kwok) | *Macaca mulatta* | 4 | T1w, T2w, rest, DWI | CC BY-NC-SA 4.0 |
 | [`prime-ecnu-chen`](ecnu-chen.md) | East China Normal University (Chen) | *Macaca mulatta* | 10 | T1w | CC BY-NC-SA 4.0 |
+| [`prime-ion`](ion.md) | Institute of Neuroscience | *Macaca fascicularis*, *Macaca mulatta* | 8 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
+| [`prime-mcgill`](mcgill.md) | McGill University | *Macaca fascicularis*, *Macaca mulatta* | 3 | T1w, T2w | CC BY-NC-SA 4.0 |
+| [`prime-mountsinai-p`](mountsinai-p.md) | Mount Sinai School of Medicine (Philips) | *Macaca fascicularis*, *Macaca mulatta* | 9 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-mountsinai-s`](mountsinai-s.md) | Mount Sinai School of Medicine (Siemens) | *Macaca mulatta* | 6 (5 in the table) | T1w, T2w, DWI | CC BY-NC-SA 4.0 |
+| [`prime-newcastle`](newcastle.md) | Newcastle University | *Macaca mulatta* | 14 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
+| [`prime-nin`](nin.md) | Netherlands Institute for Neuroscience | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps | CC BY-NC-SA 4.0 |
+| [`prime-nki`](nki.md) | Nathan Kline Institute | *Macaca mulatta* | 2 | T1w, fMRI | CC BY-NC-SA 4.0 |
+| [`prime-oxford-pm`](oxford-pm.md) | University of Oxford (post-mortem) | *Macaca mulatta* | 6 | DWI | CC BY-NC-SA 4.0 |
+| [`prime-princeton`](princeton.md) | Princeton NA&P Lab | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-sbri`](sbri.md) | Stem Cell and Brain Research Institute | *Macaca fascicularis*, *Macaca mulatta* | 22 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
+| [`prime-ucdavis`](ucdavis.md) | University of California, Davis | *Macaca mulatta* | 19 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-uminn`](uminn.md) | University of Minnesota | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-uwo`](uwo.md) | University of Western Ontario | *Macaca mulatta* | 12 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 
-The other collections, and a `bx prime` command that organises them as one
-multi-site dataset, are planned.
+Subjects and modalities are those of the INDI pages. Except for the two ECNU
+collections, the file names were checked on the first members of each archive
+only (its first 32 MB); each page says which keys come from the INDI page
+alone. The other collections, and a `bx prime` command that organises them as
+one multi-site dataset, are planned.
 
 ## Harvest
 

@@ -1,0 +1,288 @@
+"""
+Write the documentation pages of PRIME-DE collections from their
+declarations.
+
+```
+python scripts/make_prime_docs.py            # write
+python scripts/make_prime_docs.py --check    # exit 1 if a page differs
+```
+
+One page per collection of `PAGES` (`docs/origins/indi/prime/<site>.md`;
+the pilots `ecnu` and `ecnu-chen` have pages written by hand): the facts
+of its declaration (`collections.py`), the species of its page table
+(`packages/brainspresso-prime-data/pages/`), its contents from the
+listing of its archive (`tests/data/prime/<site>.txt`, a sample of its
+first members for most collections), and the notes below (archive size,
+what the conversion repairs).
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
+
+from brainspresso.datasets.indi.prime.collections import (  # noqa: E402
+    COLLECTIONS,
+)
+from brainspresso.datasets.indi.prime.phenotype import (  # noqa: E402
+    STANDARD,
+    header,
+    read_page,
+    session_header,
+)
+
+DOCS = ROOT / "docs" / "origins" / "indi" / "prime"
+#: The tables of the INDI pages, verbatim
+TABLES = ROOT / "packages" / "brainspresso-prime-data" / "pages"
+#: Listings of the archives (names of their members)
+LISTINGS = ROOT / "tests" / "data" / "prime"
+
+#: Words of the keys
+MODALITIES = {"T1w": "T1w", "T2w": "T2w", "bold": "fMRI", "dwi": "DWI",
+              "fmap": "field maps", "FLAIR": "FLAIR", "PDw": "PDw",
+              "T2star": "T2*w", "MP2RAGE": "MP2RAGE"}
+
+#: Collections with a generated page -> (archive size in bytes on the
+#: bucket, 2026-11-29; conversion notes, Markdown)
+PAGES = {
+    "amu": (816921194, (
+        "The table of the INDI page gives dates of birth but no scan "
+        "dates: `age` is `n/a`, the dates are kept (`date_of_birth`, as "
+        "written on the page).")),
+    "ion": (1132696804, (
+        "The names of the archive carry a pseudo-entity, "
+        "`qcq-SiemensTimTrioAC88`, which is dropped: the `scanner` column "
+        "of the participants table gives the scanner of each subject (Trio, "
+        "or AC88 with the head-only gradient insert). Its species are those "
+        "of the page table (rhesus and cynomolgus).")),
+    "mcgill": (653862026, (
+        "Entities written with an underscore (`run_1`) take their dash. "
+        "The species of the page table (`Macaca mulatta (Rhesus)`) are "
+        "written as binomial names.")),
+    "mountsinai-p": (6573394439, (
+        "No repair of the file names was needed in the sampled members.")),
+    "mountsinai-s": (7578638328, (
+        "The MP2RAGE inversions are named with two `acq` entities "
+        "(`acq-mp2rage_acq-inv1_run-1_T1w`), and their sidecars with an "
+        "underscore (`acq_mp2rage_acq-inv1`, which would not pair with the "
+        "image): both become one entity, `acq-mp2rageinv1`. The sidecars "
+        "do not have the fields of the BIDS `MP2RAGE` suffix, so the images "
+        "keep `T1w`. The page says 6 monkeys; its table lists 5.")),
+    "newcastle": (4955445907, (
+        "Subjects have one or two sessions. `NA` weights of the page table "
+        "are `n/a`; the `awake` column says whether the animal was scanned "
+        "awake.")),
+    "nin": (5308028179, (
+        "Entities written with an underscore (`run_1`, also in the field "
+        "maps) take their dash. The phase-difference sidecars of the "
+        "archive are empty (`{}`): neither the archive nor the page gives "
+        "the `EchoTime1` and `EchoTime2` that BIDS requires. The page "
+        "table gives ranges (`5 - 6 years`): `age` and `weight` are `n/a` "
+        "for a range, the text is kept (`age_text`, `weight_text`).")),
+    "nki": (16183013901, (
+        "`run_1_ce-mion` becomes `ce-mion_run-1` (dash and entity order). "
+        "The page's table of sessions (`nki_mion.csv`) gives "
+        "`sub-<label>/sub-<label>_sessions.tsv`, with a `mion` column "
+        "(whether the session used the contrast agent MION). The first "
+        "subject, `sub-032144`, has the label of the first subject of "
+        "[`prime-princeton`](princeton.md).")),
+    "princeton": (4609968254, (
+        "The first subject of the archive is `sub-032144`, the label of "
+        "the first subject of [`prime-nki`](nki.md), while the page table "
+        "lists `032114` and `032115`: a typo or a collision of labels, "
+        "which only a full listing of both archives settles. Labels are "
+        "kept as they are, and a subject on disk that the table does not "
+        "list gets a row with its species only. `sex` is `M` for every "
+        "subject (the page: both male); the dates of birth are kept "
+        "(`date_of_birth`, no scan date: no age).")),
+    "sbri": (1450573359, (
+        "The page table writes the species `Mmulatta` and `Mfascicularis`, "
+        "the sex `m`/`f`, missing weights `NA`: read as binomial names, "
+        "`M`/`F` and `n/a`. Its ages are those of the scan.")),
+    "ucdavis": (29137474741, (
+        "No repair of the file names was needed in the sampled members. "
+        "The archive is the largest public PRIME-DE archive.")),
+    "uminn": (3345612017, (
+        "The page table gives the age `over 10 y.o` (`age` is `n/a`, the "
+        "text is kept, `age_text`) and the species `Macaque` of one "
+        "subject (rhesus, as the page says).")),
+    "uwo": (16879707093, (
+        "The MP2RAGE images are named `acq-mp2rage`, their sidecars "
+        "`acq_mp2rage` (which would not pair with the image): the sidecars "
+        "take the dash. Some sidecars are empty (`{}`).")),
+    "oxford-pm": (6211597392, (
+        "Brains scanned post-mortem: the participants table has the age "
+        "at death (`age_at_death`) instead of an age at the scan. The "
+        "INDI page calls the download encrypted; the archive on the "
+        "bucket is a plain gzip archive.")),
+}
+
+#: Collections whose listing is the whole archive
+FULL = {"ecnu", "ecnu-chen"}
+
+
+def size(n: int) -> str:
+    """A size in MB or GB (decimal)."""
+    return f"{n / 1e6:.0f} MB" if n < 1e9 else f"{n / 1e9:.1f} GB"
+
+
+def species_of(c) -> list[str]:
+    """Species of a collection (its page tables, else its declaration)."""
+    found = []
+    for table in c.page_tables():
+        if not table.curated:
+            rows = read_page(TABLES / table.file, c, table)
+            found += [r["species"] for r in rows if r["species"] != "n/a"]
+    return list(dict.fromkeys(sorted(found))) or [c.species]
+
+
+def patterns(c) -> dict[str, list[str]]:
+    """BIDS paths of each key in the listing, labels generalised."""
+    selection = c.key_aliases().selection()
+    out: dict[str, list[str]] = {}
+    for name in (LISTINGS / f"{c.site}.txt").read_text().split():
+        rel = c.remap(tuple(name.split("/")))
+        if rel is None or "/" not in rel or not rel.endswith(".nii.gz"):
+            continue
+        key = selection.key_of(rel)
+        rel = re.sub(r"sub-[A-Za-z0-9]+", "sub-<label>", rel)
+        rel = re.sub(r"ses-[A-Za-z0-9]+", "ses-<label>", rel)
+        rel = re.sub(r"run-[0-9]+", "run-<n>", rel)
+        rel = re.sub(r"(acq-[a-z0-9]*inv)[0-9]+", r"\1<n>", rel)
+        out.setdefault(key, [])
+        if rel not in out[key]:
+            out[key].append(rel)
+    return out
+
+
+def page(site: str) -> str:
+    """The Markdown page of a collection."""
+    c = COLLECTIONS[site]
+    archive_size, notes = PAGES[site]
+    short, url, _ = c.licence_info()
+    nc = " non-commercial use" if "NC" in short else ""
+    species = ", ".join(f"*{s}*" for s in species_of(c))
+    modalities = ", ".join(MODALITIES.get(k, k) for k in c.keys)
+    lines = [f"# PRIME-DE: {c.title}", "",
+             "<!-- Generated by scripts/make_prime_docs.py from the "
+             "declaration of the collection: edit them, not this page. -->",
+             "", c.summary, "", '<div class="glance" markdown>', "",
+             "| | |", "|---|---|"]
+    glance = [
+        ("Command", f"`bx {c.name}`"),
+        ("Folder", f"`{c.folder}/`"),
+        ("Species", species),
+        ("Sample", c.sample),
+        ("Modalities", modalities),
+        ("Scanner", c.scanner),
+        ("Access", "Open (S3)" if c.access == "public" else
+         "Encrypted archive (a password from INDI)"),
+        ("Archive", ", ".join(f"`{a}`" for a in c.archives)
+         + f" ({size(archive_size)})"),
+        ("License", f"{short}," + nc if nc else short),
+        ("Website", f"<{c.url}>"),
+    ]
+    if c.aliases:
+        glance.insert(1, ("INDI page name", ", ".join(
+            f"`{a}`" for a in c.aliases)))
+    lines += [f"| {k} | {v} |" for k, v in glance if v]
+    lines += ["", "</div>", "", "## Contents", "",
+              "| Key | BIDS files |", "|-----|------------|"]
+    found = patterns(c)
+    for key in c.keys:
+        paths = found.get(key)
+        cell = "<br>".join(f"`{p}`" for p in paths) if paths else \
+            "listed on the INDI page (not in the sampled members)"
+        lines.append(f"| `{key}` | {cell} |")
+    columns = [col for col in header(c)[1:]]
+    meta = f"`participants.tsv`: {', '.join(columns)}"
+    sessions = session_header(c)[1:]
+    if sessions:
+        meta += (f"; `sub-<label>/sub-<label>_sessions.tsv`: "
+                 f"{', '.join(sessions)}")
+    lines += [f"| `meta` | {meta} |", ""]
+    first = (LISTINGS / f"{c.site}.txt").read_text().split()[0]
+    label = c.subject_of(tuple(first.split("/")))
+    lines.append(
+        f"Subject labels have {c.width} digits (`sub-{label}`), session "
+        f"labels {c.session_width} (`ses-001`). Images come with their "
+        "JSON sidecars.")
+    if site not in FULL:
+        lines += ["", (
+            "These names are those of the first members of the archive "
+            "(its first 32 MB, the first subject or subjects); keys that "
+            "they do not show come from the modalities of the INDI page. "
+            "The other members are expected to follow the same pattern, "
+            "with the generic repairs (see [PRIME-DE](index.md#conversion))."
+        )]
+    lines += ["", "## Conversion", "", "See [PRIME-DE](index.md#conversion). "
+              + notes, ""]
+    tables = [p for p in c.phenotypes if not p.curated]
+    extras = {col: text for p in tables for col, (_, text) in p.extra.items()}
+    lines.append(
+        ("The participants and sessions tables are the tables of the INDI "
+         "page (" if len(tables) > 1 else
+         "The participants table is the table of the INDI page (")
+        + ", ".join(f"[`{p.file}`]({p.url})" for p in tables) + ")"
+        + (f", with the column{'s' if len(extras) > 1 else ''} "
+           f"{', '.join(f'`{k}`' for k in extras)} "
+           "besides " + ", ".join(f"`{k}`" for k in STANDARD) if extras
+           else "") + ".")
+    lines += ["", "## How to cite", "",
+              "Cite the [PRIME-DE data descriptor](index.md#how-to-cite)"
+              + (" and the publications of the collection" if c.citations
+                 else "")
+              + ", and acknowledge the collection as its page asks"
+              + (":" if c.acknowledgements else ".")]
+    if c.acknowledgements:
+        lines += [""] + [f"> {line}" for line in wrap(c.acknowledgements)]
+    if c.funding:
+        lines += ["", "Funding: " + "; ".join(
+            f.rstrip(".") for f in c.funding) + "."]
+    if c.citations:
+        lines += ["", '!!! references "References"', ""]
+        for i, cite in enumerate(c.citations, 1):
+            text = cite.text + (f" [doi:{cite.doi}]({cite.url})"
+                                if cite.doi else "")
+            lines.append(f"    {i}. {text}")
+    return "\n".join(lines) + "\n"
+
+
+def wrap(text: str, width: int = 76) -> list[str]:
+    """Lines of at most `width` characters (words kept)."""
+    lines, line = [], ""
+    for word in text.split():
+        if line and len(line) + 1 + len(word) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}" if line else word
+    return lines + ([line] if line else [])
+
+
+def main(argv=None) -> int:
+    """Write (or check) the pages."""
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--check", action="store_true",
+                   help="exit 1 if a page differs")
+    args = p.parse_args(argv)
+    stale = []
+    for site in PAGES:
+        text = page(site)
+        path = DOCS / f"{site}.md"
+        if args.check:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                stale.append(path)
+            continue
+        path.write_text(text, encoding="utf-8", newline="\n")
+    if stale:
+        print("Out of date (run scripts/make_prime_docs.py): "
+              + ", ".join(str(s.relative_to(ROOT)) for s in stale))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

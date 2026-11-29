@@ -2081,7 +2081,9 @@ collection follows (r57):
   entity order. Keys: `keys` from `SUFFIX_KEYS` (T1w, T2w, FLAIR, PDw,
   T2star, MP2RAGE, bold, dwi, fmap) or `extra_keys` (a test checks, on
   the committed listing of each real archive, that the keys classify
-  every image and that each key has images). Tables: `phenotypes` (a
+  every image and that each key has images; most listings are samples,
+  the first 32 MB of the archive, and their keys from the page alone are
+  listed, r59). Tables: `phenotypes` (a
   tuple of `Phenotype`: a page CSV, its digest, `level` participants |
   sessions, column map, value aliases, units, ages from dates of birth,
   `curated`: fetched, never parsed), `participants` ("page" | "archive":
@@ -4332,3 +4334,25 @@ up as an XPASS failure once fixed (then drop the marker).
   `Reader.links`. Golden and validator fixture `prime-ecnu`. Not in this
   step: the umbrella `bx prime` (P3), the other collections, encrypted
   archives, bundled indexes (maintainer).
+* r59: PRIME-DE plan P4, batch A: the 14 public single-archive
+  collections with a page table (`prime-amu`, `-ion`, `-mcgill`,
+  `-mountsinai-p`, `-mountsinai-s`, `-newcastle`, `-nin`, `-nki`,
+  `-oxford-pm`, `-princeton`, `-sbri`, `-ucdavis`, `-uminn`, `-uwo`),
+  declarations only (no core change). Owner constraint: no full-archive
+  pass from the cloud session, so their listings
+  (`tests/data/prime/<site>.txt`) are the members of the first 32 MB of
+  each archive: rename rules cover the sampled quirks (`qcq-<scanner>`
+  dropped, two `acq` entities merged) plus the generic repairs, keys the
+  sample does not show come from the modalities of the INDI page (listed
+  in `test_prime.SAMPLED`), and each declaration says what was sampled.
+  Messy page tables are read by value aliases and extra columns that
+  keep the text (ranges, "over 10 y.o", `NA`, `Mmulatta`), so no new
+  curated table: a collection whose page table a map reads needs none
+  (`test_declarations`). The page tables as fetched are kept verbatim in
+  `packages/brainspresso-prime-data/pages/` (CC BY-NC-SA 4.0, not
+  installed, `-text` in `.gitattributes`), where table-driven tests read
+  them with their maps (digest, one row per listed subject or session,
+  species). Pages generated from the declarations
+  (`scripts/make_prime_docs.py`, `--check` in the tests). Synthetic roasts
+  of nki (sessions table), mountsinai-s, ion; BIDS-validator fixture
+  `prime-nki`.

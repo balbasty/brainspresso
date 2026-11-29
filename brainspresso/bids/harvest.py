@@ -189,7 +189,8 @@ def subjects_of(paths: Iterable[str]) -> set[str]:
     return out
 
 
-def check_selected_subjects(selection, entries, found=None) -> None:
+def check_selected_subjects(selection, entries, found=None,
+                            place: str = "the dataset") -> None:
     """
     Warn about `--sub` labels that match nothing (error if none does).
 
@@ -201,6 +202,9 @@ def check_selected_subjects(selection, entries, found=None) -> None:
         The remote listing
     found : set[str], optional
         Subjects found (default: those of `entries`)
+    place : str
+        What was looked in, in the messages ("the archives of nitrc
+        (archive indexes)" for `Source.select_archives`)
 
     Raises
     ------
@@ -214,10 +218,10 @@ def check_selected_subjects(selection, entries, found=None) -> None:
         found = subjects_of(e.path for e in entries)
     missing = sorted(wanted - set(found))
     if missing and len(missing) == len(wanted):
-        raise UsageError(f"No selected subject is in the dataset: "
+        raise UsageError(f"No selected subject is in {place}: "
                          f"{', '.join(missing)}")
     if missing:
-        lg.warning(f"Selected subjects not in the dataset: "
+        lg.warning(f"Selected subjects not in {place}: "
                    f"{', '.join(missing)}")
 
 

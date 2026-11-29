@@ -4,7 +4,10 @@ from pathlib import Path
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.cobre.harvest import sources
 from brainspresso.datasets.indi.cobre.roaster import KEYS as ROAST_ALIASES
-from brainspresso.datasets.indi.cobre.roaster import participant_label
+from brainspresso.datasets.indi.cobre.roaster import (
+    parse_member,
+    participant_label,
+)
 
 HELP = """
 COBRE dataset (schizophrenia)
@@ -47,6 +50,18 @@ class COBRE(Dataset):
         if len(parts) < 3 or not parts[1].isdigit():
             return None
         return participant_label(parts[1])
+
+    def index_needs(self, parts, archive, wants):
+        """
+        Whether the roaster reads a member of no subject (archive indexes).
+
+        The roaster reads the scans that `roaster.parse_member` names
+        (`COBRE/<id>/session_1/<scan>_1/<scan>.nii.gz`), the tables are
+        files of their own: a member that it reads keeps the tarball
+        (one whose folder is not a number has no subject in the index),
+        the others (a README) do not.
+        """
+        return parse_member("/".join(parts)) is not None
 
     def sources(self, args=None):
         """NITRC files (roasted by `roaster.roast_cobre`)."""

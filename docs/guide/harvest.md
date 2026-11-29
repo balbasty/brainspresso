@@ -33,6 +33,50 @@ warning says so, and the archive is handled as if it had no index. If the
 host cannot be asked, the line says "not checked against the host". Without
 an index, nothing changes.
 
+### Subject selection with indexes
+
+An archive is downloaded whole, whatever subjects you select. With indexes,
+`--sub` (and `--exclude-sub`) also decide which archives are downloaded:
+
+* an archive whose index holds none of the selected subjects is **skipped**
+  (not downloaded), unless it also holds files of no subject that the dataset
+  may need (a README, a table): those keep it;
+* when every archive to download is indexed, a selected subject that none of
+  them holds is reported before anything is downloaded: a warning, or an
+  error if no selected subject is there;
+* an archive that you name (`--discs`, `--parts`) is never skipped;
+* archives that the indexes cannot decide for (no index, or one that could
+  not be checked) are downloaded whole, and a warning says so.
+
+For example (sizes and counts illustrative):
+
+```console
+$ bx abide2 harvest /data --site KKI --sub 29273 --dry-run
+...
+Indexed archives (members for this selection):
+  ABIDEII-KKI_1_29273_29322.tar.gz (3.0 GB): 241 of 241 members, 3.2 GB uncompressed, 50 of 50 subjects; index of 2026-11-29
+  ABIDEII-KKI_1_29323_29372.tar.gz (3.0 GB): skipped, no selected subject in its 50 subjects; index of 2026-11-29
+...
+```
+
+Only an index that is known to describe the archive that would be downloaded
+decides: the host is asked (one request per archive, no download, only when a
+subject selection is given and an index could skip an archive or report a
+subject) and must give the same size and ETag (or modification time) as the
+index; or the archive is already in `sourcedata/` with the indexed size and is
+kept (`--if-exists skip`). An index that does not match, that could not be
+checked, or that the host only confirms by size, skips nothing.
+
+This applies to ABIDE-II (`--source nitrc`), CoRR (`--source nitrc`), COBRE,
+OASIS-1, OASIS-2 and IXI (`--source imperial`, errors only: each tarball holds
+one modality of every subject). ABIDE-II, COBRE, OASIS-1 and OASIS-2 take
+`--sub` on harvest only when brainspresso ships indexes for them. Harvest
+records the archives it skipped (`.brainspresso/skipped_archives.json`) and
+forgets one once it downloads it. Roast reads the archives that are in
+`sourcedata/`; OASIS-1 and OASIS-2 do not report a disc or part that harvest
+skipped as missing, unless the roast selects one of its subjects. Compost is
+unchanged.
+
 ## Sources
 
 Most datasets can be downloaded from more than one host. Each host is a

@@ -32,6 +32,7 @@ from brainspresso.convert import ConvertError
 from brainspresso.roast.context import RoastContext, as_list
 from brainspresso.roast.policy import SEEN
 from brainspresso.roast.tables import TableError
+from brainspresso.sources.index import skipped_archives
 
 __all__ = ["archive_shards", "attempt", "copy_templates", "missing_input",
            "named_keys", "scope", "subject_shards"]
@@ -346,6 +347,35 @@ def named_keys(spec, keys, leaves: Iterable[str]) -> list[str]:
             {str(k).lower() for k in spec.default}:
         return []
     return sorted(leaf for leaf in leaves if spec.selects(keys, leaf))
+
+
+def skipped_by_harvest(ctx: RoastContext, name: str) -> bool:
+    """
+    Whether a missing archive was skipped by harvest, for this roast too.
+
+    Harvest skips an archive whose trusted index holds no selected
+    subject (`Source.select_archives`) and records it
+    (`index.skipped_archives`); such an archive is not a missing input
+    of a roast that selects none of the subjects of its index either.
+    An archive that was not recorded (no index, an index that could not
+    be checked, a harvest without `--sub`) is missing as before.
+
+    Parameters
+    ----------
+    ctx : RoastContext
+        Context of the roast
+    name : str
+        File name of the archive
+
+    Returns
+    -------
+    bool
+    """
+    record = skipped_archives(ctx.layout).get(name)
+    if record is None:
+        return False
+    return not any(ctx.selection.keeps_subject(str(label))
+                   for label in record.get("subjects") or ())
 
 
 def missing_input(message: str, *, name: str, required: bool,

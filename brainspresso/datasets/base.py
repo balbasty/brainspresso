@@ -548,7 +548,12 @@ class Dataset:
     hosted : bool
         Hosted as BIDS: harvest takes the BIDS filters
     harvest_subjects : bool
-        Whether harvest takes `--sub` (its sources can prune subjects)
+        Whether harvest takes `--sub` (its sources can prune subjects);
+        it also does when the dataset has archive indexes that know
+        their subjects (`harvest_takes_subjects`)
+    index_skip : bool
+        Whether a harvest may skip an archive whose index holds nothing
+        it needs (`index_needs`); `--sub` errors do not depend on it
     requires : dict[str, tuple[str]]
         Optional modules of each command
     extra : str | None
@@ -583,6 +588,7 @@ class Dataset:
     folder_choices: ClassVar[tuple] = ()
     hosted: ClassVar[bool] = False
     harvest_subjects: ClassVar[bool] = True
+    index_skip: ClassVar[bool] = True
     requires: ClassVar[Mapping[str, tuple]] = EMPTY
     extra: ClassVar[str | None] = None
     commands: ClassVar[tuple] = ("harvest", "roast", "compost", "info")
@@ -730,9 +736,31 @@ class Dataset:
         -------
         ArchiveIndexes
             Indexes of `index_folder`, read on use, with
-            `index_subject`; empty (false) if there is none
+            `index_subject` (if the dataset has one: else its subjects
+            are unknown), `index_needs` and `index_skip`; empty (false)
+            if there is none
         """
-        return ArchiveIndexes(self.index_folder(), self.index_subject)
+        known = type(self).index_subject is not Dataset.index_subject
+        return ArchiveIndexes(self.index_folder(),
+                              self.index_subject if known else None,
+                              self.index_needs, self.index_skip)
+
+    def harvest_takes_subjects(self) -> bool:
+        """
+        Whether harvest takes `--sub`.
+
+        It does if its sources prune subjects (`harvest_subjects`), or
+        if the dataset has archive indexes that know their subjects
+        (archives that hold no selected subject are then skipped).
+
+        Returns
+        -------
+        bool
+        """
+        if self.harvest_subjects:
+            return True
+        indexes = self.archive_indexes()
+        return indexes.knows_subjects and bool(indexes)
 
     def index_subject(self, parts: tuple, archive: str) -> str | None:
         """
@@ -756,6 +784,31 @@ class Dataset:
             no subject, and by default (subjects unknown)
         """
         return None
+
+    def index_needs(self, parts: tuple, archive: str, wants) -> bool:
+        """
+        Return whether a harvest needs a member of no subject.
+
+        A member that `index_subject` gives no subject for (a README, a
+        table of the site...) keeps its archive from being skipped
+        unless the dataset says here that no roast of the wanted keys
+        reads it.
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of the member's path
+        archive : str
+            File name of the archive
+        wants : callable(key) -> bool
+            Wanted keys of the harvest
+
+        Returns
+        -------
+        bool
+            True by default (unsure: the archive is downloaded)
+        """
+        return True
 
     def source_names(self) -> list[str]:
         """Names of the sources (choices of `--source`)."""
@@ -870,7 +923,8 @@ class Dataset:
         source = ("source",) if self.source_names() else ()
         if command == "harvest":
             hosted = ("filters", "hosted") if self.hosted else ()
-            subjects = ("subjects",) if self.harvest_subjects else ()
+            subjects = ("subjects",) if self.harvest_takes_subjects() \
+                else ()
             # (the order of the options in their panels)
             filters, hosted = hosted[:1], hosted[1:]
             return (*keys, *subjects, *sessions, *sites, *filters, *source,

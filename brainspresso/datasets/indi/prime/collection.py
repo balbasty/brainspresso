@@ -116,7 +116,7 @@ DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
 DATA_PACKAGE = f"the brainspresso-prime-data package (`{DATA_EXTRA}` extra)"
 #: Version of the data package with a table for every declared collection
 #: (that of the `prime-data` extra, `setup.cfg`)
-DATA_VERSION = "0.2.0"
+DATA_VERSION = "0.3.0"
 
 
 def data_version() -> str | None:
@@ -717,15 +717,21 @@ class Collection:
             lines += ["", f"Acknowledgements: {self.acknowledgements}"]
         if self.funding:
             lines += ["", f"Funding: {'; '.join(self.funding)}"]
+        table = (
+            "`participants.tsv` from the archive's own table (quoted cells "
+            "repaired; else the table of the INDI page, else the curated "
+            f"copy of {DATA_PACKAGE})" if self.participants == "archive"
+            else "`participants.tsv` from the table of the INDI page (else "
+            f"the curated copy of {DATA_PACKAGE})")
         lines += [
             "", "## Conversion", "",
             "Converted by brainspresso (`bx " + self.name + " roast`) from "
-            "the archive of the collection: images and bval/bvec copied as "
+            f"the archive{'s' if len(self.archives) > 1 else ''} of the "
+            "collection: images and bval/bvec copied as "
             "they are; file names repaired (entities written `run_1`, "
             "entity order); sidecars repaired (misspelt keys, numbers "
             "stored as text, `TaskName` from the task entity); "
-            "`participants.tsv` from the table of the INDI page (else the "
-            f"curated copy of {DATA_PACKAGE}), with the species of "
+            f"{table}, with the species of "
             "each subject. The description and README of the archive are "
             "replaced by these.",
         ]

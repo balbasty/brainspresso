@@ -1,0 +1,6 @@
+dataset_description.json
+participants.json
+participants.tsv
+sub-1001/anat/sub-1001_T1w.nii.gz
+sub-1018/anat/sub-1018_T1w.nii.gz
+sub-2348/anat/sub-2348_T1w.nii.gz

@@ -288,7 +288,8 @@ Implemented (step 3):
   `wants(key)` over the dataset tree (the `utils.keys` nested dicts of the
   unported datasets, or a `KeyAliases`): a key is wanted if it is equal,
   above or below a selected key; `Wants.restrict(group)` limits it to the
-  keys of one source's group. A `KeySelection` (its `wants`) or a plain
+  keys of one source's group, `Wants.unrestricted()` gives back the keys
+  of the whole harvest (r62). A `KeySelection` (its `wants`) or a plain
   list of names also work.
 * Label mapping: `LabelMap(to_bids, to_host=None)` with `keeps(selection,
   host_id)` and `hosts(selection)`; `numeric_labels(width, prefix)`
@@ -2154,7 +2155,8 @@ collection follows (r57):
   (`scripts/make_catalog.py` reads any such function); `help_group`
   "PRIME-DE collections". Archive indexes (r56): `index_subject` is
   `Collection.subject_of`, `index_needs` is true only for the archive's
-  tables with `participants="archive"`, `PrimeS3.subjects_in_archives`
+  tables with `participants="archive"` and `meta` wanted by the harvest
+  (`Wants.unrestricted`, r62), `PrimeS3.subjects_in_archives`
   is true: with bundled indexes harvest takes `--sub`
   (`harvest_takes_subjects`), skips the archives that hold no selected
   subject (recorded; the roast does not report them missing,
@@ -4624,3 +4626,35 @@ up as an XPASS failure once fixed (then drop the marker).
   caltech (no sidecars), neurospin (misspelt keys), rockefeller (mixed
   species); umbrella roasts of `--site crnl ohsu` and `--site
   rockefeller`.
+* r62: PRIME-DE plan P6, batch C: the two collections whose BIDS tree is
+  at the root of their archives (`wrapper=None`): `prime-rochester`
+  (listed in full, 3 cynomolgus macaques: bold named without a task,
+  `default_task="rest"`; `{}` sidecars; field maps `epi`; the page
+  table's "Macaque fascicularis" a value alias; 7-digit labels) and
+  `prime-uwmadison` (592 rhesus macaques, 30 parts
+  `UWMadison/site-uwmadison_part<n>.tar.gz`, 167 GB; sampled on the
+  first 4 MB of parts 1, 2 and 30; not `unc-wisconsin`).
+  UW-Madison is the first collection with `participants="archive"`
+  (part 1's quoted `participants.tsv`/`.json` win; the page table
+  `uwmadison.csv`, the same rows, then the bundled table, while part 1
+  is not harvested) and `harvest_subjects=True` (`--sub` without
+  indexes: every part is downloaded; with bundled indexes, the
+  generic #53/#54 machinery skips the parts of no selected subject: no
+  part-to-subject table in code). Core gap fixed: harvest gives each
+  source the keys of its own group (`Wants.restrict`), so the s3 source
+  of `raw` never saw `meta` and its index skipped part 1 (the tables);
+  `PrimeDataset.index_needs` reads `Wants.unrestricted()` (new: the
+  keys of the whole harvest), so `harvest --sub` keeps part 1 unless
+  `--keys raw`. Smaller changes: `PrimeS3.list` lists a folder of parts
+  once (`UWMadison/`: one request, not 30); the roast note of tables not
+  staged names the first three of many archives (`roaster.some`); the
+  README and roast help say where an archive-table collection's table
+  comes from; the docs generator handles collections in parts (glance
+  row "30 parts, first to last"), without sessions, with a listing
+  that starts with top-level files, and the archive's own table. Data
+  package 0.3.0 (tables of rochester and uwmadison; the `prime-data`
+  extra requires it). Tests: synthetic roast of rochester; uwmadison in
+  three parts on the fake bucket with fixture indexes (`--sub` skips a
+  part, keeps part 1 for `meta`, the archive's table wins; `--keys raw`
+  skips part 1 too and the roast says so; without indexes every part is
+  downloaded); umbrella roast of `--site rochester uwmadison`.

@@ -62,6 +62,7 @@ from brainspresso.datasets.indi.prime.dataset import (
 from brainspresso.errors import UsageError
 from brainspresso.roast.tables import TableError
 from brainspresso.sources import fcp
+from brainspresso.sources.base import Wants
 from brainspresso.sources.index import ArchiveIndex
 from brainspresso.sources.s3 import S3Bucket
 
@@ -246,6 +247,8 @@ SAMPLED = {
     # batch B (no page table)
     "caltech": set(), "lyon": {"T2w", "bold"}, "neurospin": {"T1w", "dwi"},
     "ohsu": {"T2w", "bold", "fmap"}, "iscmj": set(), "rockefeller": {"fmap"},
+    # batch C (rochester: listed in full; uwmadison: parts 1, 2 and 30)
+    "uwmadison": {"bold", "dwi", "fmap"},
 }
 #: BIDS suffixes of each datatype (of the collections' images)
 SUFFIXES = {
@@ -322,7 +325,10 @@ def test_rename_rules_give_bids_names(site):
         rel = c.remap(tuple(name.split("/")))
         assert rel is not None, name
         if "/" not in rel:
-            assert rel == "dataset_description.json", rel
+            # (the archive's own tables, with `participants="archive"`)
+            assert rel == "dataset_description.json" or (
+                c.participants == "archive" and
+                rel in roaster.ARCHIVE_TABLES), rel
             continue
         assert is_bids_name(rel), (name, rel)
         assert c.subject_of(tuple(name.split("/"))) == \
@@ -775,7 +781,8 @@ def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.requires_prime_data
-@pytest.mark.parametrize("version,older", [("0.2.0", False),
+@pytest.mark.parametrize("version,older", [("0.3.0", False),
+                                           ("0.2.0", True),
                                            ("0.1.0", True)])
 def test_participants_data_package_without_the_table(
         tmp_path, monkeypatch, version, older):
@@ -791,7 +798,7 @@ def test_participants_data_package_without_the_table(
     [note] = tables.notes
     assert f"brainspresso-prime-data {version} has no participants table " \
         "for ohsu: upgrade it" in note
-    assert ("needs 0.2.0 or later" in note) == older
+    assert ("needs 0.3.0 or later" in note) == older
     assert "install it" not in note
 
 
@@ -1027,6 +1034,7 @@ class Host:
         self.files = {}             # INDI files: name -> bytes
         self.cut = {}               # key -> number of GETs to cut
         self.gets = []              # (key, Range)
+        self.listings = []          # prefixes listed
 
     def put(self, key, data, mtime="2020-01-01T00:00:00.000Z"):
         self.objects[f"data/Projects/INDI/PRIME/{key}"] = (data, mtime)
@@ -1034,6 +1042,7 @@ class Host:
     def app(self):
         async def listing(request):
             prefix = request.query.get("prefix", "")
+            self.listings.append(prefix)
             contents = "".join(
                 f"<Contents><Key>{escape(k)}</Key><LastModified>{m}"
                 f"</LastModified><ETag>&quot;{hashlib.md5(d).hexdigest()}-2"
@@ -1513,7 +1522,7 @@ PAGES = Path(__file__).parents[1] / "packages" / "brainspresso-prime-data" \
 
 def page_ids(path: Path, table: Phenotype, width: int) -> list[tuple]:
     """(subject, session) of each row of a page table, read plainly"""
-    with open(path, newline="", encoding="utf-8") as f:
+    with open(path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     return [(phenotype.participant_label(r[table.id], width),
              phenotype.session_label(r[table.session], 3)
@@ -1559,7 +1568,9 @@ def test_aliases_and_archives_are_unique():
     files = [p.file for c in COLLECTIONS.values() for p in c.phenotypes]
     assert len(files) == len(set(files))
     for c in COLLECTIONS.values():
-        assert c.wrapper == f"site-{c.archives[0].removesuffix('.tar.gz')}"
+        # (or none: the BIDS tree at the root of the archives)
+        assert c.wrapper in (
+            None, f"site-{c.archives[0].removesuffix('.tar.gz')}")
 
 
 # ----------------------------------------------------------------------
@@ -1568,15 +1579,19 @@ def test_aliases_and_archives_are_unique():
 
 def collection_source(root: Path, site: str, members: dict) -> Path:
     """Write the harvested files of `prime-<site>`: a synthetic archive
-    (its description stored last) and the page tables as fetched"""
+    (its description stored last, in its wrapper folder; none without
+    one: rochester) and the page tables as fetched"""
     c = COLLECTIONS[site]
     src = root / "sourcedata"
     wrapper = c.wrapper
-    make_tar(src / c.archives[0], {
-        **{f"{wrapper}/{k}": v for k, v in members.items()},
-        f"{wrapper}/dataset_description.json":
-            js({"Name": site, "BIDSVersion": "1.0.2"}),
-    })
+    if wrapper is None:
+        make_tar(src / c.archives[0], members)
+    else:
+        make_tar(src / c.archives[0], {
+            **{f"{wrapper}/{k}": v for k, v in members.items()},
+            f"{wrapper}/dataset_description.json":
+                js({"Name": site, "BIDSVersion": "1.0.2"}),
+        })
     (src / "phenotype").mkdir(parents=True, exist_ok=True)
     for table in c.phenotypes:
         (src / "phenotype" / table.file).write_bytes(
@@ -1983,3 +1998,278 @@ def test_docs_pages_columns_and_sidecars():
     oxford = docs_script.page("oxford-pm")
     assert "Images come with their JSON sidecars" not in oxford
     assert "Images come with their JSON sidecars" in docs_script.page("amu")
+
+
+# ----------------------------------------------------------------------
+#   Batch C: BIDS at the root of the archives
+# ----------------------------------------------------------------------
+
+#: Subjects of rochester (7 digits)
+R1, R2, R3 = "1234570", "1234571", "1234572"
+
+
+def rochester_members() -> dict:
+    """Rochester, at the root of its archive and in its order: bold
+    without a task (both sidecars before both images), `{}` sidecars,
+    field maps `epi`"""
+    a = f"sub-{R1}/ses-001"
+    out = {
+        f"{a}/fmap/sub-{R1}_ses-001_acq-fMRI_dir-FH_epi.json": b"{}",
+        f"{a}/fmap/sub-{R1}_ses-001_acq-fMRI_dir-HF_epi.json": b"{}",
+        f"{a}/fmap/sub-{R1}_ses-001_acq-fMRI_dir-FH_epi.nii.gz": nii_bytes(),
+        f"{a}/fmap/sub-{R1}_ses-001_acq-fMRI_dir-HF_epi.nii.gz": nii_bytes(),
+        f"{a}/func/sub-{R1}_ses-001_dir-FH_bold.json": b"{}",
+        f"{a}/func/sub-{R1}_ses-001_dir-HF_bold.json": b"{}",
+        f"{a}/func/sub-{R1}_ses-001_dir-HF_bold.nii.gz":
+            nii_bytes((2, 2, 2, 3), tr=2.73),
+        f"{a}/func/sub-{R1}_ses-001_dir-FH_bold.nii.gz":
+            nii_bytes((2, 2, 2, 3), tr=2.73),
+    }
+    for sub in (R1, R2, R3):
+        anat = f"sub-{sub}/ses-001/anat/sub-{sub}_ses-001_T1w"
+        out[f"{anat}.json"] = b"{}"
+        out[f"{anat}.nii.gz"] = nii_bytes()
+    return out
+
+
+def test_roast_rochester(tmp_path):
+    """Rochester (no wrapper, no description): bold without a task takes
+    `task-rest` (before `dir`), its `{}` sidecars get TaskName and the
+    header's TR; the page table's "Macaque fascicularis" is read as a
+    binomial name, its isoflurane column kept"""
+    root = roasted(tmp_path, "rochester", rochester_members())
+    a = f"sub-{R1}/ses-001"
+    assert raw_tree(root) == META | {
+        f"sub-{s}/ses-001/anat/sub-{s}_ses-001_T1w{e}"
+        for s in (R1, R2, R3) for e in (".nii.gz", ".json")} | {
+        f"{a}/{d}/sub-{R1}_ses-001_{n}{e}"
+        for d, n in (("func", "task-rest_dir-FH_bold"),
+                     ("func", "task-rest_dir-HF_bold"),
+                     ("fmap", "acq-fMRI_dir-FH_epi"),
+                     ("fmap", "acq-fMRI_dir-HF_epi"))
+        for e in (".nii.gz", ".json")}
+    for d in ("FH", "HF"):
+        bold = json.loads((root / f"{a}/func/sub-{R1}_ses-001_task-rest_dir-"
+                           f"{d}_bold.json").read_text())
+        assert bold == {"TaskName": "rest", "RepetitionTime": 2.73}
+    assert json.loads((root / f"{a}/fmap/sub-{R1}_ses-001_acq-fMRI_dir-FH"
+                       "_epi.json").read_text()) == {}
+    assert read_tsv(root / "participants.tsv") == [
+        ["participant_id", "species", "sex", "age", "weight", "isoflurane"],
+        [f"sub-{R1}", "Macaca fascicularis", "F", "3", "3.1", "1.5"],
+        [f"sub-{R2}", "Macaca fascicularis", "M", "3", "4.2", "1.5"],
+        [f"sub-{R3}", "Macaca fascicularis", "M", "3", "3.8", "1.5"],
+    ]
+    c = COLLECTIONS["rochester"]
+    assert c.wrapper is None and not c.mixed and c.width == 7
+    assert c.remap((f"sub-{R1}", "ses-001", "func",
+                    f"sub-{R1}_ses-001_dir-FH_bold.nii.gz")) == \
+        f"{a}/func/sub-{R1}_ses-001_task-rest_dir-FH_bold.nii.gz"
+
+
+UWM = COLLECTIONS["uwmadison"]
+#: Names of the three synthetic parts (those of the first three parts)
+UWM_PARTS = UWM.archives[:3]
+#: The archive's participants table (every cell quoted, as in part 1)
+UWM_TSV = (b'"participant_id"\t"age"\t"sex"\n"sub-1001"\t1.756164384\t"M"\n'
+           b'"sub-1002"\t1.783561644\t"F"\n"sub-2102"\t2.5\t"F"\n')
+
+
+def uwm_parts() -> list[dict]:
+    """Members of three synthetic parts of UW-Madison (BIDS at their
+    root, no sessions): part 1 starts with the archive's description and
+    tables; each part holds other subjects"""
+    def t1w(sub):
+        return {f"sub-{sub}/anat/sub-{sub}_T1w.nii.gz": nii_bytes(),
+                f"sub-{sub}/anat/sub-{sub}_T1w.json":
+                    js({"EchoTime": 0.005412, "InversionTime": 0.6})}
+
+    return [
+        {"dataset_description.json":
+            js({"Name": "UW-Madison Rhesus MRI", "BIDSVersion": "1.6.0"}),
+         "participants.json": js({"age": {
+             "Description": "age at the time of MRI", "Units": "years"}}),
+         "participants.tsv": UWM_TSV,
+         **t1w("1001")},
+        {**t1w("1002"),
+         "sub-1002/dwi/sub-1002_dwi.nii.gz": nii_bytes((2, 2, 2, 2)),
+         "sub-1002/dwi/sub-1002_dwi.bval": b"0 1000\n",
+         "sub-1002/dwi/sub-1002_dwi.bvec": b"0 1\n0 0\n0 0\n",
+         "sub-1002/func/sub-1002_task-rest_bold.nii.gz":
+             nii_bytes((2, 2, 2, 3), tr=2.0)},
+        {**t1w("2102"),
+         "sub-2102/fmap/sub-2102_fieldmap.nii.gz": nii_bytes(),
+         "sub-2102/fmap/sub-2102_fieldmap.json": js({"Units": "Hz"})},
+    ]
+
+
+@pytest.fixture
+def uwmadison(tmp_path, host, monkeypatch):
+    """UW-Madison in three parts on the fake bucket (and its page table);
+    returns the bytes of each part"""
+    monkeypatch.setitem(COLLECTIONS, "uwmadison", dataclasses.replace(
+        UWM, archives=UWM_PARTS))
+    data = []
+    for key, members in zip(UWM_PARTS, uwm_parts()):
+        path = make_tar(tmp_path / "parts" / Path(key).name, members)
+        data.append(path.read_bytes())
+        host.put(key, data[-1])
+    host.files["uwmadison.csv"] = (PAGES / "uwmadison.csv").read_bytes()
+    return data
+
+
+def uwm_indexes(tmp_path, monkeypatch, data):
+    """Bundled indexes of the three parts (`index/prime-uwmadison/`)"""
+    folder = tmp_path / "index"
+    for key, part in zip(UWM_PARTS, data):
+        index_of(Path(key).name, part).dump(folder)
+    monkeypatch.setattr(PrimeDataset, "index_folder", lambda self: folder)
+
+
+def test_uwmadison_declaration():
+    """30 parts under `UWMadison/`, BIDS at their root; `--sub` taken by
+    harvest even without indexes; the top-level tables of part 1 are
+    needed by `meta` (index skipping), the other top-level files not"""
+    assert UWM.archives == tuple(
+        f"UWMadison/site-uwmadison_part{n}.tar.gz" for n in range(1, 31))
+    assert UWM.wrapper is None and UWM.participants == "archive"
+    ds = dataset("prime-uwmadison")
+    assert ds.harvest_takes_subjects()
+    assert "subjects" in ds.groups("harvest")
+    part1 = Path(UWM.archives[0]).name
+    assert ds.index_subject(("sub-1001", "anat", "sub-1001_T1w.nii.gz"),
+                            part1) == "1001"
+    assert ds.index_subject(("participants.tsv",), part1) is None
+    for name in ("participants.tsv", "participants.json"):
+        assert ds.index_needs((name,), part1, lambda k: k == "meta")
+        assert not ds.index_needs((name,), part1, lambda k: k == "raw")
+    assert not ds.index_needs(("dataset_description.json",), part1,
+                              lambda k: True)
+    # (harvest gives the s3 source the keys of its group, `raw`: the
+    # tables are needed if the whole harvest wants `meta`)
+    group = Wants().restrict(["raw"])
+    assert not group("meta") and group.unrestricted()("meta")
+    assert ds.index_needs(("participants.tsv",), part1, group)
+    assert not ds.index_needs(("participants.tsv",), part1,
+                              Wants(["raw"]).restrict(["raw"]))
+    # (the page table: the same rows as the archive's table)
+    rows = phenotype.read_page(PAGES / "uwmadison.csv", UWM,
+                               UWM.phenotypes[0])
+    assert len(rows) == 592 and rows[0] == {
+        "participant_id": "sub-1001", "species": "Macaca mulatta",
+        "age": "1.756164384", "sex": "M"}
+    assert "from the archive's own table" in UWM.readme()
+
+
+def test_info_of_uwmadison(capsys):
+    """`info` of a collection in parts: their number, the first and the
+    last; the archive's own table, then the page table"""
+    bx("prime-uwmadison", "info")
+    out = capsys.readouterr().out
+    assert "archives: 30 parts, UWMadison/site-uwmadison_part1.tar.gz to " \
+        "UWMadison/site-uwmadison_part30.tar.gz" in out
+    assert "participants: the archive's own table (else " \
+        "https://fcon_1000.projects.nitrc.org/indi/PRIME/files/" \
+        "uwmadison.csv)" in out
+
+
+def test_uwmadison_parts_skipped_by_indexes(tmp_path, host, uwmadison,
+                                           monkeypatch):
+    """`harvest --sub` with indexes: one listing of `UWMadison/`; the
+    parts that hold no selected subject are not downloaded, except part
+    1 for its tables (`meta`); the roast reads the archive's own table
+    (quoted cells repaired, species added), which wins over the page
+    table, and does not report the skipped part missing"""
+    uwm_indexes(tmp_path, monkeypatch, uwmadison)
+    bx("prime-uwmadison", "harvest", tmp_path, "--sub", "2102")
+    assert host.listings == ["data/Projects/INDI/PRIME/UWMadison/"]
+    root = tmp_path / "PRIME-DE" / "uwmadison"
+    src = root / "sourcedata"
+    assert [(src / k).is_file() for k in UWM_PARTS] == [True, False, True]
+    assert not any(UWM_PARTS[1] in k for k, _ in host.gets)
+    assert (src / "phenotype" / "uwmadison.csv").is_file()
+    assert Path(UWM_PARTS[1]).name in json.loads(
+        (root / ".brainspresso" / "skipped_archives.json").read_text())
+    bx("prime-uwmadison", "roast", tmp_path, "--sub", "2102")
+    assert raw_tree(root) == META | {
+        "sub-2102/anat/sub-2102_T1w.nii.gz", "sub-2102/anat/sub-2102_T1w.json",
+        "sub-2102/fmap/sub-2102_fieldmap.nii.gz",
+        "sub-2102/fmap/sub-2102_fieldmap.json"}
+    header = ["participant_id", "species", "age", "sex"]
+    assert read_tsv(raw_file(root, "participants.tsv")) == [
+        header, ["sub-2102", "Macaca mulatta", "2.5", "F"]]
+    # (the pristine copy: every row of the archive's table, not the 592
+    # of the page table)
+    assert read_tsv(layout_of(root).original(
+        raw_file(root, "participants.tsv"))) == [
+        header, ["sub-1001", "Macaca mulatta", "1.756164384", "M"],
+        ["sub-1002", "Macaca mulatta", "1.783561644", "F"],
+        ["sub-2102", "Macaca mulatta", "2.5", "F"]]
+    meta = json.loads(raw_file(root, "participants.json").read_text())
+    assert meta["age"]["Units"] == "years" and "species" in meta
+    assert json.loads(raw_file(root, "dataset_description.json")
+                      .read_text()) == UWM.description()
+
+
+@pytest.mark.requires_prime_data
+def test_uwmadison_raw_harvest_skips_the_tables(tmp_path, host, uwmadison,
+                                               monkeypatch, capsys):
+    """`harvest --keys raw --sub`: part 1 is skipped too (its tables are
+    only needed by `meta`); the roast says so, and how to get them, and
+    uses the bundled table meanwhile"""
+    uwm_indexes(tmp_path, monkeypatch, uwmadison)
+    bx("prime-uwmadison", "harvest", tmp_path, "--keys", "raw",
+       "--sub", "2102")
+    root = tmp_path / "PRIME-DE" / "uwmadison"
+    src = root / "sourcedata"
+    assert [(src / k).is_file() for k in UWM_PARTS] == [False, False, True]
+    capsys.readouterr()
+    bx("prime-uwmadison", "roast", tmp_path, "--sub", "2102")
+    out = capsys.readouterr().out
+    assert "not harvested, site-uwmadison_part1.tar.gz, " \
+        "site-uwmadison_part2.tar.gz may hold the tables of the " \
+        "collection" in out
+    assert "--keys meta" in out and "not found in sourcedata/, " not in out
+    # (of many parts: the first ones)
+    assert roaster.some([f"p{n}" for n in range(1, 30)]) == \
+        "p1, p2, p3 and 26 others"
+    assert roaster.some(["p1", "p2", "p3", "p4"]) == "p1, p2, p3, p4"
+    assert read_tsv(raw_file(root, "participants.tsv")) == [
+        ["participant_id", "species", "sex", "age", "weight"],
+        ["sub-2102", "Macaca mulatta", "M", "1.931506849", "n/a"]]
+
+
+def test_uwmadison_without_indexes(tmp_path, host, uwmadison):
+    """No index: harvest takes `--sub` (`harvest_subjects`), and
+    downloads every part; the roast keeps the selected subject"""
+    assert not dataset("prime-uwmadison").archive_indexes()
+    bx("prime-uwmadison", "harvest", tmp_path, "--sub", "2102")
+    root = tmp_path / "PRIME-DE" / "uwmadison"
+    assert all((root / "sourcedata" / k).is_file() for k in UWM_PARTS)
+    bx("prime-uwmadison", "roast", tmp_path, "--sub", "2102")
+    assert {p.split("/")[0] for p in raw_tree(root) - META} == {"sub-2102"}
+    bx("prime-uwmadison", "roast", tmp_path)
+    assert {p.split("/")[0] for p in raw_tree(root) - META} == {
+        "sub-1001", "sub-1002", "sub-2102"}
+    assert raw_tree(root) >= {"sub-1002/dwi/sub-1002_dwi.bval",
+                              "sub-1002/func/sub-1002_task-rest_bold.json"}
+    bold = json.loads(raw_file(
+        root, "sub-1002/func/sub-1002_task-rest_bold.json").read_text())
+    assert bold == {"TaskName": "rest", "RepetitionTime": 2.0}
+    assert [r[0] for r in read_tsv(raw_file(root, "participants.tsv"))] \
+        == ["participant_id", "sub-1001", "sub-1002", "sub-2102"]
+
+
+def test_docs_pages_of_batch_c():
+    """The pages of rochester (listed in full) and uwmadison (parts, the
+    archive's own table)"""
+    rochester = docs_script.page("rochester")
+    assert "These names are those of the first members" not in rochester
+    assert "`task-rest`" in rochester and "session labels 3" in rochester
+    uwm = docs_script.page("uwmadison")
+    assert "30 parts, `UWMadison/site-uwmadison_part1.tar.gz` to " \
+        "`UWMadison/site-uwmadison_part30.tar.gz` (167.4 GB)" in uwm
+    assert "there are no session folders" in uwm
+    assert "The participants table is the archive's own" in uwm
+    assert "first members of parts 1, 2 and 30" in uwm
+

@@ -943,13 +943,15 @@ def test_every_collection_is_a_site(every_collection, capsys):
     """The sites are every declared collection (batch A included), with
     the INDI page names as aliases; `info` lists each"""
     ds = PrimeUmbrella()
-    assert ds.site_names == tuple(COLLECTIONS) and len(COLLECTIONS) >= 20
+    assert ds.site_names == tuple(COLLECTIONS) and len(COLLECTIONS) >= 24
     assert {"amu", "ion", "mcgill", "mountsinai-p", "mountsinai-s",
             "newcastle", "nin", "nki", "oxford-pm", "princeton", "sbri",
             "ucdavis", "uminn", "uwo",
             # batch B
             "caltech", "iscmj", "lyon", "neurospin", "ohsu",
-            "rockefeller"} <= set(ds.site_names)
+            "rockefeller",
+            # batch C
+            "rochester", "uwmadison"} <= set(ds.site_names)
     assert sorted(ds.select_sites(["mssm1", "MSSM2", "oxford2",
                                    "prime-nki", "crnl"])) == [
         "lyon", "mountsinai-p", "mountsinai-s", "nki", "oxford-pm"]
@@ -1220,3 +1222,37 @@ def test_sites_of_mixed_species(every_collection, tmp_path, capsys):
     assert any(line.split()[:4] == ["rockefeller", "prime-rockefeller",
                                     "Macaca", "mulatta,"]
                for line in capsys.readouterr().out.splitlines())
+
+
+def test_sites_of_batch_c(every_collection, tmp_path, monkeypatch):
+    """`bx prime roast --site rochester uwmadison` (BIDS at the root of
+    their archives; uwmadison in parts, here one, with its own table):
+    the merged participants with the species and tables of each, the
+    README rows"""
+    uwm = COLLECTIONS["uwmadison"]
+    monkeypatch.setitem(COLLECTIONS, "uwmadison", dataclasses.replace(
+        uwm, archives=uwm.archives[:1]))
+    top = tmp_path / "PRIME-DE"
+    init_layout(top / "rochester", "flat")
+    collection_source(top / "rochester", "rochester", {
+        "sub-1234570/ses-001/func/sub-1234570_ses-001_dir-FH_bold.nii.gz":
+            nii_bytes((2, 2, 2, 3), tr=2.73)})
+    init_layout(top / "uwmadison", "flat")
+    collection_source(top / "uwmadison", "uwmadison", {
+        "participants.tsv": b'"participant_id"\t"age"\t"sex"\n'
+                            b'"sub-1001"\t1.75\t"M"\n',
+        "sub-1001/anat/sub-1001_T1w.nii.gz": nii_bytes()})
+    bx("prime", "roast", "--out", top, "--site", "rochester", "uwmadison")
+    assert (top / "rochester" / "sub-1234570" / "ses-001" / "func" /
+            "sub-1234570_ses-001_task-rest_dir-FH_bold.json").is_file()
+    rows = participants(top / "participants.tsv")
+    assert sorted((r["participant_id"], r["site"], r["species"], r["sex"],
+                   r["age"]) for r in rows) == [
+        ("sub-1001", "uwmadison", "Macaca mulatta", "M", "1.75"),
+        ("sub-1234570", "rochester", "Macaca fascicularis", "F", "3")]
+    readme = (top / "README").read_text()
+    assert "| rochester | University of Rochester Medical Center | " \
+        "*Macaca fascicularis* | 1 |" in readme, readme
+    assert "| uwmadison | University of Wisconsin\u2013Madison | " \
+        "*Macaca mulatta* | 1 |" in readme, readme
+

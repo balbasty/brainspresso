@@ -298,6 +298,21 @@ def archive_tables(ctx: RoastContext, collection: Collection
     return rows, sidecar, phenotypes, inputs
 
 
+def some(names: list[str], shown: int = 3) -> str:
+    """
+    Names of archives in a note: the first ones of many (parts).
+
+    ```python
+    some(["p1", "p2", "p3", "p4"])          # "p1, p2, p3, p4"
+    some(["p1", "p2", "p3", "p4", "p5"])    # "p1, p2, p3 and 2 others"
+    ```
+    """
+    if len(names) <= shown + 1:
+        return ", ".join(names)
+    rest = len(names) - shown
+    return f"{', '.join(names[:shown])} and {rest} others"
+
+
 def unstaged_note(ctx: RoastContext, collection: Collection) -> str:
     """
     The note of a roast that found no staged `participants.tsv`.
@@ -312,12 +327,12 @@ def unstaged_note(ctx: RoastContext, collection: Collection) -> str:
     missing = [name for name in missing if name not in skipped]
     if missing:
         return (f"{collection.name}: no participants.tsv staged from the "
-                f"archives: {', '.join(missing)} not found in sourcedata/, "
+                f"archives: {some(missing)} not found in sourcedata/, "
                 f"and may hold the tables of the collection; harvest it "
                 f"(with `--keys meta`), then roast again")
     if skipped:
         return (f"{collection.name}: no participants.tsv staged from the "
-                f"archives: not harvested, {', '.join(skipped)} may hold "
+                f"archives: not harvested, {some(skipped)} may hold "
                 f"the tables of the collection (`harvest --sub` without "
                 f"`--keys meta` skips an archive of no selected subject); "
                 f"harvest with `--keys meta` (and the same --sub), then "

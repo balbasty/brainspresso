@@ -138,9 +138,15 @@ class PrimeDataset(Dataset):
         Whether the roaster reads a member of no subject.
 
         Only the archive's top-level tables, with `participants =
-        "archive"` and `meta` wanted (the other top-level files, junk
-        and members outside the subject folders are never read).
+        "archive"` and `meta` wanted by the harvest (the other top-level
+        files, junk and members outside the subject folders are never
+        read). `meta` is a key of the page tables' source: the archives'
+        source asks with the keys of its own group (`raw`), so the keys
+        of the whole harvest are read (`Wants.unrestricted`).
         """
+        unrestricted = getattr(wants, "unrestricted", None)
+        if callable(unrestricted):
+            wants = unrestricted()
         if self.collection.participants != "archive" or not wants("meta"):
             return False
         rel = self.collection.remap(tuple(parts))
@@ -158,12 +164,16 @@ class PrimeDataset(Dataset):
     def describe(self, command):
         """Help of roast."""
         if command == "roast":
+            c = self.collection
+            first = "the archive's own `participants.tsv`, else from " \
+                if c.participants == "archive" else ""
             return (
-                f"Convert the archive of {self.title} to BIDS.\n\n"
+                f"Convert the archive{'s' if len(c.archives) > 1 else ''} "
+                f"of {self.title} to BIDS.\n\n"
                 "Images are copied as they are, their file names and "
                 "sidecars repaired (`run_1` and entity order; misspelt "
                 "keys, `TaskName`). `participants.tsv` (species, sex, age, "
-                "weight) comes from the table of the INDI page in "
+                f"weight) comes from {first}the table of the INDI page in "
                 "`sourcedata/phenotype/`, else from the curated copy of "
                 f"{DATA_PACKAGE}; it lists the subjects whose folder is on "
                 "disk (all of them are in the pristine copy, "
@@ -211,11 +221,15 @@ class PrimeDataset(Dataset):
                                          if c.access == "encrypted" else ""))
         if c.kind != "raw":
             print(f"  kind: {c.kind}")
-        print(f"  archives: {', '.join(c.archives)}")
+        print("  archives: " + (
+            f"{len(c.archives)} parts, {c.archives[0]} to {c.archives[-1]}"
+            if len(c.archives) > 3 else ", ".join(c.archives)))
+        pages = ", ".join(p.url for p in c.phenotypes)
         print("  participants: " + (
-            "the archive's own table" if c.participants == "archive"
-            else ", ".join(p.url for p in c.phenotypes)
-            or f"curated table of {DATA_PACKAGE}"))
+            "the archive's own table" + (f" (else {pages})" if pages
+                                         else "")
+            if c.participants == "archive"
+            else pages or f"curated table of {DATA_PACKAGE}"))
         print(f"  INDI page: {c.url}")
 
 

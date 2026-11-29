@@ -972,10 +972,15 @@ def test_every_collection_is_a_site(every_collection, capsys):
             "caltech", "iscmj", "lyon", "neurospin", "ohsu",
             "rockefeller",
             # batch C
-            "rochester", "uwmadison"} <= set(ds.site_names)
+            "rochester", "uwmadison",
+            # batches D and E
+            "madi700", "utrecht"} <= set(ds.site_names)
     assert sorted(ds.select_sites(["mssm1", "MSSM2", "oxford2",
                                    "prime-nki", "crnl"])) == [
         "lyon", "mountsinai-p", "mountsinai-s", "nki", "oxford-pm"]
+    assert ds.select_sites(["madi@700", "NINPBBUtrecht", "prime-utrecht"]
+                           ) == ("madi700", "utrecht")
+    assert "derivatives" in ds.keys_for("roast").all_choices()
     assert "fmap" in ds.keys_for("roast").all_choices()
     assert ds.member("nki").collection is COLLECTIONS["nki"]
     bx("prime", "info")

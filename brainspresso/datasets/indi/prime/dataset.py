@@ -17,13 +17,16 @@ from cyclopts import Parameter
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.prime.collection import (
     DATA_PACKAGE,
+    DERIVATIVES,
     Collection,
 )
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
 from brainspresso.datasets.indi.prime.harvest import DEFAULTS, sources
 from brainspresso.datasets.indi.prime.roaster import (
     ARCHIVE_TABLES,
+    check_labels,
     check_subjects,
+    roast_spec,
     roasted_subjects,
 )
 from brainspresso.datasets.options import OptionGroup, Panel, option_group
@@ -104,6 +107,8 @@ class PrimeDataset(Dataset):
     def __init__(self, collection: Collection, **arguments):
         super().__init__(**arguments)
         self.collection = collection
+        #: archive -> its labels (`Collection.labels`, from its index)
+        self._labels: dict[str, dict] = {}
 
     @property
     def name(self):
@@ -124,7 +129,7 @@ class PrimeDataset(Dataset):
     def help(self):
         """Help of the collection."""
         c = self.collection
-        more = HELP_DERIVATIVE.format(derivative=c.derivative) \
+        more = HELP_DERIVATIVE.format(derivative=c.afni_name) \
             if c.kind == "derivative" else ""
         if c.encrypted:
             more += HELP_ENCRYPTED.format(password=c.password)
@@ -157,10 +162,12 @@ class PrimeDataset(Dataset):
         return folder if folder.is_dir() else None
 
     def keys_for(self, command):
-        """Roast keys: `meta` and the BIDS keys of the collection."""
+        """
+        Roast keys: `meta` and the BIDS keys of the collection, and
+        `derivatives` (off by default) if its archives hold derivatives.
+        """
         if command == "roast":
-            keys = ("meta", *self.collection.keys)
-            return KeySpec(self.collection.key_aliases(), keys, keys)
+            return roast_spec(self.collection)
         return self.keys
 
     def options(self, command):
@@ -176,24 +183,55 @@ class PrimeDataset(Dataset):
             groups = tuple(g for g in groups if g != "sessions")
         return groups
 
+    def labels(self, values):
+        """
+        Subject labels of `--sub` values; a number is an error for a
+        collection whose labels are not numbers (`width` None: MADI@700's
+        `sub-m01`).
+        """
+        labels = super().labels(values)
+        check_labels(self.collection, labels)
+        return labels
+
     def index_subject(self, parts, archive):
-        """Subject of an archive member (`Collection.subject_of`)."""
-        return self.collection.subject_of(parts)
+        """
+        Subject of an archive member (`Collection.subject_of`; members
+        of its derivatives included), with the labels of the whole
+        archive (`Collection.labels`, from its index) where subject
+        labels hold a species.
+        """
+        labels = None
+        if self.collection.label_species:
+            labels = self._labels.get(archive)
+            if labels is None:
+                index = self.archive_indexes().get(archive)
+                labels = self.collection.labels(
+                    [m.parts for m in index.members if m.parts]
+                    if index is not None else ())
+                self._labels[archive] = labels
+        return self.collection.subject_of(parts, labels)
 
     def index_needs(self, parts, archive, wants):
         """
         Whether the roaster reads a member of no subject.
 
-        Only the archive's top-level tables, with `participants =
-        "archive"` and `meta` wanted by the harvest (the other top-level
-        files, junk and members outside the subject folders are never
-        read). `meta` is a key of the page tables' source: the archives'
+        The archive's top-level tables, with `participants = "archive"`
+        and `meta` wanted by the harvest, and the files of no subject of
+        its derivatives (templates, descriptions: `raw` wanted, the
+        archives that a roast of `derivatives` reads); the other
+        top-level files, junk and members outside the subject folders are
+        never read. `meta` is a key of the page tables' source: the archives'
         source asks with the keys of its own group (`raw`), so the keys
         of the whole harvest are read (`Wants.unrestricted`).
         """
         unrestricted = getattr(wants, "unrestricted", None)
         if callable(unrestricted):
             wants = unrestricted()
+        found = self.collection.remap_derivative(tuple(parts))
+        if found is not None:
+            # (a file of no subject of a derivative, a template: in the
+            # archives of `raw`, for a roast of `derivatives`)
+            return wants("raw") or wants(DERIVATIVES)
         if self.collection.participants != "archive" or not wants("meta"):
             return False
         rel = self.collection.remap(tuple(parts))
@@ -325,7 +363,7 @@ class PrimeDataset(Dataset):
             c = self.collection
             return (
                 f"Convert the AFNI datasets of {self.title} to NIfTI, in "
-                f"the derivative dataset `derivatives/{c.derivative}/`.\n\n"
+                f"the derivative dataset `derivatives/{c.afni_name}/`.\n\n"
                 "Each dataset (`--keys "
                 + " ".join(c.keys) + "`) is written as its BIDS file, "
                 "with a sidecar from its AFNI header (the labels and "
@@ -355,6 +393,11 @@ class PrimeDataset(Dataset):
                 f"{DATA_PACKAGE}; it lists the subjects whose folder is on "
                 "disk (all of them are in the pristine copy, "
                 "`.brainspresso/orig/`)."
+                + (f"\n\nThe derivatives of the archive (`--keys "
+                   f"{DERIVATIVES}`, not roasted by default) are copied to "
+                   f"`derivatives/`: "
+                   + ", ".join(f"`{d.output}`" for d in c.derivatives)
+                   + "." if c.derivatives else "")
             )
         return super().describe(command)
 
@@ -404,9 +447,12 @@ class PrimeDataset(Dataset):
                   "keys from the table of collections of the PRIME-DE "
                   "page, unverified")
         if c.kind != "raw":
-            print(f"  kind: {c.kind} (derivatives/{c.derivative}/: AFNI "
+            print(f"  kind: {c.kind} (derivatives/{c.afni_name}/: AFNI "
                   f"datasets converted to NIfTI)")
         print(f"  archives: {c.archive_summary()}")
+        if c.derivatives:
+            print(f"  derivatives (--keys {DERIVATIVES}): "
+                  + ", ".join(d.output for d in c.derivatives))
         pages = ", ".join(p.url for p in c.phenotypes)
         print("  participants: " + (
             "the archive's own table" + (f" (else {pages})" if pages

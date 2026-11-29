@@ -16,6 +16,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import socket
 import sys
 import tarfile
@@ -50,9 +51,11 @@ from brainspresso.datasets.indi.prime import (
 from brainspresso.datasets.indi.prime import phenotype, roaster
 from brainspresso.datasets.indi.prime.collection import (
     ANY,
+    JUNK,
     PRIME_DE,
     AfniOutput,
     Collection,
+    Derivative,
     Phenotype,
 )
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
@@ -213,10 +216,14 @@ def test_declarations(site):
     # tables, or the table of a page that has none), and a sessions table
     # for a collection with a page table of sessions
     rows = phenotype.read_bundled(c.fallback, phenotype.header(c))
-    # (a mixed collection: `n/a` where no source says the species)
+    # (a mixed collection: `n/a` where no source says the species; one
+    # whose labels hold the species: those it declares, NCBI names)
     assert rows and {r["species"] for r in rows} <= \
-        set(phenotype.SPECIES.values()) | ({"n/a"} if c.mixed else set())
-    assert set(c.species_names) <= set(phenotype.SPECIES.values())
+        set(phenotype.SPECIES.values()) | ({"n/a"} if c.mixed else set()) \
+        | (set(c.species_names) if c.label_species else set())
+    assert all(s in phenotype.SPECIES.values() or (
+        c.label_species and re.fullmatch(r"[A-Z][a-z]+( [a-z]+){1,2}", s))
+        for s in c.species_names)
     if c.page_tables("sessions"):
         sessions = phenotype.read_bundled(
             c.sessions_fallback,
@@ -253,7 +260,13 @@ SAMPLED = {
     "ohsu": {"T2w", "bold", "fmap"}, "iscmj": set(), "rockefeller": {"fmap"},
     # batch C (rochester: listed in full; uwmadison: parts 1, 2 and 30)
     "uwmadison": {"bold", "dwi", "fmap"},
+    # batches D and E
+    "madi700": {"dwi", "fmap"}, "utrecht": set(),
 }
+#: Top-level files of the archives besides their tables (dropped)
+TOP_LEVEL = {"dataset_description.json", "README", "CHANGES"}
+#: Wrappers that are not `site-<archive>`
+WRAPPERS = {"madi700": ("MADI@700",)}
 #: BIDS suffixes of each datatype (of the collections' images)
 SUFFIXES = {
     "anat": {"T1w", "T2w", "FLAIR", "PDw", "T2starw", "MP2RAGE", "UNIT1"},
@@ -283,7 +296,8 @@ LISTED = sorted(s for s, c in COLLECTIONS.items()
 def test_listings():
     """Every collection whose archive can be read has a listing; the
     encrypted ones have none (`test_prime_encrypted.py`)"""
-    listed = {p.stem for p in DATA.glob("*.txt")}
+    listed = {p.stem for p in DATA.glob("*.txt")
+              if not p.stem.endswith("-derivatives")}
     assert listed == {s for s, c in COLLECTIONS.items() if not c.encrypted}
 
 
@@ -343,10 +357,14 @@ def test_rename_rules_give_bids_names(site):
     images, sidecars = set(), set()
     for name in listing(site):
         rel = c.remap(tuple(name.split("/")))
-        assert rel is not None, name
+        if rel is None:
+            # (macOS metadata: AppleDouble files, `.DS_Store`)
+            assert any(p.startswith("._") or p in JUNK
+                       for p in name.split("/")), name
+            continue
         if "/" not in rel:
             # (the archive's own tables, with `participants="archive"`)
-            assert rel == "dataset_description.json" or (
+            assert rel in TOP_LEVEL or (
                 c.participants == "archive" and
                 rel in roaster.ARCHIVE_TABLES), rel
             continue
@@ -377,7 +395,7 @@ def test_declaration_checks(tmp_path, monkeypatch):
     assert "Access: encrypted archive: Ask INDI" in dua.readme()
     afni = (AfniOutput("Anat", "anat", "anat/space-orig_T1w", "x"),)
     derivative = Collection(**{**base, "kind": "derivative",
-                               "derivative": "x", "afni": afni,
+                               "afni_name": "x", "afni": afni,
                                "keys": ("anat",)})
     assert derivative.kind == "derivative"
     for bad in ({"keys": ("epi",)}, {"licence": "MIT"},
@@ -385,13 +403,20 @@ def test_declaration_checks(tmp_path, monkeypatch):
                 {"access": "encrypted", "password": "x"},   # (its name)
                 {"password": "x"},                  # (not encrypted)
                 {"kind": "derivative"},             # (no derivative)
-                {"kind": "derivative", "derivative": "x"},  # (no afni)
-                {"kind": "derivative", "derivative": "x", "afni": afni},
-                {"kind": "derivative", "derivative": "x", "afni": afni * 2,
+                {"kind": "derivative", "afni_name": "x"},  # (no afni)
+                {"kind": "derivative", "afni_name": "x", "afni": afni},
+                {"kind": "derivative", "afni_name": "x", "afni": afni * 2,
                  "keys": ("anat",)},
-                {"kind": "derivative", "derivative": "a_b", "afni": afni,
+                # (a derivatives collection has no `derivatives` of r63,
+                # nor their key)
+                {"kind": "derivative", "afni_name": "x", "afni": afni,
+                 "keys": ("anat",), "derivatives": (Derivative("d", "D"),)},
+                {"kind": "derivative", "afni_name": "x", "keys":
+                 ("derivatives",), "afni": (AfniOutput(
+                     "A", "derivatives", "anat/x_T1w", "x"),)},
+                {"kind": "derivative", "afni_name": "a_b", "afni": afni,
                  "keys": ("anat",)},
-                {"derivative": "x"}, {"afni": afni},
+                {"afni_name": "x"}, {"afni": afni},
                 {"licence": "not spdx!"}, {"archives": ()},
                 {"access": "secret"}, {"kind": "mixed"},
                 {"participants": "csv"}, {"drop_entities": ("foo",)},
@@ -823,7 +848,8 @@ def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.requires_prime_data
-@pytest.mark.parametrize("version,older", [("0.4.0", False),
+@pytest.mark.parametrize("version,older", [("0.5.0", False),
+                                           ("0.4.0", True),
                                            ("0.3.0", True),
                                            ("0.2.0", True),
                                            ("0.1.0", True)])
@@ -841,7 +867,7 @@ def test_participants_data_package_without_the_table(
     [note] = tables.notes
     assert f"brainspresso-prime-data {version} has no participants table " \
         "for ohsu: upgrade it" in note
-    assert ("needs 0.4.0 or later" in note) == older
+    assert ("needs 0.5.0 or later" in note) == older
     assert "install it" not in note
 
 
@@ -1621,12 +1647,13 @@ def test_aliases_and_archives_are_unique():
     files = [p.file for c in COLLECTIONS.values() for p in c.phenotypes]
     assert len(files) == len(set(files))
     for c in COLLECTIONS.values():
-        # (or none: the BIDS tree at the root of the archives; any folder:
-        # an encrypted archive, never seen; the AFNI folder of georgetown)
-        expected = {"georgetown": "Archakov2020"}.get(c.site) or (
-            ANY if c.encrypted else
-            f"site-{c.archives[0].removesuffix('.tar.gz')}")
-        assert c.wrapper in (None, expected), c.site
+        # (or none: the BIDS tree at the root of the archives; MADI@700:
+        # a folder of its own name; any folder: an encrypted archive,
+        # never seen; the AFNI folder of georgetown)
+        assert c.wrapper in (
+            None, f"site-{c.archives[0].removesuffix('.tar.gz')}",
+            *WRAPPERS.get(c.site, ()), *((ANY,) if c.encrypted else ()),
+            *(("Archakov2020",) if c.site == "georgetown" else ())), c.site
 
 
 # ----------------------------------------------------------------------

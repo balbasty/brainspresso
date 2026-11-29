@@ -103,6 +103,7 @@ import roast_utils  # noqa: E402
 import test_girder  # noqa: E402
 import test_ixi  # noqa: E402
 import test_prime  # noqa: E402
+import test_prime_batch_de  # noqa: E402
 import test_prime_georgetown  # noqa: E402
 import test_prime_umbrella  # noqa: E402
 import test_roast_abide1_nitrc  # noqa: E402
@@ -250,6 +251,16 @@ FIXTURES = {
     "prime-sites": Fixture("prime", prime_sites, types.SimpleNamespace(
         KEYS=PrimeUmbrella().keys_for("roast").tree), ("bold",),
         sites=True),
+    # batches D and E: a wrapper with macOS junk and derivatives (the
+    # `keys-images` case: `--keys derivatives`); species from labels
+    "prime-madi700": Fixture("prime-madi700", source(
+        "PRIME-DE/madi700", test_prime_batch_de.make_madi_source),
+        types.SimpleNamespace(KEYS=test_prime_batch_de.MADI.key_aliases()),
+        ("derivatives",)),
+    "prime-utrecht": Fixture("prime-utrecht", source(
+        "PRIME-DE/utrecht", test_prime_batch_de.make_utrecht_source),
+        types.SimpleNamespace(
+            KEYS=test_prime_batch_de.UTRECHT.key_aliases()), ("T1w",)),
 }
 
 

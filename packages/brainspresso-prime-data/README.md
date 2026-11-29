@@ -9,8 +9,8 @@ as expected, or does not exist.
 they were fetched, byte for byte: the tests of brainspresso check the column
 maps of the collections against them (their digests are in the declarations).
 
-The tables are under the licence of their collection (CC BY-NC-SA 4.0 for the
-collections here, see `LICENSE`), which is why they are not part of the
+The tables are under the licence of their collection (CC BY-NC-SA 4.0 for most
+collections here, CC BY-SA 4.0 for MADI@700; see `LICENSE`), which is why they are not part of the
 brainspresso package itself (MIT).
 
 ```shell

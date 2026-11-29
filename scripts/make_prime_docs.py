@@ -178,6 +178,48 @@ PAGES = {
         "of GE phase images).")),
 }
 
+# Batches D and E
+PAGES.update({
+    "madi700": (13873912011, (
+        "The archive (`bordeaux24.tar.gz`, 2026-04; not the `BORDEAUX24/` "
+        "folder of the bucket, a 2024 pre-release) holds the BIDS tree in "
+        "a folder `MADI@700/`, with an AppleDouble file (`._<name>`) for "
+        "every member and `.DS_Store` files, written on macOS: they are "
+        "dropped. The archive's `participants.tsv` (with `species`, "
+        "`age-anat`, `age-dwi`, `weight`) and `participants.json` win. "
+        "The archive's own description gives the license *CC BY-SA 4.0*, "
+        "while the INDI page says *CC BY 4.0*: the description's, the "
+        "stricter, is the one here (which one holds is not settled). Its "
+        "derivatives are roasted with `--keys derivatives` (below); in "
+        "`bx prime`, the sites layout has them in `PRIME-DE/madi700/"
+        "derivatives/`, while the merged layouts (`--layout study|flat`) "
+        "do not merge derivatives yet.")),
+    "utrecht": (11851162829, (
+        "Post-mortem brains of 40 primate species. The subject labels of "
+        "the archive hold the species (`sub-032224PanTroglodytesTroglodytes`"
+        "): each subject is written with its INDI label (`sub-032224`), "
+        "and its species, read from the label (*Pan troglodytes "
+        "troglodytes*), is in `participants.tsv`. Labels are decided once "
+        "from the whole listing of the archive (its bundled index, else a "
+        "listing pass before the extraction): a label without a species "
+        "keeps its number, and a label whose INDI label another subject "
+        "has keeps the archive's label (a note), so that labels stay "
+        "unique; the archive indexes, the curated table and the roast use "
+        "the same labels. The bucket also holds "
+        "`NINPBBUtrecht.tar.gz` (2018, 600 kB larger), an older copy of "
+        "the same archive (their first 8 MB are the same but for folder "
+        "dates; their full listings were not compared): `utrecht.tar.gz` "
+        "(2019) is the one harvested, and `NINPBBUtrecht`, the name of the "
+        "INDI page, is an alias of the collection.")),
+})
+
+#: Listings of the derivatives of a collection's archive (names of
+#: members), if not in its listing: `<site>-derivatives.txt`
+DERIVATIVE_LISTINGS = {
+    "madi700": "the `BORDEAUX24/` folder of the bucket (the 2024 "
+               "pre-release: the archive's derivatives were not listed)",
+}
+
 # P9: a collection of derivatives (listed in full)
 PAGES["georgetown"] = (13658185, (
     "The archive holds no raw image: `Archakov2020/`, a readme and, for "
@@ -284,13 +326,15 @@ def patterns(c) -> dict[str, list[str]]:
         out: dict[str, list[str]] = {}
         for output in c.afni:
             out.setdefault(output.key, []).append(
-                f"derivatives/{c.derivative}/"
+                f"derivatives/{c.afni_name}/"
                 + output.bids_path("<label>"))
         return out
     selection = c.key_aliases().selection()
     out = {}
-    for name in listing(c):
-        rel = c.remap(tuple(name.split("/")))
+    names = listing(c)
+    labels = c.labels(names) if c.label_species else None
+    for name in names:
+        rel = c.remap(tuple(name.split("/")), labels=labels)
         if rel is None or "/" not in rel or not rel.endswith(".nii.gz"):
             continue
         key = selection.key_of(rel)
@@ -304,13 +348,71 @@ def patterns(c) -> dict[str, list[str]]:
     return out
 
 
+def derivative_patterns(c) -> dict[str, list[str]]:
+    """Folders and names of each derivative, labels generalised."""
+    path = LISTINGS / f"{c.site}-derivatives.txt"
+    names = path.read_text(encoding="utf-8").split() if path.exists() \
+        else []
+    out: dict[str, list[str]] = {d.output: [] for d in c.derivatives}
+    for name in names:
+        found = c.remap_derivative(tuple(name.split("/")))
+        if found is None or "/" not in found[1]:
+            continue
+        derivative, rel = found
+        rel = re.sub(r"sub-[A-Za-z0-9]+", "sub-<label>", rel)
+        folder, _, file = rel.rpartition("/")
+        rel = f"{folder}/{file.split('.', 1)[0]}" \
+            if file.startswith("tpl-") else f"{folder}/"
+        if rel not in out[derivative.output]:
+            out[derivative.output].append(rel)
+    return out
+
+
+def derivatives_section(c) -> list[str]:
+    """The section of the derivatives of a collection (none: [])."""
+    if not c.derivatives:
+        return []
+    found = derivative_patterns(c)
+    lines = ["", "## Derivatives", "",
+             "`--keys derivatives` (not roasted by default) copies the "
+             "derivatives of the archive to `derivatives/`, one BIDS "
+             "derivative dataset each, with a curated description "
+             "(`DatasetLinks` to the raw dataset and to each other), README "
+             "and `.bidsignore`:", "",
+             "| Dataset | Contents |", "|---------|----------|"]
+    for d in c.derivatives:
+        paths = found.get(d.output) or []
+        cell = (f"{d.title}" + (f" (`derivatives/{d.folder}/` in the "
+                                f"archive)" if d.output != d.folder else "")
+                + (": " + ", ".join(f"`{p}`" for p in paths) if paths
+                   else ""))
+        lines.append(f"| `derivatives/{d.output}/` | {cell} |")
+    lines += ["", (
+        "Files are copied as they are, renamed only where the archive's "
+        "name is not a BIDS name and the new one is unambiguous; the "
+        "`bids:` URIs of the sidecars (`Sources`) follow the renames. A "
+        "file of a space that is not a standard template (`space-orig`, "
+        "`space-NMTv2`...) gets the `SpatialReference` that BIDS requires "
+        "(" + ", ".join(f"`{k}`: `{v}`" for k, v in c.spaces.items())
+        + "). Folders that are not BIDS datatypes, and images whose "
+          "REQUIRED `SkullStripped` no source gives, are listed in the "
+          "`.bidsignore` of their dataset (they are copied all the same).")]
+    if c.site in DERIVATIVE_LISTINGS:
+        lines += ["", f"The names above are those of "
+                      f"{DERIVATIVE_LISTINGS[c.site]}."]
+    return lines
+
+
 def page(site: str) -> str:
     """The Markdown page of a collection."""
     c = COLLECTIONS[site]
     archive_size, notes = PAGES[site]
     short, url, _ = c.licence_info()
     nc = " non-commercial use" if "NC" in short else ""
-    species = ", ".join(f"*{s}*" for s in species_of(c))
+    found_species = species_of(c)
+    species = ", ".join(f"*{s}*" for s in found_species) \
+        if len(found_species) <= 4 else \
+        f"{len(found_species)} species ([below](#species))"
     modalities = ", ".join(MODALITIES.get(k, k) for k in c.keys)
     lines = [f"# PRIME-DE: {c.title}", "",
              "<!-- Generated by scripts/make_prime_docs.py from the "
@@ -326,7 +428,7 @@ def page(site: str) -> str:
         ("Scanner", c.scanner),
         ("Access", "Open (S3)" if c.access == "public" else
          "Encrypted archive (a password from INDI)"),
-        ("Kind", f"Derivatives (`derivatives/{c.derivative}/`)"
+        ("Kind", f"Derivatives (`derivatives/{c.afni_name}/`)"
          if c.kind == "derivative" else ""),
         ("Archive", archives(c) + f" ({size(archive_size)})"),
         ("License", f"{short}," + nc if nc else short),
@@ -346,6 +448,9 @@ def page(site: str) -> str:
             "encrypted)" if c.encrypted else \
             "listed on the INDI page (not in the sampled members)"
         lines.append(f"| `{key}` | {cell} |")
+    if c.derivatives:
+        lines.append("| `derivatives` | not roasted by default: see "
+                     "[Derivatives](#derivatives) |")
     columns = header(c)[1:]
     meta = f"`participants.tsv`: {', '.join(columns)}" \
         if c.participants != "archive" else \
@@ -355,7 +460,7 @@ def page(site: str) -> str:
         meta += (f"; `sub-<label>/sub-<label>_sessions.tsv`: "
                  f"{', '.join(sessions)}")
     if c.kind == "derivative":
-        meta = (f"`derivatives/{c.derivative}/participants.tsv`: "
+        meta = (f"`derivatives/{c.afni_name}/participants.tsv`: "
                 f"{', '.join(columns)}; the raw dataset: README and "
                 f"description only")
     lines += [f"| `meta` | {meta} |", ""]
@@ -388,7 +493,15 @@ def page(site: str) -> str:
               if not p.curated for col, (_, text) in p.extra.items()}
     session_extras = [col for p in c.page_tables("sessions")
                       if not p.curated for col in p.extra]
-    if c.participants == "archive":
+    if c.participants == "archive" and not tables:
+        lines.append(
+            "The participants table is the archive's own "
+            "(`participants.tsv`, with the species), which wins over the "
+            "curated copy of the data package, made from the table of the "
+            "INDI page ("
+            + ", ".join(f"[`{p.file}`]({p.url})" for p in c.phenotypes)
+            + ", the same subjects: fetched by harvest, not read).")
+    elif c.participants == "archive":
         lines.append(
             "The participants table is the archive's own "
             "(`participants.tsv`, its cells unquoted, with the species), "
@@ -410,6 +523,13 @@ def page(site: str) -> str:
             + ", fetched by harvest but not read: one row per subject, "
               "with the columns "
             + ", ".join(f"`{k}`" for k in header(c)[1:]) + ").")
+    elif not c.page_tables("participants") and c.label_species:
+        lines.append(
+            "The INDI page has no table: the participants table is the "
+            "curated table of the data package, which lists the subjects "
+            "of the sampled members with the species of their label; every "
+            "other subject of the archive gets a row with the species of "
+            "its label (`n/a` if its label holds none), `n/a` elsewhere.")
     elif not c.page_tables("participants"):
         lines.append(
             "The INDI page has no table: the participants table is the "
@@ -438,6 +558,11 @@ def page(site: str) -> str:
                f"{'s' if len(session_extras) > 1 else ''} "
                + ", ".join(f"`{k}`" for k in session_extras)
                if session_extras else "") + ".")
+    lines += derivatives_section(c)
+    if len(found_species) > 4:
+        lines += ["", "## Species", "",
+                  f"The {len(found_species)} species of the INDI page:", ""]
+        lines += [f"* *{s}*" for s in found_species]
     lines += ["", "## How to cite", "",
               "Cite the [PRIME-DE data descriptor](index.md#how-to-cite)"
               + (" and the publications of the collection" if c.citations
@@ -461,7 +586,8 @@ def page(site: str) -> str:
 def listing_notes(c) -> list[str]:
     """Labels, sessions and sidecars of the listing of a collection."""
     names = listing(c)
-    label = next(filter(None, (c.subject_of(tuple(n.split("/")))
+    labels = c.labels(names) if c.label_species else None
+    label = next(filter(None, (c.subject_of(tuple(n.split("/")), labels)
                                for n in names)), None)
     if label is None:
         raise SystemExit(f"{LISTINGS / f'{c.site}.txt'}: no member of a "
@@ -469,7 +595,8 @@ def listing_notes(c) -> list[str]:
     sidecars = any(n.endswith(".json") and "/" in n for n in names)
     sessions = any("/ses-" in n for n in names)
     return [
-        f"Subject labels have {c.width} digits (`sub-{label}`)"
+        (f"Subject labels have {c.width} digits (`sub-{label}`)"
+         if label.isdigit() else f"Subject labels are like `sub-{label}`")
         + (f", session labels {c.session_width} (`ses-001`)." if sessions
            else "; there are no session folders.")
         + (" Images come with their JSON sidecars." if sidecars else

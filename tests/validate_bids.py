@@ -53,6 +53,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "scripts")]
 import test_girder  # noqa: E402
 import test_hosted  # noqa: E402
 import test_prime  # noqa: E402
+import test_prime_batch_de  # noqa: E402
 import test_prime_encrypted  # noqa: E402
 import test_prime_georgetown  # noqa: E402
 import test_prime_umbrella  # noqa: E402
@@ -228,6 +229,13 @@ FIXTURES = {
                                test_prime_encrypted.source),
     "prime": prime,
     "prime-sites": prime_sites,
+    # (every key: its derivatives too, a file of a template space)
+    "prime-madi700": roast_source("prime-madi700", "PRIME-DE/madi700",
+                                  test_prime_batch_de.make_madi_source,
+                                  "--keys", "meta", "T1w", "T2w", "dwi",
+                                  "fmap", "derivatives"),
+    "prime-utrecht": roast_source("prime-utrecht", "PRIME-DE/utrecht",
+                                  test_prime_batch_de.make_utrecht_source),
 }
 
 

@@ -1,6 +1,12 @@
 """
 PRIME-DE: a collection of derivatives (AFNI datasets) to BIDS derivatives.
 
+Not the derivatives that the archive of a raw collection holds
+(`Collection.derivatives`, `Derivative`: copied by `roaster` with the key
+`derivatives`): a collection of `kind="derivative"` has no raw data, its
+archive holds AFNI datasets (`Collection.afni`), converted here into the
+derivative dataset `derivatives/<afni_name>/`.
+
 The shard of the archive of a collection of `kind="derivative"`
 (`Collection.afni`, `prime-georgetown`): its raw images are not shared,
 its archive holds AFNI datasets of each subject. Output (study layout)::
@@ -64,7 +70,7 @@ from brainspresso.utils.log import LoggingOutputSuppressor
 
 lg = getLogger(__name__)
 
-__all__ = ["BIDSIGNORE", "afni_sidecar", "derivative_root", "dseg_table",
+__all__ = ["BIDSIGNORE", "afni_root", "afni_sidecar", "dseg_table",
            "roast_afni", "underlay_of"]
 
 #: `.bidsignore` of a derivative dataset (`_stats` is not a BIDS suffix)
@@ -93,9 +99,9 @@ def readme(parts: tuple[str, ...]) -> bool:
         parts[-1].lower().endswith(".txt")
 
 
-def derivative_root(ctx: RoastContext, collection: Collection) -> Path:
-    """Folder of the derivative dataset of a collection."""
-    return Path(ctx.layout.derivative(collection.derivative).root)
+def afni_root(ctx: RoastContext, collection: Collection) -> Path:
+    """Folder of the derivative dataset of a derivatives collection."""
+    return Path(ctx.layout.derivative(collection.afni_name).root)
 
 
 def underlay_of(collection: Collection, label: str) -> str:
@@ -139,7 +145,8 @@ def afni_sidecar(collection: Collection, output: AfniOutput, label: str,
         If the header is malformed (`<name>: ...`)
     """
     out: dict = {"Description": output.description}
-    reference = underlay_of(collection, label)
+    reference = collection.spatial_reference(output.bids_path(label)) or \
+        underlay_of(collection, label)
     if reference:
         out["SpatialReference"] = reference
     out.update(output.sidecar)
@@ -225,7 +232,7 @@ def roast_afni(ctx: RoastContext, path: Path) -> Iterator[Action]:
         collection_of,
     )
     collection = collection_of(ctx)
-    root = derivative_root(ctx, collection)
+    root = afni_root(ctx, collection)
     pending: dict[tuple[str, str], dict[str, bytes]] = {}
     outputs: dict[tuple[str, str], AfniOutput] = {}
     skipped, unsafe = [], []
@@ -279,7 +286,7 @@ def afni_actions(ctx: RoastContext, collection: Collection,
                  output: AfniOutput, label: str, parts: dict, src: Path,
                  member: str) -> Iterator[Action]:
     """The image, sidecar and labels of one AFNI dataset of a subject."""
-    root = derivative_root(ctx, collection)
+    root = afni_root(ctx, collection)
     dst = root / output.bids_path(label)
     tag = output.key
     try:

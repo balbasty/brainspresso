@@ -21,7 +21,8 @@ the map reads). `--sessions` also writes its `sessions.tsv` from the
 collection's table of sessions. A collection whose page has no table
 (`--listing`) gets the subjects of a listing of its archive (names of
 members, `tests/data/prime/<site>.txt`), with the species of the
-collection and its `defaults` (what its page says of every subject).
+collection (or that of the subject label, where it holds one: Utrecht)
+and its `defaults` (what its page says of every subject).
 Collections with one participants table that a map reads, or with none,
 are offered; the others get a table written by hand.
 
@@ -46,6 +47,9 @@ from brainspresso.datasets.indi.prime.phenotype import (  # noqa: E402
     read_page,
     render,
     session_header,
+)
+from brainspresso.datasets.indi.prime.roaster import (  # noqa: E402
+    label_species,
 )
 from brainspresso.roast.tables import TableError  # noqa: E402
 
@@ -79,11 +83,18 @@ def from_listing(collection, listing: Path) -> str:
     """Text of a bundled table from a listing of the archive."""
     names = [line.strip() for line in
              listing.read_text(encoding="utf-8").splitlines()]
-    subjects = {collection.subject_of(tuple(name.split("/")))
-                for name in names if name}
+    names = [name for name in names if name]
+    # (labels that hold a species, Utrecht's: decided once for the
+    # listing, as the roaster and the archive indexes do)
+    labels = collection.labels(names) if collection.label_species \
+        else None
+    subjects = {collection.subject_of(tuple(name.split("/")), labels)
+                for name in names}
     rows = apply_defaults(complete([], subjects - {None}, collection),
                           collection)
-    return text_of(render(rows, header(collection)))
+    found = {f"sub-{bids}": species
+             for bids, species in (labels or {}).values() if species}
+    return text_of(render(label_species(rows, found), header(collection)))
 
 
 def text_of(rows: list[list[str]]) -> str:

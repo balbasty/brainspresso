@@ -154,7 +154,7 @@ class PrimeUmbrella(CompositeDataset):
             c = COLLECTIONS[site]
             # (a derivatives collection: the subjects of its derivative
             # dataset, its raw dataset has none)
-            folder = Path(child.derivative(c.derivative).root) \
+            folder = Path(child.derivative(c.afni_name).root) \
                 if c.kind == "derivative" else Path(child.raw)
             n = len([p for p in folder.glob("sub-*") if p.is_dir()]) \
                 if folder.is_dir() else 0

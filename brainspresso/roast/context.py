@@ -12,6 +12,7 @@ ctx.keeps_subject("01")         # is a subject kept? (and report it)
 from __future__ import annotations
 
 import os
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -282,8 +283,10 @@ class RoastContext(Context):
         Whether an output is selected.
 
         `selection.keeps` on its path in the raw dataset, the
-        subject/session filters elsewhere (derivatives, `sourcedata/`);
-        False in the folder of a category that is not wanted. Pristine
+        subject/session filters elsewhere (derivatives, `sourcedata/`;
+        the `tpl-<label>/` and `atlas-<label>/` folders of a derivative,
+        of no subject, are kept); False in the folder of a category that
+        is not wanted. Pristine
         tables (`<state>/orig/`) are judged as the table they are the
         copy of.
 
@@ -307,8 +310,17 @@ class RoastContext(Context):
         dataset, rel = found
         if dataset == Path(self.layout.raw):
             return self.selection.keeps(rel, partial)
+        if dataset != Path(self.layout.root) and \
+                _TEMPLATE_FOLDER.fullmatch(rel.split("/", 1)[0]):
+            # (a template or an atlas of a derivative dataset: of no
+            # subject, in a folder that `Selection` does not know)
+            return True
         return self.selection.base.keeps(rel, partial)
 
+
+#: Folders of a derivative dataset that hold no subject's files: a
+#: template (`tpl-<label>/`) or an atlas (`atlas-<label>/`)
+_TEMPLATE_FOLDER = re.compile(r"(tpl|atlas)-[A-Za-z0-9]+")
 
 #: `_recorded_hashes`: (manifest path, version) and its hashes, per process
 _HASHES: dict[str, tuple[tuple, dict[str, str]]] = {}

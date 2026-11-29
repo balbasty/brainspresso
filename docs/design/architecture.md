@@ -2155,6 +2155,15 @@ collection follows (r57):
   sidecars. `harvest_subjects`: `--sub` without indexes. Checked in
   `__post_init__` (keys, licence, values, entities, template files).
   README and `dataset_description.json` are generated from it.
+  `label_species` (r63): a regex (`label`, `species` groups) of subject
+  labels that hold a species (Utrecht): `remap` writes the BIDS label,
+  `split_label` gives the species (CamelCase, in the declared spelling).
+  `derivatives` (r63): `Derivative` declarations of the archive's
+  `derivatives/<folder>/` (output name, the archive's `DatasetLinks`
+  name, renames, sidecar `fields`, `.bidsignore`, `GeneratedBy`), roasted
+  with the key `derivatives`, off by default (`roaster.roast_spec`, for
+  `bx` and the Python API); `spaces`: the `SpatialReference` of each
+  non-standard space (`{sub}` filled).
 * **Dataset** (`dataset.py`): one class, `PrimeDataset`, one instance
   per collection; the catalog entry of every collection is
   `dataset(name)`, a function whose `catalog_names` lists them
@@ -2218,11 +2227,11 @@ collection follows (r57):
   from the page tables (only the collections with one table a map
   reads).
 * **Derivatives and encrypted collections** (r64). `kind="derivative"`
-  (georgetown): `derivative` (the name of the derivative dataset) and
+  (georgetown): `afni_name` (the name of the derivative dataset) and
   `afni` (`AfniOutput`: an AFNI dataset of each subject, its key, BIDS
   path, description, atlas, figures); its keys are flat categories
   (the umbrella merges flat keys only); the raw dataset has its README
-  and description only, the shard is `derivatives.roast_afni` (members
+  and description only, the shard is `afni.roast_afni` (members
   buffered until a dataset has its HEAD and BRIK, read forward once;
   `AfniConvert`, sidecar from the header, `.tsv` of an atlas), and the
   `finalize` hook writes the participants table in the derivative
@@ -4698,6 +4707,75 @@ up as an XPASS failure once fixed (then drop the marker).
   part, keeps part 1 for `meta`, the archive's table wins; `--keys raw`
   skips part 1 too and the roast says so; without indexes every part is
   downloaded); umbrella roast of `--site rochester uwmadison`.
+* r63: PRIME-DE plan P7 and P8, batches D and E. `prime-madi700`
+  (MADI@700, `bordeaux24.tar.gz` of 2026-04, the owner's source, not the
+  `BORDEAUX24/` pre-release folder; sampled on its first 32 MB): BIDS
+  under a `MADI@700/` wrapper with AppleDouble (`._*`) and `.DS_Store`
+  members (junk, dropped as before; `Collection.unwrap`), its own
+  `participants.tsv` (`participants="archive"`; the page table
+  `MADI@700.csv` is `curated`: fetched, not read, the bundled copy has
+  the archive's lower-case labels), labels `sub-m01`. Licence: the
+  archive's description (CC BY-SA 4.0, `CC-BY-SA-4.0`), while the INDI
+  page says CC BY 4.0 (unsettled; the README names both). Derivatives
+  (new, generic: `collection.Derivative`, `Collection.derivatives`,
+  `spaces`): with `--keys derivatives` (off by default: `KeySpec.off`;
+  the composite's `keys_for` now carries its members' `off` keys, so
+  that `bx prime`'s default still covers every choice) the members below
+  `derivatives/<folder>/` go to `derivatives/<name>/` after the
+  derivative's renames (`brain_extraction`: `_T1w_space-orig_desc-brain_
+  mask` loses its `T1w`; `madi@700-template` becomes `madi700-template`
+  with `tpl-MADI700/`), sidecars read leniently and completed (declared
+  `fields`, `SpatialReference` of non-standard spaces: `space-orig` ->
+  the subject's raw T1w as a `bids:raw:` URI, `space-NMTv2` -> the NMT v2
+  paper), `bids:` URIs of the archive's links rewritten through the
+  renames (`Collection.rewrite_uri`), images of such a space without
+  sidecar given one; curated description (`DatasetLinks` to the raw
+  dataset and the other derivatives, relative to the layout), README and
+  `.bidsignore` (folders that are not datatypes, images whose REQUIRED
+  `SkullStripped` no source gives). Core fix: `RoastContext.keeps` kept
+  no file of a derivative's `tpl-<label>/` or `atlas-<label>/` folder
+  (`Selection` skips unknown top-level folders): such files, of no
+  subject, are kept. Derivative names are those of the pre-release
+  folder (`tests/data/prime/madi700-derivatives.txt`); the archive's
+  past 32 MB are unverified. In `bx prime`, the sites layout has them in
+  `PRIME-DE/madi700/derivatives/` (the member's tree); merged layouts do
+  not merge derivatives yet (F2). `prime-utrecht` (`utrecht.tar.gz`,
+  alias `NINPBBUtrecht`: the older `NINPBBUtrecht.tar.gz` is not
+  harvested; equality of their full listings is a maintainer step): 51
+  post-mortem brains of the 40 species of the page (`species` tuple);
+  `label_species` writes `sub-032224PanTroglodytesTroglodytes` as
+  `sub-032224` (`--sub 32224` works), its shard stages the map of labels
+  and species (`sourcedata/archive-tables/<archive>/labels.tsv`, `meta`
+  wanted; `roaster.Labels`), which `finalize` reads into the `species`
+  column (per-subject evidence, over the bundled table, made from the
+  labels of the listing by `make_prime_phenotypes.py --listing`). Labels
+  are decided once from the whole listing (`Collection.labels`, review
+  of #62): labels without a species keep themselves (a bare `sub-032224`
+  wins its number), then, in sorted order, a species label takes its
+  number unless it is taken, else keeps the archive's label (unique:
+  every label of the archive is reserved; a note); the roaster takes the
+  listing from the bundled index when it matches the file, else from a
+  listing pass before the extraction, and `index_subject` (per archive,
+  from its index), `make_prime_phenotypes.py` and `make_prime_docs.py`
+  use the same mapping. `bids:` URIs and `IntendedFor` follow the BIDS
+  labels; `bids::` in a derivative's sidecar takes that derivative's
+  renames. A species that the page does not list is kept (a note, for
+  the subjects on disk). The members of a derivative are of their
+  subject in archive indexes (`subject_of` through `remap_derivative`),
+  and its files of no subject are needed by a harvest of `raw`
+  (`index_needs`), so that `--sub` keeps their archive. A derivative's
+  names (folder, output, link) are its own (`__post_init__`; `raw`
+  refused). MADI@700 has `width=None` (labels `m01`): a number given to
+  `--sub` is a `UsageError` naming a label of the collection
+  (`roaster.check_labels`, from `bx` and the Python API). Shard configs gain
+  `label_species`, `derivatives`, `spaces` only where set (other
+  collections' signatures unchanged). Data package 0.4.0 (tables of
+  madi700, utrecht; `MADI@700.csv` in `pages/`). Tests
+  (`tests/test_prime_batch_de.py`): synthetic archives (wrapper and
+  junk, derivatives, template-space file; species from labels,
+  collisions), umbrella runs (`--site MADI@700 --keys derivatives`,
+  `--site NINPBBUtrecht`); validator fixtures `prime-madi700` (every key,
+  derivatives included) and `prime-utrecht`: warnings only.
 * r64: PRIME-DE plan P9 and P10 (r63: P7/P8, another branch). P9:
   `prime-georgetown`, a collection of derivatives only (owner decision
   7): the AFNI datasets of `georgetown.tar.gz` (13 MB, listed in full:
@@ -4719,8 +4797,8 @@ up as an XPASS failure once fixed (then drop the marker).
   tables by hand), keys from the PRIME-DE table (unverified); harvest
   guidance, decrypted-copy roast, `--decrypted` (see "Derivatives and
   encrypted collections"). `Collection` gains `password`, `agreement`,
-  `derivative`, `afni`, `ANY`; `COLLECTIONS` is sorted by site. Data
-  package 0.4.0 (tables of the six; the five page CSVs). Docs pages
+  `afni_name`, `afni`, `ANY`; `COLLECTIONS` is sorted by site. Data
+  package 0.5.0 (tables of the six; the five page CSVs; 0.4.0 is r63's). Docs pages
   generated for the six (derivative contents; access sections), index
   and origins tables. Tests: `test_convert_afni.py` (hand-written
   HEAD/BRIK, `tests/afni_utils.py`), `test_prime_georgetown.py`,
@@ -4743,3 +4821,14 @@ up as an XPASS failure once fixed (then drop the marker).
   layout's `sourcedata/`; harvest guides for the ciphertexts on disk and
   names a failed download; `--decrypted` is refused for a collection of
   several archives.
+  Merged after r63: `Collection.derivatives` (`Derivative`: the
+  derivative datasets of a raw collection's archives, copied with the
+  key `derivatives`) and a derivatives collection (`kind="derivative"`:
+  its archive's AFNI datasets converted into `derivatives/<afni_name>/`,
+  `datasets/indi/prime/afni.py`, `afni_description`, `afni_readme`) are
+  two mechanisms: the field `derivative` became `afni_name` (the method
+  `Collection.derivative(link)` of r63), the module `derivatives.py`
+  `afni.py`; a derivatives collection has no `derivatives` and no key
+  `derivatives`; georgetown declares its space as r63's `spaces`
+  (`orig` -> its underlay: `spatial_reference`) and `width=None`;
+  `wrapper=ANY` lives in `unwrap`; `COLLECTIONS` stays sorted by site.

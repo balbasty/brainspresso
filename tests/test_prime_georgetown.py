@@ -1,7 +1,7 @@
 """
 PRIME-DE georgetown (`bx prime-georgetown`): a collection of derivatives
 only, AFNI datasets converted to the derivative dataset
-`derivatives/archakov2020/` (`datasets/indi/prime/derivatives.py`), on a
+`derivatives/archakov2020/` (`datasets/indi/prime/afni.py`), on a
 synthetic archive with the members of the real one (its listing,
 `tests/data/prime/georgetown.txt`: BRIKs before their HEADs, a gzipped
 atlas, a readme), never real data.
@@ -18,7 +18,7 @@ from roast_utils import LAYOUTS, init_layout, layout_of, make_tar, open_spy
 from test_prime import listing
 
 from brainspresso.bids.layout import Layout
-from brainspresso.datasets.indi.prime import derivatives, roaster
+from brainspresso.datasets.indi.prime import afni, roaster
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
 from brainspresso.datasets.indi.prime.umbrella.dataset import PrimeUmbrella
 
@@ -116,7 +116,7 @@ def test_declaration():
     """A derivatives collection: keys of its AFNI datasets (categories,
     flat: the umbrella merges flat keys), its derivative dataset, its
     archive's wrapper"""
-    assert GEO.kind == "derivative" and GEO.derivative == "archakov2020"
+    assert GEO.kind == "derivative" and GEO.afni_name == "archakov2020"
     assert GEO.access == "public" and GEO.wrapper == W
     assert GEO.keys == ("underlay", "atlas", "stats")
     aliases = GEO.key_aliases()
@@ -126,15 +126,15 @@ def test_declaration():
     assert tree is not None and {"underlay", "T1w"} <= tree.leaves
     assert {o.dataset for o in GEO.afni} == {"Anatom", "AtlasSegm", "Stats",
                                              "StatsEarly"}
-    desc = GEO.derivative_description()
+    desc = GEO.afni_description()
     assert desc["DatasetType"] == "derivative"
     assert [g["Name"] for g in desc["GeneratedBy"]] == ["AFNI",
                                                         "brainspresso"]
     assert desc["SourceDatasets"] == [{"URL": GEO.url}]
     assert GEO.description()["DatasetType"] == "raw"
     assert "derivatives/archakov2020/" in GEO.readme()
-    assert "Fig. 2" in GEO.derivative_readme()
-    assert "in the data type they are stored in" in GEO.derivative_readme()
+    assert "Fig. 2" in GEO.afni_readme()
+    assert "in the data type they are stored in" in GEO.afni_readme()
 
 
 def test_listing_maps_every_dataset():
@@ -145,7 +145,7 @@ def test_listing_maps_every_dataset():
     for name in listing("georgetown"):
         hit = GEO.afni_member(tuple(name.split("/")))
         if name.endswith("readme.txt"):
-            assert hit is None and derivatives.readme(tuple(
+            assert hit is None and afni.readme(tuple(
                 name.split("/")))
             continue
         assert hit is not None, name
@@ -269,7 +269,7 @@ def test_incomplete_and_unknown_datasets(tmp_path, monkeypatch):
     make_tar(root / "sourcedata" / "georgetown.tar.gz", {
         **members(skip=("Ra_Anatom+orig.BRIK",)),
         **{f"{W}/Do/{k}": v for k, v in extra.items()}})
-    opened = open_spy(monkeypatch, derivatives)
+    opened = open_spy(monkeypatch, afni)
     report = roast(root, keys=["underlay", "stats"], display=False)
     assert opened == ["georgetown.tar.gz"]
     [error] = [str(e) for e in report.errors]

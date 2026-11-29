@@ -241,6 +241,9 @@ SAMPLED = {
     "princeton": {"T2w", "bold", "fmap", "dwi"}, "sbri": {"T2w", "bold"},
     "ucdavis": {"T2w", "bold", "fmap", "dwi"},
     "uminn": {"bold", "fmap", "dwi"}, "uwo": set(), "oxford-pm": set(),
+    # batch B (no page table)
+    "caltech": set(), "lyon": {"T2w", "bold"}, "neurospin": {"T1w", "dwi"},
+    "ohsu": {"T2w", "bold", "fmap"},
 }
 #: BIDS suffixes of each datatype (of the collections' images)
 SUFFIXES = {
@@ -925,6 +928,26 @@ def test_make_prime_phenotypes(tmp_path, monkeypatch, capsys):
     assert "ecnu-chen" not in script.mapped()
     with pytest.raises(SystemExit):
         script.main(["ecnu-chen", str(csv)])
+    # a collection whose page has no table: the subjects of a listing,
+    # with the species and the defaults of the declaration
+    assert "ecnu-chen" in script.listed() and "caltech" in script.listed()
+    listing = tmp_path / "listing.txt"
+    listing.write_text(
+        "site-ohsu/sub-032217/ses-001/anat/sub-032217_ses-001_run-1_T1w"
+        ".nii.gz\nsite-ohsu/dataset_description.json\n"
+        "site-ohsu/sub-032216/ses-001/anat/sub-032216_ses-001_run-1_T2w"
+        ".nii.gz\n")
+    assert script.main(["ohsu", "--listing", str(listing)]) == 0
+    out = tmp_path / "tables" / "ohsu" / "participants.tsv"
+    assert out.read_text().splitlines() == [
+        "participant_id\tspecies\tsex\tage\tweight",
+        "sub-032216\tMacaca mulatta\tM\t5\tn/a",
+        "sub-032217\tMacaca mulatta\tM\t5\tn/a"]
+    assert script.main(["ohsu", "--listing", str(listing), "--check"]) == 0
+    for args in (["ohsu", str(csv)], ["ohsu"],
+                 ["ecnu", str(csv), "--listing", str(listing)]):
+        with pytest.raises(SystemExit):
+            script.main(args)
 
 
 # ----------------------------------------------------------------------
@@ -1653,6 +1676,69 @@ def test_roast_ion(tmp_path):
         "scanner"]["Description"]
 
 
+@pytest.mark.requires_prime_data
+def test_roast_caltech(tmp_path):
+    """Caltech (no page table): bold without sidecars (TaskName from the
+    entity, RepetitionTime from the header); the subject of the bundled
+    table and one that it does not list, both with the species and the
+    sex that the page gives for every subject (cited in the dictionary)"""
+    a, b = "032183", "032184"
+    root = roasted(tmp_path, "caltech", {
+        f"sub-{s}/ses-001/func/sub-{s}_ses-001_task-movie_run-{r}_bold"
+        ".nii.gz": nii_bytes((2, 2, 2, 3), tr=2.0)
+        for s, r in ((a, 1), (a, 2), (b, 1))})
+    assert raw_tree(root) == META | {
+        f"sub-{s}/ses-001/func/sub-{s}_ses-001_task-movie_run-{r}_bold{e}"
+        for s, r in ((a, 1), (a, 2), (b, 1)) for e in (".nii.gz", ".json")}
+    bold = json.loads((root / f"sub-{b}/ses-001/func/sub-{b}_ses-001_task-"
+                       "movie_run-1_bold.json").read_text())
+    assert bold == {"TaskName": "movie", "RepetitionTime": 2.0}
+    assert read_tsv(root / "participants.tsv") == [
+        ["participant_id", "species", "sex", "age", "weight"],
+        [f"sub-{a}", "Macaca mulatta", "M", "n/a", "n/a"],
+        [f"sub-{b}", "Macaca mulatta", "M", "n/a", "n/a"],
+    ]
+    sex = json.loads((root / "participants.json").read_text())["sex"]
+    assert "both male" in sex["Description"]
+    assert "caltech.html" in sex["Description"]
+
+
+@pytest.mark.requires_prime_data
+def test_roast_neurospin(tmp_path):
+    """NeuroSpin (no page table, no value for every subject): misspelt
+    sidecar keys take their BIDS names; species only in the table"""
+    s = "032219"
+    name = f"sub-{s}/ses-001/func/sub-{s}_ses-001_task-resting_run-1_bold"
+    root = roasted(tmp_path, "neurospin", {
+        f"{name}.json": js({
+            "RepetitionTime": 1.0, "EchoTime": 0.02,
+            "MagneticFieldStrenth": 3.0, "TaskName": "Resting",
+            "ManufacturesModelName": "Tim Trio", "Manufacturer": "Siemens"}),
+        f"{name}.nii.gz": nii_bytes((2, 2, 2, 3), tr=1.0),
+    })
+    assert json.loads((root / f"{name}.json").read_text()) == {
+        "RepetitionTime": 1.0, "EchoTime": 0.02,
+        "MagneticFieldStrength": 3.0, "TaskName": "Resting",
+        "ManufacturersModelName": "Tim Trio", "Manufacturer": "Siemens"}
+    assert read_tsv(root / "participants.tsv") == [
+        ["participant_id", "species", "sex", "age", "weight"],
+        [f"sub-{s}", "Macaca mulatta", "n/a", "n/a", "n/a"],
+    ]
+
+
+def test_docs_pages_without_page_table():
+    """A collection whose page has no table says where its participants
+    table comes from (and which columns the page gives for every
+    subject)"""
+    ohsu = docs_script.page("ohsu")
+    assert "The INDI page has no table" in ohsu
+    assert "every subject (`sex`, `age`)" in ohsu
+    neurospin = docs_script.page("neurospin")
+    assert "The INDI page has no table" in neurospin
+    assert "what the page says of every subject" not in neurospin
+    assert "table of the INDI page (" not in neurospin
+
+
 def test_docs_pages(capsys):
     """Every collection has a documentation page, in the navigation; the
     generated ones are up to date (`scripts/make_prime_docs.py`)"""
@@ -1717,6 +1803,16 @@ def test_bundled_tables_up_to_date(site, capsys):
 
 
 @pytest.mark.requires_prime_data
+@pytest.mark.parametrize("site", sorted(script.listed()))
+def test_bundled_tables_of_listings_up_to_date(site, capsys):
+    """The bundled table of a collection whose page has no table is the
+    one that `make_prime_phenotypes.py --listing` writes from the listing
+    of its archive (`tests/data/prime/<site>.txt`)"""
+    args = [site, "--listing", str(DATA / f"{site}.txt"), "--check"]
+    assert script.main(args) == 0, capsys.readouterr()
+
+
+@pytest.mark.requires_prime_data
 def test_sessions_fallback(tmp_path):
     """NKI without its table of sessions: the bundled one, with a note"""
     source = tmp_path / "sourcedata"
@@ -1754,7 +1850,8 @@ def test_roast_ion_qcq_collision(tmp_path):
 
 
 @pytest.mark.requires_prime_data
-@pytest.mark.parametrize("site", sorted(docs_script.PAGES))
+@pytest.mark.parametrize("site", sorted(
+    s for s in docs_script.PAGES if COLLECTIONS[s].page_tables()))
 def test_samples_of_the_tables(site):
     """The sample of a collection with a page table is that of its table
     (as roasted); facts that only the page's prose gives are said so"""

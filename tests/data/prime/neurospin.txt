@@ -1,0 +1,2 @@
+site-neurospin/sub-032219/ses-001/func/sub-032219_ses-001_task-resting_run-1_bold.json
+site-neurospin/sub-032219/ses-001/func/sub-032219_ses-001_task-resting_run-1_bold.nii.gz

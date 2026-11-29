@@ -5,6 +5,8 @@ Write the bundled participants table of a PRIME-DE collection.
 python scripts/make_prime_phenotypes.py ecnu ecnu-kwok.csv   # write
 python scripts/make_prime_phenotypes.py ecnu ecnu-kwok.csv --check
 python scripts/make_prime_phenotypes.py nki nki.csv --sessions nki_mion.csv
+python scripts/make_prime_phenotypes.py lyon \
+    --listing tests/data/prime/lyon.txt
 ```
 
 The participants table of the collection's INDI page
@@ -16,9 +18,12 @@ brainspresso package), the copy that `roast` uses when the page table
 is missing or no longer read by its map. The file must be the one the
 map was written for (its `sha256`; `--force` writes another one that
 the map reads). `--sessions` also writes its `sessions.tsv` from the
-collection's table of sessions. Only collections with one participants
-table that a map reads are offered; the others get a table written by
-hand.
+collection's table of sessions. A collection whose page has no table
+(`--listing`) gets the subjects of a listing of its archive (names of
+members, `tests/data/prime/<site>.txt`), with the species of the
+collection and its `defaults` (what its page says of every subject).
+Collections with one participants table that a map reads, or with none,
+are offered; the others get a table written by hand.
 
 Exit status: 0, 1 if `--check` finds the bundled table out of date, 2 if
 the file cannot be used.
@@ -35,6 +40,7 @@ from brainspresso.datasets.indi.prime.collections import (  # noqa: E402
     COLLECTIONS,
 )
 from brainspresso.datasets.indi.prime.phenotype import (  # noqa: E402
+    apply_defaults,
     complete,
     header,
     read_page,
@@ -56,6 +62,21 @@ def mapped() -> dict:
         if len(tables) == 1:
             out[site] = tables[0]
     return out
+
+
+def listed() -> list[str]:
+    """Sites whose page has no participants table (`--listing`)."""
+    return [site for site, c in COLLECTIONS.items()
+            if not c.page_tables("participants")]
+
+
+def from_listing(collection, listing: Path) -> str:
+    """Text of a bundled table from a listing of the archive."""
+    subjects = {collection.subject_of(tuple(name.split("/")))
+                for name in listing.read_text(encoding="utf-8").split()}
+    rows = apply_defaults(complete([], subjects - {None}, collection),
+                          collection)
+    return text_of(render(rows, header(collection)))
 
 
 def text_of(rows: list[list[str]]) -> str:
@@ -95,8 +116,12 @@ def build(collection, table, csv: Path, force: bool, level: str):
 def main(argv=None) -> int:
     """Write (or check) the bundled tables of a collection."""
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("site", choices=sorted(mapped()))
-    p.add_argument("csv", type=Path, help="table of the INDI page")
+    p.add_argument("site", choices=sorted([*mapped(), *listed()]))
+    p.add_argument("csv", type=Path, nargs="?",
+                   help="table of the INDI page")
+    p.add_argument("--listing", type=Path, metavar="TXT",
+                   help="names of the members of the archive (a "
+                        "collection whose page has no table)")
     p.add_argument("--sessions", type=Path, metavar="CSV",
                    help="its table of sessions (`sessions.tsv`)")
     p.add_argument("--check", action="store_true",
@@ -105,6 +130,15 @@ def main(argv=None) -> int:
                    help="accept a file of another digest than the map's")
     args = p.parse_args(argv)
     collection = COLLECTIONS[args.site]
+    if args.site in listed():
+        if args.listing is None or args.csv is not None or args.sessions:
+            p.error(f"{args.site}: its page has no table: give --listing "
+                    f"only")
+        return write(TABLES / args.site / "participants.tsv",
+                     from_listing(collection, args.listing), args.check,
+                     f"{args.site} --listing {args.listing}")
+    if args.csv is None or args.listing is not None:
+        p.error(f"{args.site}: give the table of its page (not --listing)")
     jobs = [(mapped()[args.site], args.csv, "participants")]
     if args.sessions is not None:
         table = sessions_map(args.site)
@@ -118,19 +152,25 @@ def main(argv=None) -> int:
         text = build(collection, table, csv, args.force, level)
         if text is None:
             return 2
-        out = TABLES / args.site / f"{level}.tsv"
-        if args.check:
-            if not out.exists() or out.read_text(encoding="utf-8") != text:
-                print(f"{out} is out of date: run {Path(__file__).name} "
-                      f"{args.site} {args.csv}"
-                      + (f" --sessions {args.sessions}" if args.sessions
-                         else ""))
-                status = 1
-            continue
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text, encoding="utf-8", newline="\n")
-        print(f"{out}: {text.count(chr(10)) - 1} rows")
+        status |= write(
+            TABLES / args.site / f"{level}.tsv", text, args.check,
+            f"{args.site} {args.csv}"
+            + (f" --sessions {args.sessions}" if args.sessions else ""))
     return status
+
+
+def write(out: Path, text: str, check: bool, command: str) -> int:
+    """Write a bundled table (or check it: 1 if it differs)."""
+    if check:
+        if not out.exists() or out.read_text(encoding="utf-8") != text:
+            print(f"{out} is out of date: run {Path(__file__).name} "
+                  f"{command}")
+            return 1
+        return 0
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8", newline="\n")
+    print(f"{out}: {text.count(chr(10)) - 1} rows")
+    return 0
 
 
 if __name__ == "__main__":

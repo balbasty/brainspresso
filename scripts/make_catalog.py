@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
 
 from brainspresso.config import FORBIDDEN  # noqa: E402
+from brainspresso.datasets import catalog  # noqa: E402
 from brainspresso.datasets.base import Dataset  # noqa: E402
 from brainspresso.datasets.catalog import DEFAULT_GROUP  # noqa: E402
 from brainspresso.datasets.indi.engine import Project  # noqa: E402
@@ -197,7 +198,12 @@ def _replace(text: str, block: str, body: str) -> str:
 def main(check: bool = False) -> int:
     """Rewrite (or check) the catalog."""
     text = CATALOG.read_text(encoding="utf-8")
-    new = _replace(text, "CATALOG", render(entries()))
+    table = entries()
+    # (the umbrella `prime` loads its members by name: new entries must
+    # be loadable before the catalog on disk lists them)
+    catalog.CATALOG.update({k: v for k, v in table.items()
+                            if k not in catalog.CATALOG})
+    new = _replace(text, "CATALOG", render(table))
     new = _replace(new, "GROUPS", render_groups(groups()))
     new = _replace(new, "ARGUMENTS", render_table(arguments()))
     new = _replace(new, "KEYS", render_table(keys()))

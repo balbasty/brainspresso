@@ -4505,3 +4505,23 @@ up as an XPASS failure once fixed (then drop the marker).
   (`scripts/make_prime_docs.py`, `--check` in the tests). Synthetic roasts
   of nki (sessions table), mountsinai-s, ion; BIDS-validator fixture
   `prime-nki`.
+* r61: PRIME-DE plan P5, batch B: the public single-archive collections
+  whose INDI page has no table: `prime-caltech`, `-lyon` (alias `crnl`),
+  `-neurospin`, `-ohsu`; declarations only (no core change), facts from
+  the INDI pages and the first 32 MB of each archive (owner constraint:
+  no full-archive pass). Their bundled participants tables are written
+  by `make_prime_phenotypes.py <site> --listing tests/data/prime/<site>.txt`
+  (new: the subjects of a listing, the species of the declaration, its
+  `defaults`), so they list the sampled subjects only; the roast adds a
+  row for every other subject of the archive (species and `defaults`).
+  Sex and age are filled only where the page gives them for every
+  subject ("both male", "All female", "5 years": `defaults`, cited in
+  `participants.json` through `column_notes`); ranges stay prose in the
+  `sample`. `prime-iscmj` and `prime-rockefeller` are left out: two
+  species each and no source says which subject is of which, while the
+  core gives every subject that the bundled table does not list the one
+  `Collection.species` (a later core option: `n/a` for such subjects).
+  `make_catalog.py` makes new entries loadable before computing the
+  other tables (the umbrella loads its members by name). Synthetic roasts
+  of caltech (no sidecars) and neurospin (misspelt keys); umbrella roast
+  of `--site crnl ohsu`.

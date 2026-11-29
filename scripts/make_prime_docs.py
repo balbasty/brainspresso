@@ -119,6 +119,23 @@ PAGES = {
         "at death (`age_at_death`) instead of an age at the scan. The "
         "INDI page calls the download encrypted; the archive on the "
         "bucket is a plain gzip archive.")),
+    "caltech": (4331445620, (
+        "No repair of the file names was needed in the sampled members, "
+        "which have no JSON sidecar: `TaskName` comes from the task entity "
+        "(`movie`) and `RepetitionTime` from the NIfTI header.")),
+    "lyon": (1128349271, (
+        "No repair of the file names was needed in the sampled members "
+        "(dcm2niix sidecars). The page gives the age range `5-12` without "
+        "a unit (`age` is `n/a`).")),
+    "neurospin": (12439420165, (
+        "The sampled functional sidecar has the misspelt keys "
+        "`MagneticFieldStrenth` and `ManufacturesModelName`, which take "
+        "their BIDS names. The page says 10 monkeys (2 female, 8 male, "
+        "not said which), the table of collections of the PRIME-DE page "
+        "3.")),
+    "ohsu": (9970004912, (
+        "No repair of the file names was needed in the sampled members, "
+        "which have no JSON sidecar.")),
 }
 
 #: Collections whose listing is the whole archive
@@ -229,19 +246,30 @@ def page(site: str) -> str:
               if not p.curated for col, (_, text) in p.extra.items()}
     session_extras = [col for p in c.page_tables("sessions")
                       if not p.curated for col in p.extra]
-    lines.append(
-        ("The participants and sessions tables are the tables of the INDI "
-         "page (" if len(tables) > 1 else
-         "The participants table is the table of the INDI page (")
-        + ", ".join(f"[`{p.file}`]({p.url})" for p in tables) + ")"
-        + (f", with the column{'s' if len(extras) > 1 else ''} "
-           f"{', '.join(f'`{k}`' for k in extras)} "
-           "besides " + ", ".join(f"`{k}`" for k in STANDARD) if extras
-           else "")
-        + (f"; the sessions tables have the column"
-           f"{'s' if len(session_extras) > 1 else ''} "
-           + ", ".join(f"`{k}`" for k in session_extras)
-           if session_extras else "") + ".")
+    if not c.page_tables("participants"):
+        lines.append(
+            "The INDI page has no table: the participants table is the "
+            "curated table of the data package, which lists the subjects "
+            "of the sampled members with the species of the page"
+            + (" and what the page says of every subject ("
+               + ", ".join(f"`{k}`" for k in c.defaults) + ")"
+               if c.defaults else "")
+            + "; every other subject of the archive gets a row with the "
+              "same values, `n/a` elsewhere.")
+    else:
+        lines.append(
+            ("The participants and sessions tables are the tables of the "
+             "INDI page (" if len(tables) > 1 else
+             "The participants table is the table of the INDI page (")
+            + ", ".join(f"[`{p.file}`]({p.url})" for p in tables) + ")"
+            + (f", with the column{'s' if len(extras) > 1 else ''} "
+               f"{', '.join(f'`{k}`' for k in extras)} "
+               "besides " + ", ".join(f"`{k}`" for k in STANDARD) if extras
+               else "")
+            + (f"; the sessions tables have the column"
+               f"{'s' if len(session_extras) > 1 else ''} "
+               + ", ".join(f"`{k}`" for k in session_extras)
+               if session_extras else "") + ".")
     lines += ["", "## How to cite", "",
               "Cite the [PRIME-DE data descriptor](index.md#how-to-cite)"
               + (" and the publications of the collection" if c.citations

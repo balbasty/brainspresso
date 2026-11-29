@@ -50,6 +50,7 @@ from __future__ import annotations
 import copy
 import datetime
 import inspect
+import json
 import os
 import secrets
 from dataclasses import dataclass, field, fields
@@ -79,13 +80,18 @@ from brainspresso.download import (
 )
 from brainspresso.errors import UsageError
 from brainspresso.sources.index import (
+    SKIPPED,
     ArchiveIndexes,
     attach_indexes,
     decisive,
     dry_run_lines,
     is_archive,
+    is_archive_entry,
     plan_archives,
     selects_subjects,
+    skip_record,
+    skipped_archives,
+    unchecked_note,
 )
 from brainspresso.utils.keys import compat_keys, lower_keys
 
@@ -1004,6 +1010,25 @@ class Source:
         """
         return False
 
+    def named_archive(self, entry: RemoteEntry) -> bool:
+        """
+        Whether the user named an archive (never skipped by an index).
+
+        An archive named on the command line (OASIS `--discs`,
+        `--parts`) is downloaded whatever subjects are selected.
+
+        Parameters
+        ----------
+        entry : RemoteEntry
+            An archive of `list`
+
+        Returns
+        -------
+        bool
+            False by default
+        """
+        return False
+
     def attach_indexes(self, entries: Iterable[RemoteEntry],
                        options: DownloadOptions | Mapping | None = None,
                        *, layout=None, selection=None, keys=None
@@ -1050,20 +1075,19 @@ class Source:
                 path = self.resolve(layout, entry)
                 return path if path is not None and path.is_file() \
                     else None
-        if options.dry_run:
-            probe = True
-        elif selects_subjects(selection) and self._indexes.knows_subjects:
+        decide = None
+        if selects_subjects(selection) and self._indexes.knows_subjects:
             indexes, wants = self._indexes, as_wants(keys)
             complete = self.subjects_in_archives()
 
-            def probe(entries, found):
+            def decide(entries, found):
                 return decisive(entries, found, indexes, selection, wants,
-                                complete=complete)
-        else:
-            probe = False
-        return attach_indexes(entries, self._indexes, probe=probe,
-                              insecure=insecure, source=self.name,
-                              local=local)
+                                complete=complete,
+                                named=self.named_archive)
+        return attach_indexes(entries, self._indexes,
+                              probe=options.dry_run, insecure=insecure,
+                              source=self.name, local=local,
+                              decide=decide)
 
     def select_archives(self, entries: Iterable[RemoteEntry],
                         selection=None, keys=None
@@ -1101,9 +1125,15 @@ class Source:
         UsageError
             If no selected subject is in the archives.
         """
+        entries = list(entries)
+        complete = self.subjects_in_archives()
         kept, skipped, found = plan_archives(
             entries, self._indexes, selection, as_wants(keys),
-            complete=self.subjects_in_archives())
+            complete=complete, named=self.named_archive)
+        note = unchecked_note(entries, self._indexes, selection,
+                              complete=complete)
+        if note:
+            lg.warning(f"{self.name}: {note}")
         if found is not None:
             # (imported here: bids.harvest imports the hosted machinery)
             from brainspresso.bids.harvest import (  # noqa: PLC0415
@@ -1120,6 +1150,52 @@ class Source:
                     f"{'s' if len(names) != 1 else ''} not downloaded, "
                     f"their indexes hold no selected subject: {shown}")
         return kept, skipped
+
+    def record_skipped(self, layout, kept: Iterable[RemoteEntry],
+                       skipped: Iterable[RemoteEntry]) -> None:
+        """
+        Record the archives that a harvest skipped, forget fetched ones.
+
+        In `<state>/skipped_archives.json` (`index.skipped_archives`),
+        read by roasters that report missing archives (OASIS discs and
+        parts): one that was skipped, and that holds no subject a roast
+        selects, is not a missing input.
+
+        Parameters
+        ----------
+        layout : Layout
+            Layout of the dataset (nothing is recorded without a
+            `state` folder)
+        kept : iterable[RemoteEntry]
+            Entries that the harvest fetches
+        skipped : iterable[RemoteEntry]
+            Archives that it skips (`select_archives`)
+        """
+        state = getattr(layout, "state", None)
+        if state is None:
+            return
+        before = skipped_archives(layout)
+        record = dict(before)
+        for entry in kept:
+            if is_archive_entry(entry):
+                record.pop(entry.name, None)
+        for entry in skipped:
+            record[entry.name] = skip_record(
+                entry, self._indexes.labels_of(entry.meta["index"]),
+                self.name)
+        if record == before:
+            return
+        path = Path(state) / SKIPPED
+        try:
+            if record:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                write_content(path, json.dumps(record, indent=2,
+                                               sort_keys=True) + "\n",
+                              "overwrite")
+            else:
+                path.unlink(missing_ok=True)
+        except (LockError, OSError) as e:
+            lg.warning(f"{path}: not written ({e})")
 
     def list(self, selection=None, keys=None) -> Iterable[RemoteEntry]:
         """
@@ -1257,10 +1333,12 @@ class Source:
         entries = self.attach_indexes(entries, options, layout=layout,
                                       selection=selection, keys=keys)
         entries, skipped = self.select_archives(entries, selection, keys)
+        if not options.dry_run:
+            self.record_skipped(layout, entries, skipped)
         out = self.fetch(entries, layout, options)
         if options.dry_run:
-            for line in dry_run_lines(entries, selection,
-                                      self._indexes.subject, skipped):
+            for line in dry_run_lines(entries, selection, skipped=skipped,
+                                      indexes=self._indexes):
                 print(line)
         return out
 
@@ -1364,6 +1442,23 @@ class CompositeSource(Source):
     def subjects_in_archives(self) -> bool:
         """Whether every part holds its subjects in its archives."""
         return all(part.subjects_in_archives() for part in self.parts)
+
+    def _part(self, entry: RemoteEntry) -> Source | None:
+        part = entry.meta.get("part")
+        return self.parts[part] if isinstance(part, int) and \
+            0 <= part < len(self.parts) else None
+
+    def named_archive(self, entry: RemoteEntry) -> bool:
+        """Whether the part of an archive says it was named."""
+        part = self._part(entry)
+        return part is not None and part.named_archive(entry)
+
+    def resolve(self, layout, entry: RemoteEntry) -> Path | None:
+        """Local path of an entry: that of its part (`list`)."""
+        part = self._part(entry)
+        if part is not None:
+            return part.resolve(layout, entry)
+        return super().resolve(layout, entry)
 
     def archives(self) -> list[RemoteEntry]:
         """List the archives of the parts (the first of each name)."""

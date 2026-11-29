@@ -432,19 +432,26 @@ class SubjectOptions(OptionGroup):
 
     @classmethod
     def helps(cls, dataset, command):
-        """Harvest by archive indexes: what `--sub` prunes."""
+        """Harvest by archive indexes: what `--sub` decides."""
         if command != "harvest" or dataset.harvest_subjects:
             return {}
-        return {
-            "sub": "Only these subjects (labels, with or without `sub-`; a "
-                   "file lists one per line). Default: all. Archives are "
-                   "downloaded whole: those whose bundled index holds none "
-                   "of them are skipped, the others (and those without an "
-                   "index) are downloaded",
-            "exclude_sub": "Not these subjects (archives whose index "
-                           "holds only these are skipped)",
-        }
-
+        head = ("Only these subjects (labels, with or without `sub-`; a "
+                "file lists one per line). Default: all. Archives are "
+                "downloaded whole; with bundled indexes that match the "
+                "host copies, ")
+        tail = ("a subject that no archive holds is reported before any "
+                "download (otherwise every archive is downloaded, with a "
+                "warning)")
+        if dataset.index_skip:
+            return {
+                "sub": head + "an archive that holds none of them (and "
+                       "nothing else that roast reads) is not downloaded, "
+                       "and " + tail,
+                "exclude_sub": "Not these subjects (an archive whose "
+                               "matching index holds only these is not "
+                               "downloaded)",
+            }
+        return {"sub": head + tail}
 
 @option_group("Selection", Panel.SELECTION)
 class SessionOptions(OptionGroup):

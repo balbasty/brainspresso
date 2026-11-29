@@ -6,16 +6,20 @@ holds is an error before any download, only from trusted indexes
 harvests check an index (one HEAD) only when it may decide something;
 without an index, the requests are those of today.
 """
+import json
 import logging
 import re
+from pathlib import Path
 
 import pytest
 from cli_utils import bx
 from fake_archive_host import ArchiveHost, tar_bytes
 from humanize import naturalsize
 
+from brainspresso.bids.layout import Layout
 from brainspresso.bids.select import Selection
 from brainspresso.cli import main
+from brainspresso.datasets.catalog import load
 from brainspresso.datasets.gsp.dataset import GSP
 from brainspresso.datasets.indi.abide.ii.dataset import ABIDE2
 from brainspresso.datasets.indi.cobre.dataset import COBRE
@@ -23,6 +27,7 @@ from brainspresso.datasets.indi.corr.dataset import CoRR
 from brainspresso.datasets.ixi.dataset import IXI
 from brainspresso.datasets.oasis.i.dataset import OASIS1
 from brainspresso.datasets.oasis.ii.dataset import OASIS2
+from brainspresso.datasets.options import SubjectOptions
 from brainspresso.errors import UsageError
 from brainspresso.sources import index as idx
 from brainspresso.sources.base import (
@@ -510,8 +515,7 @@ def test_oasis1_skips_discs(tmp_path, monkeypatch, capsys):
         "oasis_cs_freesurfer_disc1.tar.gz": [
             "disc1/OAS1_0001_MR1/mri/aseg.mgz"],
     }))
-    bx("oasis1", "harvest", tmp_path / "data", "--discs", "1", "2",
-       "--sub", "1", "--dry-run")
+    bx("oasis1", "harvest", tmp_path / "data", "--sub", "1", "--dry-run")
     out = capsys.readouterr().out
     assert "oasis_cross-sectional_disc2.tar.gz (1.0 kB): skipped" in out
     assert "oasis_cross-sectional_disc1.tar.gz (1.0 kB): 1 of 2" in out
@@ -576,8 +580,212 @@ def test_index_subjects_of_wired_datasets():
     assert ixi.index_subject(("IXI002-Guys-0828-T1.nii.gz",), "x") == "002"
     assert ixi.index_subject(("bvals.txt",), "x") is None
     # roasters that read members of subjects only: nothing else needed
-    for ds in (ABIDE2(), OASIS1(), OASIS2()):
+    for ds in (ABIDE2(), OASIS1(), OASIS2(), COBRE()):
         assert not ds.index_needs(("x", "README"), "x", lambda key: True)
-    for ds in (CoRR(), COBRE(), IXI()):
+    for ds in (CoRR(), IXI()):
         assert ds.index_needs(("x", "README"), "x", lambda key: True)
+    # COBRE: a scan that the roaster reads, in a folder of no subject
+    assert COBRE().index_needs(("COBRE", "abc", "session_1", "anat_1",
+                                "mprage.nii.gz"), "x", lambda key: True)
     assert not ixi.archive_indexes().skip and OASIS1().archive_indexes().skip
+
+
+# ----------------------------------------------------------------------
+#   Review fixes
+# ----------------------------------------------------------------------
+
+def test_warns_when_the_selection_cannot_be_applied(host, tmp_path,
+                                                    caplog):
+    urls = serve(host, tmp_path / "index")
+    host.no_length.add("a.tar.gz")      # (its check gives nothing)
+    source = Archives(urls).with_indexes(
+        ArchiveIndexes(tmp_path / "index", subject))
+    with caplog.at_level(logging.WARNING, logger="brainspresso"):
+        source.harvest(tmp_path / "ds", Selection(sub={"3", "9"}))
+    warnings = [r.message for r in caplog.records
+                if r.levelno == logging.WARNING]
+    assert warnings == [
+        "Archives: the subject selection is not applied to 1 of 2 archives"
+        " (no bundled index, or one that does not match the host copy or "
+        "could not be checked against it): it is downloaded whole; "
+        "selected subjects in none of the checked indexes: 9"]
+    assert ("GET", "a.tar.gz") in requests(host)
+    # every archive checked: no such warning
+    caplog.clear()
+    host.no_length.clear()
+    with caplog.at_level(logging.WARNING, logger="brainspresso"):
+        source.harvest(tmp_path / "ds", Selection(sub={"3"}))
+    assert not [r for r in caplog.records if "not applied" in r.message]
+    # a host that is down: the same warning, everything downloaded
+    caplog.clear()
+    down = Archives({"raw": [f"http://127.0.0.1:9/{n}"
+                             for n in ("a.tar.gz", "b.tar.gz")]})
+    with caplog.at_level(logging.WARNING, logger="brainspresso"):
+        entries = down.with_indexes(ArchiveIndexes(
+            tmp_path / "index", subject)).attach_indexes(
+            down.list(), {}, selection=Selection(sub={"9"}))
+        Archives({}).with_indexes(ArchiveIndexes(
+            tmp_path / "index", subject)).select_archives(
+            entries, Selection(sub={"9"}))
+    assert any("not applied to 2 of 2 archives" in r.message
+               for r in caplog.records)
+    # no subject selection: nothing to say
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="brainspresso"):
+        source.select_archives(entries, None)
+    assert not caplog.records
+
+
+def test_size_without_validator_is_checked(tmp_path, monkeypatch):
+    make_index("b.tar.gz", ["b/3/x.nii.gz"], etag='"e"').dump(tmp_path)
+    make_index("a.tar.gz", ["a/1/x.nii.gz"], etag='"e"').dump(tmp_path)
+    asked = []
+
+    def probe(entries, insecure=False):
+        asked.extend(e.name for e in entries)
+        return [{"size": 1000, "etag": '"e"', "last_modified": None}
+                for e in entries]
+
+    monkeypatch.setattr(idx, "probe_entries", probe)
+    # the listing gives sizes, no validator (a host without ETag)
+    entries = [RemoteEntry(n, f"http://h/{n}", size=1000)
+               for n in ("a.tar.gz", "b.tar.gz")]
+    out = idx.attach_indexes(
+        entries, ArchiveIndexes(tmp_path, subject),
+        decide=lambda entries, found: [1])
+    assert asked == ["b.tar.gz"]                # (only the decisive one)
+    assert [e.meta["index_match"] for e in out] == [ASSUMED, MATCH]
+    # one with a validator already: not asked again
+    asked.clear()
+    entries[1].meta["etag"] = '"e"'
+    idx.attach_indexes(entries, ArchiveIndexes(tmp_path, subject),
+                       decide=lambda entries, found: [1])
+    assert asked == []
+
+
+def test_composite_local_copy_resolves_through_its_part(tmp_path):
+    folder, ds = tmp_path / "index", tmp_path / "ds"
+    (ds / "nitrc").mkdir(parents=True)
+    (ds / "nitrc" / "a.tar.gz").write_bytes(b"x" * 1000)
+    make_index("a.tar.gz", ["a/1/x.nii.gz"]).dump(folder)
+    part = Archives({"raw": ["http://127.0.0.1:9/a.tar.gz"]},
+                    folder="nitrc")
+    both = CompositeSource(StaticURLs({"meta": []}), part).with_indexes(
+        ArchiveIndexes(folder, subject))
+    entries = both.attach_indexes(both.list(), {}, layout=ds)
+    assert entries[0].meta.get("index_copy") == LOCAL
+    assert both.resolve(ds, entries[0]) == ds / "nitrc" / "a.tar.gz"
+
+
+def test_dry_run_lines_reuse_the_members_per_subject(monkeypatch):
+    indexes = ArchiveIndexes(None, subject)
+    entries = [attached(A), attached(B)]
+    calls = []
+    real = ArchiveIndex.subjects
+
+    def counted(self, fn):
+        calls.append(self.name)
+        return real(self, fn)
+
+    monkeypatch.setattr(ArchiveIndex, "subjects", counted)
+    kept, out, _ = plan_archives(entries, indexes, Selection(sub={"1"}))
+    lines = idx.dry_run_lines(kept, Selection(sub={"1"}), skipped=out,
+                              indexes=indexes)
+    assert sorted(calls) == ["a.tar.gz", "b.tar.gz"]    # (once each)
+    assert lines[1].startswith("  a.tar.gz (1.0 kB): 1 of 2 members")
+
+
+def test_named_discs_and_parts_are_never_skipped(tmp_path, monkeypatch,
+                                                  capsys):
+    folder = tmp_path / "index"
+    monkeypatch.setattr(OASIS1, "index_folder", lambda self: folder)
+    checked(monkeypatch, dump(folder, {
+        "oasis_cross-sectional_disc1.tar.gz": [
+            "disc1/OAS1_0001_MR1/RAW/OAS1_0001_MR1_mpr-1_anon.img"],
+        "oasis_cross-sectional_disc2.tar.gz": [
+            "disc2/OAS1_0042_MR1/RAW/OAS1_0042_MR1_mpr-1_anon.img"],
+        "oasis_cross-sectional_disc3.tar.gz": [
+            "disc3/OAS1_0080_MR1/RAW/OAS1_0080_MR1_mpr-1_anon.img"],
+    }))
+    bx("oasis1", "harvest", tmp_path / "data", "--keys", "raw",
+       "--discs", "1", "2", "--sub", "1", "--dry-run")
+    out = capsys.readouterr().out
+    assert "skipped" not in out             # (disc 2 is named)
+    bx("oasis1", "harvest", tmp_path / "data", "--keys", "raw",
+       "--sub", "1", "--dry-run")
+    out = capsys.readouterr().out
+    assert "oasis_cross-sectional_disc2.tar.gz (1.0 kB): skipped" in out
+    assert "oasis_cross-sectional_disc3.tar.gz (1.0 kB): skipped" in out
+
+    folder2 = tmp_path / "index2"
+    monkeypatch.setattr(OASIS2, "index_folder", lambda self: folder2)
+    checked(monkeypatch, dump(folder2, {
+        "OAS2_RAW_PART1.tar.gz": ["OAS2_0001_MR1/RAW/mpr-1.nifti.img"],
+        "OAS2_RAW_PART2.tar.gz": ["OAS2_0100_MR1/RAW/mpr-1.nifti.img"],
+    }))
+    bx("oasis2", "harvest", tmp_path / "data2", "--parts", "1", "2",
+       "--sub", "100", "--dry-run")
+    assert "skipped" not in capsys.readouterr().out
+    bx("oasis2", "harvest", tmp_path / "data2", "--sub", "100",
+       "--dry-run")
+    assert "OAS2_RAW_PART1.tar.gz (1.0 kB): skipped" in \
+        capsys.readouterr().out
+
+
+def test_harvest_records_skipped_archives(host, tmp_path):
+    urls = serve(host, tmp_path / "index")
+    layout = Layout(tmp_path / "ds")
+    source = Archives(urls).with_indexes(
+        ArchiveIndexes(tmp_path / "index", subject))
+    source.harvest(layout, Selection(sub={"3"}))
+    record = idx.skipped_archives(layout)
+    assert list(record) == ["a.tar.gz"]
+    assert record["a.tar.gz"]["subjects"] == ["1", "2"]
+    assert record["a.tar.gz"]["source"] == "Archives"
+    # a dry run records nothing; a later harvest that fetches it forgets
+    source.harvest(layout, None)
+    assert idx.skipped_archives(layout) == {}
+    assert not (Path(layout.state) / idx.SKIPPED).exists()
+
+
+@pytest.mark.parametrize("dataset, name, labels", [
+    ("oasis1", "oasis_cross-sectional_disc2.tar.gz", ["0042"]),
+    ("oasis2", "OAS2_RAW_PART2.tar.gz", ["0100"]),
+])
+def test_roast_quiet_on_archives_skipped_by_harvest(tmp_path, caplog,
+                                                     dataset, name, labels):
+    ds = load(dataset)
+    layout = ds.layout(tmp_path / ds.folder)
+    Path(layout.source).mkdir(parents=True)
+    Path(layout.state).mkdir(parents=True, exist_ok=True)
+
+    def roast(*options):
+        caplog.clear()
+        with caplog.at_level(logging.INFO, logger="brainspresso"):
+            bx(dataset, "roast", tmp_path, "--keys", "raw", *options)
+        return [r for r in caplog.records if name in r.getMessage()]
+
+    # not recorded: missing, as before (a warning)
+    records = roast("--sub", "1")
+    assert [r.levelno for r in records] == [logging.WARNING]
+    # skipped by harvest, none of its subjects selected: one info line
+    (Path(layout.state) / idx.SKIPPED).write_text(json.dumps(
+        {name: {"source": "wustl", "subjects": labels}}))
+    records = roast("--sub", "1")
+    assert [r.levelno for r in records] == [logging.INFO]
+    assert "not harvested (its index holds no selected subject)" in \
+        records[0].getMessage()
+    # ... but a roast that selects one of them still misses it
+    records = roast("--sub", labels[0])
+    assert [r.levelno for r in records] == [logging.WARNING]
+
+
+def test_sub_help_says_what_can_be_decided(tmp_path, monkeypatch):
+    helps = SubjectOptions.helps(OASIS1(), "harvest")
+    assert "is not downloaded" in helps["sub"]
+    monkeypatch.setattr(OASIS1, "index_skip", False)
+    helps = SubjectOptions.helps(OASIS1(), "harvest")
+    assert "not downloaded" not in helps["sub"] and \
+        "reported before any download" in helps["sub"]
+    assert "exclude_sub" not in helps
+    assert SubjectOptions.helps(CoRR(), "harvest") == {}

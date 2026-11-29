@@ -62,9 +62,11 @@ class PartOptions(OptionGroup):
         Returns
         -------
         dict
-            `{"parts": frozenset}` (empty `--parts`: all)
+            `{"parts": frozenset, "named_parts": frozenset}` (empty
+            `--parts`: all, none named)
         """
-        return {"parts": frozenset(self.parts or PARTS)}
+        return {"parts": frozenset(self.parts or PARTS),
+                "named_parts": frozenset(self.parts)}
 
 
 class OASIS2(Dataset):

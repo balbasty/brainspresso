@@ -43,7 +43,10 @@ An archive is downloaded whole, whatever subjects you select. With indexes,
   may need (a README, a table): those keep it;
 * when every archive to download is indexed, a selected subject that none of
   them holds is reported before anything is downloaded: a warning, or an
-  error if no selected subject is there.
+  error if no selected subject is there;
+* an archive that you name (`--discs`, `--parts`) is never skipped;
+* archives that the indexes cannot decide for (no index, or one that could
+  not be checked) are downloaded whole, and a warning says so.
 
 For example (sizes and counts illustrative):
 
@@ -67,10 +70,12 @@ checked, or that the host only confirms by size, skips nothing.
 This applies to ABIDE-II (`--source nitrc`), CoRR (`--source nitrc`), COBRE,
 OASIS-1, OASIS-2 and IXI (`--source imperial`, errors only: each tarball holds
 one modality of every subject). ABIDE-II, COBRE, OASIS-1 and OASIS-2 take
-`--sub` on harvest only when brainspresso ships indexes for them. Roast and
-compost are unchanged: roast reads the archives that are in `sourcedata/`
-(an archive named with `--discs` or `--parts` that harvest skipped is reported
-missing, as any other absent archive).
+`--sub` on harvest only when brainspresso ships indexes for them. Harvest
+records the archives it skipped (`.brainspresso/skipped_archives.json`) and
+forgets one once it downloads it. Roast reads the archives that are in
+`sourcedata/`; OASIS-1 and OASIS-2 do not report a disc or part that harvest
+skipped as missing, unless the roast selects one of its subjects. Compost is
+unchanged.
 
 ## Sources
 

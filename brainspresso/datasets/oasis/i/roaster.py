@@ -77,7 +77,7 @@ from brainspresso.roast import (
     copy_templates,
     scope,
 )
-from brainspresso.roast.helpers import missing_input
+from brainspresso.roast.helpers import missing_input, skipped_by_harvest
 from brainspresso.roast.run import doc_entry, python_api
 from brainspresso.roast.sidecars import read_template, template_config
 from brainspresso.roast.tables import clean, read_xlsx, table_action
@@ -227,6 +227,10 @@ def roast_oasis1(ctx: RoastContext) -> Iterator:
                 continue
             path = disc_path(ctx, kind, disc)
             if not path.exists():
+                if skipped_by_harvest(ctx, path.name):
+                    lg.info(f"{path.name}: not harvested (its index holds "
+                            f"no selected subject)")
+                    continue
                 yield from missing_input(
                     f"{path.name} not found", name=path.name, tag="discs",
                     required=named is not None, level=WARNING,

@@ -59,9 +59,11 @@ class DiscOptions(OptionGroup):
         Returns
         -------
         dict
-            `{"discs": frozenset}` (empty `--discs`: all)
+            `{"discs": frozenset, "named_discs": frozenset}` (empty
+            `--discs`: all, none named)
         """
-        return {"discs": frozenset(self.discs or DISCS)}
+        return {"discs": frozenset(self.discs or DISCS),
+                "named_discs": frozenset(self.discs)}
 
 
 class OASIS1(Dataset):

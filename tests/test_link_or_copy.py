@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from brainspresso.actions import LinkOrCopy, WriteText
+from brainspresso.actions import LinkOrCopy, WriteText, writers
 from brainspresso.actions.writers import is_text_file
 
 
@@ -30,6 +30,12 @@ def run(action) -> list[str]:
 def fail(src, dst, *args, **kwargs):
     """`os.link` where links fail (another filesystem, FAT/exFAT...)."""
     raise OSError(18, "Invalid cross-device link")
+
+
+@pytest.fixture(autouse=True)
+def _links_unknown(monkeypatch):
+    """What `LinkOrCopy` learnt of links: nothing (each test)."""
+    monkeypatch.setattr(writers, "_LINKS", {})
 
 
 @pytest.fixture
@@ -161,9 +167,83 @@ def test_compare_and_digests(tmp_path):
     bad = LinkOrCopy(image, dst, digests={"sha256": "0" * 64})
     assert "error" in run(bad)
     assert image.read_bytes() == b"image"
+    # (checked before the rename: nothing is left in place of the output)
+    assert not dst.exists() and not list(dst.parent.glob("*.tmp"))
+    # ... and an existing output is kept
+    other = write(tmp_path / "a" / "y.nii.gz", b"other")
+    LinkOrCopy(other, dst)()
+    bad = LinkOrCopy(image, dst, ifexists="overwrite",
+                     digests={"sha256": "0" * 64})
+    assert "error" in run(bad)
+    assert dst.read_bytes() == b"other" and dst.samefile(other)
+    assert image.read_bytes() == b"image"
 
 
 def test_missing_source(tmp_path):
     action = LinkOrCopy(tmp_path / "nowhere.nii.gz", tmp_path / "x.nii.gz")
     assert run(action) == ["error"]
     assert not (tmp_path / "x.nii.gz").exists()
+
+
+def test_a_stale_link_is_linked_again(tmp_path):
+    """The source rewritten (a new file renamed over its name, as a
+    member roasted again): the output is linked to the new file, under
+    `different` and `update` too, not kept as a second copy"""
+    image = write(tmp_path / "a" / "x.nii.gz", b"image")
+    dst = tmp_path / "b" / "x.nii.gz"
+    LinkOrCopy(image, dst)()
+    for mode, data in (("different", b"image"), ("update", b"new")):
+        write(image, data)
+        assert not dst.samefile(image)
+        action = LinkOrCopy(image, dst, ifexists=mode)
+        assert run(action)[-1] == "done" and action.linked
+        assert dst.samefile(image) and dst.read_bytes() == data
+    # skip: another content is left alone...
+    write(image, b"newer")
+    assert run(LinkOrCopy(image, dst, ifexists="skip")) == ["skipped"]
+    assert dst.read_bytes() == b"new"
+    # ... a copy of the source (size and time) is linked again
+    write(image, b"new")
+    stat = dst.stat()
+    os.utime(image, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    action = LinkOrCopy(image, dst, ifexists="skip")
+    assert run(action)[-1] == "done" and dst.samefile(image)
+
+
+def test_a_stale_copy_is_copied_again(tmp_path, no_links):
+    image = write(tmp_path / "a" / "x.nii.gz", b"image")
+    dst = tmp_path / "b" / "x.nii.gz"
+    LinkOrCopy(image, dst)()
+    # the same size and time: a copy made earlier (nothing to do)
+    write(image, b"IMAGE")
+    stat = dst.stat()
+    os.utime(image, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    assert run(LinkOrCopy(image, dst)) == ["skipped"]
+    assert dst.read_bytes() == b"image"
+    # another time, or size: copied again
+    os.utime(image, (stat.st_atime + 60, stat.st_mtime + 60))
+    assert run(LinkOrCopy(image, dst))[-1] == "done"
+    assert dst.read_bytes() == b"IMAGE"
+    write(image, b"longer image")
+    assert run(LinkOrCopy(image, dst))[-1] == "done"
+    assert dst.read_bytes() == b"longer image"
+    assert not dst.samefile(image)
+
+
+def test_only_link_errors_fall_back(tmp_path, monkeypatch):
+    """A link that fails for another reason than "no links here" is an
+    error of the action (not a silent copy)"""
+    image = write(tmp_path / "a" / "x.nii.gz", b"image")
+
+    def broken(src, dst, *args, **kwargs):
+        raise OSError(5, "Input/output error")
+    monkeypatch.setattr(os, "link", broken)
+    dst = tmp_path / "b" / "x.nii.gz"
+    assert run(LinkOrCopy(image, dst)) == ["error"]
+    assert not dst.exists()
+    # (a missing file is never "no links here")
+    assert not writers._no_link(FileNotFoundError(2, "No such file"))
+    assert writers._no_link(OSError(18, "Invalid cross-device link"))
+    monkeypatch.undo()
+    gone = LinkOrCopy(tmp_path / "a" / "gone.nii.gz", dst)
+    assert run(gone) == ["error"] and not dst.exists()

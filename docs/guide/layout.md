@@ -96,7 +96,8 @@ expression (`CC-BY-NC-SA-4.0 AND CC-BY-4.0`).
     file in its place, and the collection's file stays as it was. A program
     that edits an image *in place* (most image writers truncate and rewrite
     the file they are given) changes it under both names: save edited
-    images as new files, or under a new name.
+    images under a new name (a roast links a merged image that is not
+    its collection's file again, unless `--if-exists skip`).
 
 ## The `.brainspresso/` folder
 

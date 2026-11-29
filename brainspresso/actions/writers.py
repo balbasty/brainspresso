@@ -18,6 +18,7 @@ Converters of image formats are not here: `brainspresso.convert`
 (`Convert`, `BabelConvert`) and `brainspresso.freesurfer.actions`
 (`Freesurfer2Gifti`); `actions/` imports no format package.
 """
+import errno
 import os
 import shutil
 from datetime import datetime
@@ -25,7 +26,12 @@ from logging import getLogger
 from pathlib import Path
 from typing import BinaryIO, Iterable, Iterator, Mapping, TextIO
 
-from brainspresso.actions.action import Action, IfExistsChoice, Kind
+from brainspresso.actions.action import (
+    Action,
+    IfExists,
+    IfExistsChoice,
+    Kind,
+)
 from brainspresso.actions.locks import FileLock
 from brainspresso.utils.io import (
     copy_from_buffer,
@@ -441,6 +447,48 @@ TEXT_SUFFIXES = (".json", ".tsv", ".bval", ".bvec", ".txt", ".md", ".csv",
 TEXT_NAMES = ("README", "CHANGES", "LICENSE", "CITATION")
 
 
+#: Errors of `os.link` that mean "no hard link here" (another filesystem,
+#: a filesystem or system without links, too many links, no right to
+#: link): `LinkOrCopy` copies instead. Others (a missing source) are
+#: errors of the action.
+LINK_ERRNOS = frozenset(
+    getattr(errno, name) for name in (
+        "EXDEV", "EPERM", "EMLINK", "ENOTSUP", "EOPNOTSUPP", "EACCES",
+        "ENOSYS", "EINVAL")
+    if hasattr(errno, name))
+#: Seconds within which a copy has the time of its source (FAT: 2 s)
+TIME_WINDOW = 2.0
+#: Whether links work between two devices, learnt by `LinkOrCopy`
+#: (`(device of the source, device of the folder of the output)`)
+_LINKS: dict[tuple[int, int], bool] = {}
+
+
+def _devices(src: Path, dst: Path) -> tuple[int, int] | None:
+    """Devices of a file and of the folder of an output (None: unknown)."""
+    try:
+        return os.stat(src).st_dev, os.stat(dst.parent).st_dev
+    except OSError:
+        return None
+
+
+def _no_link(error: OSError) -> bool:
+    """Whether an error of `os.link` means that no link can be made."""
+    if isinstance(error, FileNotFoundError):
+        return False
+    return error.errno in LINK_ERRNOS or (
+        os.name == "nt" and getattr(error, "winerror", None) is not None)
+
+
+def _same_copy(src: Path, dst: Path) -> bool:
+    """Tell a copy quickly: same size, same time (`TIME_WINDOW`)."""
+    try:
+        a, b = os.stat(src), os.stat(dst)
+    except OSError:
+        return False
+    return a.st_size == b.st_size and \
+        abs(a.st_mtime - b.st_mtime) <= TIME_WINDOW
+
+
 def is_text_file(path: str | Path) -> bool:
     """
     Whether `LinkOrCopy` copies a file by its name (a small text file).
@@ -470,18 +518,33 @@ class LinkOrCopy(Action):
     (`is_text_file`: sidecars, tables, `bval`/`bvec`, README) are
     always copied, so that they are files of their own (they are
     rewritten or relabelled, and tracked by digest, `roast.policy`).
-    Any `OSError` of the link (another filesystem, FAT/exFAT, a system
-    without hard links, a full link count) falls back to a real copy.
+    An error of the link that means that no link can be made here
+    (`LINK_ERRNOS`: another filesystem, FAT/exFAT, a system without hard
+    links, a full link count, no right to link; any `OSError` with a
+    Windows error code but a missing file) falls back to a real copy;
+    others (a missing source) are errors.
 
     It is an `Action` like `CopyBytes`: the link is made as the
     temporary file of the output (`actions.file`), renamed into place
-    under the output's exclusive lock, so `IfExists` applies unchanged
-    (`skip`, `different`/`update`, `refresh`, `overwrite`, `error`, size
-    and digest checks, `compare`, `backup`, `keep_edit`). An output that
-    replaces a file never writes into it: a rewrite is a new file
-    renamed over the old name, which breaks a link (the source keeps its
-    content). The times of a link are those of its source (it shares
-    them): they are not set (`set_times`).
+    under the output's exclusive lock, so `IfExists` applies as to any
+    action (`skip`, `refresh`, `overwrite`, `error`, size and digest
+    checks, `compare`, `backup`, `keep_edit`). An output that replaces a
+    file never writes into it: a rewrite is a new file renamed over the
+    old name, which breaks a link (the source keeps its content). The
+    times of a link are those of its source (it shares them): they are
+    not set (`set_times`).
+
+    An existing output that would be a link (no size, digests or
+    compare given) is checked against its source: the same file
+    (`samefile`) is identical. Another file (the source was rewritten,
+    e.g. a member roasted again, which renames a new file over its name;
+    or the output was replaced) is, under `different` (and `update`,
+    which is `different` for data), linked again if links work between
+    their filesystems (`_LINKS`, learnt from the links tried), else
+    replaced by a copy unless it has the size and time of the source
+    (`_same_copy`: a copy made earlier); under `skip`, linked again only
+    if it is such a copy of the source (stored once again, no content
+    changes).
 
     An outside program that writes a linked output *in place*
     (truncates and rewrites it, as most image writers do) writes the
@@ -559,20 +622,54 @@ class LinkOrCopy(Action):
             if link is None else bool(link)
         self.linked: bool | None = None
 
+    def _should_overwrite(self):
+        """`Action._should_overwrite`, and a stale link (see the class)."""
+        mode = IfExists.current or self.ifexists
+        src, dst = Path(self.src), Path(self.dst)
+        if mode in (IfExists.SKIP, IfExists.DIFFERENT, IfExists.UPDATE) \
+                and self.link and not (self.digests or self.size is not None
+                                       or self.compare) \
+                and dst.is_file() and src.is_file():
+            try:
+                same = dst.samefile(src)
+            except OSError:
+                same = False
+            if not same:
+                devices = _devices(src, dst)
+                links = devices is not None and devices[0] == devices[1] \
+                    and _LINKS.get(devices, True)
+                copy = _same_copy(src, dst)
+                if links and (copy or mode is not IfExists.SKIP):
+                    # (skip: only a copy of the source, by size and time,
+                    # is linked again: no content changes under skip)
+                    lg.info(f"{dst} is not a link of {src}: linked again")
+                    return True
+                if not copy and mode is not IfExists.SKIP:
+                    lg.info(f"{dst} differs from {src}: copied again")
+                    return True
+        return (yield from super()._should_overwrite())
+
     def action(self, path: Path):
         """Link (else copy) the source to `path` (the temporary file)."""
         _check_source(self)
         src = Path(self.src)
         self.linked = False
         if self.link:
+            devices = _devices(src, Path(self.dst))
             try:
                 os.link(src, path)
             except OSError as e:
+                if not _no_link(e):
+                    raise
                 # (another filesystem, FAT/exFAT, no hard links...)
                 lg.debug(f"{src}: no hard link to {self.dst} ({e}): "
                          f"copied")
+                if devices is not None:
+                    _LINKS[devices] = False
             else:
                 self.linked = True
+                if devices is not None:
+                    _LINKS[devices] = True
                 lg.info(f"link {Path(self.dst).name}")
                 return
         lg.info(f"write {Path(self.dst).name}")

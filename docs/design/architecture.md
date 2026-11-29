@@ -1243,28 +1243,41 @@ layer in 2b-iv):
   output that is a file already on disk elsewhere (the members' trees
   of a merged composite layout). Its actor `os.link`s the source to the
   writer's temporary file, which `File` renames into place like any
-  output, and falls back to a real copy (`shutil.copyfile`) on any
-  `OSError` (another filesystem, FAT/exFAT, no hard links, link count).
-  Small text files (`is_text_file`: `*.json`, `*.tsv`, `*.bval`,
-  `*.bvec`, `*.txt`, `*.md`, `.bidsignore`, README/CHANGES/LICENSE)
-  are always copied (`link=False`/`True` forces it): they are rewritten
+  output, and falls back to a real copy (`shutil.copyfile`) on the
+  errors that mean "no hard link here" (`LINK_ERRNOS`: `EXDEV`,
+  `EPERM`, `EMLINK`, `ENOTSUP`/`EOPNOTSUPP`, `EACCES`, `ENOSYS`,
+  `EINVAL`; on Windows any error code but a missing file); other errors
+  (a missing source) are errors of the action. Small text files are
+  always copied (`is_text_file`: a name that ends with one of
+  `TEXT_SUFFIXES` = `.json`, `.tsv`, `.bval`, `.bvec`, `.txt`, `.md`,
+  `.csv`, `.rst`, `.html`, `.bidsignore`, or whose part before the
+  first dot is one of `TEXT_NAMES` = README, CHANGES, LICENSE, CITATION,
+  case-insensitive; `link=False`/`True` forces it): they are rewritten
   or relabelled, and tracked files must be files of their own for the
-  digest test of `update`. Everything else is the `Action` core
-  unchanged, so `IfExists` and records apply as to `CopyBytes`: `skip`,
-  `different`/`update` (an existing untracked output, i.e. a linked
-  image, is kept: no size/digest given, no compare), `refresh` (a link
-  has its source's mtime), `overwrite`, `error`, `size`/`digests`,
-  `compare`, `backup` (a copy of the old output), `keep_edit`; tracked
-  text files are copies, hashed and edit-tested as before. No writer
-  ever writes into a linked file: every write is a temporary file
-  renamed over the output (`a`/`r+` copy the old file first), which
-  replaces the name and leaves the source's inode alone (tests:
-  `test_link_or_copy.py`, `test_roast_ifexists.py` with both copiers).
-  `Action.set_times(path, atime, mtime)` sets the times of an output
-  once written; `LinkOrCopy` skips it for a link (shared with its
-  source, which must not change). An outside program that rewrites a
-  linked file in place changes both names (documented in the layout
-  guide).
+  digest test of `update`. `IfExists` and records are the `Action`
+  core's (`refresh`: a link has its source's mtime; `overwrite`,
+  `error`, `size`/`digests`, `compare`, `backup` (a copy of the old
+  output), `keep_edit`; tracked text files are copies, hashed and
+  edit-tested as before), except for an existing output that would be
+  a link (no size, digests or compare): the same file as the source
+  (`samefile`) is identical; another file (a member roasted again
+  renames new files over its names; or the output was replaced) is
+  linked again under `different`/`update` where links work between the
+  two filesystems (learnt from the links tried, `_LINKS`), else copied
+  again unless it has the source's size and time within 2 s
+  (`_same_copy`, `TIME_WINDOW`: a copy made earlier; FAT has 2 s
+  times); under `skip` it is linked again only if it is such a copy
+  (stored once again, no content change). No writer ever writes into a
+  linked file: every write is a temporary file renamed over the output
+  (`a`/`r+` copy the old file first), which replaces the name and
+  leaves the source's inode alone; digests are checked on the
+  temporary files, before the rename (a mismatch is discarded, the
+  output left as it was). `Action.set_times(path, atime, mtime)` sets
+  the times of an output once written; `LinkOrCopy` skips it for a
+  link (shared with its source, which must not change). An outside
+  program that rewrites a linked file in place changes both names
+  (documented in the layout guide). Tests: `test_link_or_copy.py`,
+  `test_roast_ifexists.py` (both copiers).
 * File locks (2b-iv, `actions/locks.py`): a reader (`File(path, "r")`)
   holds a **shared** lock for its whole context (any number of readers;
   every reopen inside it sees the same content), a writer an
@@ -2147,9 +2160,15 @@ collection follows (r57):
   subject (recorded; the roast does not report them missing,
   `skipped_by_harvest`) and refuses a `--sub` that none holds. The roast
   refuses one too, after the shards (subjects they saw, or on disk;
-  `check_subjects`), except when the last shard of an archive failed
-  (r60, `failed_archives`: a corrupt archive records no subjects; its
-  error is in the report, and a note says that `--sub` is not checked).
+  `check_subjects`), except when the last shard of an archive found it
+  unreadable (r60, `unreadable_archives`: the `Fail` of `ArchiveError`
+  has the mark `archives.UNREADABLE`, kept in the `marks` of the shard's
+  task record; such a shard records no subjects). Its error is in the
+  report, and a `Note` of the shard (a `--sub` roast) says that `--sub`
+  is not checked; `roasted_subjects` is then None (the rows of the
+  tables are not cut to the subjects seen). Other failures of a shard
+  (a member that cannot be written, two members of one output) do not
+  stop the check: the archive was read.
 * **Harvest** (`harvest.py`): `PrimeS3` (one listing per archive key; a
   key not on the bucket is `SourceUnavailable`; `archives()` without a
   listing) for `raw`; the page tables from NITRC (`login=False`) to
@@ -2237,9 +2256,13 @@ defaults; the union of flat `KeyAliases` as the hierarchy),
   trusted archive indexes say hold none of them (`route`,
   `complete_subjects`: its bundled indexes, when they know subjects
   and index every archive of its sources, each matching its local copy
-  (`match`, or `assumed`: size only) or, without one, the host copy as
-  its source lists it (`match`); the rules of `sources.index.trusted`,
-  r56). Nothing else excludes a subject (r60): the subjects on disk,
+  by size and modification time (`ArchiveIndex.verify_file`: the
+  index's `last_modified`, the host's Last-Modified that the downloader
+  gives the file; a size alone, `assumed`, is not enough: a re-packed
+  archive can have the same size; `match_file`, name and size, stays
+  the test of a local copy that a harvest keeps, r56) or, without one,
+  the host copy as its source lists it (`match`, as
+  `sources.index.trusted`)). Nothing else excludes a subject (r60): the subjects on disk,
   seen by roasted archives or listed in the pristine participants table
   (`listed_subjects`; it may be older than the archives, e.g. an
   archive replaced by a larger one) are positive evidence only; the
@@ -2511,9 +2534,11 @@ schema of `actions/state.py` (schema 1, fields added, none changed):
 ```
 
 (Roast shards write `stage: "roast"`, `pipeline: null` and the fields
-up to `outputs`, plus `run`, `counts`, `progress` and `children`, and,
-when done, `scopes` and `seen` for a shard that declares a scope (§5);
-see `actions.engine`. Grind adds the fields from `pipeline_stage` on.)
+up to `outputs`, plus `run`, `counts`, `progress` and `children`,
+`notes`, `marks` (what its errors mean: the `mark` of a `Fail`, e.g.
+"unreadable" for an archive that cannot be read, r60), and, when done,
+`scopes` and `seen` for a shard that declares a scope (§5); see
+`actions.engine`. Grind adds the fields from `pipeline_stage` on.)
 
 * `config_hash` is the task **signature** (`signature`): SHA-256 of the
   pipeline name and version, `stage.fingerprint(effective config)`, the
@@ -4543,22 +4568,27 @@ up as an XPASS failure once fixed (then drop the marker).
   of nki (sessions table), mountsinai-s, ion; BIDS-validator fixture
   `prime-nki`.
 * r60: follow-ups of the umbrella (r58). `actions.LinkOrCopy` (§5): a
-  hard link of a file already on disk, a copy on any `OSError` of
-  `os.link` and always for small text files; the `IfExists` modes,
-  digests and records are those of the `Action` core, and no write ever
-  goes into a linked file (temporary file renamed over the name);
-  `Action.set_times` (a link keeps its source's times). Merged composite
-  layouts link the members' images instead of copying them (stored
-  once; layout guide). `route`/`complete_subjects`: only archive indexes
-  trusted by the r56 rules (a local copy that matches, `match` or
-  `assumed`; else `match` with the host copy as listed) exclude a
+  hard link of a file already on disk, a copy where no link can be made
+  (`LINK_ERRNOS`) and always for small text files (`TEXT_SUFFIXES`,
+  `TEXT_NAMES`); `IfExists`, digests and records are those of the
+  `Action` core, except that a stale link (its source rewritten) is
+  linked again (`different`/`update`; `skip`: only a copy of the same
+  size and time); no write ever goes into a linked file (temporary file
+  renamed over the name); `Action.set_times` (a link keeps its source's
+  times). Merged composite layouts link the members' images instead of
+  copying them (stored once; layout guide). `route`/`complete_subjects`:
+  only bundled indexes that match a local copy by size and time
+  (`ArchiveIndex.verify_file`), or the host copy as listed, exclude a
   subject; the pristine participants table is positive evidence only
   (`listed_subjects`, in `known_subjects`): a subject of an archive
-  replaced by a larger one is roasted. PRIME-DE: a failed archive shard
-  (a corrupt archive) is reported, and `--sub` is not checked against
-  the subjects it did not see (`failed_archives`), instead of "no
-  selected subject". `Action` checks the digests of its outputs after
-  writing them with the algorithm, not the digest, as the name of the
-  algorithm (a latent swap). `tests/validate_bids.py` reads the BIDS
-  version of a downloaded schema before its temporary folder is deleted
-  (it failed at the end without `--schema-cache`).
+  replaced by a larger one, or re-packed to the same size, is roasted.
+  Engine: `Fail(mark=)` and the `marks` of a task record. PRIME-DE: an
+  unreadable archive (`archives.UNREADABLE`) is reported, with a note,
+  and `--sub` is not checked against the subjects its shard did not see
+  (`unreadable_archives`), instead of "no selected subject"; other
+  shard failures still check `--sub`. `Action` checks the digests of
+  its outputs on the temporary files, before the rename (a mismatch
+  leaves the output as it was), with the algorithm, not the digest, as
+  the name of the algorithm (a latent swap). `tests/validate_bids.py`
+  reads the BIDS version of a downloaded schema before its temporary
+  folder is deleted (it failed at the end without `--schema-cache`).

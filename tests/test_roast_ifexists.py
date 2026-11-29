@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from roast_utils import init_layout, layout_of
 
+from brainspresso.actions import writers
 from brainspresso.actions.action import Action, Fail, IfExists
 from brainspresso.actions.engine import Shard
 from brainspresso.actions.writers import (
@@ -297,24 +298,51 @@ def test_pristine_tables_follow_under_skip(tmp_path):
     assert not entry(root, "participants.tsv")      # (not tracked)
 
 
-@pytest.mark.parametrize("copy", [CopyBytes, LinkOrCopy])
-def test_data_under_update(tmp_path, copy):
+def test_data_under_update(tmp_path):
+    root = make_root(tmp_path)
+    roast(root)
+    image = raw(root, IMAGE)
+    set_template(root, IMAGE, "new image\n", later=10)
+    for mode in ("update", "different", "skip"):
+        roast(root, ifexists=mode)
+        assert image.read_text() == f"old {IMAGE}\n"
+    assert not entry(root, IMAGE)
+    roast(root, ifexists="overwrite")
+    assert image.read_text() == "new image\n"
+
+
+@pytest.mark.parametrize("links", [True, False])
+def test_linked_data_follows_its_source(tmp_path, monkeypatch, links):
+    """`LinkOrCopy`: a link of a source that was replaced follows it
+    under `different` and `update` (a copy too, by size and time); under
+    `skip`, existing data is left alone"""
+    monkeypatch.setattr(writers, "_LINKS", {})
+    if not links:
+        def fail(src, dst, *args, **kwargs):
+            raise OSError(18, "Invalid cross-device link")
+        monkeypatch.setattr(os, "link", fail)
+    copy = LinkOrCopy
     root = make_root(tmp_path)
     roast(root, copy=copy)
     image = raw(root, IMAGE)
-    old = template(root, IMAGE)
-    assert image.samefile(old) == (copy is LinkOrCopy)
+    assert image.samefile(template(root, IMAGE)) == links
     set_template(root, IMAGE, "new image\n", later=10)
-    for mode in ("update", "different", "skip"):
+    roast(root, ifexists="skip", copy=copy)
+    assert image.read_text() == f"old {IMAGE}\n"
+    for mode, text in (("update", "new image\n"),
+                       ("different", "newer image\n")):
+        set_template(root, IMAGE, text, later=20)
         roast(root, ifexists=mode, copy=copy)
-        assert image.read_text() == f"old {IMAGE}\n"
+        assert image.read_text() == text
+        assert image.samefile(template(root, IMAGE)) == links
     assert not entry(root, IMAGE)
+    set_template(root, IMAGE, "refreshed\n", later=30)
     roast(root, ifexists="refresh", copy=copy)
-    assert image.read_text() == "new image\n"
-    set_template(root, IMAGE, "newer image\n", later=20)
+    assert image.read_text() == "refreshed\n"
+    set_template(root, IMAGE, "overwritten\n", later=40)
     roast(root, ifexists="overwrite", copy=copy)
-    assert image.read_text() == "newer image\n"
-    assert image.samefile(template(root, IMAGE)) == (copy is LinkOrCopy)
+    assert image.read_text() == "overwritten\n"
+    assert image.samefile(template(root, IMAGE)) == links
 
 
 def test_derivative_description_is_not_an_edit(tmp_path, caplog):

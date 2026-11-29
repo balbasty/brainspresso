@@ -94,7 +94,7 @@ from brainspresso.roast import make_context
 from brainspresso.roast.run import with_study_readme
 from brainspresso.roast.tables import table_action
 from brainspresso.sources.base import LabelMap, prefix_labels
-from brainspresso.sources.index import ASSUMED, MATCH, host_metadata
+from brainspresso.sources.index import MATCH, host_metadata
 
 lg = logging.getLogger(__name__)
 
@@ -552,9 +552,12 @@ class CompositeDataset(Dataset):
 
         Its bundled archive indexes, if they know subjects and every
         archive of its sources is indexed by one that matches it: its
-        local copy (`match` or `assumed`: `ArchiveIndex.match_file`),
-        else the host copy as its source lists it (`match`: a size and
-        a validator; the rules of `sources.index.trusted`). None
+        local copy (`match` by size and modification time, the host's
+        Last-Modified that a harvest gives the file:
+        `ArchiveIndex.verify_file`; a size alone, `assumed`, is not
+        enough to exclude a subject: a re-packed archive may have the
+        same size), else the host copy as its source lists it (`match`:
+        a size and a validator, as `sources.index.trusted`). None
         otherwise: then no subject is excluded (`route`). A table of
         the member (its participants) is no complete listing: it may
         be older than the archives (`listed_subjects`, positive
@@ -576,7 +579,7 @@ class CompositeDataset(Dataset):
                      for x in (entry.path, entry.name) if x]
             local = [x for x in local if x.is_file()]
             if local:
-                if index.match_file(local[0]) not in (MATCH, ASSUMED):
+                if index.verify_file(local[0]) != MATCH:
                     return None
             elif index.match(**host_metadata(entry)) != MATCH:
                 return None

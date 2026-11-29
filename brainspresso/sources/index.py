@@ -467,6 +467,38 @@ class ArchiveIndex:
         except OSError:
             return UNKNOWN
 
+    def verify_file(self, path: str | os.PathLike) -> str:
+        """
+        `match` for a local copy, by name, size and modification time.
+
+        Stricter than `match_file` (name and size: "assumed", enough to
+        keep a copy instead of downloading it again): "match" only if
+        the copy's mtime is the `last_modified` of the indexed host copy,
+        as a harvest leaves a downloaded file (the downloader sets the
+        host's Last-Modified). A copy of another content with the same
+        size (an archive re-packed with a subject more) has another
+        mtime: "stale"; "assumed" without an indexed `last_modified`.
+
+        Parameters
+        ----------
+        path : path
+            The local copy
+
+        Returns
+        -------
+        {"match", "assumed", "stale", "unknown"}
+        """
+        path = Path(path)
+        if path.name != self.name:
+            return STALE
+        try:
+            stat = path.stat()
+        except OSError:
+            return UNKNOWN
+        mtime = datetime.datetime.fromtimestamp(stat.st_mtime,
+                                                datetime.timezone.utc)
+        return self.match(stat.st_size, last_modified=mtime)
+
     # ------------------------------------------------------------------
     #   Queries
     # ------------------------------------------------------------------

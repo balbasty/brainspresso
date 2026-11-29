@@ -863,6 +863,10 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                         given, tr, src=path, tag=tag)
     except archives.ArchiveError as e:
         yield e.fail(tag="raw")
+        if getattr(getattr(ctx.selection, "base", None), "sub", None):
+            # (`check_subjects` skips it: in the summary of the roast)
+            yield Note(f"{path.name} cannot be read: --sub is not checked "
+                       f"against its subjects", name=path.name)
         return
     if ctx.accepts("sidecar"):
         for stem, (image, name, tr) in images.items():
@@ -913,9 +917,12 @@ def roasted_subjects(layout) -> set[str] | None:
     Subjects seen by the archive shards, or on disk.
 
     None: no archive shard ever ran (no task record of one) and no
-    subject is on disk, e.g. a first `--keys meta` roast: nothing tells
-    which subjects the archives hold.
+    subject is on disk, e.g. a first `--keys meta` roast, or an archive
+    could not be read (`unreadable_archives`): nothing tells which
+    subjects the archives hold.
     """
+    if unreadable_archives(layout):
+        return None
     raw = Path(layout.raw)
     found = {p.name[4:] for p in raw.glob("sub-*")} if raw.is_dir() \
         else set()
@@ -927,17 +934,21 @@ def roasted_subjects(layout) -> set[str] | None:
     return found if found or shards else None
 
 
-def failed_archives(layout) -> list[str]:
+def unreadable_archives(layout) -> list[str]:
     """
-    Archives whose last shard failed (task records, `roast/raw/<name>`).
+    Archives whose last shard found them unreadable (corrupt, truncated).
 
-    A failed shard records no subjects (`seen`): what its archive holds
-    is unknown, e.g. a corrupt archive that cannot be read.
+    Task records `roast/raw/<name>` whose `marks` hold
+    `archives.UNREADABLE` (the `Fail` of `ArchiveError`): such a shard
+    records no subjects (`seen`), what its archive holds is unknown.
+    Other failures of a shard (a member that cannot be written, two
+    members of one output) do not count: the archive was read.
     """
     return sorted(
         task.removeprefix("roast/raw/")
         for task, record in read_task_states(layout.state).items()
-        if task.startswith("roast/raw/") and record.get("status") == "failed")
+        if task.startswith("roast/raw/") and
+        archives.UNREADABLE in (record.get("marks") or ()))
 
 
 def check_subjects(layout, sub, collection: Collection) -> None:
@@ -946,9 +957,10 @@ def check_subjects(layout, sub, collection: Collection) -> None:
 
     Only once an archive shard has run (this roast or an earlier one: a
     task record), or subjects are on disk (`roasted_subjects`): a first
-    roast of the metadata only reads no archive. Not if the shard of an
-    archive failed (`failed_archives`: its error is in the report of
-    the roast, it may hold the subjects): a note says so.
+    roast of the metadata only reads no archive. Not if an archive of the
+    collection could not be read (`unreadable_archives`: its error is in
+    the report of the roast, and a `Note` of its shard says that `--sub`
+    is not checked; it may hold the subjects).
 
     Parameters
     ----------
@@ -968,10 +980,10 @@ def check_subjects(layout, sub, collection: Collection) -> None:
     if not sub:
         return
     names = {PurePosixPath(key).name for key in collection.archives}
-    failed = [a for a in failed_archives(layout) if a in names]
-    if failed:
-        print(f"--sub is not checked: the roast of {', '.join(failed)} "
-              f"failed (see its error), what it holds is unknown")
+    unreadable = [a for a in unreadable_archives(layout) if a in names]
+    if unreadable:
+        lg.warning(f"{collection.name}: --sub is not checked: "
+                   f"{', '.join(unreadable)} cannot be read")
         return
     found = roasted_subjects(layout)
     if found is None:

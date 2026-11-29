@@ -10,9 +10,11 @@ Synthetic archives only: `ecnu` is the fixture of `test_prime`, and
 collide with those of `ecnu`, or not.
 """
 import dataclasses
+import datetime
 import gzip
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -38,6 +40,7 @@ from test_prime import (
 from test_prime import META as ECNU_META
 from test_prime import make_source as make_ecnu
 
+from brainspresso.actions import writers
 from brainspresso.actions.runlock import held_states
 from brainspresso.bids.layout import Layout
 from brainspresso.cli import main
@@ -51,6 +54,7 @@ from brainspresso.datasets.composite import (
     relabel_path,
 )
 from brainspresso.datasets.indi.prime import collection as collection_module
+from brainspresso.datasets.indi.prime import roaster as roaster_module
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
 from brainspresso.datasets.indi.prime.dataset import PrimeDataset
 from brainspresso.datasets.indi.prime.umbrella.dataset import PrimeUmbrella
@@ -1012,11 +1016,18 @@ def test_route_a_subject_added_to_a_replaced_archive(tmp_path, capsys):
 
 def test_route_trusts_only_matching_indexes(tmp_path, monkeypatch, capsys):
     """An archive index excludes a subject only if it matches the local
-    copy of its archive (`match` or `assumed`): a stale one does not"""
+    copy of its archive by size and modification time (that of the host
+    copy, which a harvest gives the file): a size alone or a stale index
+    does not"""
     top = sites_source(tmp_path / "PRIME-DE", chen=(N1,), ecnu=False)
     archive = top / "ecnu-chen" / "sourcedata" / "ecnu-chen.tar.gz"
+    host_time = 1_500_000_000
+    os.utime(archive, (host_time, host_time))
     folder = tmp_path / "index"
-    index_of("ecnu-chen.tar.gz", archive.read_bytes()).dump(folder)
+    index = index_of("ecnu-chen.tar.gz", archive.read_bytes())
+    index.last_modified = datetime.datetime.fromtimestamp(
+        host_time, datetime.timezone.utc)
+    index.dump(folder)
     monkeypatch.setattr(PrimeDataset, "index_folder", lambda self: folder)
     ds = PrimeUmbrella()
     layout = ds.layout(top)
@@ -1025,6 +1036,14 @@ def test_route_trusts_only_matching_indexes(tmp_path, monkeypatch, capsys):
     assert ds.complete_subjects(member, child) == {N1}
     assert ds.route(member, child, [N2], labels) is None
     assert ds.route(member, child, [N1, N2], labels) == (N1,)
+    # same size, another time (e.g. re-packed with a subject more): the
+    # size alone ("assumed") excludes nothing
+    os.utime(archive, (host_time + 60, host_time + 60))
+    assert index.match_file(archive) == "assumed"
+    assert ds.complete_subjects(member, child) is None
+    assert ds.route(member, child, [N2], labels) == (N2,)
+    os.utime(archive, (host_time, host_time))
+    assert ds.complete_subjects(member, child) == {N1}
     # the archive replaced: the index no longer matches it
     make_chen(top / "ecnu-chen", (N1, N2))
     assert ds.complete_subjects(member, child) is None
@@ -1045,12 +1064,19 @@ def test_corrupt_archive_is_reported_not_a_missing_subject(tmp_path,
     bx("prime", "roast", "--out", top, "--sub", C1)
     out = capsys.readouterr().out
     assert "ecnu-chen.tar.gz: cannot be read" in out
-    assert "--sub is not checked: the roast of ecnu-chen.tar.gz failed" \
-        in out
+    # (in the notes of the summary)
+    assert "ecnu-chen.tar.gz cannot be read: --sub is not checked" in \
+        out.split("Notes (")[-1]
     assert "none of the selected subjects" not in out
-    # the collection alone: the same (no `SubjectsNotFound`)
+    assert roaster_module.unreadable_archives(
+        Layout.detect(top / "ecnu-chen")) == ["ecnu-chen.tar.gz"]
+    # the collection alone, and from its Python API: the same (no
+    # `SubjectsNotFound`), the note in the report
     bx("prime-ecnu-chen", "roast", "--out", top / "ecnu-chen", "--sub", C1)
     assert "--sub is not checked" in capsys.readouterr().out
+    report = roaster_module.python_roast("ecnu-chen")(
+        top / "ecnu-chen", sub=[C1], display=False)
+    assert any("--sub is not checked" in m for _, _, m in report.notes)
     # repaired: checked again
     make_chen(top / "ecnu-chen")
     with pytest.raises(AssertionError):
@@ -1093,6 +1119,7 @@ def test_merged_copies_where_links_fail(tmp_path, monkeypatch):
     def fail(src, dst, *args, **kwargs):
         raise OSError(18, "Invalid cross-device link")
     monkeypatch.setattr("os.link", fail)
+    monkeypatch.setattr(writers, "_LINKS", {})
     top = merged_source(tmp_path / "PRIME-DE", "flat")
     bx("prime", "roast", "--out", top)
     files = merged_files(top, "ecnu-chen")
@@ -1121,3 +1148,20 @@ def test_merged_overwrite_never_writes_into_a_collection(tmp_path):
     bx("prime", "roast", "--out", top, "--if-exists", "overwrite")
     assert "edited" not in json.loads(sidecar.read_text())
     assert digests(member_tree) == before
+
+
+def test_merged_links_follow_a_roast_of_the_collection(tmp_path,
+                                                       monkeypatch):
+    """A collection roasted again rewrites its images (new files renamed
+    over their names): the next merge links them again, under the
+    default `--if-exists`, so that they are stored once"""
+    monkeypatch.setattr(writers, "_LINKS", {})
+    top = merged_source(tmp_path / "PRIME-DE", "flat")
+    bx("prime", "roast", "--out", top)
+    bx("prime-ecnu-chen", "roast", "--out", top / "sourcedata" / "ecnu-chen",
+       "--if-exists", "overwrite")
+    files = [(m, d) for m, d in merged_files(top, "ecnu-chen")
+             if d.name.endswith(".nii.gz")]
+    assert files and not any(d.samefile(m) for m, d in files)
+    bx("prime", "roast", "--out", top)
+    assert all(d.samefile(m) for m, d in files)

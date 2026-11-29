@@ -14,17 +14,23 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 | Command | Collection | Species | Subjects | Modalities | License |
 |---------|------------|---------|----------|------------|---------|
 | [`prime-amu`](amu.md) | Aix-Marseille Université | *Macaca mulatta* | 4 | T1w, T2w, DWI | CC BY-NC-SA 4.0 |
+| [`prime-caltech`](caltech.md) | California Institute of Technology | *Macaca mulatta* | 2 | fMRI | CC BY-NC-SA 4.0 |
 | [`prime-ecnu`](ecnu.md) | East China Normal University (Kwok) | *Macaca mulatta* | 4 | T1w, T2w, rest, DWI | CC BY-NC-SA 4.0 |
 | [`prime-ecnu-chen`](ecnu-chen.md) | East China Normal University (Chen) | *Macaca mulatta* | 10 | T1w | CC BY-NC-SA 4.0 |
 | [`prime-ion`](ion.md) | Institute of Neuroscience | *Macaca fascicularis*, *Macaca mulatta* | 8 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
+| [`prime-iscmj`](iscmj.md) | Institut des Sciences Cognitives Marc Jeannerod | *Macaca mulatta*, *Macaca fascicularis* | 8 (5 on its page) | T1w, fMRI | CC BY-NC-SA 4.0 |
+| [`prime-lyon`](lyon.md) | Lyon Neuroscience Research Center | *Macaca mulatta* | 4 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-mcgill`](mcgill.md) | McGill University | *Macaca fascicularis*, *Macaca mulatta* | 3 | T1w, T2w | CC BY-NC-SA 4.0 |
 | [`prime-mountsinai-p`](mountsinai-p.md) | Mount Sinai School of Medicine (Philips) | *Macaca fascicularis*, *Macaca mulatta* | 9 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
 | [`prime-mountsinai-s`](mountsinai-s.md) | Mount Sinai School of Medicine (Siemens) | *Macaca mulatta* | 6 (5 in the table) | T1w, T2w, DWI | CC BY-NC-SA 4.0 |
+| [`prime-neurospin`](neurospin.md) | NeuroSpin | *Macaca mulatta* | 10 (3 in the table of collections) | T1w, fMRI, DWI | CC BY-NC-SA 4.0 |
 | [`prime-newcastle`](newcastle.md) | Newcastle University | *Macaca mulatta* | 14 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-nin`](nin.md) | Netherlands Institute for Neuroscience | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-nki`](nki.md) | Nathan Kline Institute | *Macaca mulatta* | 2 | T1w, fMRI | CC BY-NC-SA 4.0 |
+| [`prime-ohsu`](ohsu.md) | Oregon National Primate Research Center, Oregon Health and Science University | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-oxford-pm`](oxford-pm.md) | University of Oxford (post-mortem) | *Macaca mulatta* | 6 | DWI | CC BY-NC-SA 4.0 |
 | [`prime-princeton`](princeton.md) | Princeton NA&P Lab | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-rockefeller`](rockefeller.md) | Rockefeller University | *Macaca mulatta*, *Macaca fascicularis* | 6 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-sbri`](sbri.md) | Stem Cell and Brain Research Institute | *Macaca fascicularis*, *Macaca mulatta* | 22 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-ucdavis`](ucdavis.md) | University of California, Davis | *Macaca mulatta* | 19 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
 | [`prime-uminn`](uminn.md) | University of Minnesota | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
@@ -33,7 +39,13 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 Subjects and modalities are those of the INDI pages. Except for the two ECNU
 collections, the file names were checked on the first members of each archive
 only (its first 32 MB); each page says which keys come from the INDI page
-alone. The other collections are planned. `bx prime` organises them as one
+alone. The collections whose INDI page has no table (Caltech, ECNU (Chen),
+ISCMJ, Lyon, NeuroSpin, OHSU, Rockefeller) have a curated participants table
+that lists the subjects of their listing (for all but ECNU (Chen), the sampled
+subjects); the roast adds the others, with the species and what the page says
+of every subject. ISCMJ and Rockefeller hold two species and no source says
+which subject is of which: their `species` is `n/a` (the roast says so in a
+note). The other collections are planned. `bx prime` organises them as one
 multi-site dataset (below).
 
 ## Harvest

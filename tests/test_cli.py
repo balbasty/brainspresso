@@ -189,6 +189,19 @@ def test_catalog_up_to_date():
     assert make_catalog(check=True) == 0
 
 
+def test_catalog_script_leaves_the_catalog_of_the_process(monkeypatch):
+    """`make_catalog.py` makes the entries it writes loadable while it
+    computes the other tables (the umbrella `prime` loads its members by
+    name: an entry not yet on disk, an entry whose path changed), then
+    restores the catalog of the process"""
+    monkeypatch.delitem(CATALOG, "prime-ohsu")
+    path, summary = CATALOG["prime-lyon"]
+    monkeypatch.setitem(CATALOG, "prime-lyon", ("no.such:module", summary))
+    before = dict(CATALOG)
+    assert make_catalog(check=True) == 0
+    assert CATALOG == before
+
+
 def test_catalog_summaries():
     for name, (_, summary) in CATALOG.items():
         assert load(name).summary == summary

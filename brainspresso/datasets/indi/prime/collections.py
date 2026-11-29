@@ -22,9 +22,10 @@ from brainspresso.datasets.indi.prime.collection import (
 )
 
 __all__ = [
-    "AMU", "COLLECTIONS", "ECNU", "ECNU_CHEN", "ION", "MCGILL",
-    "MOUNTSINAI_P", "MOUNTSINAI_S", "NEWCASTLE", "NIN", "NKI", "OXFORD_PM",
-    "PRINCETON", "SBRI", "UCDAVIS", "UMINN", "UWO",
+    "AMU", "CALTECH", "COLLECTIONS", "ECNU", "ECNU_CHEN", "ION", "ISCMJ",
+    "LYON", "MCGILL", "MOUNTSINAI_P", "MOUNTSINAI_S", "NEUROSPIN",
+    "NEWCASTLE", "NIN", "NKI", "OHSU", "OXFORD_PM", "PRINCETON",
+    "ROCKEFELLER", "SBRI", "UCDAVIS", "UMINN", "UWO",
 ]
 
 _NC = "CC-BY-NC-SA-4.0"
@@ -869,11 +870,331 @@ OXFORD_PM = Collection(
     ),),
 )
 
+# ----------------------------------------------------------------------
+#   Batch B: public single-archive collections without a page table
+# ----------------------------------------------------------------------
+#
+# Their INDI pages have no table: the bundled participants table
+# (`make_prime_phenotypes.py <site> --listing`) lists the subjects of the
+# sampled members (the first 32 MB of the archive) with the species of
+# the page, and the sex or age that the page gives for every subject
+# (`defaults`, cited in `participants.json`); the roast adds a row (with
+# the species, and the defaults) for each other subject of the archive.
+# `iscmj` and `rockefeller` hold two species (`species` is a tuple), and
+# no source says which subject is which: their subjects have `species`
+# `n/a` (one note per roast).
+
+
+def _page_says(page: str, text: str) -> str:
+    """A note of `participants.json`: the value of every subject, from
+    the prose of an INDI page"""
+    return (f'Every subject: the INDI page of the collection says "{text}" '
+            f"(https://fcon_1000.projects.nitrc.org/indi/PRIME/{page})")
+
+
+# Sampled: one `task-movie` bold of the first subject, without a sidecar
+# (the first member is 218 MB).
+CALTECH = Collection(
+    site="caltech",
+    title="California Institute of Technology",
+    page="caltech.html",
+    archives=("caltech.tar.gz",),
+    wrapper="site-caltech",
+    species="Macaca mulatta",
+    licence=_NC,
+    keys=("bold",),
+    summary=(
+        "Naturalistic-viewing functional MRI of 2 awake rhesus macaques "
+        "who watched a complete movie (Baraka, 1992, without sound) in 10 "
+        "runs, with the contrast agent MION (Feraheme), scanned at the "
+        "California Institute of Technology."
+    ),
+    sample="2 monkeys, 4-6 years, 5-7 kg, both male",
+    scanner="Siemens Tim Trio 3 T with the head-only gradient insert "
+            "AC88, 8-channel phased-array coil",
+    investigators=("Reza Rajimehr", "Doris Tsao"),
+    acknowledgements=(
+        "We would like to thank Nicole Schweers, Simon Kornblith, and "
+        "Robert Desimone."
+    ),
+    funding=("NIH grant R01 EY019702 to D.T.",),
+    ethics=(
+        "Caltech Institutional Animal Care and Use Committee (protocol "
+        "#1574), in conformity with US National Institutes of Health "
+        "guidelines",
+    ),
+    citations=(Citation(
+        "Functional parcellation of visual cortex in humans and monkeys "
+        "(the publication of the INDI page, which gives its title only)."),),
+    defaults={"sex": "M"},
+    column_notes={"sex": _page_says("caltech.html",
+                                    "Sex distribution: both male")},
+)
+
+# Sampled: three T1w of the first subject (dcm2niix sidecars; Siemens
+# Sonata 1.5 T at CERMEP); no quirk. T2w and bold: from the page.
+LYON = Collection(
+    site="lyon",
+    title="Lyon Neuroscience Research Center",
+    page="crnl.html",
+    archives=("lyon.tar.gz",),
+    wrapper="site-lyon",
+    species="Macaca mulatta",
+    licence=_NC,
+    keys=("T1w", "T2w", "bold"),
+    summary=(
+        "Anatomical (T1w, T2w) and resting-state functional MRI of 4 "
+        "rhesus macaques, awake, with the contrast agent MION, from the "
+        "Lyon Neuroscience Research Center (CRNL)."
+    ),
+    sample="4 monkeys, 5-12 (no unit on the page), 5-7 kg, all female",
+    scanner="Siemens Sonata 1.5 T and Siemens Prisma 3 T",
+    investigators=("Fadila Hadj-Bouziane", "Martine Meunier",
+                   "Carole Guedj"),
+    funding=("French National Research Agency (ANR) grant "
+             "ANR-14-CE13-0005-1",),
+    ethics=(
+        "Authorized by the French Ministry for Higher Education and "
+        "Research (project no. 20-12-0401-005), after ethical evaluation "
+        "by the French Committee on the Ethics of Experiments in Animals "
+        "(C2EA) CELYNE, C2EA number 42",
+    ),
+    aliases=("crnl",),
+    defaults={"sex": "F"},
+    column_notes={"sex": _page_says("crnl.html",
+                                    "Sex distribution: All female")},
+)
+
+# Sampled: one `task-resting` bold of the first subject, its sidecar
+# with the typos `MagneticFieldStrenth` and `ManufacturesModelName` (a
+# generic repair). T1w and dwi: from the page.
+NEUROSPIN = Collection(
+    site="neurospin",
+    title="NeuroSpin",
+    page="neurospin.html",
+    archives=("neurospin.tar.gz",),
+    wrapper="site-neurospin",
+    species="Macaca mulatta",
+    licence=_NC,
+    keys=("T1w", "bold", "dwi"),
+    summary=(
+        "Anatomical (T1w), resting-state functional and diffusion-weighted "
+        "MRI of 10 anaesthetised rhesus macaques, with and without the "
+        "contrast agent MION, scanned at NeuroSpin (CEA Saclay). The table "
+        "of collections of the PRIME-DE page gives 3 subjects."
+    ),
+    sample="10 monkeys, 4-15 (no unit on the page), 5-11 (no unit), "
+           "8 male, 2 female",
+    scanner="Siemens Tim Trio 3 T and Siemens Prisma Fit; 1-channel TxRx "
+            "and 1Tx-8Rx coils",
+    investigators=("Bechir Jarraya", "Stanislas Dehaene"),
+    acknowledgements="CEA, University Paris-Saclay, Inserm, Fondation de "
+                     "France, ERC",
+    funding=("Inserm, CEA, ERC",),
+    ethics=("CETEA #10-003, #12-086, #16-040 and #16-043 (institution IRB "
+            "and Government)",),
+)
+
+# Sampled: one T1w of the first subject, without a sidecar (the first
+# member is 55 MB). T2w, bold and field maps: from the page.
+OHSU = Collection(
+    site="ohsu",
+    title="Oregon National Primate Research Center, Oregon Health and "
+          "Science University",
+    page="ohsu.html",
+    archives=("ohsu.tar.gz",),
+    wrapper="site-ohsu",
+    species="Macaca mulatta",
+    licence=_NC,
+    keys=("T1w", "T2w", "bold", "fmap"),
+    summary=(
+        "Anatomical (T1w, T2w), resting-state functional MRI and field "
+        "maps of 2 anaesthetised rhesus macaques, with the contrast agent "
+        "ferumoxytol, scanned at the Advanced Imaging Research Center of "
+        "Oregon Health and Science University."
+    ),
+    sample="2 monkeys, 5 years, 7.3-8.5 kg, both male",
+    scanner="Siemens Tim Trio 3 T, 15-channel knee coil",
+    investigators=(
+        "Elinor L. Sullivan", "Julian Ramirez", "Eric Feczko",
+        "Jennifer Bagley", "Eric Earl", "Oscar Miranda-Domingue",
+        "Damien Fair",
+    ),
+    acknowledgements=(
+        "We appreciate assistance provided by Advanced Imaging Research "
+        "Center technicians Michael Reusz and Vincent Warren."
+    ),
+    funding=(
+        # (the page writes "R01 MH107508R01": the grant is R01 MH107508)
+        "Grant R01 MH107508 (ES) from the National Institute of Mental "
+        "Health",
+        "Grant P51 OD011092 for the operation of ONPRC",
+    ),
+    ethics=(
+        "Oregon National Primate Research Center (ONPRC) Institutional "
+        "Animal Care and Use Committee, in accordance with National "
+        "Institutes of Health guidelines",
+    ),
+    defaults={"sex": "M", "age": "5"},
+    column_notes={
+        "sex": _page_says("ohsu.html", "Sex distribution: Both male"),
+        "age": _page_says("ohsu.html", "Age distribution: 5 years"),
+    },
+)
+
+# Sampled: a `rec-mean` T1w (its sidecar: Siemens Prisma, 3 T) and a
+# `rec-realigned_task-rest` bold (entity order, a generic repair) of the
+# first subject. The INDI page of the collection is an unfilled template
+# (sample size 5, no licence block, no ages, weights or sexes; its intro
+# says 8 monkeys, its species rhesus only): species, number of subjects,
+# scanners and licence are those of the table of collections of the
+# PRIME-DE page.
+ISCMJ = Collection(
+    site="iscmj",
+    title="Institut des Sciences Cognitives Marc Jeannerod",
+    page="iscmj.html",
+    archives=("iscmj.tar.gz",),
+    wrapper="site-iscmj",
+    species=("Macaca mulatta", "Macaca fascicularis"),
+    licence=_NC,
+    keys=("T1w", "bold"),
+    summary=(
+        "Anatomical (T1w), resting-state and task functional MRI of 8 "
+        "rhesus and cynomolgus macaques, anaesthetised or awake, with the "
+        "contrast agent MION, from the Institut des Sciences Cognitives "
+        "Marc Jeannerod (Lyon), scanned at the CERMEP imaging centre. "
+        "Species, size and licence are those of the table of collections "
+        "of the PRIME-DE page (the page of the collection says rhesus "
+        "only, and a sample of 5)."
+    ),
+    sample="8 monkeys (rhesus and cynomolgus)",
+    scanner="Siemens Sonata 1.5 T and Siemens Prisma 3 T",
+    investigators=("Suliann Ben Hamed", "Bassem Hiba"),
+    acknowledgements=(
+        "Franck Lamberton, head of CERMEP 3T MRI facility; Danièle "
+        "Ibarrola, head of CERMEP 1.5T MRI facility."
+    ),
+    ethics=(
+        "Projects authorized by the French Ministry for Higher Education "
+        "and Research (projects no. C2EA42-12100401002, "
+        "C2EA42-2015090114042892 and APAFIS#8126-2016120910476056) in "
+        "accordance with the French transposition texts of Directive "
+        "2010/63/EU, based on ethical evaluation by the French Committee "
+        "on the Ethics of Experiments in Animals (C2EA) CELYNE registered "
+        "at the national level as C2EA number 42",
+    ),
+    citations=(
+        Citation(
+            "Cléry J, Guipponi O, Odouard S, Wardak C, Ben Hamed S. "
+            "Cortical networks for encoding near and far space in the "
+            "non-human primate. bioRxiv, 2018 (preprint).",
+            "10.1101/261677"),
+        Citation(
+            "Cléry J, Amiez C, Guipponi O, Wardak C, Procyk E, Ben Hamed S. "
+            "Reward activations and face fields in monkey cingulate motor "
+            "areas. J Neurophysiol, 2017.", "10.1152/jn.00749.2017"),
+        Citation(
+            "Cléry J, Guipponi O, Odouard S, Pinède S, Wardak C, Ben Hamed "
+            "S. The prediction of impact of a looming stimulus onto the "
+            "body is subserved by multisensory integration mechanisms. J "
+            "Neurosci 37(44):10656-10670, 2017."),
+        Citation(
+            "Wardak C, Guipponi O, Pinède S, Ben Hamed S. Tactile "
+            "representation of the head and shoulders assessed by fMRI in "
+            "the nonhuman primate. J Neurophysiol 115(1):80-91, 2016."),
+        Citation(
+            "Guipponi O, Cléry J, Odouard S, Wardak C, Ben Hamed S. Whole "
+            "brain mapping of visual and tactile convergence in the "
+            "macaque monkey. Neuroimage 117:93-102, 2015."),
+        Citation(
+            "Cléry J, Guipponi O, Wardak C, Ben Hamed S. Neuronal bases of "
+            "peripersonal and extrapersonal spaces, their plasticity and "
+            "their dynamics: Knowns and unknowns. Neuropsychologia "
+            "70:313-26, 2015."),
+        Citation(
+            "Guipponi O, Odouard S, Pinède S, Wardak C, Ben Hamed S. fMRI "
+            "cortical correlates of spontaneous eye blinks in the nonhuman "
+            "primate. Cereb Cortex 25(9):2333-45, 2015."),
+        Citation(
+            "Guipponi O, Wardak C, Ibarrola D, Comte J-C, Sappey-Marinier "
+            "D, Pinède S, Ben Hamed S. Multimodal Convergence within the "
+            "Intraparietal Sulcus of the Macaque Monkey. J Neurosci "
+            "33:4128-4139, 2013."),
+    ),
+)
+
+# Sampled: a T1w (sidecar keys `TE`, `TI`, `Slice`, `Resolution`: generic
+# repairs) and a `task-resting` bold of the first subject. Field maps:
+# from the page.
+ROCKEFELLER = Collection(
+    site="rockefeller",
+    title="Rockefeller University",
+    page="rockefeller.html",
+    archives=("rockefeller.tar.gz",),
+    wrapper="site-rockefeller",
+    species=("Macaca mulatta", "Macaca fascicularis"),
+    licence=_NC,
+    keys=("T1w", "bold", "fmap"),
+    summary=(
+        "Anatomical (T1w), field map and resting-state functional MRI of "
+        "6 anaesthetised rhesus and cynomolgus macaques, with the contrast "
+        "agent ferumoxytol, from the Rockefeller University (New York)."
+    ),
+    sample="6 monkeys (5 rhesus, 1 cynomolgus), 3-5 years, 5.4-7.3 kg, "
+           "all male",
+    scanner="Siemens Tim Trio 3 T with the AC88 gradient insert; "
+            "8-channel phased-array receive coil with a single loop "
+            "transmit",
+    investigators=("Caspar M. Schwiedrzik", "Winrich Freiwald",
+                   "Wilbert Zarco"),
+    acknowledgements=(
+        "We would like to thank M. Borisov for the development of the "
+        "stimulus control software (Visiko). S. Rasmussen and A. Gonzalez "
+        "for expert veterinary and technical care."
+    ),
+    funding=(
+        "A Human Frontier Science Program Long-Term Fellowship "
+        "(LT001118/2012-L, CMS)",
+        "The National Institutes of Health (F05 MH094113, WZ)",
+        "An Irma T. Hirschl/Monique Weill-Caulier Trusts Award (WAF)",
+        "A Pew Scholar Award in the Biomedical Sciences (WAF)",
+        "A McKnight Scholars Award (WAF)",
+        "A Human Frontier Science Program Research Grant (RGP0015/2013, "
+        "WAF)",
+        "The New York Stem Cell Foundation (NYSCF-R-NI23, WAF)",
+        "The National Eye Institute (R01 EY021594, WAF)",
+        "The National Institute of Mental Health (R01 MH105397, WAF)",
+        "The NSF Science and Technology Center for Brains, Minds, and "
+        "Machines (CCF-1231216/5710003506, WAF)",
+        "The National Science Foundation (INSPIRE Track 2 DBI-1343174, "
+        "WAF)",
+        "WZ is a Pew Latin American Fellow (2010-000225-010). WAF is a New "
+        "York Stem Cell Foundation-Robertson Investigator. CMS is "
+        "currently supported by the European Union's Horizon 2020 "
+        "research and innovation programme under the Marie "
+        "Skłodowska-Curie grant agreement No. 706519",
+    ),
+    ethics=(
+        "Institutional Animal Care and Use Committees of The Rockefeller "
+        "University (protocol number 12585-H) and Weill-Cornell Medical "
+        "College (protocol number 2010-0029), following the National "
+        "Institutes of Health Guide for Care and Use of Laboratory "
+        "Animals",
+    ),
+    citations=(Citation(
+        "Schwiedrzik CM, Zarco W, Everling S, Freiwald WA. Face patch "
+        "resting state networks link face processing to social "
+        "cognition. PLoS Biol 13(9):e1002245, 2015."),),
+    defaults={"sex": "M"},
+    column_notes={"sex": _page_says("rockefeller.html",
+                                    "Sex distribution: All male")},
+)
+
 #: site -> collection
 COLLECTIONS: dict[str, Collection] = {
     c.site: c for c in (
-        AMU, ECNU, ECNU_CHEN, ION, MCGILL, MOUNTSINAI_P, MOUNTSINAI_S,
-        NEWCASTLE, NIN, NKI, OXFORD_PM, PRINCETON, SBRI, UCDAVIS, UMINN,
-        UWO,
+        AMU, CALTECH, ECNU, ECNU_CHEN, ION, ISCMJ, LYON, MCGILL,
+        MOUNTSINAI_P, MOUNTSINAI_S, NEUROSPIN, NEWCASTLE, NIN, NKI, OHSU,
+        OXFORD_PM, PRINCETON, ROCKEFELLER, SBRI, UCDAVIS, UMINN, UWO,
     )
 }

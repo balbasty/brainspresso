@@ -1,0 +1,5 @@
+site-lyon/sub-032275/ses-001/anat/sub-032275_ses-001_run-1_T1w.nii.gz
+site-lyon/sub-032275/ses-001/anat/sub-032275_ses-001_run-1_T1w.json
+site-lyon/sub-032275/ses-001/anat/sub-032275_ses-001_run-2_T1w.nii.gz
+site-lyon/sub-032275/ses-001/anat/sub-032275_ses-001_run-2_T1w.json
+site-lyon/sub-032275/ses-001/anat/sub-032275_ses-001_run-3_T1w.nii.gz

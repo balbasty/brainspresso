@@ -42,7 +42,8 @@ __all__ = [
     "ACCESS", "BUCKET_PREFIX", "Citation", "Collection", "FILES",
     "INDI_PAGES", "JUNK", "KINDS", "LABEL", "LEVELS", "LICENCES",
     "PARTICIPANTS", "PRIME_DE", "Phenotype", "SUFFIX_KEYS", "TEMPLATES",
-    "UNITS", "DATA_EXTRA", "DATA_INSTALL", "DATA_PACKAGE", "data_tables",
+    "UNITS", "DATA_EXTRA", "DATA_INSTALL", "DATA_PACKAGE", "DATA_VERSION",
+    "data_tables", "data_version", "missing_table",
 ]
 
 #: Folder of the collections in `s3://fcp-indi/data/Projects/`
@@ -113,6 +114,52 @@ DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
                 'pip install ./packages/brainspresso-prime-data)')
 #: What they are, in messages and help
 DATA_PACKAGE = f"the brainspresso-prime-data package (`{DATA_EXTRA}` extra)"
+#: Version of the data package with a table for every declared collection
+#: (that of the `prime-data` extra, `setup.cfg`)
+DATA_VERSION = "0.2.0"
+
+
+def data_version() -> str | None:
+    """Version of the installed data package (None: not installed)."""
+    if data_tables() is None:
+        return None
+    import brainspresso_prime_data  # noqa: PLC0415 (optional data)
+    # (0.1.0 had no `__version__`)
+    return getattr(brainspresso_prime_data, "__version__", "0.1.0")
+
+
+def missing_table(site: str, name: str = "participants") -> str:
+    """
+    Why a bundled table is missing, and what to do (`page_tables` notes).
+
+    Parameters
+    ----------
+    site : str
+        The collection
+    name : str
+        The table (`participants`, `sessions`)
+
+    Returns
+    -------
+    str
+        "install it" without the data package; "upgrade it" when the
+        package installed has no such table
+    """
+    version = data_version()
+    if version is None:
+        return (f"no {name} table from {DATA_PACKAGE} (install it with: "
+                f"{DATA_INSTALL})")
+    older = _version(version) < _version(DATA_VERSION)
+    return (f"brainspresso-prime-data {version} has no {name} table for "
+            f"{site}: upgrade it"
+            + (f" (brainspresso needs {DATA_VERSION} or later)" if older
+               else "")
+            + f" with: {DATA_INSTALL}")
+
+
+def _version(text: str) -> tuple[int, ...]:
+    """A version as numbers (`0.2.0` -> (0, 2, 0); others parts 0)."""
+    return tuple(int(p) if p.isdigit() else 0 for p in text.split(".")[:3])
 
 
 def data_tables() -> Path | None:
@@ -269,8 +316,10 @@ class Collection:
         Its archives: keys under `s3://fcp-indi/data/Projects/INDI/PRIME/`
         (several for a collection in parts), downloaded whole, saved in
         `sourcedata/` under the same path
-    species : str
-        Species of its subjects (NCBI binomial), unless its table says
+    species : str | tuple[str]
+        Species of its subjects (NCBI binomial), unless its table says;
+        several for a mixed-species collection (`mixed`): a subject that
+        no table gives a species then has `n/a`
     licence : str
         SPDX identifier of its licence (`LICENCES`; another one, or a
         `LicenseRef-<name>` of a custom agreement, needs `licence_name`)
@@ -351,7 +400,7 @@ class Collection:
     title: str
     page: str
     archives: tuple[str, ...]
-    species: str
+    species: str | tuple[str, ...]
     licence: str
     keys: tuple[str, ...]
     extra_keys: Mapping[str, dict] = field(default_factory=dict)
@@ -390,6 +439,8 @@ class Collection:
                 raise ValueError(f"{self.site}: {message}")
 
         check(self.archives, "no archive")
+        check(self.species_names and len(set(self.species_names)) ==
+              len(self.species_names), "species: none, or twice")
         unknown = set(self.keys) - set(self.predicates)
         check(not unknown, f"unknown keys {sorted(unknown)}")
         check(_SPDX.fullmatch(self.licence),
@@ -428,6 +479,22 @@ class Collection:
     def folder(self) -> str:
         """Folder of its dataset (`PRIME-DE/<site>`)."""
         return f"PRIME-DE/{self.site}"
+
+    @property
+    def species_names(self) -> tuple[str, ...]:
+        """Its species (one, or several for a mixed collection)."""
+        return (self.species,) if isinstance(self.species, str) \
+            else tuple(self.species)
+
+    @property
+    def mixed(self) -> bool:
+        """Whether its subjects are of several species."""
+        return len(self.species_names) > 1
+
+    @property
+    def default_species(self) -> str:
+        """Species of a subject that no table gives one (`n/a` if mixed)."""
+        return "n/a" if self.mixed else self.species_names[0]
 
     @property
     def url(self) -> str:
@@ -619,7 +686,7 @@ class Collection:
         if self.summary:
             lines += [self.summary, ""]
         facts = [
-            ("Species", self.species),
+            ("Species", ", ".join(self.species_names)),
             ("Access", "encrypted archive (a password from INDI, after a "
                        "data use agreement)"
              if self.access == "encrypted" else ""),

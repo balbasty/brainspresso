@@ -88,7 +88,8 @@ class PrimeDataset(Dataset):
         """Help of the collection."""
         c = self.collection
         return HELP.format(
-            title=c.title, species=c.species, sample=c.sample or "-",
+            title=c.title, species=", ".join(c.species_names),
+            sample=c.sample or "-",
             keys=", ".join(c.keys), licence=c.licence_info()[0],
             url=c.url, s="s" if len(c.archives) > 1 else "")
 
@@ -201,7 +202,7 @@ class PrimeDataset(Dataset):
         """What the collection is (licence, species, archives), then keys."""
         super().info(layout, args)
         c = self.collection
-        print(f"  species: {c.species}")
+        print(f"  species: {', '.join(c.species_names)}")
         if c.sample:
             print(f"  sample: {c.sample}")
         print(f"  license: {c.licence}")

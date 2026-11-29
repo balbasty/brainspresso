@@ -40,17 +40,23 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`nki-rs`](indi/nki-rs.md) | NKI Rockland Sample | Community lifespan sample | hosted | Open |
 | [`prime`](indi/prime/index.md#all-collections-bx-prime) | PRIME-DE: every collection, as one multi-site dataset | Non-human primates | converted | Open |
 | [`prime-amu`](indi/prime/amu.md) | PRIME-DE: Aix-Marseille Université | Rhesus macaques | converted | Open |
+| [`prime-caltech`](indi/prime/caltech.md) | PRIME-DE: California Institute of Technology | Rhesus macaques | converted | Open |
 | [`prime-ecnu`](indi/prime/ecnu.md) | PRIME-DE: East China Normal University (Kwok) | Rhesus macaques | converted | Open |
 | [`prime-ecnu-chen`](indi/prime/ecnu-chen.md) | PRIME-DE: East China Normal University (Chen) | Rhesus macaques | converted | Open |
 | [`prime-ion`](indi/prime/ion.md) | PRIME-DE: Institute of Neuroscience | Rhesus and cynomolgus macaques | converted | Open |
+| [`prime-iscmj`](indi/prime/iscmj.md) | PRIME-DE: Institut des Sciences Cognitives Marc Jeannerod | Rhesus and cynomolgus macaques | converted | Open |
+| [`prime-lyon`](indi/prime/lyon.md) | PRIME-DE: Lyon Neuroscience Research Center | Rhesus macaques | converted | Open |
 | [`prime-mcgill`](indi/prime/mcgill.md) | PRIME-DE: McGill University | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-mountsinai-p`](indi/prime/mountsinai-p.md) | PRIME-DE: Mount Sinai School of Medicine (Philips) | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-mountsinai-s`](indi/prime/mountsinai-s.md) | PRIME-DE: Mount Sinai School of Medicine (Siemens) | Rhesus macaques | converted | Open |
+| [`prime-neurospin`](indi/prime/neurospin.md) | PRIME-DE: NeuroSpin | Rhesus macaques | converted | Open |
 | [`prime-newcastle`](indi/prime/newcastle.md) | PRIME-DE: Newcastle University | Rhesus macaques | converted | Open |
 | [`prime-nin`](indi/prime/nin.md) | PRIME-DE: Netherlands Institute for Neuroscience | Rhesus macaques | converted | Open |
 | [`prime-nki`](indi/prime/nki.md) | PRIME-DE: Nathan Kline Institute | Rhesus macaques | converted | Open |
+| [`prime-ohsu`](indi/prime/ohsu.md) | PRIME-DE: Oregon National Primate Research Center, Oregon Health and Science University | Rhesus macaques | converted | Open |
 | [`prime-oxford-pm`](indi/prime/oxford-pm.md) | PRIME-DE: University of Oxford (post-mortem) | Rhesus macaques (post-mortem) | converted | Open |
 | [`prime-princeton`](indi/prime/princeton.md) | PRIME-DE: Princeton NA&P Lab | Rhesus macaques | converted | Open |
+| [`prime-rockefeller`](indi/prime/rockefeller.md) | PRIME-DE: Rockefeller University | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-sbri`](indi/prime/sbri.md) | PRIME-DE: Stem Cell and Brain Research Institute | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-ucdavis`](indi/prime/ucdavis.md) | PRIME-DE: University of California, Davis | Rhesus macaques | converted | Open |
 | [`prime-uminn`](indi/prime/uminn.md) | PRIME-DE: University of Minnesota | Rhesus macaques | converted | Open |

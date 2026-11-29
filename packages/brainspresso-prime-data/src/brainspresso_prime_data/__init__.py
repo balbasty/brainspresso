@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from importlib.resources import files
 
-__all__ = ["TABLES", "table"]
+__all__ = ["TABLES", "__version__", "table"]
+
+#: Version of the tables (that of `pyproject.toml`)
+__version__ = "0.2.0"
 
 #: Folder of the tables
 TABLES = files(__name__) / "tables"

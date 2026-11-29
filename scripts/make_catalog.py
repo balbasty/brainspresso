@@ -25,11 +25,13 @@ import json
 import re
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
 
 from brainspresso.config import FORBIDDEN  # noqa: E402
+from brainspresso.datasets import catalog  # noqa: E402
 from brainspresso.datasets.base import Dataset  # noqa: E402
 from brainspresso.datasets.catalog import DEFAULT_GROUP  # noqa: E402
 from brainspresso.datasets.indi.engine import Project  # noqa: E402
@@ -197,12 +199,17 @@ def _replace(text: str, block: str, body: str) -> str:
 def main(check: bool = False) -> int:
     """Rewrite (or check) the catalog."""
     text = CATALOG.read_text(encoding="utf-8")
-    new = _replace(text, "CATALOG", render(entries()))
-    new = _replace(new, "GROUPS", render_groups(groups()))
-    new = _replace(new, "ARGUMENTS", render_table(arguments()))
-    new = _replace(new, "KEYS", render_table(keys()))
-    new = _replace(new, "DEPRECATED", render_table(deprecated()))
-    new = _replace(new, "CHOICES", render_table(choices()))
+    table = entries()
+    # (the umbrella `prime` loads its members by name: the entries being
+    # written must be loadable while the other tables are computed, and
+    # only then: the catalog of the process is restored after)
+    with patch.dict(catalog.CATALOG, table):
+        new = _replace(text, "CATALOG", render(table))
+        new = _replace(new, "GROUPS", render_groups(groups()))
+        new = _replace(new, "ARGUMENTS", render_table(arguments()))
+        new = _replace(new, "KEYS", render_table(keys()))
+        new = _replace(new, "DEPRECATED", render_table(deprecated()))
+        new = _replace(new, "CHOICES", render_table(choices()))
     if check:
         if new != text:
             print(f"{CATALOG} is out of date: run {__file__}")

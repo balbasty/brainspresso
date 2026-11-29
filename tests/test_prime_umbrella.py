@@ -943,13 +943,16 @@ def test_every_collection_is_a_site(every_collection, capsys):
     """The sites are every declared collection (batch A included), with
     the INDI page names as aliases; `info` lists each"""
     ds = PrimeUmbrella()
-    assert ds.site_names == tuple(COLLECTIONS) and len(COLLECTIONS) >= 16
+    assert ds.site_names == tuple(COLLECTIONS) and len(COLLECTIONS) >= 20
     assert {"amu", "ion", "mcgill", "mountsinai-p", "mountsinai-s",
             "newcastle", "nin", "nki", "oxford-pm", "princeton", "sbri",
-            "ucdavis", "uminn", "uwo"} <= set(ds.site_names)
+            "ucdavis", "uminn", "uwo",
+            # batch B
+            "caltech", "iscmj", "lyon", "neurospin", "ohsu",
+            "rockefeller"} <= set(ds.site_names)
     assert sorted(ds.select_sites(["mssm1", "MSSM2", "oxford2",
-                                   "prime-nki"])) == [
-        "mountsinai-p", "mountsinai-s", "nki", "oxford-pm"]
+                                   "prime-nki", "crnl"])) == [
+        "lyon", "mountsinai-p", "mountsinai-s", "nki", "oxford-pm"]
     assert "fmap" in ds.keys_for("roast").all_choices()
     assert ds.member("nki").collection is COLLECTIONS["nki"]
     bx("prime", "info")
@@ -1165,3 +1168,55 @@ def test_merged_links_follow_a_roast_of_the_collection(tmp_path,
     assert files and not any(d.samefile(m) for m, d in files)
     bx("prime", "roast", "--out", top)
     assert all(d.samefile(m) for m, d in files)
+
+
+@pytest.mark.requires_prime_data
+def test_sites_of_batch_b(every_collection, tmp_path):
+    """`bx prime roast --site crnl ohsu` (collections without a page
+    table): the bundled tables complete the subjects of the archives
+    with the species and what the page says of every subject"""
+    top = tmp_path / "PRIME-DE"
+    a, b = "032275", "032217"
+    # (and a subject that the bundled tables do not list, of each)
+    for site, subs in (("lyon", (a, "032998")), ("ohsu", (b, "032999"))):
+        init_layout(top / site, "flat")
+        collection_source(top / site, site, {
+            f"sub-{x}/ses-001/anat/sub-{x}_ses-001_run-1_T1w.nii.gz":
+                nii_bytes() for x in subs})
+    bx("prime", "roast", "--out", top, "--site", "crnl", "ohsu")
+    rows = participants(top / "participants.tsv")
+    assert sorted((r["participant_id"], r["site"], r["species"], r["sex"],
+                   r["age"]) for r in rows) == [
+        ("sub-032217", "ohsu", "Macaca mulatta", "M", "5"),
+        (f"sub-{a}", "lyon", "Macaca mulatta", "F", "n/a"),
+        ("sub-032998", "lyon", "Macaca mulatta", "F", "n/a"),
+        ("sub-032999", "ohsu", "Macaca mulatta", "M", "5"),
+    ]
+    readme = (top / "README").read_text()
+    assert "| lyon | Lyon Neuroscience Research Center | *Macaca mulatta* " \
+        "| 2 |" in readme, readme
+
+
+@pytest.mark.requires_prime_data
+def test_sites_of_mixed_species(every_collection, tmp_path, capsys):
+    """`bx prime roast --site rockefeller`: the README row lists both
+    species, the merged participants keep `n/a`; `info` lists both"""
+    top = tmp_path / "PRIME-DE"
+    init_layout(top / "rockefeller", "flat")
+    collection_source(top / "rockefeller", "rockefeller", {
+        "sub-032116/ses-001/anat/sub-032116_ses-001_run-1_T1w.nii.gz":
+            nii_bytes()})
+    bx("prime", "roast", "--out", top, "--site", "rockefeller")
+    [row] = participants(top / "participants.tsv")
+    assert (row["participant_id"], row["species"], row["sex"]) == (
+        "sub-032116", "n/a", "M")
+    assert "| rockefeller | Rockefeller University | *Macaca " \
+        "fascicularis*, *Macaca mulatta* | 1 |" in \
+        (top / "README").read_text()
+    assert PrimeUmbrella().member_columns("rockefeller", {})["species"] \
+        == "n/a"
+    capsys.readouterr()
+    bx("prime", "info")
+    assert any(line.split()[:4] == ["rockefeller", "prime-rockefeller",
+                                    "Macaca", "mulatta,"]
+               for line in capsys.readouterr().out.splitlines())

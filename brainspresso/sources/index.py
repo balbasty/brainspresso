@@ -38,6 +38,17 @@ the archive behaves as without an index. The others are attached to
 the entry with how they were checked (`attach_indexes`), which says
 what they may decide. Without an index, nothing changes.
 
+**Decisions** (`plan_archives`). With a subject selection, an index
+that is trusted (`trusted`: "match", or "assumed" for a local copy that
+the harvest keeps) may decide two things before anything is downloaded:
+an archive that holds no selected subject, and no member of no subject
+that the harvest needs (`ArchiveIndexes.needs`), is skipped; and, when
+every archive of a source's listing is indexed and trusted (and the
+source says that its subjects are all in its archives), a `--sub` that
+none of them holds is an error, as for a hosted listing. A real harvest
+asks the host for the archives whose index may decide something
+(`decisive`; one HEAD each, as a dry run does), and only then.
+
 ```python
 indexes = CoRR().archive_indexes()        # index/corr/ of its package
 index = indexes.get("BMB_1_0003001_0003042.tar.gz")
@@ -76,9 +87,10 @@ lg = getLogger(__name__)
 __all__ = [
     "SCHEMA", "SUFFIX", "MATCH", "ASSUMED", "STALE", "UNKNOWN",
     "IndexMember", "ArchiveIndex", "ArchiveIndexes", "IndexFileError",
-    "archive_format", "is_archive", "index_path", "tar_members",
+    "LOCAL", "archive_format", "is_archive", "index_path", "tar_members",
     "zip_members", "host_metadata", "attach_indexes", "probe_entries",
-    "dry_run_lines", "info_lines",
+    "trusted", "selects_subjects", "holds_selected", "decisive",
+    "plan_archives", "dry_run_lines", "info_lines",
 ]
 
 #: Version of the file format
@@ -88,6 +100,9 @@ SUFFIX = ".json.gz"
 
 #: `ArchiveIndex.match` results
 MATCH, ASSUMED, STALE, UNKNOWN = "match", "assumed", "stale", "unknown"
+#: `meta["index_copy"]` of an entry whose index was checked against the
+#: local copy that the harvest keeps (not the host copy)
+LOCAL = "local"
 
 # archive suffix -> format
 FORMATS = {
@@ -104,6 +119,9 @@ PROBE_BUDGET = 60.0
 
 #: A subject function: `(normalised member parts, archive name) -> label`
 SubjectOf = Callable[[tuple, str], "str | None"]
+#: Whether a harvest needs a member of no subject:
+#: `(normalised member parts, archive name, wants) -> bool`
+NeedsOf = Callable[[tuple, str, Callable], bool]
 
 
 class IndexFileError(ValueError):
@@ -521,6 +539,10 @@ def _no_subject(parts: tuple[str, ...], archive: str) -> str | None:
     return None
 
 
+def _needed(parts: tuple[str, ...], archive: str, wants) -> bool:
+    return True
+
+
 class ArchiveIndexes:
     """
     The bundled indexes of a dataset (one file per archive).
@@ -534,14 +556,29 @@ class ArchiveIndexes:
         Index folder (`<dataset package>/index`); None or missing: no
         index
     subject : callable(parts, archive) -> str | None
-        Subject of a member (`Dataset.index_subject`)
+        Subject of a member (`Dataset.index_subject`); None: subjects
+        unknown (`knows_subjects` false: the indexes decide nothing for
+        a subject selection)
+    needs : callable(parts, archive, wants) -> bool
+        Whether a harvest of the wanted keys needs a member of no
+        subject, whatever subjects are selected (`Dataset.index_needs`;
+        default: yes, so that an archive with such members is never
+        skipped)
+    skip : bool
+        Whether a harvest may skip an archive that holds nothing it
+        needs (`Dataset.index_skip`); `--sub` errors do not depend on it
     """
 
-    def __init__(self, folder=None, subject: SubjectOf | None = None):
+    def __init__(self, folder=None, subject: SubjectOf | None = None,
+                 needs: NeedsOf | None = None, skip: bool = True):
         self.folder = folder
+        self.knows_subjects = subject is not None
         self.subject = subject or _no_subject
+        self.needs = needs or _needed
+        self.skip = skip
         self._cache: dict[str, ArchiveIndex | None] = {}
         self._names: dict[str, object] | None = None
+        self._subjects: dict[str, tuple] = {}
 
     def __repr__(self):
         """Represent the indexes by their folder and number."""
@@ -618,6 +655,18 @@ class ArchiveIndexes:
         if index is None or index.match_file(path) not in (MATCH, ASSUMED):
             return None
         return index
+
+    def subjects_of(self, index: ArchiveIndex) -> dict[str | None, list]:
+        """`index.subjects(self.subject)`, computed once per archive."""
+        cached = self._subjects.get(index.name)
+        if cached is None or cached[0] is not index:
+            cached = (index, index.subjects(self.subject))
+            self._subjects[index.name] = cached
+        return cached[1]
+
+    def labels_of(self, index: ArchiveIndex) -> set[str]:
+        """Subject labels of an archive (`subjects_of`, without None)."""
+        return {k for k in self.subjects_of(index) if k is not None}
 
 
 # ----------------------------------------------------------------------
@@ -805,9 +854,16 @@ def probe_entries(entries, insecure: bool = False,
                            _probe(entries, insecure, budget)).result()
 
 
+def _is_archive_entry(entry) -> bool:
+    """Whether an entry is an archive file to download."""
+    return bool(entry.path) and not entry.path.endswith("/") and \
+        entry.meta.get("content") is None and is_archive(entry.name)
+
+
 def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
-                   probe: bool = False, insecure: bool = False,
-                   source: str = "") -> list:
+                   probe: bool | Callable = False, insecure: bool = False,
+                   source: str = "",
+                   local: Callable | None = None) -> list:
     """
     Attach their index to the entries of indexed archives.
 
@@ -817,12 +873,15 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
     validator to compare) or "unknown" (not checked: the listing gives
     no size, and no probe or a failed one). A stale index is reported
     once per archive and not attached: the archive is as without one.
+    An index checked against the local copy that the harvest keeps
+    (`local`) is "assumed", with `meta["index_copy"] = "local"`, and
+    its host copy is not asked for.
 
-    What may be decided from an index depends on `index_match`: a
-    report (`--dry-run`) may show any of them, saying which; skipping
-    an archive (no selected subject in it) may rely only on "match", or
-    on "assumed" for a local copy (`ArchiveIndexes.for_file`), never on
-    "unknown".
+    What may be decided from an index depends on how it was checked
+    (`trusted`): a report (`--dry-run`) may show any of them, saying
+    which; skipping an archive (no selected subject in it) and `--sub`
+    errors rely only on "match", or on "assumed" for a local copy,
+    never on "unknown" nor on "assumed" for a host copy.
 
     Parameters
     ----------
@@ -830,14 +889,20 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
         Entries of a listing
     indexes : ArchiveIndexes | None
         Bundled indexes of the dataset
-    probe : bool
+    probe : bool | callable(entries, found) -> iterable[int]
         Ask the host (one HEAD request, no credentials) for the size and
         validators of indexed archives that the listing gives no size
-        for; the probe fills `size`, `mtime` and `meta["etag"]`
+        for: all of them (True: a dry run), or those at the positions
+        that the callable returns (`found`: `{position: ArchiveIndex}`
+        of the indexed entries; `decisive`); the probe fills `size`,
+        `mtime` and `meta["etag"]`
     insecure : bool
         Do not verify TLS certificates (probe)
     source : str
         Name of the source (messages)
+    local : callable(RemoteEntry) -> path | None, optional
+        Local copy of an entry that the harvest keeps (not downloaded
+        again, `--if-exists skip`), if any
 
     Returns
     -------
@@ -858,9 +923,19 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
                 entry.digests = dict(entry.digests)
                 entries[i] = entry
                 found[i] = index
+    on_disk = set()
+    if local is not None:
+        for i, index in found.items():
+            path = local(entries[i])
+            if path is not None and \
+                    index.match_file(path) in (MATCH, ASSUMED):
+                on_disk.add(i)
     if probe:
-        todo = [i for i in found
-                if entries[i].size is None and entries[i].url]
+        todo = [i for i in found if i not in on_disk and
+                entries[i].size is None and entries[i].url]
+        if callable(probe):
+            asked = set(probe(entries, found))
+            todo = [i for i in todo if i in asked]
         for i, info in zip(todo, probe_entries([entries[i] for i in todo],
                                                insecure)):
             if not info:
@@ -874,6 +949,11 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
     warned = set()
     for i, index in found.items():
         entry = entries[i]
+        if i in on_disk:
+            entry.meta["index"] = index
+            entry.meta["index_match"] = ASSUMED
+            entry.meta["index_copy"] = LOCAL
+            continue
         status, why = index.compare(**host_metadata(entry))
         if status != STALE:
             entry.meta["index"] = index
@@ -890,6 +970,191 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
                     f"the archive holds is only known once it is "
                     f"downloaded")
     return entries
+
+
+# ----------------------------------------------------------------------
+#   Decisions: archives to skip, `--sub` errors
+# ----------------------------------------------------------------------
+
+def trusted(entry) -> bool:
+    """
+    Whether the index attached to an entry may decide what is fetched.
+
+    Parameters
+    ----------
+    entry : RemoteEntry
+        An entry of `attach_indexes`
+
+    Returns
+    -------
+    bool
+        True if its index matches the host copy ("match": size and a
+        validator), or the local copy that the harvest keeps; never for
+        "unknown" (not checked) nor "assumed" for a host copy (a size
+        alone does not tell a replaced archive)
+    """
+    if entry.meta.get("index") is None:
+        return False
+    return entry.meta.get("index_match") == MATCH or \
+        entry.meta.get("index_copy") == LOCAL
+
+
+def selects_subjects(selection) -> bool:
+    """Whether a selection keeps only some subjects (`--sub`...)."""
+    return selection is not None and bool(
+        getattr(selection, "sub", None) or
+        getattr(selection, "exclude_sub", None))
+
+
+def _wants_all(key) -> bool:
+    return True
+
+
+def holds_selected(index: ArchiveIndex, indexes: ArchiveIndexes,
+                   selection=None, wants=None) -> bool:
+    """
+    Whether an archive holds members that a harvest needs.
+
+    Parameters
+    ----------
+    index : ArchiveIndex
+        Index of the archive
+    indexes : ArchiveIndexes
+        Indexes of the dataset (`subject`, `needs`)
+    selection : Selection, optional
+        Subject selection (None: every subject)
+    wants : callable(key) -> bool, optional
+        Wanted keys of the harvest
+
+    Returns
+    -------
+    bool
+        True if a member is of a selected subject, or of no subject and
+        needed for the wanted keys (`ArchiveIndexes.needs`); members of
+        unsafe names never count (a roast does not extract them)
+    """
+    wants = wants or _wants_all
+    for label, members in indexes.subjects_of(index).items():
+        if label is None:
+            if any(indexes.needs(m.parts or (), index.name, wants)
+                   for m in members):
+                return True
+        elif selection is None or selection.keeps_subject(label):
+            return True
+    return False
+
+
+def _complete(entries, indexed, selection) -> list[int] | None:
+    """Positions of the archives, if they may decide `--sub` errors."""
+    if not getattr(selection, "sub", None):
+        return None
+    archives = [i for i, e in enumerate(entries) if _is_archive_entry(e)]
+    if not archives or any(i not in indexed for i in archives):
+        return None
+    return archives
+
+
+def decisive(entries: list, found: dict, indexes: ArchiveIndexes,
+             selection=None, wants=None, *,
+             complete: bool = False) -> list[int]:
+    """
+    Indexed entries whose check may change what a harvest fetches.
+
+    It is what a real harvest asks the host for (`attach_indexes`
+    `probe`): nothing without a subject selection, or if the subjects
+    of the indexes are unknown; else the archives that hold nothing the
+    harvest needs (they may be skipped), and, when the indexes may
+    decide `--sub` errors (`complete`, every archive of the listing
+    indexed) and a selected subject is in none of them, every archive.
+
+    Parameters
+    ----------
+    entries : list[RemoteEntry]
+        Entries of the listing
+    found : dict[int, ArchiveIndex]
+        Index of the indexed entries, by position
+    indexes : ArchiveIndexes
+        Indexes of the dataset
+    selection : Selection, optional
+        Subject selection
+    wants : callable(key) -> bool, optional
+        Wanted keys
+    complete : bool
+        The source holds all its subjects in its archives
+        (`Source.subjects_in_archives`)
+
+    Returns
+    -------
+    list[int]
+        Positions of the entries to check
+    """
+    if not selects_subjects(selection) or not indexes.knows_subjects:
+        return []
+    out = set()
+    if indexes.skip:
+        out = {i for i, index in found.items()
+               if not holds_selected(index, indexes, selection, wants)}
+    archives = _complete(entries, found, selection) if complete else None
+    if archives is not None:
+        labels = set().union(*(indexes.labels_of(found[i])
+                               for i in archives))
+        if set(selection.sub) - labels:
+            out.update(archives)
+    return sorted(out)
+
+
+def plan_archives(entries: Iterable, indexes: ArchiveIndexes | None,
+                  selection=None, wants=None, *, complete: bool = False
+                  ) -> tuple[list, list, set | None]:
+    """
+    Decide from the trusted indexes what a harvest fetches.
+
+    Parameters
+    ----------
+    entries : iterable[RemoteEntry]
+        Entries of the harvest (`attach_indexes`)
+    indexes : ArchiveIndexes | None
+        Indexes of the dataset
+    selection : Selection, optional
+        Subject selection
+    wants : callable(key) -> bool, optional
+        Wanted keys
+    complete : bool
+        The source holds all its subjects in its archives (the other
+        files of its listing are dataset files: phenotypes, documents),
+        so that the indexes of its archives tell its subjects
+
+    Returns
+    -------
+    kept : list[RemoteEntry]
+        Entries to fetch, in order
+    skipped : list[RemoteEntry]
+        Archives whose trusted index holds nothing the harvest needs
+        (`holds_selected`); none without a subject selection, an
+        unknown subject function or with `indexes.skip` false
+    found : set[str] | None
+        Subjects of the archives of the listing, if they may decide
+        `--sub` errors (`check_selected_subjects`): `complete`, a
+        `--sub`, and every archive indexed and trusted; else None
+    """
+    entries = list(entries)
+    if indexes is None or not indexes.knows_subjects or \
+            not selects_subjects(selection):
+        return entries, [], None
+    found = None
+    trust = {i for i, e in enumerate(entries) if trusted(e)}
+    archives = _complete(entries, trust, selection) if complete else None
+    if archives is not None:
+        found = set().union(*(indexes.labels_of(entries[i].meta["index"])
+                              for i in archives))
+    kept, skipped = [], []
+    for i, entry in enumerate(entries):
+        if indexes.skip and i in trust and not holds_selected(
+                entry.meta["index"], indexes, selection, wants):
+            skipped.append(entry)
+        else:
+            kept.append(entry)
+    return kept, skipped, found
 
 
 # ----------------------------------------------------------------------
@@ -912,7 +1177,8 @@ def _subjects(n: int, of: int | None = None) -> str:
 
 
 def dry_run_lines(entries: Iterable, selection=None,
-                  subject: Callable | None = None) -> list[str]:
+                  subject: Callable | None = None,
+                  skipped: Iterable = ()) -> list[str]:
     """
     Describe what a roast reads from the indexed archives of a harvest.
 
@@ -924,6 +1190,8 @@ def dry_run_lines(entries: Iterable, selection=None,
         Subject selection of the harvest
     subject : callable(parts, archive) -> str | None
         Subject of a member (`ArchiveIndexes.subject`)
+    skipped : iterable[RemoteEntry]
+        Archives that the harvest skips (`plan_archives`)
 
     Returns
     -------
@@ -932,6 +1200,21 @@ def dry_run_lines(entries: Iterable, selection=None,
     """
     subject = subject or _no_subject
     rows, total, members, nbytes = [], 0, 0, 0
+
+    def checked(entry) -> str:
+        match = entry.meta.get("index_match")
+        if entry.meta.get("index_copy") == LOCAL:
+            return " (local copy, size checked)"
+        if match == ASSUMED:
+            return " (size checked only)"
+        if match == UNKNOWN:
+            return " (not checked against the host)"
+        return ""
+
+    def built(index) -> str:
+        date = index.built.get("date")
+        return f"; index of {date}" if date else ""
+
     for entry in entries:
         index = entry.meta.get("index")
         if index is None:
@@ -950,26 +1233,34 @@ def dry_run_lines(entries: Iterable, selection=None,
             text += ", " + _subjects(len(kept_labels), len(labels))
             if not kept_labels:
                 text += " (none selected)"
-        if index.built.get("date"):
-            text += f"; index of {index.built['date']}"
+        text += built(index)
         unsafe = len(index.unsafe)
         if unsafe:
             text += (f"; {_count(unsafe, 'member')} of unsafe names "
                      f"skipped")
-        match = entry.meta.get("index_match")
-        if match == ASSUMED:
-            text += " (size checked only)"
-        elif match == UNKNOWN:
-            text += " (not checked against the host)"
-        rows.append(text)
+        rows.append(text + checked(entry))
         total += index.size
         members += len(kept)
         nbytes += size
+    count = len(rows)
+    skipped = [e for e in skipped if e.meta.get("index") is not None]
+    for entry in skipped:
+        index = entry.meta["index"]
+        labels = {k for k in index.subjects(subject) if k is not None}
+        rows.append(f"  {entry.name} ({_size(index.size)}): skipped, no "
+                    f"selected subject in its {_subjects(len(labels))}"
+                    f"{built(index)}{checked(entry)}")
     if not rows:
         return []
+    summary = (f"{_count(count, 'indexed archive')}, {_size(total)}: "
+               f"{_count(members, 'member')}, {_size(nbytes)} "
+               f"uncompressed")
+    if skipped:
+        summary += (f"; {_count(len(skipped), 'archive')} skipped "
+                    f"({_size(sum(e.meta['index'].size for e in skipped))}"
+                    f" not downloaded)")
     return ["Indexed archives (members for this selection):", *rows,
-            f"{_count(len(rows), 'indexed archive')}, {_size(total)}: "
-            f"{_count(members, 'member')}, {_size(nbytes)} uncompressed"]
+            summary]
 
 
 def info_lines(indexes: ArchiveIndexes | None,

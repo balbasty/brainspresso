@@ -53,3 +53,7 @@ class WUSTL(StaticURLs):
         """
         part = entry.meta.get("part")
         return part is None or part in self.parts
+
+    def subjects_in_archives(self) -> bool:
+        """Parts and a spreadsheet: the subjects are in the parts."""
+        return True

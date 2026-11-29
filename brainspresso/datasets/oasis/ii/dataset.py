@@ -1,4 +1,5 @@
 """`bx oasis2`: OASIS-2 (longitudinal, dementia)."""
+import re
 from pathlib import Path
 from typing import Annotated
 
@@ -28,6 +29,8 @@ OASIS-2 dataset (longitudinal, dementia)
 """  # noqa: E501
 
 KEYS = ("raw", "meta")
+#: The folder of a session of a subject in a part (`OAS2_0001_MR1`)
+SESSION = re.compile(r"OAS2_(\d+)_MR\d+")
 
 
 @option_group("OASIS-2", 50)
@@ -129,6 +132,41 @@ class OASIS2(Dataset):
             The WUSTL parts and demographics
         """
         return {"wustl": WUSTL()}
+
+    def index_subject(self, parts, archive):
+        """
+        Return the subject of a part member (archive indexes).
+
+        `[<prefix>/]OAS2_0001_MR1/RAW/mpr-1.nifti.img` is of `0001`
+        (the nearest session folder, as the roaster reads it).
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of the member's path
+        archive : str
+            File name of the part (unused)
+
+        Returns
+        -------
+        str | None
+            Subject label (4 digits); None for other files
+        """
+        for part in reversed(parts[:-1]):
+            match = SESSION.fullmatch(part)
+            if match:
+                return f"{int(match[1]):04d}"
+        return None
+
+    def index_needs(self, parts, archive, wants):
+        """
+        No member of no subject is needed (archive indexes).
+
+        The roaster reads the raw scans of session folders only
+        (`roaster.raw_scan`); the demographics are a file of their own:
+        a part of no selected subject is not downloaded.
+        """
+        return False
 
     def roast_options(self, args):
         """

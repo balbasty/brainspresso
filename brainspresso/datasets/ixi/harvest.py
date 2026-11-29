@@ -170,6 +170,10 @@ class Imperial(StaticURLs):
     urls = URLS
     roaster = staticmethod(roast_ixi)
 
+    def subjects_in_archives(self) -> bool:
+        """Tarballs, `IXI.xls` and gradient tables: subjects in tarballs."""
+        return True
+
 
 def sources() -> dict:
     """Sources of IXI"""

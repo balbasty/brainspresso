@@ -75,3 +75,7 @@ class WUSTL(StaticURLs):
         """
         disc = entry.meta.get("disc")
         return disc is None or disc in self.discs
+
+    def subjects_in_archives(self) -> bool:
+        """Discs, spreadsheets and a PDF: the subjects are in the discs."""
+        return True

@@ -223,6 +223,10 @@ class NITRCTarballs(NITRC):
     def keep(self, entry, selection, wants) -> bool:
         return not self.site or entry.meta["site"] in self.site
 
+    def subjects_in_archives(self) -> bool:
+        """Tarballs and phenotype files: the subjects are in the tarballs."""
+        return True
+
 
 def sources() -> dict:
     """Sources of CoRR"""

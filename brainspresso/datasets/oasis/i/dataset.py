@@ -1,4 +1,5 @@
 """`bx oasis1`: OASIS-1 (cross-sectional, adult lifespan, dementia)."""
+import re
 from pathlib import Path
 from typing import Annotated
 
@@ -25,6 +26,8 @@ OASIS-1 dataset (adult lifespan, dementia)
 
 KEYS = ("raw", "fs", "meta", "reliability", "facts")
 DISCS = tuple(range(1, 13))
+#: A folder or file of a subject in a disc (`OAS1_0001_MR1[_mpr-1...]`)
+SUBJECT = re.compile(r"OAS1_(\d+)_MR\d+(?:_.*)?")
 
 
 @option_group("OASIS-1", 50)
@@ -125,6 +128,48 @@ class OASIS1(Dataset):
             The WUSTL discs and spreadsheets
         """
         return {"wustl": WUSTL()}
+
+    def index_subject(self, parts, archive):
+        """
+        Return the subject of a disc member (archive indexes).
+
+        `disc1/OAS1_0001_MR1/RAW/OAS1_0001_MR1_mpr-1_anon.img` (image
+        discs) and `disc1/OAS1_0001_MR1/mri/aseg.mgz` (FreeSurfer
+        discs) are of `0001`: the subject of the file name if it names
+        one (the roaster reads the subject of a raw scan there), else
+        that of the nearest folder; every session (`MR2` are repeats,
+        not converted, but of the same subject).
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of the member's path
+        archive : str
+            File name of the disc (unused)
+
+        Returns
+        -------
+        str | None
+            Subject label (4 digits); None for other files
+        """
+        for part in reversed(parts):
+            match = SUBJECT.fullmatch(part)
+            if match:
+                return f"{int(match[1]):04d}"
+        return None
+
+    def index_needs(self, parts, archive, wants):
+        """
+        No member of no subject is needed (archive indexes).
+
+        The roaster reads the members of subject folders only (raw
+        scans, processed images, FreeSurfer trees); the tables and the
+        fact sheet are files of their own: a disc of no selected
+        subject is not downloaded. (A FreeSurfer disc may list the
+        image disc of the same number for the runs of its subjects:
+        only those of its subjects, which make that disc kept too.)
+        """
+        return False
 
     def roast_options(self, args):
         """

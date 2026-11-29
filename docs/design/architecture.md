@@ -695,8 +695,8 @@ Datasets without an index behave as before, request for request.
   indexed archives" line, one anonymous HEAD each, at most 8 at once,
   short timeouts, no other request to a host that could not be
   reached, 60 s in all, failures ignored), which fills `size`, `mtime`
-  and `meta["etag"]` of the copy; a real harvest does not probe in this
-  step (nothing reads the index yet). `harvest --dry-run` prints, after
+  and `meta["etag"]` of the copy; a real harvest probes only for a
+  decision (below). `harvest --dry-run` prints, after
   the download list (whose sizes are now known for the indexed
   archives), per indexed archive: its size, the members a roast reads
   for the selection (members of selected subjects and of no subject),
@@ -737,10 +737,60 @@ Datasets without an index behave as before, request for request.
   orphan (or missing, `--strict`), else 0. Credentials: the source's
   hook, created on the first 401/403 (anonymous NITRC hosts never ask),
   or its request options (a Dataverse token).
-* Not in this step: early `--sub` errors and skipping archives that
-  hold no selected subject (they need a probe in real harvests too),
-  roasters that list an archive first (OASIS-I/II) using a matching
-  index instead, and the indexes themselves.
+* **Decisions** (`index.plan_archives`, `Source.select_archives`,
+  between `attach_indexes` and `fetch`). Only with a subject selection
+  (`--sub`, `--exclude-sub`), only for a dataset whose `index_subject`
+  is its own (`ArchiveIndexes.knows_subjects`), and only from a
+  *trusted* index (`index.trusted`): "match", or "assumed" for the
+  local copy that the harvest keeps (`--if-exists skip`, an existing
+  file of the indexed size: `attach_indexes(local=)`, no request);
+  never "stale" (not attached), "unknown" or "assumed" for a host copy
+  (a size alone does not tell a replaced archive). (1) **Skipping**: an
+  archive is not downloaded when its index holds no selected subject
+  and no member of no subject that the harvest needs
+  (`Dataset.index_needs(parts, archive, wants)`: True by default, so
+  that a README or a table in an archive keeps it; False where the
+  roaster reads members of subjects only: ABIDE-II, OASIS-I, OASIS-II);
+  `Dataset.index_skip = False` turns skipping off (IXI: every tarball
+  holds a modality of every subject, and a roast that names a key
+  requires its tarball). Members of unsafe names never count. One info
+  line names the skipped archives; `--dry-run` lists them ("skipped, no
+  selected subject in its N subjects") and leaves them out of the
+  download list. (2) **Early `--sub` errors**: when the source holds
+  its subjects in its archives (`Source.subjects_in_archives()`: static
+  archives plus dataset files, opt-in per source; a composite only if
+  every part is) and every archive of its listing is indexed and
+  trusted, the subjects of those indexes are checked as a hosted
+  listing is (`bids.harvest.check_selected_subjects`, `place`: "the
+  archives of <source> (archive indexes)"): a warning for the missing
+  ones, a `UsageError` if none is there, before the source downloads
+  anything (a source that is not complete, or one archive without a
+  trusted index: no check). **Probe of a real harvest**: none without
+  a subject selection; else one anonymous HEAD for each indexed
+  archive without a size whose index may decide something
+  (`index.decisive`: those that would be skipped, and all of them when
+  every archive is indexed and a selected subject is in none), with the
+  rules of the dry-run probe (one "Checking N indexed archives" line,
+  no other request to a host that could not be reached, 60 s in all).
+  Without an index, `harvest` is today's, request for request (no
+  probe, no check: `tests/test_archive_skip.py`). Harvest takes `--sub`
+  in datasets whose sources cannot prune subjects
+  (`harvest_subjects = False`: ABIDE-II, COBRE, OASIS-I/II) only when
+  they bundle indexes (`Dataset.harvest_takes_subjects`). Wired:
+  ABIDE-II (`nitrc`; not `--source s3`, whose bucket part lists images),
+  CoRR (`nitrc` tarballs; members of no subject keep their tarball:
+  CoRR has no roaster to say they are not needed), COBRE (one tarball:
+  early errors), OASIS-I (discs; a FreeSurfer disc's look-up of the
+  image disc of its number only reads subjects of its own, which keep
+  that disc), OASIS-II (parts), IXI (`--source imperial`: early errors
+  only). Not wired: GSP (no roaster, the member layout of its parts is
+  not in the code, and the Dataverse files may not answer an anonymous
+  HEAD), ABIDE-I (no `index_subject` yet). Roast and compost are
+  unchanged: a roast reads the archives that are on disk (one that
+  `--discs` / `--parts` names and harvest skipped is reported missing,
+  as any absent archive).
+* Not in this step: roasters that list an archive first (OASIS-I/II)
+  using a matching index instead, and the indexes themselves.
 
 ## 5. Roast: roasters on the action engine
 
@@ -4130,3 +4180,19 @@ up as an XPASS failure once fixed (then drop the marker).
   (`index/<name>/`), static sources are probed only in a dry run, and
   an index that cannot be checked is attached as "unknown" (shown as
   such, never a reason to skip an archive).
+* r56: archive indexes decide (§4 "Archive member index",
+  "Decisions"; plan item I3). With a subject selection and a trusted
+  index ("match", or "assumed" for the local copy that `--if-exists
+  skip` keeps; never "stale", "unknown" or a host size alone), harvest
+  skips archives that hold no selected subject and no member of no
+  subject it needs (`Dataset.index_needs`, True by default;
+  `Dataset.index_skip`), and, for sources that hold their subjects in
+  their archives (`Source.subjects_in_archives`) whose archives are all
+  indexed and trusted, checks `--sub` as a hosted listing is
+  (`check_selected_subjects(place=)`) before any download. Real
+  harvests send one HEAD per indexed archive whose index may decide
+  something (`index.decisive`), only with a subject selection; without
+  an index, nothing changes. `--sub` on harvest for ABIDE-II, COBRE,
+  OASIS-I/II only with bundled indexes. Wired: ABIDE-II, CoRR, COBRE,
+  OASIS-I, OASIS-II, IXI (errors only); GSP left out. Roast and compost
+  unchanged.

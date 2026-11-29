@@ -61,6 +61,18 @@ class ABIDE2(Dataset):
             return None
         return participant_label(sub)
 
+    def index_needs(self, parts, archive, wants):
+        """
+        No member of no subject is needed (archive indexes).
+
+        The roaster reads the scan folders of subjects only
+        (`roaster.parse_member` reads no member that `index_subject`
+        gives no subject for), and the phenotypes are files of their
+        own (`ABIDEII-<SITE>_<sample>.csv`), not tarball members: a
+        tarball of no selected subject is not downloaded.
+        """
+        return False
+
     def sources(self, args=None):
         """NITRC tarballs; s3://fcp-indi (raw data, BIDS-like copy)."""
         return sources()

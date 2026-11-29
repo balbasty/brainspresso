@@ -26,8 +26,11 @@ dataset instantiates, or subclasses, for its own host. It declares
 
 The dataset gives its sources the bundled indexes of its archives
 (`with_indexes`, `sources.index`): `harvest` attaches the index of each
-listed archive that it matches to its entry (`meta["index"]`), and
-`--dry-run` says what the indexed archives hold.
+listed archive that it matches to its entry (`meta["index"]`),
+`--dry-run` says what the indexed archives hold, and, with a subject
+selection, trusted indexes skip the archives that hold no selected
+subject and make a `--sub` that no archive holds an error before
+anything is downloaded (`select_archives`).
 
 A dataset declares its sources and, per key, an ordered list of default
 sources (`{"raw": ["s3", "nitrc"], "meta": ["nitrc"]}`); `plan_sources`
@@ -68,13 +71,21 @@ from humanize import naturalsize
 
 from brainspresso.actions.locks import FileLock, LockError
 from brainspresso.bids.select import Selection
-from brainspresso.download import CHUNK_SIZE, Downloader, DownloadManager
+from brainspresso.download import (
+    CHUNK_SIZE,
+    Downloader,
+    DownloadManager,
+    IfExists,
+)
 from brainspresso.errors import UsageError
 from brainspresso.sources.index import (
     ArchiveIndexes,
     attach_indexes,
+    decisive,
     dry_run_lines,
     is_archive,
+    plan_archives,
+    selects_subjects,
 )
 from brainspresso.utils.keys import compat_keys, lower_keys
 
@@ -976,15 +987,38 @@ class Source:
         """
         return []
 
+    def subjects_in_archives(self) -> bool:
+        """
+        Whether every subject of this source is in its archives.
+
+        True for a source whose listing is archives and dataset files
+        (phenotypes, documents) only, so that the indexes of its
+        archives, when they are all indexed and trusted, tell its
+        subjects: a `--sub` that none holds is then an error before
+        anything is downloaded (`select_archives`). False by default
+        (a listing of images, or a mixed one).
+
+        Returns
+        -------
+        bool
+        """
+        return False
+
     def attach_indexes(self, entries: Iterable[RemoteEntry],
-                       options: DownloadOptions | Mapping | None = None
+                       options: DownloadOptions | Mapping | None = None,
+                       *, layout=None, selection=None, keys=None
                        ) -> Iterable[RemoteEntry]:
         """
         Attach their bundled index to the entries of indexed archives.
 
         See `sources.index.attach_indexes`. In a dry run, the host is
         asked (one HEAD, no credentials) for the size and validators of
-        the indexed archives that the listing gives no size for.
+        the indexed archives that the listing gives no size for; in a
+        real harvest, only with a subject selection, and only for the
+        archives whose index may decide something (`index.decisive`: an
+        archive to skip, a `--sub` error). An archive that the harvest
+        keeps on disk (`--if-exists skip`) is checked against that copy
+        instead (no request).
 
         Parameters
         ----------
@@ -992,6 +1026,12 @@ class Source:
             Entries of `list`
         options : DownloadOptions | Mapping | None
             Options of the harvest
+        layout : Layout | path, optional
+            Layout of the harvest (local copies)
+        selection : Selection, optional
+            Subject selection of the harvest
+        keys : Wants | list[str] | None
+            Wanted keys
 
         Returns
         -------
@@ -1003,9 +1043,83 @@ class Source:
         options = DownloadOptions.from_any(options)
         insecure = self.insecure if options.insecure is None \
             else options.insecure
-        return attach_indexes(entries, self._indexes,
-                              probe=options.dry_run, insecure=insecure,
-                              source=self.name)
+        local = None
+        if layout is not None and \
+                IfExists.from_any(options.ifexists) == IfExists.SKIP:
+            def local(entry):
+                path = self.resolve(layout, entry)
+                return path if path is not None and path.is_file() \
+                    else None
+        if options.dry_run:
+            probe = True
+        elif selects_subjects(selection) and self._indexes.knows_subjects:
+            indexes, wants = self._indexes, as_wants(keys)
+            complete = self.subjects_in_archives()
+
+            def probe(entries, found):
+                return decisive(entries, found, indexes, selection, wants,
+                                complete=complete)
+        else:
+            probe = False
+        return attach_indexes(entries, self._indexes, probe=probe,
+                              insecure=insecure, source=self.name,
+                              local=local)
+
+    def select_archives(self, entries: Iterable[RemoteEntry],
+                        selection=None, keys=None
+                        ) -> tuple[list[RemoteEntry], list[RemoteEntry]]:
+        """
+        Skip the archives that hold nothing a harvest needs.
+
+        From the indexes attached by `attach_indexes`, if they are
+        trusted (`index.trusted`) and the selection keeps only some
+        subjects (`index.plan_archives`). When every archive of the
+        listing is indexed and trusted and the source holds its
+        subjects in its archives (`subjects_in_archives`), `--sub`
+        labels that none holds are checked as in a hosted harvest
+        (`bids.harvest.check_selected_subjects`: a warning, an error if
+        no selected subject is there), before anything is downloaded.
+
+        Parameters
+        ----------
+        entries : iterable[RemoteEntry]
+            Entries of `attach_indexes`
+        selection : Selection, optional
+            Subject selection
+        keys : Wants | list[str] | None
+            Wanted keys
+
+        Returns
+        -------
+        kept : list[RemoteEntry]
+            Entries to fetch
+        skipped : list[RemoteEntry]
+            Archives skipped
+
+        Raises
+        ------
+        UsageError
+            If no selected subject is in the archives.
+        """
+        kept, skipped, found = plan_archives(
+            entries, self._indexes, selection, as_wants(keys),
+            complete=self.subjects_in_archives())
+        if found is not None:
+            # (imported here: bids.harvest imports the hosted machinery)
+            from brainspresso.bids.harvest import (  # noqa: PLC0415
+                check_selected_subjects,
+            )
+            check_selected_subjects(
+                selection, (), found,
+                place=f"the archives of {self.name} (archive indexes)")
+        if skipped:
+            names = [e.name for e in skipped]
+            shown = ", ".join(names[:5]) + (", ..." if len(names) > 5
+                                             else "")
+            lg.info(f"{self.name}: {len(names)} archive"
+                    f"{'s' if len(names) != 1 else ''} not downloaded, "
+                    f"their indexes hold no selected subject: {shown}")
+        return kept, skipped
 
     def list(self, selection=None, keys=None) -> Iterable[RemoteEntry]:
         """
@@ -1114,8 +1228,11 @@ class Source:
         List and fetch: `fetch(list(selection, keys))`.
 
         The bundled indexes are attached between the two
-        (`attach_indexes`); a dry run then says what the indexed
-        archives hold for the selection.
+        (`attach_indexes`), and decide, with a subject selection, which
+        archives are skipped and which `--sub` are errors
+        (`select_archives`); a dry run then says what the indexed
+        archives hold for the selection. Without an index, nothing of
+        this happens (no request, no check).
 
         Parameters
         ----------
@@ -1137,11 +1254,13 @@ class Source:
         if not self._indexes:
             return self.fetch(entries, layout, options)
         options = DownloadOptions.from_any(options)
-        entries = self.attach_indexes(entries, options)
+        entries = self.attach_indexes(entries, options, layout=layout,
+                                      selection=selection, keys=keys)
+        entries, skipped = self.select_archives(entries, selection, keys)
         out = self.fetch(entries, layout, options)
         if options.dry_run:
             for line in dry_run_lines(entries, selection,
-                                      self._indexes.subject):
+                                      self._indexes.subject, skipped):
                 print(line)
         return out
 
@@ -1241,6 +1360,10 @@ class CompositeSource(Source):
     def reads(self, option: str) -> bool:
         """Whether one of the parts reads a per-run option."""
         return any(part.reads(option) for part in self.parts)
+
+    def subjects_in_archives(self) -> bool:
+        """Whether every part holds its subjects in its archives."""
+        return all(part.subjects_in_archives() for part in self.parts)
 
     def archives(self) -> list[RemoteEntry]:
         """List the archives of the parts (the first of each name)."""

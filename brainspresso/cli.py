@@ -4,9 +4,10 @@ Command line: `bx` (or `brainspresso`, `python -m brainspresso`).
 `main(tokens)` builds the root app for one invocation: the dataset
 named by the first token is registered (`datasets.register`), every
 other entry of the catalog is a placeholder that only carries its
-summary, so `bx --help` imports no dataset and `bx ixi --help` shows the
-full help of IXI. `app` (a module attribute, built on first access) is
-the root app with every dataset registered, for tests and scripts.
+summary and its help panel (`catalog.GROUPS`), so `bx --help` imports
+no dataset and `bx ixi --help` shows the full help of IXI. `app` (a
+module attribute, built on first access) is the root app with every
+dataset registered, for tests and scripts.
 
 The root app's config callable (`config.Loader`) fills the options that
 the command line does not give from the config files and
@@ -24,7 +25,7 @@ from cyclopts import CycloptsError, MissingArgumentError, Parameter
 
 from brainspresso import config
 from brainspresso.config import ConfigError, Loader, Origin
-from brainspresso.datasets.catalog import CATALOG, load
+from brainspresso.datasets.catalog import CATALOG, DEFAULT_GROUP, GROUPS, load
 from brainspresso.utils.path import get_tree_path
 
 HELP = """
@@ -65,7 +66,7 @@ def root_app(loader: Loader | None = None) -> cyclopts.App:
         "brainspresso",
         help=HELP,
         help_format="markdown",
-        group_commands="Origins",
+        group_commands=DEFAULT_GROUP,
         group_parameters="Options",
         config=loader,
     )
@@ -130,9 +131,14 @@ def build_app(first: str | None = None, *, all: bool = False,
     app = root_app(loader)
     for name, (_, summary) in CATALOG.items():
         if all or name == first:
-            app.command(dataset_app(name, loader), name=name)
+            # (its own `help_group`; a broken stub: from the catalog)
+            sub = dataset_app(name, loader)
         else:
-            app.command(cyclopts.App(name=name, help=summary), name=name)
+            sub = cyclopts.App(name=name, help=summary)
+        if not sub.group:
+            # panel of `bx --help` (`Dataset.help_group`, from the catalog)
+            sub.group = GROUPS.get(name, DEFAULT_GROUP)
+        app.command(sub, name=name)
     return app
 
 
@@ -152,8 +158,15 @@ def _toml(value) -> str:
 EFFECTIVE = {"sidecars": "yes", "lock-wait": 0}
 
 
-def _line(key: str, value, origin) -> str:
-    """`key = value  # origin` (a comment if unset: TOML has no null)."""
+def _line(key: str, value, origin, dataset=None) -> str:
+    """
+    `key = value  # origin` (a comment if unset: TOML has no null).
+
+    An unset `layout` of a dataset with a `default_layout` shows it.
+    """
+    if value is None and key == "layout" and \
+            getattr(dataset, "default_layout", None) is not None:
+        return f"{key} = {_toml(dataset.default_layout)}  # dataset default"
     if value is None:
         value = EFFECTIVE.get(key)
     if value is None:
@@ -263,7 +276,7 @@ def show_options(loader: Loader, name: str, tokens=()) -> None:
                 elif group is not None and option.field == "lock_wait":
                     value = lock_wait(group)
             origin = origins.get(key, Origin("built-in"))
-            print(_line(key, value, origin))
+            print(_line(key, value, origin, dataset))
         print()
 
 
@@ -322,7 +335,7 @@ def show_unbound(loader: Loader, dataset, command: str, tokens=()) -> None:
         else:
             value, origin = found.get(key, (option.default,
                                             Origin("built-in")))
-        print(_line(key, value, origin))
+        print(_line(key, value, origin, dataset))
     print()
 
 

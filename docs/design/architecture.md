@@ -1358,6 +1358,9 @@ class Dataset:
     has_sessions: bool = False    # SessionOptions in harvest/roast
     site_names: tuple[str, ...] = ()   # SiteOptions; names in the help
     layouts: tuple[str, ...] = ("study", "flat")   # multi-site: ALL_LAYOUTS
+    default_layout: str | None = None   # layout of a new dataset without
+                                  #   --layout (None: DEFAULT_LAYOUT)
+    help_group: str = "Origins"   # panel of `bx --help` (catalog.GROUPS)
     template_dir: Path | None = None
     defaults: Mapping[str, Sequence[str]] = {}     # per-key sources (§4)
     roaster: Roaster | None = None   # when no source has one (staticmethod)
@@ -1554,6 +1557,10 @@ ABIDE-I 5, ABIDE-II 5, ADHD-200 7, CoRR 0: host `0003001` is BIDS
   and `KEYS` (config keys of each command over every dataset).
   `scripts/make_catalog.py` regenerates it; a test checks that each
   summary is the first line of `help` and that it is up to date.
+  `GROUPS = {name: panel}` (generated from `Dataset.help_group`, only
+  the entries outside `DEFAULT_GROUP`, "Origins") is the panel of
+  `bx --help` that lists each entry, placeholder or registered (r54):
+  several panels (PRIME-DE collections) without importing datasets.
 * `cli.main(tokens)` registers only the dataset named by the first token
   (a stub printing the error if it fails to import), and one placeholder
   `App(name, help=summary)` per other entry, so `bx --help` imports no
@@ -1777,6 +1784,12 @@ absence of the key.
   choices are the dataset's `layouts`. `parse_layout(value) -> (kind,
   child_kind)` (`bids/layout.py`); `sites` = the layout of existing
   sites, else `DEFAULT_LAYOUT` (`study`, final, §9). Manifest unchanged.
+* `Dataset.default_layout` (r54): the layout of a new dataset when no
+  `--layout` is given by the command line, a config file, a
+  `BRAINSPRESSO_OPT_*` variable or the Python API (`resolve_layout(...,
+  default=)`, below the detected layout of an existing dataset and above
+  `DEFAULT_LAYOUT`); `sites:<kind>` included. The PRIME-DE umbrella uses
+  `sites`. Shown by `info` and in the `--layout` help.
 * `--site-layout X`: hidden, deprecated (warning) until the end of step
   5; with `--layout sites` it means `sites:X`, alone it is an error.
 * Every INDI project keeps `--site` and the `sites*` layouts (single-site
@@ -3965,3 +3978,21 @@ up as an XPASS failure once fixed (then drop the marker).
   no-hash tests; the "keep"-only ones now check "replace". Golden: only
   the task records change (the names in the scope records, and the
   signatures: version 2); no output file, manifest or log line.
+* r54: PRIME-DE plan P1, two generic CLI attributes. `Dataset.help_group`
+  (default "Origins", `catalog.DEFAULT_GROUP`) and the generated
+  `catalog.GROUPS` (entries outside the default panel; empty for now):
+  `cli.build_app` sets the panel of every entry, placeholder or
+  registered, so `bx --help` still imports no dataset (§6, "`register`,
+  the catalog and `cli.main`"). `Dataset.default_layout` (default None:
+  `DEFAULT_LAYOUT`): the layout of a new dataset without `--layout`,
+  under every value the user gives (command line, then
+  `BRAINSPRESSO_OPT_*`, then config files) and under the detected layout
+  of an existing dataset (`resolve_layout(default=)`; §6, "Layouts");
+  `info` and `bx config show` print it when set (`layout = "sites"  #
+  dataset default`), the `--layout` help names it. It must be one of
+  `layouts` (`TypeError` at class creation, `Dataset.check_default_layout`);
+  a caller's `child_kind` wins over that of a `sites:<kind>` default; with
+  a `sites` default the deprecated `--site-layout X` alone means
+  `sites:X`. `register` gives the app the dataset's own `help_group`
+  (datasets outside the catalog too); `GROUPS` serves the placeholders
+  and broken stubs. No dataset changes either attribute yet.

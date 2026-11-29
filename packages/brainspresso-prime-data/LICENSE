@@ -4,15 +4,74 @@ collections.
 The tables of this package (`src/brainspresso_prime_data/tables/`) are
 derived from the pages and participants tables of the PRIMatE Data Exchange
 (PRIME-DE), a resource of the International Neuroimaging Data-sharing
-Initiative (INDI), https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html.
-Each table is under the licence of its collection:
+Initiative (INDI), https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html;
+`pages/` holds the participants tables of the INDI pages as they were
+fetched (2026-11-29, unchanged: the test fixtures of brainspresso, not
+installed). Each table is under the licence of its collection:
 
-  ecnu       East China Normal University (Kwok): Sze Chai Kwok, Yong-di Zhou.
-             https://fcon_1000.projects.nitrc.org/indi/PRIME/ecnu.html
-             Creative Commons Attribution-NonCommercial-ShareAlike 4.0
-  ecnu-chen  East China Normal University (Chen): Aihua Chen.
-             https://fcon_1000.projects.nitrc.org/indi/PRIME/ecnu2.html
-             Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  amu           Aix-Marseille Université: Thomas Brochier, Pascal Belin,
+                Frédéric Chavanne, Lionel Velly, Clémentine Bodin, Luc Renaud,
+                Marc Martin, Laurence Boes, Julien Sein, Bruno Nazarian,
+                Jean-Luc Anton.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/amu.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  ecnu          East China Normal University (Kwok): Sze Chai Kwok, Yong-di
+                Zhou.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/ecnu.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  ecnu-chen     East China Normal University (Chen): Aihua Chen.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/ecnu2.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  ion           Institute of Neuroscience: Zheng Wang.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/ion.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  mcgill        McGill University: Kelvin Mok, David Rudko, Amir Shmuel.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/mcgill.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  mountsinai-p  Mount Sinai School of Medicine (Philips): Paula L. Croxson,
+                Lazar Fleysher, Sean Froudist-Walsh.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/mssm1.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  mountsinai-s  Mount Sinai School of Medicine (Siemens): Paula L. Croxson,
+                Lazar Fleysher, Sean Froudist-Walsh, Christienne G. Damatac,
+                Jamie Nagy.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/mssm2.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  newcastle     Newcastle University: Christopher I. Petkov, Jennifer Nacef,
+                Alexander Thiele, Colline Poirier, Fabien Balezeau, Timothy D.
+                Griffiths, Michael Schmid, Michael Ortiz.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/newcastle.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  nin           Netherlands Institute for Neuroscience: P. Christiaan Klink,
+                Pieter R. Roelfsema.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/nin.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  nki           Nathan Kline Institute: Charles Schroeder, Michael P. Milham,
+                Arnaud Falchier, Stan Colcombe, Gary Linn, Deborah Ross, Ting
+                Xu, R. Cameron Craddock.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/nki.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  oxford-pm     University of Oxford (post-mortem): Rogier B. Mars, Jerome
+                Sallet.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/oxford2.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  princeton     Princeton NA&P Lab: Mark Pinsk, Sabine Kastner.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/princeton.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  sbri          Stem Cell and Brain Research Institute: Emmanuel Procyk,
+                Charles R.E. Wilson, Céline Amiez.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/sbri.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  ucdavis       University of California, Davis: Mark G. Baxter, Paula L.
+                Croxson, John H. Morrison.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/ucdavis.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  uminn         University of Minnesota: Essa Yacoub, Noam Harel.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/uminn.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  uwo           University of Western Ontario: Stefan Everling, Ravi Menon.
+                https://fcon_1000.projects.nitrc.org/indi/PRIME/uwo.html
+                Creative Commons Attribution-NonCommercial-ShareAlike 4.0
 
 Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
 (CC BY-NC-SA 4.0): https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode

@@ -1,0 +1,5 @@
+site-amu/sub-032213/ses-001/anat/sub-032213_ses-001_run-1_T1w.nii.gz
+site-amu/sub-032213/ses-001/anat/sub-032213_ses-001_run-1_T1w.json
+site-amu/sub-032213/ses-001/anat/sub-032213_ses-001_run-1_T2w.nii.gz
+site-amu/sub-032213/ses-001/anat/sub-032213_ses-001_run-1_T2w.json
+site-amu/sub-032213/ses-001/dwi/sub-032213_ses-001_dir-AP_run-1_dwi.nii.gz

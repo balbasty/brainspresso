@@ -217,6 +217,8 @@ FIXTURES = {
     "sald": sald,
     "prime-ecnu": roast_source("prime-ecnu", "PRIME-DE/ecnu",
                                test_prime.make_source),
+    "prime-nki": roast_source("prime-nki", "PRIME-DE/nki",
+                              test_prime.make_nki_source),
     "prime": prime,
     "prime-sites": prime_sites,
 }

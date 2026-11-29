@@ -1,0 +1,3 @@
+site-princeton/sub-032144/ses-001/anat/sub-032144_ses-001_run-1_T1w.nii.gz
+site-princeton/sub-032144/ses-001/anat/sub-032144_ses-001_run-1_T1w.json
+site-princeton/sub-032144/ses-001/anat/sub-032144_ses-001_run-2_T1w.nii.gz

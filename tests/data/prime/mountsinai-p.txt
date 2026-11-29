@@ -1,0 +1,7 @@
+site-mountsinai-P/sub-032146/ses-001/anat/sub-032146_ses-001_run-1_T1w.nii.gz
+site-mountsinai-P/sub-032146/ses-001/anat/sub-032146_ses-001_run-1_T1w.json
+site-mountsinai-P/sub-032146/ses-001/anat/sub-032146_ses-001_run-2_T1w.nii.gz
+site-mountsinai-P/sub-032146/ses-001/anat/sub-032146_ses-001_run-2_T1w.json
+site-mountsinai-P/sub-032146/ses-001/anat/sub-032146_ses-001_run-3_T1w.nii.gz
+site-mountsinai-P/sub-032146/ses-001/anat/sub-032146_ses-001_run-3_T1w.json
+site-mountsinai-P/sub-032146/ses-001/func/sub-032146_ses-001_task-resting_run-1_bold.nii.gz

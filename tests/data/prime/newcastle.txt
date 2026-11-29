@@ -1,0 +1,7 @@
+site-newcastle/sub-032097/ses-001/anat/sub-032097_ses-001_run-1_T1w.nii.gz
+site-newcastle/sub-032097/ses-001/anat/sub-032097_ses-001_run-1_T1w.json
+site-newcastle/sub-032097/ses-002/anat/sub-032097_ses-002_run-1_T1w.nii.gz
+site-newcastle/sub-032097/ses-002/anat/sub-032097_ses-002_run-1_T1w.json
+site-newcastle/sub-032097/ses-002/anat/sub-032097_ses-002_run-1_T2w.nii.gz
+site-newcastle/sub-032097/ses-002/anat/sub-032097_ses-002_run-1_T2w.json
+site-newcastle/sub-032097/ses-002/func/sub-032097_ses-002_task-resting_run-1_bold.nii.gz

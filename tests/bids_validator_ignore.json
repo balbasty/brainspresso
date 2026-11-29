@@ -14,7 +14,7 @@
     },
     {
       "code": "GZIP_HEADER_MTIME",
-      "datasets": ["ixi", "cobre", "oasis3", "abide1-nitrc", "abide1-xnat", "abide2", "prime-ecnu", "prime", "prime-sites"],
+      "datasets": ["ixi", "cobre", "oasis3", "abide1-nitrc", "abide1-xnat", "abide2", "prime-ecnu", "prime", "prime-sites", "prime-nki"],
       "location": "*.nii.gz",
       "reason": "The fixture images are gzipped by the tests with gzip.compress, which records a modification time; these roasters copy the images byte for byte. Images the roasters write (OASIS-I/II, Bullitt, UNC-Wisconsin) and SALD's (gzipped with mtime=0) are not ignored."
     }

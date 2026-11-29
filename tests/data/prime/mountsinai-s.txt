@@ -1,0 +1,5 @@
+site-mountsinai-S/sub-032155/ses-001/anat/sub-032155_ses-001_acq-mp2rage_acq-inv1_run-1_T1w.nii.gz
+site-mountsinai-S/sub-032155/ses-001/anat/sub-032155_ses-001_acq_mp2rage_acq-inv1_run-1_T1w.json
+site-mountsinai-S/sub-032155/ses-001/anat/sub-032155_ses-001_acq-mp2rage_acq-inv1_run-2_T1w.nii.gz
+site-mountsinai-S/sub-032155/ses-001/anat/sub-032155_ses-001_acq_mp2rage_acq-inv1_run-2_T1w.json
+site-mountsinai-S/sub-032155/ses-001/anat/sub-032155_ses-001_acq-mp2rage_acq-inv1_run-3_T1w.nii.gz

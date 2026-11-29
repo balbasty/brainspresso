@@ -154,6 +154,9 @@ def test_package_data():
     for site in ("ecnu", "ecnu-chen"):
         assert (data / "src" / "brainspresso_prime_data" / "tables" / site
                 / "participants.tsv").exists()
+    # the page tables as fetched (test fixtures) are not installed
+    assert list((data / "pages").glob("*.csv"))
+    assert "pages" not in (data / "pyproject.toml").read_text()
     for name in CATALOG:
         folder = load(name).template_dir
         if folder is not None and name != "natview":     # (none)

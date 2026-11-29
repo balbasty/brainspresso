@@ -1,0 +1,5 @@
+site-mcgill/sub-032206/ses-001/anat/sub-032206_ses-001_acq-mprage_run_1_T1w.nii.gz
+site-mcgill/sub-032206/ses-001/anat/sub-032206_ses-001_acq-mprage_run_1_T1w.json
+site-mcgill/sub-032206/ses-001/anat/sub-032206_ses-001_acq-mprage_run_2_T1w.nii.gz
+site-mcgill/sub-032206/ses-001/anat/sub-032206_ses-001_acq-mprage_run_2_T1w.json
+site-mcgill/sub-032206/ses-001/anat/sub-032206_ses-001_acq-mprage_run_3_T1w.nii.gz

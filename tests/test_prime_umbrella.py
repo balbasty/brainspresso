@@ -21,7 +21,19 @@ from pathlib import Path
 import pytest
 from cli_utils import bx
 from roast_utils import init_layout, make_tar, nii_bytes, raw_tree, read_tsv
-from test_prime import CSV, RAW, S1, S2, S3, Host, archive_bytes, js, serve
+from test_prime import (
+    CSV,
+    RAW,
+    S1,
+    S2,
+    S3,
+    Host,
+    archive_bytes,
+    collection_source,
+    js,
+    nki_members,
+    serve,
+)
 from test_prime import META as ECNU_META
 from test_prime import make_source as make_ecnu
 
@@ -49,6 +61,26 @@ from brainspresso.sources.s3 import S3Bucket
 
 CHEN = COLLECTIONS["ecnu-chen"]
 W = "site-ecnu-chen"
+#: The collections that the synthetic sources and the fake host hold
+PILOTS = ("ecnu", "ecnu-chen")
+
+
+@pytest.fixture
+def every_collection():
+    """Every declared collection (the other tests: the two pilots)"""
+    return dict(COLLECTIONS)
+
+
+@pytest.fixture(autouse=True)
+def pilots(request, monkeypatch):
+    """The umbrella of the pilots only (the synthetic sources and the
+    fake bucket have no other collection), unless a test asks for
+    `every_collection`"""
+    if "every_collection" in request.fixturenames:
+        return
+    for site in list(COLLECTIONS):
+        if site not in PILOTS:
+            monkeypatch.delitem(COLLECTIONS, site)
 #: Labels of `ecnu-chen` that `ecnu` does not have, and one it has
 C1, C2 = "032279", "032280"
 
@@ -578,10 +610,12 @@ def test_merged_without_collisions(tmp_path, kind):
         (f"sub-{x}", site, "Macaca mulatta", "CC-BY-NC-SA-4.0")
         for site, x in (("ecnu", S1), ("ecnu", S2), ("ecnu", S3),
                         ("ecnu-chen", C1), ("ecnu-chen", C2))]
-    # the pristine copy: every subject of the tables of the collections
+    # the pristine copy: every subject of the archives of the
+    # collections (rows of the tables of subjects they do not hold, as
+    # 032299 and 032281 here, are not written)
     orig = participants(layout.original(layout.raw / "participants.tsv"))
-    assert {"sub-032299", "sub-032281"} <= {r["participant_id"]
-                                            for r in orig}
+    assert {r["participant_id"] for r in orig} == {
+        f"sub-{x}" for x in (S1, S2, S3, C1, C2)}
     desc = json.loads((layout.raw / "dataset_description.json").read_text())
     assert desc["License"] == "CC-BY-NC-SA-4.0"
     assert desc["DatasetType"] == "raw"
@@ -734,8 +768,10 @@ def test_route_needs_a_complete_listing(tmp_path):
     # (a subject of another part of the collection, say)
     assert ds.route(member, child, ["032299"], labels) == ("032299",)
     bx("prime-ecnu", "roast", "--out", top / "ecnu", "--keys", "meta")
-    assert ds.complete_subjects(member, child) == {S1, S2, S3, "032299"}
-    assert ds.route(member, child, ["32299"], labels) == ("032299",)
+    # (the pristine table: the subjects of the archive, whose shard ran;
+    # the row of 032299, which it does not hold, is not written)
+    assert ds.complete_subjects(member, child) == {S1, S2, S3}
+    assert ds.route(member, child, ["32299"], labels) is None
     assert ds.route(member, child, ["032400"], labels) is None
     assert ds.route(member, child, [S1, "032400"], labels) == (S1,)
 
@@ -889,3 +925,60 @@ def test_top_level_metadata_and_unmerged_folders(tmp_path, capsys):
 
 def test_subjects_not_found_is_a_usage_error():
     assert issubclass(SubjectsNotFound, UsageError)
+
+
+# ----------------------------------------------------------------------
+#   Every collection
+# ----------------------------------------------------------------------
+
+def test_every_collection_is_a_site(every_collection, capsys):
+    """The sites are every declared collection (batch A included), with
+    the INDI page names as aliases; `info` lists each"""
+    ds = PrimeUmbrella()
+    assert ds.site_names == tuple(COLLECTIONS) and len(COLLECTIONS) >= 16
+    assert {"amu", "ion", "mcgill", "mountsinai-p", "mountsinai-s",
+            "newcastle", "nin", "nki", "oxford-pm", "princeton", "sbri",
+            "ucdavis", "uminn", "uwo"} <= set(ds.site_names)
+    assert sorted(ds.select_sites(["mssm1", "MSSM2", "oxford2",
+                                   "prime-nki"])) == [
+        "mountsinai-p", "mountsinai-s", "nki", "oxford-pm"]
+    assert "fmap" in ds.keys_for("roast").all_choices()
+    assert ds.member("nki").collection is COLLECTIONS["nki"]
+    bx("prime", "info")
+    out = capsys.readouterr().out
+    for site, c in COLLECTIONS.items():
+        assert any(line.split()[:2] == [site, c.name]
+                   for line in out.splitlines()), (site, out)
+    assert "aliases:" in out and "mssm1 (mountsinai-p)" in out
+
+
+def test_sites_of_batch_a(every_collection, tmp_path):
+    """`bx prime roast --site ion nki` in a sites layout: each collection
+    in its folder, the README rows with the species of their tables, the
+    merged participants with the species of each subject"""
+    top = tmp_path / "PRIME-DE"
+    a, b = "032198", "032200"
+    init_layout(top / "ion", "flat")
+    collection_source(top / "ion", "ion", {
+        f"sub-{x}/ses-001/anat/sub-{x}_ses-001_qcq-SiemensTimTrioAC88_run-1"
+        "_T1w.nii.gz": nii_bytes() for x in (a, b)})
+    init_layout(top / "nki", "flat")
+    collection_source(top / "nki", "nki", nki_members())
+    bx("prime", "roast", "--out", top, "--site", "ion", "nki")
+    assert (top / "ion" / f"sub-{a}" / "ses-001" / "anat" /
+            f"sub-{a}_ses-001_run-1_T1w.nii.gz").is_file()
+    rows = participants(top / "participants.tsv")
+    assert sorted((r["participant_id"], r["site"], r["species"],
+                   r["license"]) for r in rows) == [
+        ("sub-032144", "nki", "Macaca mulatta", "CC-BY-NC-SA-4.0"),
+        ("sub-032145", "nki", "Macaca mulatta", "CC-BY-NC-SA-4.0"),
+        (f"sub-{a}", "ion", "Macaca mulatta", "CC-BY-NC-SA-4.0"),
+        (f"sub-{b}", "ion", "Macaca fascicularis", "CC-BY-NC-SA-4.0")]
+    # (the sites in the order of the declarations)
+    assert [r["site"] for r in rows] == sorted(
+        (r["site"] for r in rows), key=list(COLLECTIONS).index)
+    readme = (top / "README").read_text()
+    assert "| ion | Institute of Neuroscience | *Macaca fascicularis*, " \
+        "*Macaca mulatta* | 2 |" in readme, readme
+    assert "| nki | Nathan Kline Institute | *Macaca mulatta* | 2 |" \
+        in readme

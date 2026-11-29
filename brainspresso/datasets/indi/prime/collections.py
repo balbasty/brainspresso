@@ -19,15 +19,17 @@ dataset of each (`bx prime-<site>`).
 from brainspresso.datasets.indi.prime.collection import (
     Citation,
     Collection,
+    Derivative,
     Phenotype,
 )
 
 __all__ = [
     "AMU", "CALTECH", "COLLECTIONS", "ECNU", "ECNU_CHEN", "ION", "ISCMJ",
-    "LYON", "MCGILL", "MOUNTSINAI_P", "MOUNTSINAI_S", "NEUROSPIN",
+    "LYON", "MADI700", "MCGILL", "MOUNTSINAI_P", "MOUNTSINAI_S",
+    "NEUROSPIN",
     "NEWCASTLE", "NIN", "NKI", "OHSU", "OXFORD_PM", "PRINCETON",
-    "ROCHESTER", "ROCKEFELLER", "SBRI", "UCDAVIS", "UMINN", "UWMADISON",
-    "UWO",
+    "ROCHESTER", "ROCKEFELLER", "SBRI", "UCDAVIS", "UMINN", "UTRECHT",
+    "UWMADISON", "UWO",
 ]
 
 _NC = "CC-BY-NC-SA-4.0"
@@ -1370,6 +1372,273 @@ UWMADISON = Collection(
     ),),
 )
 
+# ----------------------------------------------------------------------
+#   Batch D: MADI@700 (BIDS under a wrapper, macOS junk, derivatives)
+# ----------------------------------------------------------------------
+
+#: The MADI@700 data descriptor
+_MADI700_PAPER = Citation(
+    "Valcourt Caron A, Corbin N, Boissenin A, Gupta A, Nguyen T-H, "
+    "Anandra S, Miraux S, Descoteaux M, Petit L, Wagner FB. In vivo "
+    "submillimeter diffusion MRI dataset of 9 macaque brains curated for "
+    "tractography. Sci Data 12:1199, 2025.",
+    "10.1038/s41597-025-05350-9",
+)
+#: NMT v2 (the macaque template of AFNI) and its paper; unverified URL
+_NMT_V2 = "https://doi.org/10.1016/j.neuroimage.2021.117997"
+#: The members of a derivative that no BIDS rule describes, or whose
+#: REQUIRED `SkullStripped` (anatomical and diffusion images) no source
+#: gives
+_VERSAFLOW_IGNORED = (
+    "sub-*/atlases", "sub-*/dti", "sub-*/fodf", "sub-*/segmentation",
+    "sub-*/tracking", "sub-*/transformations", "sub-*/anat/*_T1w.*",
+    "sub-*/anat/*_T2w.*", "sub-*/dwi/*_dwi.*", "sub-*/dwi/*_b0.*",
+)
+_TEMPLATE_IGNORED = (
+    "tpl-MADI700/atlases", "tpl-MADI700/dti", "tpl-MADI700/dwi",
+    "tpl-MADI700/fodf", "tpl-MADI700/segmentation",
+    "tpl-MADI700/anat/*_T1w.*", "tpl-MADI700/anat/*_T2w.*",
+)
+
+# Sampled: the first 32 MB of `bordeaux24.tar.gz` (2026-04, the owner's
+# source; not the `BORDEAUX24/` folder of the bucket, its 2024
+# pre-release): BIDS under the wrapper `MADI@700/`, an AppleDouble
+# `._<name>` for every member and `.DS_Store` files (junk, dropped), the
+# top-level files (README, CHANGES, the description, `participants.tsv`
+# with `species` and `participants.json`), then the T1w and T2w of the
+# first subject. dwi (`dir-AP`) and field maps (`dir-PA_epi`): from the
+# pre-release folder and the page. Derivatives: the names of the
+# pre-release folder (`tests/data/prime/madi700-derivatives.txt`; the
+# archive's past its first 32 MB are unverified): `brain_extraction/`
+# (masks named `sub-<l>_T1w_space-orig_desc-brain_mask`: the `T1w`
+# dropped), `versaflow/` (per subject; folders that are not BIDS
+# datatypes ignored) and `madi@700-template/` (`madi@700_<...>`: a
+# template, `tpl-MADI700/` where the name is unambiguous). Licence: the
+# archive's own description says "CC BY-SA 4.0", the INDI page CC BY 4.0
+# (unverified which holds; the archive's is used, the stricter).
+MADI700 = Collection(
+    site="madi700",
+    title="MADI@700 (University of Bordeaux)",
+    page="MADI@700.html",
+    archives=("bordeaux24.tar.gz",),
+    wrapper="MADI@700",
+    species="Macaca fascicularis",
+    licence="CC-BY-SA-4.0",
+    licence_name="CC BY-SA 4.0",
+    licence_url="https://creativecommons.org/licenses/by-sa/4.0/",
+    licence_terms=(
+        "Creative Commons Attribution-ShareAlike 4.0, as the "
+        "dataset_description.json of the archive says (its INDI page says "
+        "CC BY 4.0, Creative Commons Attribution: the stricter of the two "
+        "is given here)"),
+    keys=("T1w", "T2w", "dwi", "fmap"),
+    participants="archive",
+    # (labels `m01`...`m09`: not numbers)
+    width=None,
+    summary=(
+        "The MADI@700 dataset: anatomical (T1w, T2w) and submillimeter "
+        "(0.7 mm) diffusion-weighted MRI, with reversed phase-encoding "
+        "field maps, of 9 cynomolgus macaques, scanned at the University "
+        "of Bordeaux, with its derivatives (brain masks, the outputs of "
+        "the Versaflow diffusion pipeline, and the MADI@700 template). "
+        "No sessions."
+    ),
+    sample="9 monkeys, 3-23 years, 2.5-11.5 kg, 5 male, 4 female",
+    scanner="Siemens Prisma 3 T, 64-channel head coil",
+    investigators=(
+        "Alex Valcourt Caron", "Nadège Corbin", "Adrien Boissenin",
+        "Ankur Gupta", "Tho-Hai Nguyen", "Serge Anandra", "Sylvain Miraux",
+        "Maxime Descoteaux", "Laurent Petit", "Fabien B Wagner",
+    ),
+    acknowledgements=(
+        "This research was enabled in part by support provided by Calcul "
+        "Québec (calculquebec.ca) and the Digital Research Alliance "
+        "of Canada (alliancecan.ca)."
+    ),
+    funding=(
+        "Bordeaux Neurocampus junior chair programme co-funded by the "
+        "Région Nouvelle-Aquitaine and the University of Bordeaux "
+        "Initiative of Excellence (IdEx) (F.B.W., Neurocampus junior "
+        "chair)",
+        "European Union's Horizon Europe research and innovation "
+        "programme, European Research Council (ERC) Starting Grant "
+        "agreement 101040391 (F.B.W., MEMOPROSTHETICS)",
+    ),
+    ethics=(
+        "Institutional Animal Care and Use Committee of Bordeaux (CEEA-50, "
+        "France)",
+        "French Ministry of Higher Education and Research (APAFIS#26048-"
+        "2020061216228969-v5 and APAFIS#25587-2020052908471774-v4), in "
+        "accordance with the European Union directive 2010/63/EU",
+    ),
+    citations=(_MADI700_PAPER,),
+    aliases=("MADI@700",),
+    # (the page table is fetched for provenance: the archive's table, the
+    # same rows, wins, and the curated copy, its labels in the archive's
+    # case, `sub-m01`, is the fallback; the page writes `M01`)
+    phenotypes=(Phenotype(
+        file="MADI@700.csv",
+        sha256="09673c2191d6b7bcb5b8aa231333441a"
+               "f6573d1109b5955cc4c3737bb0932ba1",
+        id="Animal ID",
+        columns={"sex": "Sex", "age": "Age at anatomical MRI (years)",
+                 "weight": "Weight (kg)"},
+        extra={"age_dwi": (
+            "Age at diffusion MRI (years)",
+            "Age at the diffusion MRI session (years), as in the table of "
+            "the INDI page; `age` is the age at the anatomical session")},
+        curated=True,
+    ),),
+    derivatives=(
+        Derivative(
+            folder="brain_extraction",
+            title="brain extraction",
+            link="brainextraction",
+            summary=(
+                "Brain masks of the T1w image of each subject (deepbet, "
+                "then fixed by hand), in the space of that image "
+                "(`space-orig`)."),
+            generated_by=(
+                {"Name": "deepbet", "Version": "1.0",
+                 "CodeURL": "https://github.com/HumanBrainED/"
+                            "NHP-BrainExtraction"},
+                {"Name": "Manual",
+                 "Description": "Manual fixing of the brain masks"},
+            ),
+            renames=((r"_T1w(_space-orig_desc-brain_mask\.)", r"\1"),),
+        ),
+        Derivative(
+            folder="versaflow",
+            title="Versaflow",
+            summary=(
+                "The outputs of the Versaflow diffusion MRI pipeline for "
+                "each subject: preprocessed images, brain masks, DTI and "
+                "fODF maps, atlases and segmentations in the space of the "
+                "subject, tractograms (`.trk`) and transforms to the NMT "
+                "and MADI@700 templates."),
+            generated_by=(
+                {"Name": "Versaflow", "Version": "1.0",
+                 "CodeURL": "https://github.com/AlexVCaron/versaflow"},
+            ),
+            bidsignore=_VERSAFLOW_IGNORED,
+        ),
+        Derivative(
+            folder="madi@700-template",
+            name="madi700-template",
+            title="MADI@700 template",
+            summary=(
+                "The MADI@700 template, built from the 9 subjects: T1w, "
+                "T2w, brain and tissue masks, D99 and INIA19 atlases (in "
+                "`tpl-MADI700/anat/`), and DTI, fODF and diffusion maps "
+                "and the variance maps of each (in `tpl-MADI700/<folder "
+                "of the archive>/`, named `madi700_<map>`)."),
+            generated_by=(
+                {"Name": "antsMultivariateTemplateConstruction2.sh",
+                 "Version": "2.5.2",
+                 "CodeURL": "https://github.com/ANTsX/ANTs"},
+            ),
+            renames=(
+                (r"^anat/madi@700_", "tpl-MADI700/anat/tpl-MADI700_"),
+                (r"^atlases/madi@700_(D99|INIA19)\.",
+                 r"tpl-MADI700/anat/tpl-MADI700_atlas-\1_dseg."),
+                (r"^segmentation/madi@700_(label-(?:csf|gm|wm)|desc-brain)"
+                 r"_mask\.", r"tpl-MADI700/anat/tpl-MADI700_\1_mask."),
+                (r"^(\w+)/madi@700_", r"tpl-MADI700/\1/madi700_"),
+            ),
+            bidsignore=_TEMPLATE_IGNORED,
+        ),
+    ),
+    spaces={
+        # (the T1w image of the subject: the masks of brain_extraction)
+        "orig": "bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz",
+        "NMTv2": _NMT_V2,
+        "NMTv2asym": _NMT_V2,
+        "MADI700": "bids:madi700-template:tpl-MADI700/anat/"
+                   "tpl-MADI700_T1w.nii.gz",
+    },
+)
+
+# ----------------------------------------------------------------------
+#   Batch E: Utrecht (40 primate species, read from the subject labels)
+# ----------------------------------------------------------------------
+
+#: The species of the INDI page of the collection (NCBI names)
+_UTRECHT_SPECIES = (
+    "Microcebus murinus", "Galago senegalensis", "Eulemur coronatus",
+    "Aotus lemurinus griseimembra", "Aotus trivirgatus boliviensis",
+    "Ateles fusciceps robustus", "Lagothrix lagotricha",
+    "Callimico goeldii", "Callithrix geoffroyi", "Callithrix jacchus",
+    "Callithrix penicillata", "Callithrix pygmaea", "Cebus apella",
+    "Leontopithecus rosalia", "Saguinus fuscicollis weddelli",
+    "Saguinus imperator", "Saguinus midas", "Saguinus oedipus",
+    "Saimiri boliviensis", "Saimiri sciureus", "Pithecia pithecia",
+    "Cercopithecus hamlyni", "Cercopithecus mitis albogularis",
+    "Cercopithecus nictitans", "Colobus guereza", "Erythrocebus patas",
+    "Lophocebus albigena", "Macaca arctoides", "Macaca fascicularis",
+    "Macaca fuscata", "Macaca mulatta", "Macaca nemestrina", "Macaca nigra",
+    "Macaca silenus", "Macaca sylvana", "Mandrillus sphinx",
+    "Papio hamadryas", "Gorilla gorilla gorilla", "Pan paniscus",
+    "Pan troglodytes troglodytes",
+)
+
+# Sampled: the first 32 MB of `utrecht.tar.gz` (2019-06): one T1w of the
+# first subject, `sub-032224PanTroglodytesTroglodytes/ses-001/anat/
+# sub-032224PanTroglodytesTroglodytes_ses-001_acq-TR30_T1w.nii.gz` (the
+# first member is 120 MB). The subject labels hold the species: written
+# `sub-032224` with the species in `participants.tsv` (`label_species`;
+# a label that does not match keeps its label, species `n/a`). The
+# bucket also holds `NINPBBUtrecht.tar.gz` (2018-09, 600 kB larger), an
+# older copy whose first 8 MB are those of `utrecht.tar.gz` but for
+# folder dates: the owner chose `utrecht` (its page name is an alias);
+# their full listings are not compared (a maintainer step).
+UTRECHT = Collection(
+    site="utrecht",
+    title="NIN Primate Brain Bank / Utrecht University",
+    page="NINPBBUtrecht.html",
+    archives=("utrecht.tar.gz",),
+    wrapper="site-utrecht",
+    species=_UTRECHT_SPECIES,
+    licence=_NC,
+    keys=("T1w",),
+    label_species=r"(?P<label>[0-9]{6})(?P<species>(?:[A-Z][a-z]+)+)",
+    summary=(
+        "Anatomical MRI (T1w) of the post-mortem brains of 51 primates of "
+        "40 species, from lemurs to great apes, loaned by the Netherlands "
+        "Institute for Neuroscience Primate Brain Bank (brains of animals "
+        "that died of natural causes or were euthanised for other "
+        "reasons), scanned at Utrecht University, most of them in "
+        "Fomblin. The species of each subject is in its label in the "
+        "archive."
+    ),
+    sample="51 individuals of 40 species, 3.2-45 years, 0.05-43 kg, "
+           "27 male, 24 female",
+    scanner="Varian 9.4 T small-bore (50 individuals), Siemens Magnetom "
+            "Trio 3 T (1 individual)",
+    investigators=("Ana F. Navarrete", "Erwin L.A. Blezer",
+                   "Orlin S. Todorov", "Patrik Lindenfors", "Kevin N. Laland",
+                   "Simon M. Reader"),
+    acknowledgements=(
+        "We thank the Netherlands Institute of Neuroscience Primate Brain "
+        "Bank (PBB) for permission to scan the reported brains, Dr. Corbert "
+        "van Eden, PBB coordinator, and Dr. Ido Toxopeus for his support of "
+        "the early PBB. For advice on measurements, we thank Dr. Chet "
+        "Sherwood, Dr. Alexandra de Sousa, Dr. Atsushi Iriki, and Dr. Scott "
+        "Fears."
+    ),
+    funding=("John Templeton Foundation", "Canada Foundation for Innovation",
+             "Anna-Greta och Holger Crafoords Stiftelse"),
+    citations=(Citation(
+        "Navarrete AF, Blezer ELA, Pagnotta M, de Viet ESM, Todorov OS, "
+        "Lindenfors P, Laland KN, Reader SM. Primate brain anatomy: New "
+        "volumetric MRI measurements for neuroanatomical studies. Brain "
+        "Behav Evol 91:1-9, 2018 (PubMed 29894995)."),),
+    aliases=("NINPBBUtrecht",),
+    column_notes={"species": (
+        "From the subject label of the archive "
+        "(`sub-032224PanTroglodytesTroglodytes`: Pan troglodytes "
+        "troglodytes, subject `sub-032224`)")},
+)
+
 #: site -> collection
 COLLECTIONS: dict[str, Collection] = {
     c.site: c for c in (
@@ -1377,5 +1646,7 @@ COLLECTIONS: dict[str, Collection] = {
         MOUNTSINAI_P, MOUNTSINAI_S, NEUROSPIN, NEWCASTLE, NIN, NKI, OHSU,
         OXFORD_PM, PRINCETON, ROCHESTER, ROCKEFELLER, SBRI, UCDAVIS, UMINN,
         UWMADISON, UWO,
+        # batches D and E
+        MADI700, UTRECHT,
     )
 }

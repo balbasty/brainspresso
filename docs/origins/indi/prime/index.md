@@ -20,6 +20,7 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 | [`prime-ion`](ion.md) | Institute of Neuroscience | *Macaca fascicularis*, *Macaca mulatta* | 8 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-iscmj`](iscmj.md) | Institut des Sciences Cognitives Marc Jeannerod | *Macaca mulatta*, *Macaca fascicularis* | 8 (5 on its page) | T1w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-lyon`](lyon.md) | Lyon Neuroscience Research Center | *Macaca mulatta* | 4 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
+| [`prime-madi700`](madi700.md) | MADI@700 (University of Bordeaux) | *Macaca fascicularis* | 9 | T1w, T2w, DWI, field maps (and derivatives) | CC BY-SA 4.0 |
 | [`prime-mcgill`](mcgill.md) | McGill University | *Macaca fascicularis*, *Macaca mulatta* | 3 | T1w, T2w | CC BY-NC-SA 4.0 |
 | [`prime-mountsinai-p`](mountsinai-p.md) | Mount Sinai School of Medicine (Philips) | *Macaca fascicularis*, *Macaca mulatta* | 9 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
 | [`prime-mountsinai-s`](mountsinai-s.md) | Mount Sinai School of Medicine (Siemens) | *Macaca mulatta* | 6 (5 in the table) | T1w, T2w, DWI | CC BY-NC-SA 4.0 |
@@ -35,6 +36,7 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 | [`prime-sbri`](sbri.md) | Stem Cell and Brain Research Institute | *Macaca fascicularis*, *Macaca mulatta* | 22 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-ucdavis`](ucdavis.md) | University of California, Davis | *Macaca mulatta* | 19 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
 | [`prime-uminn`](uminn.md) | University of Minnesota | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-utrecht`](utrecht.md) | NIN Primate Brain Bank / Utrecht University | 40 species, from lemurs to great apes | 51 | T1w (post-mortem) | CC BY-NC-SA 4.0 |
 | [`prime-uwmadison`](uwmadison.md) | University of Wisconsin–Madison | *Macaca mulatta* | 592 | T1w, fMRI, DWI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-uwo`](uwo.md) | University of Western Ontario | *Macaca mulatta* | 12 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 
@@ -49,8 +51,14 @@ of every subject. ISCMJ and Rockefeller hold two species and no source says
 which subject is of which: their `species` is `n/a` (the roast says so in a
 note). Rochester and UW-Madison have their BIDS tree at the root of their
 archives; UW-Madison is in 30 parts, and its participants table is the one of
-its first part (which wins over the page table). The other collections are
-planned. `bx prime` organises them as one
+its first part (which wins over the page table). MADI@700 has its BIDS tree in
+a `MADI@700/` folder, with macOS metadata files (dropped), its own
+participants table, and derivatives (brain masks, the Versaflow diffusion
+pipeline, the MADI@700 template), roasted with `--keys derivatives`; its
+archive's description says CC BY-SA 4.0, its page CC BY 4.0. Utrecht holds
+51 post-mortem brains of 40 primate species: its subject labels hold the
+species (`sub-032224PanTroglodytesTroglodytes` becomes `sub-032224`, species
+*Pan troglodytes troglodytes*). The other collections are planned. `bx prime` organises them as one
 multi-site dataset (below).
 
 ## Harvest
@@ -104,8 +112,8 @@ The archives are already close to BIDS (`site-<name>/sub-<label>/ses-<label>/
 ### Curated tables
 
 The curated participants tables are under the license of their collections
-(CC BY-NC-SA 4.0), not under that of brainspresso, so they are a package of
-their own, `brainspresso-prime-data` (the `prime-data` extra):
+(CC BY-NC-SA 4.0; CC BY-SA 4.0 for MADI@700), not under that of brainspresso,
+so they are a package of their own, `brainspresso-prime-data` (the `prime-data` extra):
 
 ```shell
 pip install ./packages/brainspresso-prime-data     # from a checkout
@@ -117,7 +125,8 @@ on disk with their species only (and the facts its page gives for all of
 them, such as "all male"), with a note that names the extra.
 
 `--keys` selects `meta` and the image keys of the collection (`T1w`, `T2w`,
-`bold`, `dwi`...); `--sub` and `--ses` select subjects and sessions, as for
+`bold`, `dwi`...), and `derivatives` for a collection whose archive holds
+derivatives (MADI@700: not roasted by default); `--sub` and `--ses` select subjects and sessions, as for
 other datasets. A `--sub` that no archive holds is an error. With bundled
 archive indexes, harvest also takes `--sub`, and skips the archives (parts)
 that hold no selected subject (see
@@ -203,7 +212,8 @@ the umbrella's roast merges it into one raw dataset:
 Each collection has its own license, shown on its page and in its
 `dataset_description.json`: for most of them, the standard INDI policy,
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which
-prohibits commercial use. INDI asks users to register with NITRC and with the
+prohibits commercial use. MADI@700 is under CC BY-SA 4.0 (the description of
+its archive; its INDI page says CC BY 4.0). INDI asks users to register with NITRC and with the
 1000 Functional Connectomes Project (see [INDI](../index.md#access)).
 
 ## How to cite

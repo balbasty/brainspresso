@@ -858,6 +858,7 @@
      "T1w",
      "T2w",
      "bold",
+     "derivatives",
      "dwi",
      "fmap",
      "meta"
@@ -3766,6 +3767,7 @@
      "T1w",
      "T2w",
      "bold",
+     "derivatives",
      "dwi",
      "fmap",
      "meta"

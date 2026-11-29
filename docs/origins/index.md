@@ -46,6 +46,7 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`prime-ion`](indi/prime/ion.md) | PRIME-DE: Institute of Neuroscience | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-iscmj`](indi/prime/iscmj.md) | PRIME-DE: Institut des Sciences Cognitives Marc Jeannerod | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-lyon`](indi/prime/lyon.md) | PRIME-DE: Lyon Neuroscience Research Center | Rhesus macaques | converted | Open |
+| [`prime-madi700`](indi/prime/madi700.md) | PRIME-DE: MADI@700 (University of Bordeaux) | Cynomolgus macaques | converted | Open |
 | [`prime-mcgill`](indi/prime/mcgill.md) | PRIME-DE: McGill University | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-mountsinai-p`](indi/prime/mountsinai-p.md) | PRIME-DE: Mount Sinai School of Medicine (Philips) | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-mountsinai-s`](indi/prime/mountsinai-s.md) | PRIME-DE: Mount Sinai School of Medicine (Siemens) | Rhesus macaques | converted | Open |
@@ -61,6 +62,7 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`prime-sbri`](indi/prime/sbri.md) | PRIME-DE: Stem Cell and Brain Research Institute | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-ucdavis`](indi/prime/ucdavis.md) | PRIME-DE: University of California, Davis | Rhesus macaques | converted | Open |
 | [`prime-uminn`](indi/prime/uminn.md) | PRIME-DE: University of Minnesota | Rhesus macaques | converted | Open |
+| [`prime-utrecht`](indi/prime/utrecht.md) | PRIME-DE: NIN Primate Brain Bank / Utrecht University | 40 primate species (post-mortem) | converted | Open |
 | [`prime-uwmadison`](indi/prime/uwmadison.md) | PRIME-DE: University of Wisconsin–Madison | Rhesus macaques | converted | Open |
 | [`prime-uwo`](indi/prime/uwo.md) | PRIME-DE: University of Western Ontario | Rhesus macaques | converted | Open |
 | [`sald`](indi/sald.md) | Southwest University Adult Lifespan Dataset | Healthy, lifespan | hosted | Open |

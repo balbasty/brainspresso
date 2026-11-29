@@ -117,7 +117,7 @@ def _key(value: str) -> str:
 def _label(value: str, width: int, prefix: str, what: str) -> str:
     value = str(value).strip()
     value = value[len(prefix):] if value.startswith(prefix) else value
-    if value.isdigit():
+    if value.isdigit() and width is not None:
         value = value.zfill(width)
     if not LABEL.fullmatch(value):
         raise TableError(f"not a {what} label: {value!r}")

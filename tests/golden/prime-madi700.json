@@ -1,0 +1,4702 @@
+{
+ "flat/default": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8",
+   "sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m01/anat/sub-m01_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m02/anat/sub-m02_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m02/anat/sub-m02_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 8
+     },
+     "fmap": {
+      "done": 4
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m01/anat/sub-m01_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m02/anat/sub-m02_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m02/anat/sub-m02_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "sub-m01/anat/sub-m01_T1w.nii.gz",
+     "sub-m01/anat/sub-m01_T1w.json",
+     "sub-m01/anat/sub-m01_T2w.nii.gz",
+     "sub-m01/anat/sub-m01_T2w.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz",
+     "sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "sub-m02/anat/sub-m02_T1w.nii.gz",
+     "sub-m02/anat/sub-m02_T1w.json",
+     "sub-m02/anat/sub-m02_T2w.nii.gz",
+     "sub-m02/anat/sub-m02_T2w.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz",
+     "sub-m02/fmap/sub-m02_dir-PA_epi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-all": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "derivatives/brain_extraction/README": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6",
+   "derivatives/brain_extraction/dataset_description.json": "d674c1f775828567420e9620dc4101371245b3e1d5b10e622de9e335e18bee9f",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/.bidsignore": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835",
+   "derivatives/madi700-template/README": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8",
+   "derivatives/madi700-template/dataset_description.json": "57591033ac648d3828aa86a8566872539737eadc4c5275d521b75c73f2c277de",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/.bidsignore": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d",
+   "derivatives/versaflow/README": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a",
+   "derivatives/versaflow/dataset_description.json": "447b13932402515f68499857d626f9f674a9e82cf31226baa5fac5acb81d5094",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk": "bb7cb11a81deed379c3ae9aa05670c486e8c0c1d46bdcdd7e73c7290cd347e33",
+   "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
+   "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8",
+   "sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m01/anat/sub-m01_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m02/anat/sub-m02_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m02/anat/sub-m02_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "derivatives/brain_extraction/README": {
+     "origin": "converted",
+     "sha256": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6"
+    },
+    "derivatives/brain_extraction/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "d674c1f775828567420e9620dc4101371245b3e1d5b10e622de9e335e18bee9f"
+    },
+    "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f"
+    },
+    "derivatives/madi700-template/.bidsignore": {
+     "origin": "converted",
+     "sha256": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835"
+    },
+    "derivatives/madi700-template/README": {
+     "origin": "converted",
+     "sha256": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8"
+    },
+    "derivatives/madi700-template/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "57591033ac648d3828aa86a8566872539737eadc4c5275d521b75c73f2c277de"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": {
+     "origin": "converted",
+     "sha256": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": {
+     "origin": "converted",
+     "sha256": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b"
+    },
+    "derivatives/versaflow/.bidsignore": {
+     "origin": "converted",
+     "sha256": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d"
+    },
+    "derivatives/versaflow/README": {
+     "origin": "converted",
+     "sha256": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a"
+    },
+    "derivatives/versaflow/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "447b13932402515f68499857d626f9f674a9e82cf31226baa5fac5acb81d5094"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "derivatives": {
+       "done": 30
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "derivatives",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "T1w",
+     "T2w",
+     "derivatives",
+     "dwi",
+     "fmap",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "derivatives": {
+       "done": 30
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 4
+     },
+     "derivatives": {
+      "done": 22
+     },
+     "dwi": {
+      "done": 8
+     },
+     "fmap": {
+      "done": 4
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m01/anat/sub-m01_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m02/anat/sub-m02_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m02/anat/sub-m02_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "sub-m01/anat/sub-m01_T1w.nii.gz",
+     "sub-m01/anat/sub-m01_T1w.json",
+     "sub-m01/anat/sub-m01_T2w.nii.gz",
+     "sub-m01/anat/sub-m01_T2w.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz",
+     "sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "sub-m02/anat/sub-m02_T1w.nii.gz",
+     "sub-m02/anat/sub-m02_T1w.json",
+     "sub-m02/anat/sub-m02_T2w.nii.gz",
+     "sub-m02/anat/sub-m02_T2w.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz",
+     "sub-m02/fmap/sub-m02_dir-PA_epi.json",
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json",
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz",
+     "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk",
+     "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "derivatives",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "derivatives",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-images": {
+  "files": {
+   "derivatives/brain_extraction/README": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6",
+   "derivatives/brain_extraction/dataset_description.json": "d674c1f775828567420e9620dc4101371245b3e1d5b10e622de9e335e18bee9f",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/.bidsignore": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835",
+   "derivatives/madi700-template/README": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8",
+   "derivatives/madi700-template/dataset_description.json": "57591033ac648d3828aa86a8566872539737eadc4c5275d521b75c73f2c277de",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/.bidsignore": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d",
+   "derivatives/versaflow/README": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a",
+   "derivatives/versaflow/dataset_description.json": "447b13932402515f68499857d626f9f674a9e82cf31226baa5fac5acb81d5094",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk": "bb7cb11a81deed379c3ae9aa05670c486e8c0c1d46bdcdd7e73c7290cd347e33",
+   "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2"
+  },
+  "manifest": {
+   "files": {
+    "derivatives/brain_extraction/README": {
+     "origin": "converted",
+     "sha256": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6"
+    },
+    "derivatives/brain_extraction/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "d674c1f775828567420e9620dc4101371245b3e1d5b10e622de9e335e18bee9f"
+    },
+    "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f"
+    },
+    "derivatives/madi700-template/.bidsignore": {
+     "origin": "converted",
+     "sha256": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835"
+    },
+    "derivatives/madi700-template/README": {
+     "origin": "converted",
+     "sha256": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8"
+    },
+    "derivatives/madi700-template/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "57591033ac648d3828aa86a8566872539737eadc4c5275d521b75c73f2c277de"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": {
+     "origin": "converted",
+     "sha256": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": {
+     "origin": "converted",
+     "sha256": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b"
+    },
+    "derivatives/versaflow/.bidsignore": {
+     "origin": "converted",
+     "sha256": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d"
+    },
+    "derivatives/versaflow/README": {
+     "origin": "converted",
+     "sha256": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a"
+    },
+    "derivatives/versaflow/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "447b13932402515f68499857d626f9f674a9e82cf31226baa5fac5acb81d5094"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "derivatives": {
+       "done": 30
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "derivatives"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "derivatives"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "derivatives": {
+       "done": 30
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "derivatives": {
+      "done": 22
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json",
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz",
+     "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk",
+     "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "derivatives",
+         "dwi",
+         "fmap"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "derivatives"
+      ],
+      "mode": "keys",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-meta": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "participants.tsv": "f4e320d22f56cfceac84d17aadf1b0e835c5ffe27c9b95a856398a9952b3a315",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "meta": {
+       "done": 6
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "meta": {
+       "done": 6
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "meta"
+      ],
+      "mode": "keys",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/rerun": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8",
+   "sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m01/anat/sub-m01_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m02/anat/sub-m02_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m02/anat/sub-m02_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    },
+    {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 8
+      },
+      "fmap": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 6
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   },
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 8
+      },
+      "fmap": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 6
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 8
+     },
+     "fmap": {
+      "done": 4
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m01/anat/sub-m01_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m02/anat/sub-m02_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m02/anat/sub-m02_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "sub-m01/anat/sub-m01_T1w.nii.gz",
+     "sub-m01/anat/sub-m01_T1w.json",
+     "sub-m01/anat/sub-m01_T2w.nii.gz",
+     "sub-m01/anat/sub-m01_T2w.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz",
+     "sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "sub-m02/anat/sub-m02_T1w.nii.gz",
+     "sub-m02/anat/sub-m02_T1w.json",
+     "sub-m02/anat/sub-m02_T2w.nii.gz",
+     "sub-m02/anat/sub-m02_T2w.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz",
+     "sub-m02/fmap/sub-m02_dir-PA_epi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/sidecars-only": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8",
+   "sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 6
+      },
+      "fmap": {
+       "done": 2
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "json": "only",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--sidecars",
+     "only"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 6
+      },
+      "fmap": {
+       "done": 2
+      },
+      "meta": {
+       "done": 6
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 2
+     },
+     "T2w": {
+      "done": 2
+     },
+     "dwi": {
+      "done": 6
+     },
+     "fmap": {
+      "done": 2
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "sub-m01/anat/sub-m01_T1w.json",
+     "sub-m01/anat/sub-m01_T2w.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "sub-m02/anat/sub-m02_T1w.json",
+     "sub-m02/anat/sub-m02_T2w.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "sub-m02/fmap/sub-m02_dir-PA_epi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "only"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/default": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
+   "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
+   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "rawbids/sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 8
+     },
+     "fmap": {
+      "done": 4
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz",
+     "rawbids/sub-m01/anat/sub-m01_T1w.json",
+     "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz",
+     "rawbids/sub-m01/anat/sub-m01_T2w.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz",
+     "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz",
+     "rawbids/sub-m02/anat/sub-m02_T1w.json",
+     "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz",
+     "rawbids/sub-m02/anat/sub-m02_T2w.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz",
+     "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-all": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
+   "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
+   "derivatives/brain_extraction/README": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6",
+   "derivatives/brain_extraction/dataset_description.json": "fe7bbfb53622f7ddc657ea11e61b8413e5d91a44c0bdde4d92ee626f1f8b77ed",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/.bidsignore": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835",
+   "derivatives/madi700-template/README": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8",
+   "derivatives/madi700-template/dataset_description.json": "2159f1483604e09841c8c5879a44e6ad59b348d9c270536fcf4be9adf20448f5",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/.bidsignore": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d",
+   "derivatives/versaflow/README": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a",
+   "derivatives/versaflow/dataset_description.json": "c499c613a4418fa8ba42e82f4e8ee802980863fdb8ee44929409a064c19db73c",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk": "bb7cb11a81deed379c3ae9aa05670c486e8c0c1d46bdcdd7e73c7290cd347e33",
+   "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
+   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "rawbids/sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f"
+    },
+    "derivatives/brain_extraction/README": {
+     "origin": "converted",
+     "sha256": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6"
+    },
+    "derivatives/brain_extraction/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "fe7bbfb53622f7ddc657ea11e61b8413e5d91a44c0bdde4d92ee626f1f8b77ed"
+    },
+    "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f"
+    },
+    "derivatives/madi700-template/.bidsignore": {
+     "origin": "converted",
+     "sha256": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835"
+    },
+    "derivatives/madi700-template/README": {
+     "origin": "converted",
+     "sha256": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8"
+    },
+    "derivatives/madi700-template/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "2159f1483604e09841c8c5879a44e6ad59b348d9c270536fcf4be9adf20448f5"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": {
+     "origin": "converted",
+     "sha256": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": {
+     "origin": "converted",
+     "sha256": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b"
+    },
+    "derivatives/versaflow/.bidsignore": {
+     "origin": "converted",
+     "sha256": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d"
+    },
+    "derivatives/versaflow/README": {
+     "origin": "converted",
+     "sha256": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a"
+    },
+    "derivatives/versaflow/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "c499c613a4418fa8ba42e82f4e8ee802980863fdb8ee44929409a064c19db73c"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "derivatives": {
+       "done": 30
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "derivatives",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "T1w",
+     "T2w",
+     "derivatives",
+     "dwi",
+     "fmap",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "derivatives": {
+       "done": 30
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 4
+     },
+     "derivatives": {
+      "done": 22
+     },
+     "dwi": {
+      "done": 8
+     },
+     "fmap": {
+      "done": 4
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz",
+     "rawbids/sub-m01/anat/sub-m01_T1w.json",
+     "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz",
+     "rawbids/sub-m01/anat/sub-m01_T2w.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz",
+     "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz",
+     "rawbids/sub-m02/anat/sub-m02_T1w.json",
+     "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz",
+     "rawbids/sub-m02/anat/sub-m02_T2w.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz",
+     "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json",
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json",
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz",
+     "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk",
+     "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "derivatives",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "derivatives",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-images": {
+  "files": {
+   "README": "527bb1e8b98fa6b7c7b6ddff75cc73f39a2220a30454d5e40644bca9b4f3b7dc",
+   "dataset_description.json": "a879929e6108b355b35760fb258f4fd139768154d055380049f9964fb80a54bc",
+   "derivatives/brain_extraction/README": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6",
+   "derivatives/brain_extraction/dataset_description.json": "fe7bbfb53622f7ddc657ea11e61b8413e5d91a44c0bdde4d92ee626f1f8b77ed",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f",
+   "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/.bidsignore": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835",
+   "derivatives/madi700-template/README": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8",
+   "derivatives/madi700-template/dataset_description.json": "2159f1483604e09841c8c5879a44e6ad59b348d9c270536fcf4be9adf20448f5",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b",
+   "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/.bidsignore": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d",
+   "derivatives/versaflow/README": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a",
+   "derivatives/versaflow/dataset_description.json": "c499c613a4418fa8ba42e82f4e8ee802980863fdb8ee44929409a064c19db73c",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b",
+   "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk": "bb7cb11a81deed379c3ae9aa05670c486e8c0c1d46bdcdd7e73c7290cd347e33",
+   "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "527bb1e8b98fa6b7c7b6ddff75cc73f39a2220a30454d5e40644bca9b4f3b7dc"
+    },
+    "derivatives/brain_extraction/README": {
+     "origin": "converted",
+     "sha256": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6"
+    },
+    "derivatives/brain_extraction/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "fe7bbfb53622f7ddc657ea11e61b8413e5d91a44c0bdde4d92ee626f1f8b77ed"
+    },
+    "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "8f599c60323c8a0f12784c1e2b383211499b701efcdd9e9a3b8b77214110019f"
+    },
+    "derivatives/madi700-template/.bidsignore": {
+     "origin": "converted",
+     "sha256": "cdddb6e7d2214eb73a0b32c0f1d7f8503c025fd4abab14db9abec86195d59835"
+    },
+    "derivatives/madi700-template/README": {
+     "origin": "converted",
+     "sha256": "27b56f57c4c55845915d3c9a13ca03d18d249034fd53497f270bc8d8b8c0a7d8"
+    },
+    "derivatives/madi700-template/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "2159f1483604e09841c8c5879a44e6ad59b348d9c270536fcf4be9adf20448f5"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json": {
+     "origin": "converted",
+     "sha256": "76a83f39caebd260a9fa039297cdd1f8ef665674a1a1d945ea87f90b01b4e4d2"
+    },
+    "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json": {
+     "origin": "converted",
+     "sha256": "a04b2cb9d1c31a5a499f0638a46f4df53bfbcd30729be8d3f16f497c6f92720b"
+    },
+    "derivatives/versaflow/.bidsignore": {
+     "origin": "converted",
+     "sha256": "e859c774ae7f331b5aa2bbcf437e6c87479da65dc1d9e50a33dd09665a76488d"
+    },
+    "derivatives/versaflow/README": {
+     "origin": "converted",
+     "sha256": "03530ea7e331f0bbea4c183c7db8926cbfb7632c6740aab57184a91c71d2c47a"
+    },
+    "derivatives/versaflow/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "c499c613a4418fa8ba42e82f4e8ee802980863fdb8ee44929409a064c19db73c"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "7c038c2d6279152a18fceaa9015d414896261200c61fafdb9db6e8a886f65939"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "260538c0c6b17232d8c422cbe85f45bf72e01e26fc33e45301e82946c7dc717b"
+    },
+    "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json": {
+     "origin": "converted",
+     "sha256": "0302edd52c5aea5e3c4d59af54e285fc47e10519d8706b81bb4bd9c93bbfd80b"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "derivatives": {
+       "done": 30
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "derivatives"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "derivatives"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "derivatives": {
+       "done": 30
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "derivatives": {
+      "done": 22
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz"
+      ]
+     ],
+     [
+      "derivatives",
+      [
+       "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.json",
+     "derivatives/brain_extraction/sub-m01/anat/sub-m01_space-orig_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_T1w.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.json",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bval",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.bvec",
+     "derivatives/versaflow/sub-m01/dwi/sub-m01_b0.nii.gz",
+     "derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk",
+     "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_atlas-D99_dseg.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/atlases/madi700_desc-variance_D99.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.json",
+     "derivatives/madi700-template/tpl-MADI700/anat/tpl-MADI700_label-csf_mask.nii.gz",
+     "derivatives/madi700-template/tpl-MADI700/dti/madi700_fa.nii.gz",
+     "derivatives/versaflow/sub-m01/anat/sub-m01_space-NMTv2_desc-brain_mask.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "derivatives",
+         "dwi",
+         "fmap"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "derivatives"
+      ],
+      "mode": "keys",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-meta": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
+   "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
+   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "rawbids/participants.tsv": "f4e320d22f56cfceac84d17aadf1b0e835c5ffe27c9b95a856398a9952b3a315",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "meta"
+      ],
+      "mode": "keys",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/rerun": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
+   "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
+   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "rawbids/sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
+   "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    },
+    {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 8
+      },
+      "fmap": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 6
+      },
+      "study": {
+       "skipped": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 8
+      },
+      "fmap": {
+       "done": 4
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   },
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 8
+      },
+      "fmap": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 6
+      },
+      "study": {
+       "skipped": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 8
+     },
+     "fmap": {
+      "done": 4
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "rawbids/sub-m01/anat/sub-m01_T1w.nii.gz",
+     "rawbids/sub-m01/anat/sub-m01_T1w.json",
+     "rawbids/sub-m01/anat/sub-m01_T2w.nii.gz",
+     "rawbids/sub-m01/anat/sub-m01_T2w.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.nii.gz",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.nii.gz",
+     "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "rawbids/sub-m02/anat/sub-m02_T1w.nii.gz",
+     "rawbids/sub-m02/anat/sub-m02_T1w.json",
+     "rawbids/sub-m02/anat/sub-m02_T2w.nii.gz",
+     "rawbids/sub-m02/anat/sub-m02_T2w.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.nii.gz",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.nii.gz",
+     "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/sidecars-only": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
+   "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
+   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
+   "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
+   "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
+   "rawbids/sub-m01/anat/sub-m01_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m01/anat/sub-m01_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "rawbids/sub-m02/anat/sub-m02_T1w.json": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79",
+   "rawbids/sub-m02/anat/sub-m02_T2w.json": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval": "b5224ad4bf15b516a34d4cc69ca1b55c8ffa4c09372500a0d73b80ececdaf2e6",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec": "9aeb96e8c7ee3de7e81995cbfa90747cf5499578defe2ada171f4af6c3375ad4",
+   "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069",
+   "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json": "9746786471852479ded20a97ae0278acff98338feb3fb3547bd9db0320b47f98",
+   "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv": "55dd31b977bd70309b7b642f0df5482ae45ba223b6ffbf669cd939601d4adeb8"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m01/anat/sub-m01_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T1w.json": {
+     "origin": "converted",
+     "sha256": "07a10a60cd3404d3e11eefe762c71cf49401ffa19dba6017bf03ce118c241c79"
+    },
+    "rawbids/sub-m02/anat/sub-m02_T2w.json": {
+     "origin": "converted",
+     "sha256": "5c9d3dfa1cb42fd018cc03049a1f33b1bf500de0ecf60394ff5bf14b6f0e108a"
+    },
+    "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json": {
+     "origin": "converted",
+     "sha256": "405df7cf710165b280021d2b64378153da237127783c92ad484c0f584703e069"
+    },
+    "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json": {
+     "origin": "converted",
+     "sha256": "696ff67fc358e2d9b984d8d604f4a650d993dfcdcee65c66c7ddb7a84320fc61"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 6
+      },
+      "fmap": {
+       "done": 2
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "only",
+     "keys": [
+      "T1w",
+      "T2w",
+      "dwi",
+      "fmap",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--sidecars",
+     "only"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 6
+      },
+      "fmap": {
+       "done": 2
+      },
+      "meta": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/bordeaux24.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 2
+     },
+     "T2w": {
+      "done": 2
+     },
+     "dwi": {
+      "done": 6
+     },
+     "fmap": {
+      "done": 2
+     },
+     "meta": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json"
+      ]
+     ],
+     [
+      "meta",
+      [
+       "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m01/anat/sub-m01_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T1w.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-m02/anat/sub-m02_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec"
+      ]
+     ],
+     [
+      "fmap",
+      [
+       "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.json",
+     "sourcedata/archive-tables/bordeaux24.tar.gz/participants.tsv",
+     "rawbids/sub-m01/anat/sub-m01_T1w.json",
+     "rawbids/sub-m01/anat/sub-m01_T2w.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.json",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bval",
+     "rawbids/sub-m01/dwi/sub-m01_dir-AP_dwi.bvec",
+     "rawbids/sub-m01/fmap/sub-m01_dir-PA_epi.json",
+     "rawbids/sub-m02/anat/sub-m02_T1w.json",
+     "rawbids/sub-m02/anat/sub-m02_T2w.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.json",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bval",
+     "rawbids/sub-m02/dwi/sub-m02_dir-AP_dwi.bvec",
+     "rawbids/sub-m02/fmap/sub-m02_dir-PA_epi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "dwi",
+         "fmap",
+         "meta"
+        ],
+        "sub": "seen"
+       },
+       "json": "only"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "dwi",
+       "fmap",
+       "meta"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "m01",
+      "m02"
+     ]
+    },
+    "signature": "afc4e02a3c39997f67fbc5cb0ca8fe46360193e28490c780f5cd8e175fbcd952",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/bordeaux24.tar.gz",
+    "unit": {}
+   }
+  }
+ }
+}

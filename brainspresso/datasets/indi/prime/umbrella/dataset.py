@@ -10,6 +10,8 @@ collection's own command. Layouts: `sites` (the default), whose
 merged `study` and `flat` (`composite` module docstring). Encrypted
 collections are left out of a harvest without `--site`.
 """
+from pathlib import Path
+
 from brainspresso.datasets.composite import (
     CompositeDataset,
     licence_expression,
@@ -43,6 +45,22 @@ folder of `bx prime-<site>`, and `study` or `flat`, one BIDS dataset of
 every collection (subject labels prefixed with a site code only where
 collections share one).
 """
+
+
+def species_of(child) -> list[str]:
+    """
+    Species of the participants table of a collection on disk (sorted;
+    [] if it has none).
+    """
+    path = Path(child.raw) / "participants.tsv"
+    if not path.is_file():
+        return []
+    lines = [line.split("\t") for line in
+             path.read_text(encoding="utf-8").splitlines() if line]
+    if not lines or "species" not in lines[0]:
+        return []
+    i = lines[0].index("species")
+    return sorted({r[i] for r in lines[1:] if len(r) > i and r[i] != "n/a"})
 
 
 class PrimeUmbrella(CompositeDataset):
@@ -132,8 +150,10 @@ class PrimeUmbrella(CompositeDataset):
             n = len([p for p in child.raw.glob("sub-*") if p.is_dir()]) \
                 if child.raw.is_dir() else 0
             licence = member_description(child).get("License", c.licence)
+            species = ", ".join(f"*{x}*" for x in species_of(child)
+                                or [c.species])
             lines.append(
-                f"| {site} | {c.title} | *{c.species}* | "
+                f"| {site} | {c.title} | {species} | "
                 f"{n or c.sample or '-'} | {licence} | "
                 f"[{c.page}]({INDI_PAGES}/{c.page}) |")
         licences = [member_description(child).get(

@@ -1,0 +1,7 @@
+site-sbri/sub-032290/ses-001/anat/sub-032290_ses-001_run-1_T1w.nii.gz
+site-sbri/sub-032290/ses-001/anat/sub-032290_ses-001_run-1_T1w.json
+site-sbri/sub-032291/ses-001/anat/sub-032291_ses-001_run-1_T1w.nii.gz
+site-sbri/sub-032291/ses-001/anat/sub-032291_ses-001_run-1_T1w.json
+site-sbri/sub-032292/ses-001/anat/sub-032292_ses-001_run-1_T1w.nii.gz
+site-sbri/sub-032292/ses-001/anat/sub-032292_ses-001_run-1_T1w.json
+site-sbri/sub-032293/ses-001/anat/sub-032293_ses-001_run-1_T1w.nii.gz

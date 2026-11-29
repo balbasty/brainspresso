@@ -1,0 +1,5 @@
+site-uwo/sub-032186/ses-001/anat/sub-032186_ses-001_acq-mp2rage_run-1_T1w.nii.gz
+site-uwo/sub-032186/ses-001/anat/sub-032186_ses-001_acq_mp2rage_run-1_T1w.json
+site-uwo/sub-032186/ses-001/anat/sub-032186_ses-001_run-1_T2w.nii.gz
+site-uwo/sub-032186/ses-001/anat/sub-032186_ses-001_run-1_T2w.json
+site-uwo/sub-032186/ses-001/func/sub-032186_ses-001_task-resting_run-1_bold.nii.gz

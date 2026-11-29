@@ -1,0 +1,5 @@
+site-nki/sub-032144/ses-001/anat/sub-032144_ses-001_run_1_ce-mion_T1w.nii.gz
+site-nki/sub-032144/ses-001/anat/sub-032144_ses-001_run_1_ce-mion_T1w.json
+site-nki/sub-032144/ses-001/anat/sub-032144_ses-001_run_2_ce-mion_T1w.nii.gz
+site-nki/sub-032144/ses-001/anat/sub-032144_ses-001_run_2_ce-mion_T1w.json
+site-nki/sub-032144/ses-001/anat/sub-032144_ses-001_run_3_ce-mion_T1w.nii.gz

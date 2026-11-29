@@ -10,6 +10,7 @@ with the quirks seen on PRIME-DE: a sidecar stored before its image,
 subject folders, a sidecar without image.
 """
 import asyncio
+import csv
 import dataclasses
 import gzip
 import hashlib
@@ -41,7 +42,7 @@ from roast_utils import (
 
 from brainspresso.actions.state import read_task_states
 from brainspresso.bids.layout import BIDS_VERSION
-from brainspresso.bids.repair import to_number
+from brainspresso.bids.repair import ENTITY_ORDER, to_number
 from brainspresso.datasets import catalog
 from brainspresso.datasets.indi.prime import (
     collection as collection_module,
@@ -65,6 +66,7 @@ from brainspresso.sources.index import ArchiveIndex
 from brainspresso.sources.s3 import S3Bucket
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+import make_prime_docs as docs_script  # noqa: E402
 import make_prime_phenotypes as script  # noqa: E402
 
 ECNU = COLLECTIONS["ecnu"]
@@ -202,9 +204,21 @@ def test_declarations(site):
     assert ds.help_group == HELP_GROUP
     assert set(c.keys) <= set(c.predicates)
     assert c.access in ("public", "encrypted") and c.kind == "raw"
+    # a bundled table for every collection (the fallback of its page
+    # tables, or the table of a page that has none), and a sessions table
+    # for a collection with a page table of sessions
     rows = phenotype.read_bundled(c.fallback, phenotype.header(c))
     assert rows and {r["species"] for r in rows} <= \
         set(phenotype.SPECIES.values())
+    if c.page_tables("sessions"):
+        sessions = phenotype.read_bundled(
+            c.sessions_fallback,
+            ["participant_id", *phenotype.session_header(c)])
+        assert sessions and all(r["session_id"].startswith("ses-")
+                                for r in sessions)
+    # an SPDX licence with its name and URL
+    short, url, _ = c.licence_info()
+    assert short and url.startswith("https://")
     desc = c.description()
     assert desc["License"] == c.licence
     assert desc["BIDSVersion"] == BIDS_VERSION
@@ -217,17 +231,44 @@ def test_declarations(site):
         dataset("prime-no-such-site")
 
 
+#: Collections whose listing (`tests/data/prime/<site>.txt`) is a sample:
+#: the members of the first 32 MB of the archive -> their keys that the
+#: sample does not show (from the modalities of the INDI page)
+SAMPLED = {
+    "amu": set(), "ion": {"fmap"}, "mcgill": {"T2w"},
+    "mountsinai-p": {"T2w", "fmap", "dwi"}, "mountsinai-s": {"T2w", "dwi"},
+    "newcastle": set(), "nin": {"T2w"}, "nki": {"bold"},
+    "princeton": {"T2w", "bold", "fmap", "dwi"}, "sbri": {"T2w", "bold"},
+    "ucdavis": {"T2w", "bold", "fmap", "dwi"},
+    "uminn": {"bold", "fmap", "dwi"}, "uwo": set(), "oxford-pm": set(),
+}
+#: BIDS suffixes of each datatype (of the collections' images)
+SUFFIXES = {
+    "anat": {"T1w", "T2w", "FLAIR", "PDw", "T2starw", "MP2RAGE", "UNIT1"},
+    "func": {"bold", "sbref"},
+    "dwi": {"dwi", "sbref"},
+    "fmap": {"phasediff", "magnitude1", "magnitude2", "phase1", "phase2",
+             "fieldmap", "magnitude", "epi"},
+}
+#: Extensions of the members copied
+EXTENSIONS = (".nii.gz", ".nii", ".json", ".bval", ".bvec")
+
+
+def listing(site: str) -> list[str]:
+    """Names of the listed members of a collection's archive"""
+    return (DATA / f"{site}.txt").read_text().split()
+
+
 @pytest.mark.parametrize("site", sorted(COLLECTIONS))
 def test_keys_cover_the_archive(site):
     """The declared keys of a collection classify every image of its
     archive (the listing of the real archive, names only: a suffix with
     no key would only be selectable by `--keys` of nothing), and each
-    key has images"""
+    key has images (in a sampled listing: those of the page excepted)"""
     c = COLLECTIONS[site]
     selection = c.key_aliases().selection()
-    names = (DATA / f"{site}.txt").read_text().split()
     found = set()
-    for name in names:
+    for name in listing(site):
         rel = c.remap(tuple(name.split("/")))
         if rel is None or "/" not in rel:
             continue
@@ -235,7 +276,56 @@ def test_keys_cover_the_archive(site):
             key = selection.key_of(rel)
             assert key is not None, rel
             found.add(key)
-    assert found == set(c.keys)
+    assert found <= set(c.keys)
+    assert set(c.keys) - found == SAMPLED.get(site, set())
+
+
+def is_bids_name(rel: str) -> bool:
+    """Whether a path is a BIDS image (or companion) of a subject folder:
+    BIDS labels, known entities once each and in order, the subject (and
+    session) of its folders, a suffix of its datatype"""
+    if not roaster.bids_labels(rel) or not rel.endswith(EXTENSIONS):
+        return False
+    parts = rel.split("/")
+    folders, name = parts[:-1], parts[-1]
+    if len(folders) not in (2, 3) or folders[-1] not in SUFFIXES:
+        return False
+    stem = name.split(".", 1)[0]
+    *entities, suffix = stem.split("_")
+    pairs = [e.split("-", 1) for e in entities]
+    keys = [k for k, _ in pairs]
+    order = list(ENTITY_ORDER)
+    if any(k not in order for k in keys) or \
+            keys != sorted(set(keys), key=order.index):
+        return False
+    labels = dict(pairs)
+    if f"sub-{labels['sub']}" != folders[0]:
+        return False
+    if len(folders) == 3 and f"ses-{labels.get('ses')}" != folders[1]:
+        return False
+    return suffix in SUFFIXES[folders[-1]]
+
+
+@pytest.mark.parametrize("site", sorted(COLLECTIONS))
+def test_rename_rules_give_bids_names(site):
+    """Every member of the listing of a collection's archive (in a
+    sample: the members seen) maps to a BIDS name of its subject (or to
+    a top-level file), its sidecars next to their images"""
+    c = COLLECTIONS[site]
+    images, sidecars = set(), set()
+    for name in listing(site):
+        rel = c.remap(tuple(name.split("/")))
+        assert rel is not None, name
+        if "/" not in rel:
+            assert rel == "dataset_description.json", rel
+            continue
+        assert is_bids_name(rel), (name, rel)
+        assert c.subject_of(tuple(name.split("/"))) == \
+            rel.split("/")[0][4:]
+        stem = rel.split(".", 1)[0]
+        (sidecars if rel.endswith(".json") else images).add(stem)
+    # (a sample may end before the image of its last sidecar)
+    assert len(sidecars - images) <= (site in SAMPLED), sidecars - images
 
 
 def test_declaration_checks(tmp_path, monkeypatch):
@@ -359,9 +449,14 @@ def test_roast_all(root, caplog):
         [f"sub-{S2}", "Macaca mulatta", "M", "4", "4.4"],
         [f"sub-{S3}", "Macaca mulatta", "F", "2.75", "4.6"],
     ]
-    # the pristine copy has every subject of the table
+    # the pristine copy has every subject of the archive: a row of the
+    # page table of a subject that the archive does not hold is dropped,
+    # with a note naming it
     original = layout_of(root).original(raw_file(root, "participants.tsv"))
-    assert read_tsv(original)[-1][0] == "sub-032299"
+    assert [r[0] for r in read_tsv(original)[1:]] == [
+        f"sub-{S1}", f"sub-{S2}", f"sub-{S3}"]
+    assert "phenotype rows for subjects not in the archive, not written: " \
+        "sub-032299" in caplog.text
     meta = json.loads(raw_file(root, "participants.json").read_text())
     assert meta["age"]["Units"] == "year" and "species" in meta
     # warnings: the synthetic table is not the one of the map; the
@@ -1338,3 +1433,358 @@ def test_tables_archive_missing(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "tables.tar.gz not found in sourcedata/" in out
     assert "roast its images once" not in out
+
+
+# ----------------------------------------------------------------------
+#   Every collection: the page tables as fetched
+# ----------------------------------------------------------------------
+
+#: The tables of the INDI pages, verbatim (CC BY-NC-SA 4.0, with the
+#: curated tables: `packages/brainspresso-prime-data/pages/`)
+PAGES = Path(__file__).parents[1] / "packages" / "brainspresso-prime-data" \
+    / "pages"
+
+
+def page_ids(path: Path, table: Phenotype, width: int) -> list[tuple]:
+    """(subject, session) of each row of a page table, read plainly"""
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    return [(phenotype.participant_label(r[table.id], width),
+             phenotype.session_label(r[table.session], 3)
+             if table.level == "sessions" else None)
+            for r in rows if r[table.id].strip()]
+
+
+TABLES = [(site, table) for site, c in sorted(COLLECTIONS.items())
+          for table in c.phenotypes if not table.curated]
+
+
+@pytest.mark.parametrize("site,table", TABLES,
+                         ids=[t.file for _, t in TABLES])
+def test_page_tables_as_fetched(site, table):
+    """The map of each page table reads the file it was written for (its
+    digest): one row per subject (session) it lists, with the species,
+    sex, age and weight in their forms"""
+    c = COLLECTIONS[site]
+    path = PAGES / table.file
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == table.sha256
+    rows = phenotype.read_page(path, c, table)
+    assert [(r["participant_id"][4:], r.get("session_id", "")[4:] or None)
+            for r in rows] == page_ids(path, table, c.width)
+    species = set(phenotype.SPECIES.values())
+    for row in rows:
+        if table.level == "participants":
+            assert row["species"] in species
+        assert row.get("sex", "n/a") in ("M", "F", "n/a")
+        for column in ("age", "weight"):
+            value = row.get(column, "n/a")
+            assert value == "n/a" or 0 < float(value) < 40, row
+    header = phenotype.header(c) if table.level == "participants" else \
+        phenotype.session_header(c)
+    assert set(rows[0]) - {"participant_id", "session_id"} <= set(header)
+
+
+def test_aliases_and_archives_are_unique():
+    """Sites, aliases, archives and page tables name one collection each"""
+    names = [n for c in COLLECTIONS.values() for n in (c.site, *c.aliases)]
+    assert len(names) == len(set(names))
+    archives = [a for c in COLLECTIONS.values() for a in c.archives]
+    assert len(archives) == len(set(archives))
+    files = [p.file for c in COLLECTIONS.values() for p in c.phenotypes]
+    assert len(files) == len(set(files))
+    for c in COLLECTIONS.values():
+        assert c.wrapper == f"site-{c.archives[0].removesuffix('.tar.gz')}"
+
+
+# ----------------------------------------------------------------------
+#   Representative collections, on synthetic archives
+# ----------------------------------------------------------------------
+
+def collection_source(root: Path, site: str, members: dict) -> Path:
+    """Write the harvested files of `prime-<site>`: a synthetic archive
+    (its description stored last) and the page tables as fetched"""
+    c = COLLECTIONS[site]
+    src = root / "sourcedata"
+    wrapper = c.wrapper
+    make_tar(src / c.archives[0], {
+        **{f"{wrapper}/{k}": v for k, v in members.items()},
+        f"{wrapper}/dataset_description.json":
+            js({"Name": site, "BIDSVersion": "1.0.2"}),
+    })
+    (src / "phenotype").mkdir(parents=True, exist_ok=True)
+    for table in c.phenotypes:
+        (src / "phenotype" / table.file).write_bytes(
+            (PAGES / table.file).read_bytes())
+    return root
+
+
+def roasted(tmp_path, site, members, layout="flat"):
+    """Roast a synthetic archive of a collection (no error)"""
+    root = tmp_path / "PRIME-DE" / site
+    init_layout(root, layout)
+    collection_source(root, site, members)
+    report = roaster.python_roast(site)(root, display=False)
+    assert not report.errors, report.errors
+    return root
+
+
+def nki_members() -> dict:
+    """NKI: `run_1_ce-mion` (underscore, order), sessions"""
+    a, b = "032144", "032145"
+    return {
+        f"sub-{a}/ses-001/anat/sub-{a}_ses-001_run_1_ce-mion_T1w.nii.gz":
+            nii_bytes(),
+        f"sub-{a}/ses-001/anat/sub-{a}_ses-001_run_1_ce-mion_T1w.json":
+            js({"EchoTime": 0.00387, "RepetitionTime": 2.5}),
+        f"sub-{a}/ses-005/func/sub-{a}_ses-005_task-rest_run_1_bold.nii.gz":
+            nii_bytes((2, 2, 2, 3), tr=2.0),
+        f"sub-{a}/ses-005/func/sub-{a}_ses-005_task-rest_run_1_bold.json":
+            js({"EchoTime": 0.0166, "RepetitionTime": 2}),
+        f"sub-{b}/ses-010/anat/sub-{b}_ses-010_run_1_ce-mion_T1w.nii.gz":
+            nii_bytes(),
+        f"sub-{b}/ses-010/anat/sub-{b}_ses-010_run_1_ce-mion_T1w.json":
+            js({"EchoTime": 0.00387, "RepetitionTime": 2.5}),
+    }
+
+
+def make_nki_source(root: Path) -> Path:
+    """The harvested files of `prime-nki` (BIDS-validator fixture)"""
+    return collection_source(root, "nki", nki_members())
+
+
+def test_roast_nki(tmp_path):
+    """NKI: entities repaired and ordered, the participants table and the
+    sessions tables (MION) of the page"""
+    root = roasted(tmp_path, "nki", nki_members())
+    assert raw_tree(root) == META | {
+        "sub-032144/ses-001/anat/sub-032144_ses-001_ce-mion_run-1_T1w"
+        ".nii.gz",
+        "sub-032144/ses-001/anat/sub-032144_ses-001_ce-mion_run-1_T1w.json",
+        "sub-032144/ses-005/func/sub-032144_ses-005_task-rest_run-1_bold"
+        ".nii.gz",
+        "sub-032144/ses-005/func/sub-032144_ses-005_task-rest_run-1_bold"
+        ".json",
+        "sub-032145/ses-010/anat/sub-032145_ses-010_ce-mion_run-1_T1w"
+        ".nii.gz",
+        "sub-032145/ses-010/anat/sub-032145_ses-010_ce-mion_run-1_T1w.json",
+        "sub-032144/sub-032144_sessions.tsv",
+        "sub-032144/sub-032144_sessions.json",
+        "sub-032145/sub-032145_sessions.tsv",
+        "sub-032145/sub-032145_sessions.json",
+    }
+    assert read_tsv(root / "participants.tsv") == [
+        ["participant_id", "species", "sex", "age", "weight"],
+        ["sub-032144", "Macaca mulatta", "M", "6", "6.4"],
+        ["sub-032145", "Macaca mulatta", "F", "7", "2.5"],
+    ]
+    # the sessions on disk only (the page table lists 9 and 27)
+    assert read_tsv(root / "sub-032144" / "sub-032144_sessions.tsv") == [
+        ["session_id", "mion"], ["ses-001", "Yes"], ["ses-005", "No"]]
+    assert read_tsv(root / "sub-032145" / "sub-032145_sessions.tsv") == [
+        ["session_id", "mion"], ["ses-010", "Yes"]]
+    bold = json.loads((root / "sub-032144" / "ses-005" / "func" /
+                       "sub-032144_ses-005_task-rest_run-1_bold.json")
+                      .read_text())
+    assert bold["TaskName"] == "rest"
+    desc = json.loads((root / "dataset_description.json").read_text())
+    assert desc == COLLECTIONS["nki"].description()
+
+
+def test_roast_mountsinai_s(tmp_path):
+    """Mount Sinai (Siemens): two `acq` entities become one, the sidecar
+    spelt `acq_mp2rage` pairs with its image"""
+    s = "032155"
+    root = roasted(tmp_path, "mountsinai-s", {
+        f"sub-{s}/ses-001/anat/sub-{s}_ses-001_acq-mp2rage_acq-inv1_run-1"
+        "_T1w.nii.gz": nii_bytes(),
+        f"sub-{s}/ses-001/anat/sub-{s}_ses-001_acq_mp2rage_acq-inv1_run-1"
+        "_T1w.json": js({"TE": 0.003, "TI": "0.650/1.82"}),
+        f"sub-{s}/ses-001/anat/sub-{s}_ses-001_acq-mp2rage_acq-inv2_run-1"
+        "_T1w.nii.gz": nii_bytes(),
+    })
+    anat = f"sub-{s}/ses-001/anat/sub-{s}_ses-001_"
+    assert raw_tree(root) == META | {
+        f"{anat}acq-mp2rageinv1_run-1_T1w.nii.gz",
+        f"{anat}acq-mp2rageinv1_run-1_T1w.json",
+        f"{anat}acq-mp2rageinv2_run-1_T1w.nii.gz",
+    }
+    assert json.loads((root / f"{anat}acq-mp2rageinv1_run-1_T1w.json")
+                      .read_text()) == {"EchoTime": 0.003,
+                                        "TI": "0.650/1.82"}
+    assert read_tsv(root / "participants.tsv")[:2] == [
+        ["participant_id", "species", "sex", "age", "weight", "housing"],
+        [f"sub-{s}", "Macaca mulatta", "M", "5.5", "7.7", "grouped"],
+    ]
+
+
+def test_roast_ion(tmp_path):
+    """ION: the pseudo-entity `qcq-<scanner>` dropped; the species and
+    scanner of each subject from the page table"""
+    a, b = "032198", "032200"
+    root = roasted(tmp_path, "ion", {
+        f"sub-{a}/ses-001/anat/sub-{a}_ses-001_qcq-SiemensTimTrioAC88_run-1"
+        "_T1w.nii.gz": nii_bytes(),
+        f"sub-{a}/ses-001/anat/sub-{a}_ses-001_qcq-SiemensTimTrioAC88_run-1"
+        "_T1w.json": js({"TE": 0.00312, "Slice": 44}),
+        f"sub-{b}/ses-001/func/sub-{b}_ses-001_task-resting_qcq-"
+        "SiemensTimTrioAC88_run-1_bold.nii.gz":
+            nii_bytes((2, 2, 2, 3), tr=2.0),
+    })
+    assert raw_tree(root) == META | {
+        f"sub-{a}/ses-001/anat/sub-{a}_ses-001_run-1_T1w.nii.gz",
+        f"sub-{a}/ses-001/anat/sub-{a}_ses-001_run-1_T1w.json",
+        f"sub-{b}/ses-001/func/sub-{b}_ses-001_task-resting_run-1_bold"
+        ".nii.gz",
+        f"sub-{b}/ses-001/func/sub-{b}_ses-001_task-resting_run-1_bold"
+        ".json",
+    }
+    assert json.loads((root / f"sub-{a}/ses-001/anat/sub-{a}_ses-001_run-1"
+                       "_T1w.json").read_text()) == {"EchoTime": 0.00312,
+                                                     "Slice": 44}
+    bold = json.loads((root / f"sub-{b}/ses-001/func/sub-{b}_ses-001_task-"
+                       "resting_run-1_bold.json").read_text())
+    assert bold == {"TaskName": "resting", "RepetitionTime": 2.0}
+    assert read_tsv(root / "participants.tsv") == [
+        ["participant_id", "species", "sex", "age", "weight", "scanner"],
+        [f"sub-{a}", "Macaca mulatta", "M", "5.81", "9.8", "Trio"],
+        [f"sub-{b}", "Macaca fascicularis", "F", "5.38", "5", "AC88"],
+    ]
+    assert "Trio" in json.loads((root / "participants.json").read_text())[
+        "scanner"]["Description"]
+
+
+def test_docs_pages(capsys):
+    """Every collection has a documentation page, in the navigation; the
+    generated ones are up to date (`scripts/make_prime_docs.py`)"""
+    repo = Path(__file__).parents[1]
+    nav = (repo / "zensical.toml").read_text()
+    for site in COLLECTIONS:
+        assert (docs_script.DOCS / f"{site}.md").is_file(), site
+        assert f'"origins/indi/prime/{site}.md"' in nav, site
+    assert set(docs_script.PAGES) | docs_script.FULL == set(COLLECTIONS)
+    assert docs_script.main(["--check"]) == 0, capsys.readouterr().out
+
+
+def test_roast_nki_subset(tmp_path):
+    """`--sub`: no folder (nor pristine sessions table) for a subject of
+    the page tables that is not on disk; the pristine participants table
+    keeps the subjects of the archive"""
+    root = tmp_path / "PRIME-DE" / "nki"
+    init_layout(root, "flat")
+    collection_source(root, "nki", nki_members())
+    report = roaster.python_roast("nki")(root, sub=[32144], display=False)
+    assert not report.errors, report.errors
+    assert not list(root.rglob("sub-032145*")), list(root.rglob("sub-0321*"))
+    assert [r[0] for r in read_tsv(root / "participants.tsv")] == [
+        "participant_id", "sub-032144"]
+    original = layout_of(root).original(root / "participants.tsv")
+    assert [r[0] for r in read_tsv(original)[1:]] == [
+        "sub-032144", "sub-032145"]
+
+
+def test_roast_princeton_rows_not_in_the_archive(tmp_path, capsys):
+    """Princeton: the page table lists 032114 and 032115, the archive
+    holds 032144: their rows are not written (one note naming them), the
+    subject on disk gets a row (species, and the page's sex)"""
+    root = tmp_path / "PRIME-DE" / "princeton"
+    init_layout(root, "flat")
+    collection_source(root, "princeton", {
+        "sub-032144/ses-001/anat/sub-032144_ses-001_run-1_T1w.nii.gz":
+            nii_bytes()})
+    bx("prime-princeton", "roast", "--out", root)
+    out = capsys.readouterr().out
+    assert "phenotype rows for subjects not in the archive, not written: " \
+        "sub-032114, sub-032115" in out
+    expected = [
+        ["participant_id", "species", "sex", "age", "weight",
+         "date_of_birth"],
+        ["sub-032144", "Macaca mulatta", "M", "n/a", "n/a", "n/a"]]
+    assert read_tsv(root / "participants.tsv") == expected
+    assert read_tsv(layout_of(root).original(
+        root / "participants.tsv")) == expected
+
+
+@pytest.mark.requires_prime_data
+@pytest.mark.parametrize("site", sorted(script.mapped()))
+def test_bundled_tables_up_to_date(site, capsys):
+    """The bundled tables are those that `make_prime_phenotypes.py` writes
+    from the page tables as fetched (participants, and sessions)"""
+    args = [site, str(PAGES / script.mapped()[site].file), "--check"]
+    sessions = script.sessions_map(site)
+    if sessions is not None:
+        args += ["--sessions", str(PAGES / sessions.file)]
+    assert script.main(args) == 0, capsys.readouterr()
+
+
+@pytest.mark.requires_prime_data
+def test_sessions_fallback(tmp_path):
+    """NKI without its table of sessions: the bundled one, with a note"""
+    source = tmp_path / "sourcedata"
+    (source / "phenotype").mkdir(parents=True)
+    nki = COLLECTIONS["nki"]
+    (source / "phenotype" / "nki.csv").write_bytes(
+        (PAGES / "nki.csv").read_bytes())
+    tables = phenotype.page_tables(nki, source)
+    assert len(tables.sessions) == 36
+    assert ("sub-032145", "ses-027", "Yes") in {
+        (r["participant_id"], r["session_id"], r["mion"])
+        for r in tables.sessions}
+    assert any("nki_mion.csv not found" in n for n in tables.notes)
+    assert any("sessions table of" in n for n in tables.notes)
+
+
+def test_roast_ion_qcq_collision(tmp_path):
+    """ION: two images of one session that differ only by `qcq-` are one
+    output: the second is a `Fail` that names both members (no name is
+    guessed)"""
+    a = "032198"
+    anat = f"sub-{a}/ses-001/anat/sub-{a}_ses-001"
+    root = tmp_path / "PRIME-DE" / "ion"
+    init_layout(root, "flat")
+    collection_source(root, "ion", {
+        f"{anat}_qcq-SiemensTimTrioAC88_run-1_T1w.nii.gz": nii_bytes(),
+        f"{anat}_qcq-SiemensTimTrio_run-1_T1w.nii.gz": nii_bytes(value=2),
+    })
+    report = roaster.python_roast("ion")(root, display=False)
+    [error] = [str(e) for e in report.errors]
+    assert "qcq-SiemensTimTrioAC88_run-1_T1w.nii.gz" in error
+    assert "qcq-SiemensTimTrio_run-1_T1w.nii.gz" in error
+    assert (root / f"{anat}_run-1_T1w.nii.gz").is_file()
+    assert "naming both members" in (docs_script.DOCS / "ion.md").read_text()
+
+
+@pytest.mark.requires_prime_data
+@pytest.mark.parametrize("site", sorted(docs_script.PAGES))
+def test_samples_of_the_tables(site):
+    """The sample of a collection with a page table is that of its table
+    (as roasted); facts that only the page's prose gives are said so"""
+    c = COLLECTIONS[site]
+    rows = phenotype.apply_defaults(phenotype.read_bundled(
+        c.fallback, phenotype.header(c)), c)
+    summary = phenotype.sample_summary(rows)
+    assert c.sample == summary or \
+        c.sample.startswith(f"{summary}; from the INDI page: "), c.sample
+
+
+def test_sample_summary():
+    rows = [{"species": "Macaca mulatta", "sex": "M", "age": "4",
+             "weight": "n/a"},
+            {"species": "Macaca fascicularis", "sex": "F", "age": "5.5",
+             "weight": "n/a"},
+            {"species": "Macaca mulatta", "sex": "n/a", "age": "n/a"}]
+    assert phenotype.sample_summary(rows) == \
+        "3 monkeys (2 rhesus, 1 cynomolgus), 4-5.5 years, 1 male, 1 female"
+    assert phenotype.sample_summary(rows[:1]) == "1 monkey, 4 years, 1 male"
+
+
+def test_docs_pages_columns_and_sidecars():
+    """Sessions columns are named as such (nki `mion`), and the sidecar
+    sentence only where the sampled listing has sidecars (oxford-pm has
+    none)"""
+    nki = docs_script.page("nki")
+    assert "participants.tsv`: species, sex, age, weight;" in nki
+    assert "the sessions tables have the column `mion`" in nki
+    assert "with the columns `mion`" not in nki
+    oxford = docs_script.page("oxford-pm")
+    assert "Images come with their JSON sidecars" not in oxford
+    assert "Images come with their JSON sidecars" in docs_script.page("amu")

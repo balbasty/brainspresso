@@ -369,6 +369,15 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
         else:
             notes.append(unstaged_note(ctx, collection))
         yield from archive_phenotypes(ctx, phenotypes)
+    held = archive_subjects(ctx.layout, collection)
+    if held is not None and collection.participants != "archive":
+        rows, absent = held_rows(rows, held | set(subjects))
+        if absent:
+            notes.append(f"{collection.name}: phenotype rows for subjects "
+                         f"not in the archive, not written: "
+                         f"{', '.join(absent)}")
+        tables.sessions, _ = held_rows(tables.sessions,
+                                       held | set(subjects))
     for note in notes:
         yield Note(note, name="participants.tsv")
     rows = apply_defaults(complete(rows, subjects, collection), collection)
@@ -380,10 +389,60 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
                                    tables.inputs, subjects)
 
 
+def archive_subjects(layout, collection: Collection) -> set[str] | None:
+    """
+    The subjects of every archive of a collection (None: not known).
+
+    Known once a shard of each of its archives has run (this roast or an
+    earlier one: their task records hold the subjects they saw, selected
+    or not); None while an archive (a part not harvested yet) was never
+    read, as a subject of the page table may be in it.
+    """
+    states = read_task_states(layout.state)
+    found: set[str] = set()
+    for archive in collection.archives:
+        record = states.get(f"roast/raw/{PurePosixPath(archive).name}")
+        if record is None:
+            return None
+        found |= set((record.get("seen") or {}).get("sub") or ())
+    return found
+
+
+def held_rows(rows: list[dict], held: set[str]
+              ) -> tuple[list[dict], list[str]]:
+    """
+    The rows of a page table whose subject the archive holds.
+
+    Parameters
+    ----------
+    rows : list[dict]
+        Rows with a `participant_id`
+    held : set[str]
+        Labels of the subjects of the archive (seen by its shards, or on
+        disk)
+
+    Returns
+    -------
+    rows : list[dict]
+        The rows of those subjects
+    absent : list[str]
+        The other subjects (`sub-<label>`), in table order
+    """
+    kept = [r for r in rows if r["participant_id"][4:] in held]
+    absent = [r["participant_id"] for r in rows
+              if r["participant_id"][4:] not in held]
+    return kept, list(dict.fromkeys(absent))
+
+
 def sessions_tables(ctx: RoastContext, collection: Collection,
                     rows: list[dict], inputs: list,
                     subjects: list[str]) -> Iterator[Action]:
-    """The sessions table (and dictionary) of each subject."""
+    """
+    The sessions table (and dictionary) of each subject on disk.
+
+    Only the rows of its session folders on disk (a subject of the page
+    table not on disk gets no folder, a session not on disk no row).
+    """
     raw = Path(ctx.layout.raw)
     columns = session_header(collection)
     sidecar = sessions_json(collection)
@@ -391,14 +450,19 @@ def sessions_tables(ctx: RoastContext, collection: Collection,
     for row in rows:
         by_subject.setdefault(row["participant_id"], []).append(row)
     for sub, sub_rows in sorted(by_subject.items()):
+        if sub[4:] not in subjects:
+            continue
+        on_disk = {p.name for p in (raw / sub).glob("ses-*") if p.is_dir()}
+        sub_rows = [r for r in sub_rows if r["session_id"] in on_disk]
+        if not sub_rows:
+            continue
         dst = raw / sub / f"{sub}_sessions.tsv"
         yield table_action(
             ctx, dst, render([{k: v for k, v in r.items()
                                if k != "participant_id"}
                               for r in sub_rows], columns),
             inputs, sidecar=sidecar)
-        if sub[4:] in subjects:
-            yield WriteJSON(sidecar, dst.with_suffix(".json"), tag="meta")
+        yield WriteJSON(sidecar, dst.with_suffix(".json"), tag="meta")
 
 
 def participant_ids(rows: list[list[str]]) -> list[list[str]]:

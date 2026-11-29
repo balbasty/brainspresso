@@ -220,6 +220,64 @@ DERIVATIVE_LISTINGS = {
                "pre-release: the archive's derivatives were not listed)",
 }
 
+# P9: a collection of derivatives (listed in full)
+PAGES["georgetown"] = (13658185, (
+    "The archive holds no raw image: `Archakov2020/`, a readme and, for "
+    "each monkey (`Do`, `Ra`), AFNI datasets (`.HEAD` and `.BRIK`, or "
+    "`.BRIK.gz`) in its native space (`+orig`). They are converted to "
+    "NIfTI (`brainspresso.convert.afni`: nibabel reads the data; the "
+    "header is parsed by brainspresso, as nibabel cannot read the long "
+    "label table of the atlas) in the derivative dataset "
+    "`derivatives/archakov2020/`, whose `participants.tsv` has the "
+    "species and the sex that the page gives each monkey; the raw "
+    "dataset has its README and description only. Every file is in "
+    "`space-orig` (the native space of the monkey), and its sidecar's "
+    "`SpatialReference` is the underlay. By its AFNI history, the "
+    "underlay is the D99 template warped to the monkey (`SkullStripped`: "
+    "a brain template). The atlas has a `.tsv` of its 196 labels "
+    "(`ATLAS_LABEL_TABLE`). The statistical maps (32 volumes of AFNI "
+    "3dREMLfit; the runs are named `piano` in its history, hence "
+    "`task-piano`) have the labels of their volumes, their statistic "
+    "and its parameters (`t` and its degrees of freedom, `F`, the beta "
+    "distribution of an R²) and the figures of the paper that the "
+    "readme of the archive names; `_stats` is not a BIDS suffix "
+    "(BEP041), so `.bidsignore` lists the maps. The page links the "
+    "table of another collection (`amu.csv`) as its sample: the curated "
+    "table follows the page's prose."))
+# P10: the encrypted collections (never seen: no listing)
+PAGES.update({
+    "nimh": (2423834965, (
+        "The page table gives the age, weight and sex of the 3 "
+        "subjects.")),
+    "nimh-ct": (3022844890, (
+        "The archive also holds the NIMH Macaque Template (NMT) package "
+        "and morphometric data (the page), which the roast skips if they "
+        "are outside the subject folders (a note). The page table has a "
+        "row per session (`session_1`, `session_2`), whose labels in the "
+        "archive are not known: the curated participants table has one "
+        "row per subject, with its sex (the ages and weights of each "
+        "session stay in the page table, `sourcedata/phenotype/`).")),
+    "oxford": (8887416310, (
+        "The agreement of the collection asks users who publish analyses "
+        "of these data not to report the scanner manufacturer, and to "
+        "acknowledge the MRC, the BBSRC and the Wellcome Trust: the README "
+        "of the dataset says so. The page also offers anaesthesia records "
+        "(a table per session), which are not converted.")),
+    "carmen-lyon": (11351649640, (
+        "Its subject labels are two digits (`sub-01`), and its page table "
+        "gives the weight of each of two sessions (`weight_ses01`, "
+        "`weight_ses02`; a weight of 0 in the table, no second session, "
+        "is `n/a`) and the year of the study. Its PET, perfusion, TOF, "
+        "T2*w and FLAIR images (the page) have no key: the roast keeps "
+        "the images of the keys of the table of collections only when "
+        "`--keys` names some.")),
+    "ucdavis-amaral": (27839700005, (
+        "The page table has a row per scan age (1 to 260 weeks) of 47 "
+        "subjects (the page says 56), whose sessions in the archive are "
+        "not known: the curated participants table has one row per "
+        "subject, with its sex and cohort.")),
+})
+
 #: What the listing of a sampled collection shows, if not the first
 #: 32 MB of its archive
 SAMPLES = {
@@ -230,7 +288,7 @@ SAMPLES = {
 
 #: Collections whose listing is the whole archive (the pilots `ecnu` and
 #: `ecnu-chen` have pages written by hand)
-FULL = {"ecnu", "ecnu-chen", "rochester"}
+FULL = {"ecnu", "ecnu-chen", "rochester", "georgetown"}
 
 
 def size(n: int) -> str:
@@ -256,11 +314,24 @@ def species_of(c) -> list[str]:
     return list(dict.fromkeys(sorted(found))) or list(c.species_names)
 
 
+def listing(c) -> list[str]:
+    """Names of the members of the listing of a collection (one a line)."""
+    text = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8")
+    return [line for line in text.splitlines() if line.strip()]
+
+
 def patterns(c) -> dict[str, list[str]]:
     """BIDS paths of each key in the listing, labels generalised."""
+    if c.kind == "derivative":
+        out: dict[str, list[str]] = {}
+        for output in c.afni:
+            out.setdefault(output.key, []).append(
+                f"derivatives/{c.afni_name}/"
+                + output.bids_path("<label>"))
+        return out
     selection = c.key_aliases().selection()
-    out: dict[str, list[str]] = {}
-    names = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8").split()
+    out = {}
+    names = listing(c)
     labels = c.labels(names) if c.label_species else None
     for name in names:
         rel = c.remap(tuple(name.split("/")), labels=labels)
@@ -357,6 +428,8 @@ def page(site: str) -> str:
         ("Scanner", c.scanner),
         ("Access", "Open (S3)" if c.access == "public" else
          "Encrypted archive (a password from INDI)"),
+        ("Kind", f"Derivatives (`derivatives/{c.afni_name}/`)"
+         if c.kind == "derivative" else ""),
         ("Archive", archives(c) + f" ({size(archive_size)})"),
         ("License", f"{short}," + nc if nc else short),
         ("Website", f"<{c.url}>"),
@@ -367,10 +440,12 @@ def page(site: str) -> str:
     lines += [f"| {k} | {v} |" for k, v in glance if v]
     lines += ["", "</div>", "", "## Contents", "",
               "| Key | BIDS files |", "|-----|------------|"]
-    found = patterns(c)
+    found = {} if c.encrypted else patterns(c)
     for key in c.keys:
         paths = found.get(key)
         cell = "<br>".join(f"`{p}`" for p in paths) if paths else \
+            "listed on the PRIME-DE page (unverified: the archive is " \
+            "encrypted)" if c.encrypted else \
             "listed on the INDI page (not in the sampled members)"
         lines.append(f"| `{key}` | {cell} |")
     if c.derivatives:
@@ -384,24 +459,24 @@ def page(site: str) -> str:
     if sessions:
         meta += (f"; `sub-<label>/sub-<label>_sessions.tsv`: "
                  f"{', '.join(sessions)}")
+    if c.kind == "derivative":
+        meta = (f"`derivatives/{c.afni_name}/participants.tsv`: "
+                f"{', '.join(columns)}; the raw dataset: README and "
+                f"description only")
     lines += [f"| `meta` | {meta} |", ""]
-    names = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8").split()
-    labels = c.labels(names) if c.label_species else None
-    label = next(filter(None, (c.subject_of(tuple(n.split("/")), labels)
-                               for n in names)), None)
-    if label is None:
-        raise SystemExit(f"{LISTINGS / f'{c.site}.txt'}: no member of a "
-                         f"subject (the listing of {c.name})")
-    sidecars = any(n.endswith(".json") and "/" in n for n in names)
-    sessions = any("/ses-" in n for n in names)
-    lines.append(
-        (f"Subject labels have {c.width} digits (`sub-{label}`)"
-         if label.isdigit() else f"Subject labels are like `sub-{label}`")
-        + (f", session labels {c.session_width} (`ses-001`)." if sessions
-           else "; there are no session folders.")
-        + (" Images come with their JSON sidecars." if sidecars else
-           " The sampled members have no JSON sidecar."))
-    if site not in FULL:
+    if c.encrypted:
+        lines += encrypted_notes(c)
+    elif c.kind == "derivative":
+        labels = sorted({c.subject_of(tuple(n.split("/")))
+                         for n in listing(c)} - {None})
+        lines.append(
+            "Subjects are the monkeys of the archive ("
+            + ", ".join(f"`sub-{x}`" for x in labels) + "); there are no "
+            "session folders. Each file has a JSON sidecar from its AFNI "
+            "header; the atlas, a `.tsv` of its labels.")
+    else:
+        lines += listing_notes(c)
+    if site not in FULL and not c.encrypted:
         sample = SAMPLES.get(site, "the first members of the archive (its "
                                    "first 32 MB, the first subject or "
                                    "subjects)")
@@ -435,6 +510,19 @@ def page(site: str) -> str:
             + ", the same rows): that one is used while the archive of the "
               "tables is not harvested, then the curated copy of the data "
               "package.")
+    elif c.kind == "derivative":
+        lines.append(
+            "The participants table (of the derivative dataset) is the "
+            "curated table of the data package, written from the prose of "
+            "the INDI page: the species, and the sex of each monkey.")
+    elif c.page_tables("participants") and not tables:
+        lines.append(
+            "The participants table is the curated table of the data "
+            "package, written from the table of the INDI page ("
+            + ", ".join(f"[`{p.file}`]({p.url})" for p in c.phenotypes)
+            + ", fetched by harvest but not read: one row per subject, "
+              "with the columns "
+            + ", ".join(f"`{k}`" for k in header(c)[1:]) + ").")
     elif not c.page_tables("participants") and c.label_species:
         lines.append(
             "The INDI page has no table: the participants table is the "
@@ -493,6 +581,74 @@ def page(site: str) -> str:
                                 if cite.doi else "")
             lines.append(f"    {i}. {text}")
     return "\n".join(lines) + "\n"
+
+
+def listing_notes(c) -> list[str]:
+    """Labels, sessions and sidecars of the listing of a collection."""
+    names = listing(c)
+    labels = c.labels(names) if c.label_species else None
+    label = next(filter(None, (c.subject_of(tuple(n.split("/")), labels)
+                               for n in names)), None)
+    if label is None:
+        raise SystemExit(f"{LISTINGS / f'{c.site}.txt'}: no member of a "
+                         f"subject (the listing of {c.name})")
+    sidecars = any(n.endswith(".json") and "/" in n for n in names)
+    sessions = any("/ses-" in n for n in names)
+    return [
+        (f"Subject labels have {c.width} digits (`sub-{label}`)"
+         if label.isdigit() else f"Subject labels are like `sub-{label}`")
+        + (f", session labels {c.session_width} (`ses-001`)." if sessions
+           else "; there are no session folders.")
+        + (" Images come with their JSON sidecars." if sidecars else
+           " The sampled members have no JSON sidecar.")]
+
+
+def encrypted_notes(c) -> list[str]:
+    """What is known of an encrypted archive, and how to decrypt it."""
+    tables = [p for p in c.phenotypes]
+    label = None
+    for table in tables:
+        if table.file and (TABLES / table.file).is_file():
+            import csv  # noqa: PLC0415
+            with open(TABLES / table.file, newline="",
+                      encoding="utf-8-sig") as f:
+                for row in csv.DictReader(f):
+                    value = row[table.id].strip().removeprefix("sub-")
+                    if value:
+                        label = value.zfill(c.width) \
+                            if value.isdigit() else value
+                        break
+        if label:
+            break
+    return [
+        "The archive is encrypted: its contents were never seen. The keys "
+        "are the modalities of the table of collections of the PRIME-DE "
+        "page, and the roast applies the generic repairs (see "
+        "[PRIME-DE](index.md#conversion)) to a tree in any one folder of "
+        "the archive (or at its root)"
+        + (f"; the page table names its subjects `sub-{label}` and so "
+           f"on" if label else "") + ".",
+        "", "## Access", "",
+        f"{c.password}"
+        + (f" ([agreement]({c.agreement}))" if c.agreement else "")
+        + f"; see the [INDI page]({c.url}). `bx {c.name} harvest` "
+        "downloads the encrypted archive and prints the command that "
+        "decrypts it (that of the PRIME-DE download page; openssl asks "
+        "for the password):", "",
+        "```shell",
+        # (POSIX paths: the page is the same on every platform)
+        *(c.decrypt_command(a, f"PRIME-DE/{c.site}/sourcedata",
+                            windows=False) for a in c.archives),
+        "```", "",
+        f"`bx {c.name} roast` then reads the decrypted copy ("
+        + ", ".join(f"`{c.decrypted_name(a)}`" for a in c.archives)
+        + " next to the encrypted one, or `--decrypted PATH`); without "
+        "it, the roast fails with these instructions. brainspresso never "
+        "asks for, stores or sends a password, and never reads the "
+        "encrypted archive. If the decrypted file is not a gzip archive, "
+        "OpenSSL 1.1 or later may need `-md md5` (older versions derived "
+        "the key with MD5).",
+    ]
 
 
 def wrap(text: str, width: int = 76) -> list[str]:

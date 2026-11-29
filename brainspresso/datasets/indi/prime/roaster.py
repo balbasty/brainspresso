@@ -25,6 +25,17 @@ PRIME-DE/<site>/
 
 With `--layout flat`, the content of `rawbids/` is in `PRIME-DE/<site>/`.
 
+A collection of derivatives (`kind="derivative"`, georgetown): the raw
+dataset has its README and description only; the shard of its archive
+is `afni.roast_afni` (AFNI datasets to NIfTI in
+`derivatives/<derivative>/`, with its README, description and
+`.bidsignore`), and the participants table is that of the derivative
+dataset. An encrypted collection (`access="encrypted"`): the shard reads
+the copy that the user decrypted (`decrypted_archive`: `--decrypted`, or
+`Collection.decrypted_name` in `sourcedata/`, a gzip file), under the
+task of the encrypted archive; without it, one `Fail` that says how to
+get the password and decrypt it. The encrypted archive is never read.
+
 Members
 -------
 Each member goes through `Collection.remap`: junk (`._*`, `.DS_Store`,
@@ -116,7 +127,9 @@ from brainspresso.bids.repair import (
 from brainspresso.bids.select import Selection, applies
 from brainspresso.convert.nifti import header_tr
 from brainspresso.datasets.base import KeySpec
+from brainspresso.datasets.indi.prime import afni
 from brainspresso.datasets.indi.prime.collection import (
+    ANY,
     DERIVATIVES,
     LABEL,
     Collection,
@@ -170,6 +183,11 @@ DERIVATIVE_TOP = ("dataset_description.json", "README", "README.md",
                   "README.txt", ".bidsignore")
 #: Progress group of the notes
 NOTES = "notes"
+#: First bytes of a gzip file (a decrypted archive)
+GZIP_MAGIC = b"\x1f\x8b"
+#: First bytes of an archive encrypted by `openssl enc -a` (base64 of
+#: `Salted__`)
+SALTED = b"U2FsdGVkX1"
 #: Extension of a file name (BIDS: `.nii.gz`, `.json`; not `.5mm`)
 EXTENSION = re.compile(r"(\.[A-Za-z][A-Za-z0-9]*)+$")
 
@@ -229,10 +247,19 @@ def roast_prime(ctx: RoastContext) -> Iterator:
     """
     collection = collection_of(ctx)
     raw = Path(ctx.layout.raw)
+    derivative = collection.kind == "derivative"
     if ctx.wants("meta"):
         yield WriteText(collection.readme(), raw / "README", tag="meta")
         yield WriteJSON(collection.description(),
                         raw / "dataset_description.json", tag="meta")
+        if derivative:
+            root = afni.afni_root(ctx, collection)
+            yield WriteText(collection.afni_readme(), root / "README",
+                            tag="meta")
+            yield WriteJSON(collection.afni_description(),
+                            root / "dataset_description.json", tag="meta")
+            yield WriteText(afni.BIDSIGNORE, root / ".bidsignore",
+                            tag="meta")
     templates = templates_of(ctx, collection)
     for name in collection.sidecars:
         dst = raw / name
@@ -246,10 +273,18 @@ def roast_prime(ctx: RoastContext) -> Iterator:
     if not (staging or derivatives or
             any(ctx.wants(k) for k in collection.keys)):
         return
-    found = []
+    found, names = [], {}
     for key in collection.archives:
         path = ctx.source / key
-        if path.exists():
+        if collection.encrypted:
+            # (the copy that the user decrypted; never the ciphertext)
+            path, fail = decrypted_archive(ctx, collection, key)
+            if fail is not None:
+                yield fail
+                continue
+            found.append(path)
+            names[path] = PurePosixPath(key).name
+        elif path.exists():
             found.append(path)
         elif skipped_by_harvest(ctx, path.name):
             lg.info(f"{path.name}: not harvested (its index holds no "
@@ -258,10 +293,69 @@ def roast_prime(ctx: RoastContext) -> Iterator:
             yield Fail(f"{key} not found in {ctx.source} (harvest it "
                        f"first)", name=path.name, tag="raw")
     yield from archive_shards(
-        ctx, found, roast_archive, tag="raw",
+        ctx, found, afni.roast_afni if derivative else roast_archive,
+        tag="raw",
         keys=(*collection.keys, *(("meta",) if staging else ()),
               *((DERIVATIVES,) if derivatives else ())),
+        # (an encrypted collection: the task of its archive, whatever the
+        # name of the decrypted copy)
+        id=(lambda path: f"roast/raw/{names[path]}") if names else None,
         config=lambda path: shard_config(ctx, collection))
+
+
+def decrypted_archive(ctx: RoastContext, collection: Collection, key: str
+                      ) -> tuple[Path | None, Fail | None]:
+    """
+    The decrypted copy of an encrypted archive (the user's).
+
+    `--decrypted PATH` (`ctx.options["decrypted"]`), else
+    `Collection.decrypted_name` next to the encrypted archive in
+    `sourcedata/`. It must be a gzip file: the ciphertext (base64 of
+    `Salted__`, as INDI encrypts) or any other file is refused. The
+    encrypted archive itself is never read.
+
+    Returns
+    -------
+    path : Path | None
+        The decrypted archive (None: refused)
+    fail : Fail | None
+        Why it is refused, with how to get the password and decrypt the
+        archive (`Collection.access_guidance`)
+    """
+    given = ctx.options.get("decrypted")
+    source = Path(ctx.source)
+    if given and len(collection.archives) > 1:
+        return None, Fail(
+            f"{collection.name}: --decrypted names one archive, and the "
+            f"collection has {len(collection.archives)}: put the decrypted "
+            f"copy of each next to its encrypted archive in {source} "
+            f"(its name without `_encrypted`) instead",
+            name=PurePosixPath(key).name, tag="raw")
+    path = Path(given) if given else \
+        source / PurePosixPath(key).with_name(collection.decrypted_name(key))
+    guidance = "\n".join(collection.access_guidance(source))
+    name = PurePosixPath(key).name
+    if not path.is_file():
+        harvested = (source / key).is_file()
+        why = (f"{path} not found: roast reads the copy of {name} that you "
+               f"decrypted" + ("" if harvested else
+                               f" ({name} is not in {source} either: "
+                               f"harvest it first)"))
+        return None, Fail(f"{collection.name}: {why}.\n{guidance}",
+                          name=path.name, tag="raw")
+    try:
+        with open(path, "rb") as f:
+            magic = f.read(16)
+    except OSError as e:
+        return None, Fail(f"{collection.name}: {path} cannot be read "
+                          f"({e})", name=path.name, tag="raw")
+    if magic[:2] != GZIP_MAGIC:
+        what = ("is still encrypted (the base64 ciphertext of openssl)"
+                if magic.startswith(SALTED) else "is not a gzip archive")
+        return None, Fail(f"{collection.name}: {path} {what}: roast reads "
+                          f"the copy of {name} that you decrypted.\n"
+                          f"{guidance}", name=path.name, tag="raw")
+    return path, None
 
 
 def stages_tables(ctx: RoastContext, collection: Collection) -> bool:
@@ -475,7 +569,10 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
     if not ctx.wants("meta"):
         return
     collection = collection_of(ctx)
-    raw = Path(ctx.layout.raw)
+    # (a derivatives collection: the tables of its derivative dataset, its
+    # raw dataset has no subject)
+    raw = afni.afni_root(ctx, collection) \
+        if collection.kind == "derivative" else Path(ctx.layout.raw)
     subjects = subjects_on_disk(raw)
     try:
         tables = page_tables(collection, ctx.source)
@@ -998,6 +1095,8 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     sources: dict[str, str] = {}                # output -> member
     skipped, unsafe = [], []
     reader = None
+    # (`wrapper=ANY`: the first wrapper folder that a member shows)
+    wrapper = None
     try:
         with archives.reading(path, opener=TarArchive) as tar:
             reader = tar
@@ -1010,8 +1109,11 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                     yield from derivatives.member(tar, member, *found,
                                                   sources)
                     continue
-                rel = labels.remap(member.parts) if labels else \
-                    collection.remap(member.parts)
+                if collection.wrapper == ANY and wrapper is None:
+                    wrapper = collection.detect_wrapper(member.parts)
+                rel = collection.remap(member.parts,
+                                       labels=labels.map if labels else None,
+                                       wrapper=wrapper)
                 if rel is None:
                     continue            # junk, outside the wrapper
                 if "/" not in rel or rel.startswith("phenotype/"):

@@ -1,0 +1,21 @@
+participant_id	species	sex	age	weight	weight_ses01	weight_ses02	study_year
+sub-01	Macaca fascicularis	M	5	n/a	7.55	n/a	2016
+sub-02	Macaca fascicularis	M	5	n/a	6.6	6.45	2016
+sub-03	Macaca fascicularis	M	5	n/a	5.5	n/a	2016
+sub-04	Macaca fascicularis	M	5	n/a	7.55	7.55	2016
+sub-05	Macaca fascicularis	M	6	n/a	10.05	n/a	2017
+sub-06	Macaca fascicularis	M	6	n/a	7.25	n/a	2017
+sub-07	Macaca fascicularis	M	6	n/a	9.15	n/a	2017
+sub-08	Macaca fascicularis	M	6	n/a	8.55	n/a	2017
+sub-09	Macaca fascicularis	M	6	n/a	9.65	n/a	2017
+sub-10	Macaca fascicularis	M	6	n/a	7.55	n/a	2017
+sub-11	Macaca fascicularis	M	7	n/a	6.75	n/a	2019
+sub-12	Macaca fascicularis	M	6	n/a	6.85	n/a	2019
+sub-13	Macaca fascicularis	M	6	n/a	7.3	n/a	2019
+sub-14	Macaca fascicularis	M	6	n/a	6.75	n/a	2019
+sub-15	Macaca fascicularis	M	6	n/a	7.65	n/a	2019
+sub-16	Macaca fascicularis	M	7	n/a	6.1	n/a	2019
+sub-17	Macaca fascicularis	M	7	n/a	7.1	n/a	2019
+sub-18	Macaca fascicularis	M	7	n/a	6.7	n/a	2019
+sub-19	Macaca fascicularis	M	6	n/a	6.65	n/a	2019
+sub-20	Macaca fascicularis	M	6	n/a	7.05	n/a	2019

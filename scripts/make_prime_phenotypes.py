@@ -69,9 +69,14 @@ def mapped() -> dict:
 
 
 def listed() -> list[str]:
-    """Sites whose page has no participants table (`--listing`)."""
+    """
+    Sites whose page has no participants table (`--listing`).
+
+    Not a derivatives collection (georgetown: its page gives the sex of
+    each subject in prose, its table is written by hand).
+    """
     return [site for site, c in COLLECTIONS.items()
-            if not c.page_tables("participants")]
+            if not c.page_tables("participants") and c.kind == "raw"]
 
 
 def from_listing(collection, listing: Path) -> str:

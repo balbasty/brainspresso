@@ -17,6 +17,10 @@ that the sample does not show come from the modalities of the page.
 dataset of each (`bx prime-<site>`).
 """
 from brainspresso.datasets.indi.prime.collection import (
+    ANY,
+    FILES,
+    INDI_PAGES,
+    AfniOutput,
     Citation,
     Collection,
     Derivative,
@@ -30,6 +34,9 @@ __all__ = [
     "NEWCASTLE", "NIN", "NKI", "OHSU", "OXFORD_PM", "PRINCETON",
     "ROCHESTER", "ROCKEFELLER", "SBRI", "UCDAVIS", "UMINN", "UTRECHT",
     "UWMADISON", "UWO",
+    # P9, P10
+    "CARMEN_LYON", "GEORGETOWN", "NIMH", "NIMH_CT", "OXFORD",
+    "UCDAVIS_AMARAL",
 ]
 
 _NC = "CC-BY-NC-SA-4.0"
@@ -1639,14 +1646,537 @@ UTRECHT = Collection(
         "troglodytes, subject `sub-032224`)")},
 )
 
+
+# ----------------------------------------------------------------------
+#   P9: a collection of derivatives only (AFNI datasets)
+# ----------------------------------------------------------------------
+
+# Listed in full (`tests/data/prime/georgetown.txt`): `Archakov2020/`, a
+# readme (which sub-brick makes which figure of the paper) and, for each
+# of the two monkeys (`Do`, `Ra`), AFNI `+orig` datasets: `<M>_Anatom`
+# (the anatomical underlay: by its HISTORY_NOTE, the D99 template warped
+# to the native space of the monkey), `<M>_AtlasSegm` (the D99 atlas in
+# that space, `.BRIK.gz`, with its ATLAS_LABEL_TABLE), `<M>_Stats` (32
+# sub-bricks of 3dREMLfit: coefficients, t, F, R^2; the runs are named
+# `piano` in the history), and `Ra_StatsEarly` (early training). No raw
+# image: the collection is the derivative dataset `archakov2020`. The
+# page links the table of another collection (amu.csv) as its sample
+# description: the bundled table is written by hand from the page's
+# prose (Ra male, Do female).
+_ARCHAKOV = Citation(
+    "Archakov D, DeWitt I, Kuśmierek P, Ortiz-Rios M, Cameron D, Cui D, "
+    "Morin EL, VanMeter JW, Sams M, Jääskeläinen IP, Rauschecker JP. "
+    "Auditory representation of learned sound sequences in motor regions "
+    "of the macaque brain. Proc Natl Acad Sci U S A, 2020.",
+    "10.1073/pnas.1915610117",
+)
+_STATS = (
+    "Unthresholded statistical maps of the functional data (AFNI "
+    "3dREMLfit, in the order of the archive: `Full_R^2`, `Full_Fstat`, "
+    "then the coefficient, t statistic and R^2 of each regressor and "
+    "contrast: self, other, novel, performance, all_stim, self-other, "
+    "self-novel, other-novel, SO-N, S-ON)"
+)
+GEORGETOWN = Collection(
+    site="georgetown",
+    title="Georgetown University",
+    page="georgetown.html",
+    archives=("georgetown.tar.gz",),
+    wrapper="Archakov2020",
+    species="Macaca mulatta",
+    licence=_NC,
+    kind="derivative",
+    afni_name="archakov2020",
+    keys=("underlay", "atlas", "stats"),
+    width=None,
+    # (the native space of each monkey: its underlay, as for the
+    # derivatives of a raw collection, `Collection.spatial_reference`)
+    spaces={"orig": "sub-{sub}/anat/sub-{sub}_space-orig_desc-underlay_"
+                    "T1w.nii.gz"},
+    afni=(
+        AfniOutput(
+            "Anatom", "underlay", "anat/space-orig_desc-underlay_T1w",
+            "Anatomical underlay of the figures of the paper: by its AFNI "
+            "history, the D99 template warped to the native space of the "
+            "monkey (no skull: a brain template)",
+            sidecar={"SkullStripped": True}),
+        AfniOutput(
+            "AtlasSegm", "atlas", "anat/space-orig_atlas-D99_dseg",
+            "The D99 macaque atlas, aligned to the native space of the "
+            "monkey (AFNI 3dNwarpApply, nearest neighbour)",
+            atlas="D99"),
+        AfniOutput(
+            "Stats", "stats", "func/task-piano_space-orig_desc-trained_stats",
+            _STATS + "; the monkey fully trained",
+            figures={
+                "all_stim#0_Tstat": "Fig. 2",
+                "S-ON#0_Tstat": "Fig. 3b,f and 4a,c",
+                "self-other#0_Tstat": "Fig. S3a,b and S5a,b (SP vs NSP); "
+                                      "Fig. S7a (Ra, fully trained)",
+                "self-novel#0_Tstat": "Fig. S3a,b and S5a,b (SP vs UF)",
+                "performance#0_Tstat": "Fig. S4a (Ra only)",
+            }),
+        AfniOutput(
+            "StatsEarly", "stats",
+            "func/task-piano_space-orig_desc-early_stats",
+            _STATS + "; early in the training (Ra only)",
+            figures={"self-other#0_Tstat": "Fig. S7a (Ra, early training)"}),
+    ),
+    summary=(
+        "Derivatives of the fMRI study of Archakov et al. (2020) of two "
+        "rhesus macaques (Do and Ra), awake, performing an auditory "
+        "discrimination task: for each monkey, an anatomical underlay, the "
+        "D99 atlas aligned to it, and unthresholded statistical maps of "
+        "the functional data (32 volumes), plus a map of an early stage "
+        "of training for Ra; the files that make the figures of the "
+        "paper. The raw images are not shared: the collection is a "
+        "derivative dataset."
+    ),
+    sample="2 monkeys, 1 male, 1 female; from the INDI page: Ra, male, "
+           "8-13 years; Do, female, 6-9 years (data collected over several "
+           "years)",
+    investigators=(
+        "Denis Archakov", "Iain DeWitt", "Paweł Kuśmierek",
+        "Michael Ortiz-Rios", "John W. VanMeter", "Mikko Sams",
+        "Iiro P. Jääskeläinen", "Josef P. Rauschecker",
+    ),
+    acknowledgements=(
+        "Elyse Morin, Ding Cui, and Dr. Daniel Cameron contributed to the "
+        "data acquisition and/or analysis. We thank Drs. Max Riesenhuber, "
+        "Peter Turkeltaub, Xiong Jiang and Ms. Jessica Jacobs for comments "
+        "on the manuscript, Dr. Lars Rogenmoser for advice on EMG "
+        "recordings, and Jeff Bloch for help with data collection and "
+        "analysis."
+    ),
+    funding=("NIH R01DC014989", "NSF PIRE-OISE-0730255",
+             "Academy of Finland #276643"),
+    citations=(_ARCHAKOV,),
+    column_notes={"sex": (
+        "From the prose of the INDI page of the collection (\"Ra: male\", "
+        "\"Do: female\"; "
+        "https://fcon_1000.projects.nitrc.org/indi/PRIME/georgetown.html)")},
+)
+
+
+# ----------------------------------------------------------------------
+#   P10: the encrypted collections
+# ----------------------------------------------------------------------
+#
+# Their archives on the bucket (`<name>_encrypted.tar.gz`) are encrypted
+# with a password that INDI gives after a data use agreement (or a
+# click-through agreement): harvest downloads them and says how to get
+# the password and decrypt them; roast reads the decrypted copy
+# (`Collection.decrypted_name`, or `--decrypted`), never the ciphertext,
+# and brainspresso never asks for, stores or sends a password. Their
+# contents were never seen (the ciphertext cannot be read): the keys are
+# the modalities of the table of collections of the PRIME-DE page, and
+# the tree may be in any one folder (`wrapper=ANY`); the roast uses the
+# generic repairs only. Facts are from the INDI pages.
+
+#: The custom data use agreement of INDI collections (NIMH, CarMeN)
+_DUA = "LicenseRef-PRIME-DE-DUA"
+_DUA_NAME = "Custom data usage agreement (INDI)"
+_DUA_TERMS = (
+    "Users must complete a data usage agreement (DUA) prior to gaining "
+    "access to the data; contributors can customize the agreement as they "
+    "see fit, including determining whether or not signatures from "
+    "authorized institutional official are required prior to executing "
+    "the DUA"
+)
+_CMI = "CMIDataUsage@childmind.org"
+
+NIMH = Collection(
+    site="nimh",
+    title="National Institute of Mental Health (Leopold & Russ)",
+    page="nimh1.html",
+    archives=("NIMH_encrypted.tar.gz",),
+    wrapper=ANY,
+    species="Macaca mulatta",
+    licence=_DUA,
+    licence_name=_DUA_NAME,
+    licence_url=f"{FILES}/DUA_PRIME_NIMH_Leopold.pdf",
+    licence_terms=_DUA_TERMS,
+    access="encrypted",
+    password=(f"Complete its data usage agreement and send it to {_CMI} "
+              f"for the password"),
+    agreement=f"{FILES}/DUA_PRIME_NIMH_Leopold.pdf",
+    keys=("T1w", "T2w", "bold"),
+    summary=(
+        "Anatomical (T1w MDEFT, T2w FLASH) and functional MRI (resting "
+        "state and naturalistic viewing, with MION) of 3 awake rhesus "
+        "macaques, scanned at the National Institute of Mental Health. "
+        "The archive is encrypted."
+    ),
+    sample="3 monkeys, 5-7 years, 7-8 kg, 1 male, 2 female",
+    scanner=("Bruker BioSpec vertical 4.7 T, Bruker S380 gradient coil, "
+             "eight-channel transmit and receive coil (Rapid MR "
+             "International)"),
+    investigators=("David Leopold", "Brian Russ"),
+    acknowledgements=(
+        "We would like to thank Frank Ye, Charles Zhu, and Katy Smith for "
+        "invaluable assistance during the collection of these data sets."
+    ),
+    funding=(
+        "This data repository was supported by the Intramural Research "
+        "Program of the National Institute of Mental Health (ZIAMH002838 "
+        "and ZIAMH002898)",
+    ),
+    ethics=(
+        "All procedures were approved by the Animal Care and Use Committee "
+        "of the US National Institutes of Health (National Institute of "
+        "Mental Health) and followed US National Institutes of Health "
+        "guidelines",
+    ),
+    citations=(
+        Citation(
+            "Russ BE, Leopold DA. Functional MRI mapping of dynamic visual "
+            "features during natural viewing in the macaque. Neuroimage "
+            "109:84-94, 2015."),
+        Citation(
+            "Russ BE, Kaneko T, Saleem KS, Berman RA, Leopold DA. Distinct "
+            "fMRI Responses to Self-Induced versus Stimulus Motion during "
+            "Free Viewing in the Macaque. J Neurosci 36:9580-9589, 2016."),
+        Citation(
+            "Park SH, Russ BE, McMahon DBT, Koyano KW, Berman RA, Leopold "
+            "DA. Functional Subpopulations of Neurons in a Macaque Face "
+            "Patch Revealed by Single-Unit fMRI Mapping. Neuron, 2017."),
+    ),
+    aliases=("nimh1",),
+    phenotypes=(Phenotype(
+        file="NIMH-L.csv",
+        sha256="f8ff46317600ab09999b5d1fc24abb11"
+               "c852b9cac4d2723f0c76a10fda1dd5d0",
+        id="Subject ID",
+        columns={"age": "Age (years)", "weight": "Weight (kg)",
+                 "sex": "Sex"},
+    ),),
+)
+
+NIMH_CT = Collection(
+    site="nimh-ct",
+    title="National Institute of Mental Health (Messinger)",
+    page="nimh2.html",
+    archives=("NIMH-CT_encrypted.tar.gz",),
+    wrapper=ANY,
+    species="Macaca mulatta",
+    licence=_DUA,
+    licence_name=_DUA_NAME,
+    licence_url=f"{FILES}/DUA_PRIME_NIMH_Messinger.pdf",
+    licence_terms=_DUA_TERMS,
+    access="encrypted",
+    password=(f"Complete its data usage agreement and send it to {_CMI} "
+              f"for the password"),
+    agreement=f"{FILES}/DUA_PRIME_NIMH_Messinger.pdf",
+    keys=("T1w", "bold"),
+    summary=(
+        "Anatomical (T1w MDEFT) and resting-state functional MRI (with "
+        "MION) of 3 rhesus macaques, with morphometric data (cortical "
+        "thickness) and the NIMH Macaque Template (NMT) package, from the "
+        "National Institute of Mental Health. The archive is encrypted."
+    ),
+    sample="3 monkeys, 2 male, 1 female; from the INDI page: 6-8 years "
+           "(73-107 months), 5.1-9.6 kg",
+    scanner=("Bruker vertical 4.7 T (resting state), Bruker horizontal "
+             "4.7 T (anatomical scans), custom-built head coils"),
+    investigators=("Adam Messinger", "Benjamin Jung", "Jakob Seidlitz",
+                   "Leslie Ungerleider"),
+    acknowledgements=(
+        "The authors would like to acknowledge Benjamin Jung for compiling "
+        "and aligning the data and putting it in BIDS format."
+    ),
+    funding=("This work was funded by the Intramural Research Program of "
+             "the NIMH (ZIC MH002899).",),
+    ethics=("National Institutes of Mental Health Animal Care and Use "
+            "Committee",),
+    citations=(Citation(
+        "Seidlitz J, Sponheim C, Glen D, Ye FQ, Saleem KS, Leopold DA, "
+        "Ungerleider L, Messinger A. A population MRI brain template and "
+        "analysis tools for the macaque. NeuroImage, 2017."),),
+    aliases=("nimh2",),
+    # (a row per session, whose labels `session_1` are not those of the
+    # archive, which was never seen: the bundled table, by hand, has a
+    # row per subject with its species and sex)
+    phenotypes=(Phenotype(
+        file="NIMH-M.csv",
+        sha256="6692341144db50e16f520ce009f0d3ad"
+               "5c850484ee4a00e64d6ef6d7997bf1fa",
+        id="Subject",
+        curated=True,
+    ),),
+)
+
+OXFORD = Collection(
+    site="oxford",
+    title="University of Oxford",
+    page="oxford.html",
+    archives=("oxford_encrypted.tar.gz",),
+    wrapper=ANY,
+    species="Macaca mulatta",
+    licence=_NC,
+    licence_name="CC BY-NC-SA 4.0",
+    licence_url="https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    licence_terms=(
+        "Creative Commons Attribution-NonCommercial-ShareAlike 4.0: the "
+        "standard INDI data sharing policy, which prohibits the use of the "
+        "data for commercial purposes. The agreement of the collection "
+        "also asks users not to report the scanner manufacturer (an "
+        "agreement with the manufacturer), and to acknowledge that the "
+        "data were originally obtained with the support of the Medical "
+        "Research Council UK, the Biotechnology and Biological Sciences "
+        "Research Council UK, and the Wellcome Trust"
+    ),
+    access="encrypted",
+    password=("Accept the agreement of the collection (do not report the "
+              "scanner manufacturer; acknowledge the MRC, BBSRC and "
+              "Wellcome Trust): its page then shows the password"),
+    agreement=f"{INDI_PAGES}/oxford_agreement.html",
+    keys=("T1w", "bold"),
+    summary=(
+        "Anatomical (T1w MPRAGE) and resting-state functional MRI of 20 "
+        "anaesthetised rhesus macaques, scanned at the Wellcome Centre for "
+        "Integrative Neuroimaging, University of Oxford (the page also "
+        "mentions diffusion data). The archive is encrypted."
+    ),
+    sample="20 monkeys, 2.41-6.72 years, 4.35-11.7 kg, 20 male",
+    scanner=("3 T (manufacturer not disclosed), four-channel phased-array "
+             "coil with a local transmission coil (Windmiller Kolster "
+             "Scientific)"),
+    investigators=("Jerome Sallet", "Rogier B. Mars",
+                   "Matthew F.S. Rushworth"),
+    acknowledgements="We thank Urs Schuffelgen for his help processing "
+                     "these data.",
+    funding=(
+        "The Oxford data acquisition and release was made possible thanks "
+        "to core funding from the Wellcome Trust and individual grants "
+        "from the Wellcome Trust, Royal Society, Medical Research Council "
+        "UK, and the Biotechnology and Biological Sciences Research "
+        "Council UK",
+    ),
+    ethics=(
+        "Protocols for animal care, magnetic resonance imaging, and "
+        "anaesthesia were carried out under authority of personal and "
+        "project licenses in accordance with the UK Animals (Scientific "
+        "Procedures) Act 1986",
+    ),
+    citations=(Citation(
+        "Noonan MP, Sallet J, Mars RB, Neubert FX, O'Reilly JX, Andersson "
+        "JL, Mitchell AS, Bell AH, Miller KL, Rushworth MFS. A neural "
+        "circuit covarying with social hierarchy in macaques. PLoS Biol "
+        "12:e1001940, 2014.", "10.1371/journal.pbio.1001940"),),
+    phenotypes=(Phenotype(
+        file="oxford.csv",
+        sha256="3889de175c5fef1cf2954b2895e87fdc"
+               "06edbc2ec128b9064784b2ac9cd8b19e",
+        id="Subject ID",
+        columns={"age": "Age", "weight": "Weight", "sex": "Sex"},
+        extra={"scan_date": ("Scan date", "Date of the scan (month/day/"
+                                          "year), as in the table of the "
+                                          "INDI page")},
+    ),),
+)
+
+CARMEN_LYON = Collection(
+    site="carmen-lyon",
+    title="Université de Lyon - CarMeN Laboratory",
+    page="carmen-lyon.html",
+    archives=("carmen_lyon_encrypted.tar.gz",),
+    wrapper=ANY,
+    species="Macaca fascicularis",
+    licence=_DUA,
+    licence_name=_DUA_NAME,
+    licence_url=f"{FILES}/DUA_PRIME_CARMEN_LYON.docx",
+    licence_terms=_DUA_TERMS,
+    access="encrypted",
+    password=(f"Complete its data usage agreement and send it to the "
+              f"principal investigator (Emmanuelle Canet-Soulas) and to "
+              f"{_CMI} for the password"),
+    agreement=f"{FILES}/DUA_PRIME_CARMEN_LYON.docx",
+    keys=("T1w", "T2w", "dwi"),
+    width=2,
+    session_width=2,
+    summary=(
+        "The PREMISE database: structural (T1w, T2w, T2*w, FLAIR, TOF), "
+        "diffusion and perfusion MRI and PET ([15O]H2O, [11C]PK11195) of "
+        "20 anaesthetised cynomolgus macaques, on a hybrid PET-MRI scanner "
+        "at CERMEP, Lyon. The archive is encrypted; its keys are the "
+        "modalities of the table of collections of the PRIME-DE page."
+    ),
+    sample="20 monkeys, 5-7 years, 20 male",
+    scanner=("Siemens Biograph mMR PET-MRI 3 T, 6-channel phased-array "
+             "head coil and two 110 mm loop coils"),
+    investigators=(
+        "Emmanuelle Canet-Soulas", "Justine Debatisse", "Oceane Wateau",
+        "Nicolas Costes", "Inés Mérida", "Sophie Lancelot",
+        "Jean-Baptiste Langlois", "Christelle Léon", "Omer Faruk Eker",
+        "Tae-Hee Cho", "Lucie Chalet", "Guillaume Becker",
+    ),
+    acknowledgements=(
+        "We acknowledge the IRIS team, the RHU MARVELOUS and its "
+        "Scientific Advisory Board for fruitful discussions. The authors "
+        "would like to express their gratitude to Cynbiose SAS scientific "
+        "leadership, Joachim Confais and Hugues Contamin."
+    ),
+    funding=(
+        "ANR CYCLOPS and CMRO2 (ANR-15-CE17-0020 and ANR-21-CE17-0028)",
+        "RHU MARVELOUS (ANR-16-RHUS-0009) of Lyon University, under the "
+        "Investissements d'Avenir program of the French National Research "
+        "Agency (ANR)",
+        "The Ph.D. salary of LC (Cifre, Olea Medical) is co-funded by the "
+        "French Ministry of Higher Education and Research (ANRT)",
+        "Equipex LILI (Lyon Integrated Life Imaging: hybrid MR-PET "
+        "ANR-11-EQPX-0026)",
+    ),
+    ethics=(
+        "Project authorized by the French Ministry for Higher Education "
+        "and Research (APAFIS#4702 and 8901) in accordance with the French "
+        "transposition texts of Directive 2010/63/UE, based on ethical "
+        "evaluation by the Animal Welfare Body of Cynbiose, the Ethics "
+        "Committees of VetAgro-Sup and the French Committee on the Ethics "
+        "of Experiments in Animals (C2EA) CELYNE registered at the "
+        "national level as C2EA number 42",
+    ),
+    citations=(
+        Citation(
+            "Chalet L, Debatisse J, Wateau O, Boutelier T, Wiart M, Costes "
+            "N, Merida I, Redouté J, Langlois JB, Lancelot S, Léon C, Cho "
+            "TH, Mechtouff L, Eker O, Nighoghossian N, Canet-Soulas E, "
+            "Becker G. PREMISE: A database of 20 Macaca Fascicularis "
+            "PET/MRI brain imaging available for research. bioRxiv "
+            "2023.03.03.530981, 2023.", "10.1101/2023.03.03.530981"),
+        Citation(
+            "Becker G, Debatisse J, Rivière M, Crola Da Silva C, "
+            "Beaudoin-Gobert M, Eker O, Wateau O, Cho TH, Wiart M, "
+            "Tremblay L, Costes N, Mérida I, Redouté J, Léon C, Langlois "
+            "JB, Le Bars D, Lancelot S, Nighoghossian N, Mechtouff L, "
+            "Canet-Soulas E. Spatio-Temporal Characterization of Brain "
+            "Inflammation in a Non-human Primate Stroke Model Mimicking "
+            "Endovascular Thrombectomy. Neurotherapeutics 20(3):789-802, "
+            "2023.", "10.1007/s13311-023-01368-2"),
+        Citation(
+            "Debatisse J, et al. PET-MRI nanoparticles imaging of "
+            "blood-brain barrier damage and modulation after stroke "
+            "reperfusion. Brain Commun 2(2):fcaa193, 2020.",
+            "10.1093/braincomms/fcaa193"),
+        Citation(
+            "Debatisse J, Wateau O, Cho T-H, et al. A non-human primate "
+            "model of stroke reproducing endovascular thrombectomy and "
+            "allowing long-term imaging and neurological read-outs. J "
+            "Cereb Blood Flow Metab 41(4):745-760, 2021.",
+            "10.1177/0271678X20921310"),
+    ),
+    phenotypes=(Phenotype(
+        file="carmen-lyon_participants.csv",
+        sha256="a4a7b98bba8cf8bfd70f23f3166848ee"
+               "940413b232579d0def1c060bcf6a9e4d",
+        id="participant_id",
+        columns={"species": "species", "age": "age", "sex": "sex"},
+        extra={
+            "weight_ses01": ("weight-ses-01", "Body weight at the first "
+                                              "session (kg), as in the "
+                                              "table of the INDI page"),
+            "weight_ses02": ("weight-ses-02", "Body weight at the second "
+                                              "session (kg; `n/a`: no "
+                                              "second session, 0 in the "
+                                              "table of the INDI page)"),
+            "study_year": ("study_year", "Year of the study of the "
+                                         "subject, as in the table of the "
+                                         "INDI page"),
+        },
+        values={"weight_ses02": {"0": ""}},
+    ),),
+)
+
+UCDAVIS_AMARAL = Collection(
+    site="ucdavis-amaral",
+    title="University of California, Davis (Amaral and Bennett)",
+    page="ucdavis-2.html",
+    archives=("uc_davis-amaral_bennett_encrypted.tar.gz",),
+    wrapper=ANY,
+    species="Macaca mulatta",
+    licence=_NC,
+    access="encrypted",
+    password=("Contact the principal investigators of the collection, or "
+              "complete a data usage agreement, for the password (the "
+              "PRIME-DE download page; the INDI page of the collection "
+              "says no more)"),
+    keys=("T1w", "T2w", "fmap", "dwi"),
+    summary=(
+        "Longitudinal anatomical (T1w, T2w), field map and diffusion MRI "
+        "of anaesthetised rhesus macaques of two cohorts born at the "
+        "California National Primate Research Center, scanned from 1 week "
+        "to 5 years of age (2007 cohort, with 9 adults) or to 1-2 years "
+        "(2009 cohort). The archive is encrypted."
+    ),
+    sample="47 monkeys, 24 male, 23 female; from the INDI page: 56 "
+           "macaques (2007 cohort: 28, 2009 cohort: 19, and 9 animals "
+           "scanned at 2 years)",
+    scanner=("Siemens Tim Trio 3 T, 32-channel head coil (2007 cohort); "
+             "GE Genesis Signa 1.5 T, 3-inch knee/surface coil (2009 "
+             "cohort)"),
+    investigators=("David G. Amaral", "Julia Scott", "Jeffrey Bennett"),
+    acknowledgements=(
+        "We would like to thank the CNPRC staff and scanner operators "
+        "Kelly Wells and Sarah Liston."
+    ),
+    funding=("NIH NS16980", "NIH R37 MH 57502", "NIH R01MH041479"),
+    ethics=(
+        "All scans were performed with approval of the University of "
+        "California Davis, Institutional Animal Care and Use Committee "
+        "(IACUC) protocol numbers: 12139, 15275, 16870, 16135, and 17774",
+    ),
+    citations=(
+        Citation(
+            "Grayson DS, Bliss-Moreau E, Bennett J, Lavenex P, Amaral DG. "
+            "Neural Reorganization Due to Neonatal Amygdala Lesions in the "
+            "Rhesus Monkey: Changes in Morphology and Network Structure. "
+            "Cereb Cortex 27(6):3240-3253, 2017."),
+        Citation(
+            "Hunsaker MR, Amaral DG. A semi-automated pipeline for the "
+            "segmentation of rhesus macaque hippocampus: validation across "
+            "a wide age range. PLoS One 9(2):e89456, 2014.",
+            "10.1371/journal.pone.0089456"),
+        Citation(
+            "Hunsaker MR, Scott JA, Bauman MD, Schumann CM, Amaral DG. "
+            "Postnatal development of the hippocampus in the Rhesus "
+            "macaque (Macaca mulatta): a longitudinal magnetic resonance "
+            "imaging study. Hippocampus 24(7):794-807, 2014."),
+        Citation(
+            "Schumann CM, Scott JA, Lee A, Bauman MD, Amaral DG. Amygdala "
+            "growth from youth to adulthood in the macaque monkey. J Comp "
+            "Neurol 527(18):3034-3045, 2019."),
+        Citation(
+            "Scott JA, Grayson D, Fletcher E, Lee A, Bauman MD, Schumann "
+            "CM, Buonocore MH, Amaral DG. Longitudinal analysis of the "
+            "developing rhesus monkey brain using magnetic resonance "
+            "imaging: birth to adulthood. Brain Struct Funct "
+            "221(5):2847-71, 2016."),
+    ),
+    aliases=("ucdavis-2",),
+    # (a row per scan age, whose sessions in the archive are not known:
+    # the bundled table, by hand, has a row per subject with its sex and
+    # cohort)
+    phenotypes=(Phenotype(
+        file="ucdavis-2.csv",
+        sha256="7232db62224f7f28a6a4d16269c19f45"
+               "44552b112b17335ffa61d83b191e6f72",
+        id="ID",
+        extra={"cohort": ("Cohort", "Birth cohort of the subject (2007 or "
+                                    "2009), as in the table of the INDI "
+                                    "page")},
+        curated=True,
+    ),),
+)
+
 #: site -> collection
 COLLECTIONS: dict[str, Collection] = {
-    c.site: c for c in (
+    c.site: c for c in sorted((
         AMU, CALTECH, ECNU, ECNU_CHEN, ION, ISCMJ, LYON, MCGILL,
         MOUNTSINAI_P, MOUNTSINAI_S, NEUROSPIN, NEWCASTLE, NIN, NKI, OHSU,
         OXFORD_PM, PRINCETON, ROCHESTER, ROCKEFELLER, SBRI, UCDAVIS, UMINN,
         UWMADISON, UWO,
         # batches D and E
         MADI700, UTRECHT,
-    )
+        # P9 (derivatives) and P10 (encrypted)
+        GEORGETOWN, CARMEN_LYON, NIMH, NIMH_CT, OXFORD, UCDAVIS_AMARAL,
+    ), key=lambda c: c.site)
 }

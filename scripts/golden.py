@@ -104,6 +104,7 @@ import test_girder  # noqa: E402
 import test_ixi  # noqa: E402
 import test_prime  # noqa: E402
 import test_prime_batch_de  # noqa: E402
+import test_prime_georgetown  # noqa: E402
 import test_prime_umbrella  # noqa: E402
 import test_roast_abide1_nitrc  # noqa: E402
 import test_roast_abide1_xnat  # noqa: E402
@@ -238,6 +239,11 @@ FIXTURES = {
         "PRIME-DE/ecnu", test_prime.make_source),
         types.SimpleNamespace(KEYS=test_prime.ECNU.key_aliases()),
         ("bold",)),
+    # a collection of derivatives (AFNI datasets to `derivatives/`)
+    "prime-georgetown": Fixture("prime-georgetown", source(
+        "PRIME-DE/georgetown", test_prime_georgetown.make_source),
+        types.SimpleNamespace(KEYS=test_prime_georgetown.GEO.key_aliases()),
+        ("stats",)),
     # the umbrella: merged (`--layout study|flat`, labels that collide),
     # and one dataset per site (`--layout sites:study|sites:flat`)
     "prime": Fixture("prime", prime_umbrella, types.SimpleNamespace(

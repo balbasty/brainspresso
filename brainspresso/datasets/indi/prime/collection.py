@@ -25,9 +25,10 @@ ECNU.remap(("site-ecnu", "sub-032209", "ses-001", "anat",
 """
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterable, Mapping
 
 from brainspresso.bids.keys import KeyAliases
@@ -39,12 +40,13 @@ from brainspresso.bids.repair import (
 )
 
 __all__ = [
-    "ACCESS", "BUCKET_PREFIX", "Citation", "Collection", "DERIVATIVES",
-    "Derivative", "FILES",
+    "ACCESS", "ANY", "AfniOutput", "BIDS_FOLDERS", "BUCKET_PREFIX",
+    "Citation", "Collection", "DECRYPT", "DERIVATIVES", "Derivative",
+    "FILES",
     "INDI_PAGES", "JUNK", "KINDS", "LABEL", "LEVELS", "LICENCES",
     "PARTICIPANTS", "PRIME_DE", "Phenotype", "SUFFIX_KEYS", "TEMPLATES",
     "UNITS", "DATA_EXTRA", "DATA_INSTALL", "DATA_PACKAGE", "DATA_VERSION",
-    "data_tables", "data_version", "missing_table",
+    "data_tables", "data_version", "missing_table", "shell_quote",
 ]
 
 #: Folder of the collections in `s3://fcp-indi/data/Projects/`
@@ -76,6 +78,14 @@ SUFFIX_KEYS: Mapping[str, dict] = {
 #: Values of `Collection.access` and `Collection.kind`
 ACCESS = ("public", "encrypted")
 KINDS = ("raw", "derivative")
+#: `Collection.wrapper` of archives whose BIDS tree may be in any one
+#: folder (encrypted archives: their contents were never seen)
+ANY = "*"
+#: How INDI decrypts an encrypted archive (the PRIME-DE download page);
+#: `{src}` the ciphertext, `{dst}` the decrypted archive
+DECRYPT = "openssl aes-256-cbc -d -a -in {src} -out {dst}"
+#: Suffix of the encrypted archives on the bucket (`NIMH_encrypted.tar.gz`)
+ENCRYPTED = "_encrypted"
 #: Values of `Collection.participants`
 PARTICIPANTS = ("page", "archive")
 #: Values of `Phenotype.level`
@@ -98,6 +108,30 @@ _FOLDER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._@-]*")
 _SUBJECT = re.compile(r"(?<![A-Za-z0-9])sub-([A-Za-z0-9]+)")
 #: A BIDS URI (`bids:<dataset>:<path>`)
 _URI = re.compile(r"bids:([^:]*):(.*)")
+#: Top-level folders of a BIDS dataset (never the wrapper of `ANY`)
+BIDS_FOLDERS = frozenset({"derivatives", "sourcedata", "code", "phenotype",
+                          "stimuli", "docs", "logs", "rawbids"})
+#: A member of an AFNI dataset of a subject (`Do_Stats+orig.HEAD`)
+AFNI_MEMBER = re.compile(
+    r"(?P<label>[A-Za-z0-9]+)_(?P<dataset>[A-Za-z0-9]+)"
+    r"\+(?P<view>orig|acpc|tlrc)(?P<ext>\.HEAD|\.BRIK(?:\.gz)?)")
+
+
+def shell_quote(path: str | Path, windows: bool | None = None) -> str:
+    """
+    A path in a shell command, quoted only where it must be.
+
+    POSIX: `shlex.quote` (single quotes, none for a safe path); Windows
+    (`windows`, default: this platform): `subprocess.list2cmdline`
+    (double quotes around a path with spaces), as `cmd` and PowerShell
+    read it. The path is written with the separators of the platform.
+    """
+    import shlex  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    windows = os.name == "nt" if windows is None else windows
+    text = str(path)
+    return subprocess.list2cmdline([text]) if windows else shlex.quote(text)
+
 
 #: SPDX licence -> (short name, URL, terms of the INDI page)
 LICENCES: Mapping[str, tuple[str, str, str]] = {
@@ -125,7 +159,7 @@ DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
 DATA_PACKAGE = f"the brainspresso-prime-data package (`{DATA_EXTRA}` extra)"
 #: Version of the data package with a table for every declared collection
 #: (that of the `prime-data` extra, `setup.cfg`)
-DATA_VERSION = "0.4.0"
+DATA_VERSION = "0.5.0"
 
 
 def data_version() -> str | None:
@@ -307,6 +341,60 @@ class Phenotype:
 
 
 @dataclass(frozen=True)
+class AfniOutput:
+    """
+    An AFNI dataset of a derivatives collection, and its BIDS file.
+
+    The members `<wrapper>/<label>/<label>_<dataset>+<view>.HEAD` and
+    `.BRIK[.gz]` of the archive are the dataset of subject `<label>`
+    (`prime.afni.roast_afni`), converted to
+    `sub-<label>/<path>.nii.gz` of the derivative dataset, with a JSON
+    sidecar (`SpatialReference`, `Description`, `sidecar`; the labels
+    and statistics of the sub-bricks for a dataset of several).
+
+    Parameters
+    ----------
+    dataset : str
+        Name of the AFNI dataset after the subject (`Stats` of
+        `Do_Stats+orig.HEAD`)
+    key : str
+        Its key (`--keys`)
+    path : str
+        Its BIDS path below the subject folder, without the subject
+        entity and the extension (`func/task-auditory_space-orig_desc-
+        trained_stats`: `sub-Do/func/sub-Do_task-auditory_...`)
+    description : str
+        What it is (the `Description` of its sidecar)
+    atlas : str
+        Name of the atlas of a segmentation (`dseg`: its
+        `ATLAS_LABEL_TABLE` gives the `.tsv` of its labels)
+    figures : dict[str, str]
+        Figures of the publication made from its sub-bricks (label ->
+        figures; the sidecar's `Figures`)
+    sidecar : dict
+        Other fields of its sidecar
+    """
+
+    dataset: str
+    key: str
+    path: str
+    description: str
+    atlas: str = ""
+    figures: Mapping[str, str] = field(default_factory=dict)
+    sidecar: Mapping[str, object] = field(default_factory=dict)
+
+    @property
+    def suffix(self) -> str:
+        """Its BIDS suffix (`stats`)."""
+        return self.path.rsplit("_", 1)[-1]
+
+    def bids_path(self, label: str, ext: str = ".nii.gz") -> str:
+        """Its path in the derivative dataset, for a subject."""
+        folder, _, name = self.path.rpartition("/")
+        return f"sub-{label}/{folder}/sub-{label}_{name}{ext}"
+
+
+@dataclass(frozen=True)
 class Derivative:
     """
     A derivative dataset in a collection's archives (`derivatives/<folder>/`).
@@ -425,14 +513,34 @@ class Collection:
         Short name, URL and terms of a licence not in `LICENCES`
     access : {"public", "encrypted"}
         Its archives on the bucket are public, or encrypted (a password
-        from INDI, after a data use agreement)
+        from INDI, after a data use agreement): harvest downloads the
+        ciphertext, roast reads the copy that the user decrypted
+        (`decrypted_name`), never the ciphertext
     kind : {"raw", "derivative"}
-        Its archives hold raw data, or derivatives only
+        Its archives hold raw data, or derivatives only (`afni_name`,
+        `afni`: the raw dataset then has its description and README
+        only)
+    password : str
+        How to obtain the password of an encrypted collection (its INDI
+        page: the data use agreement to send, the agreement to accept)
+    agreement : str
+        URL of its data use agreement (or of the page that gives the
+        password after a click-through agreement)
+    afni_name : str
+        Name of the derivative dataset of a derivatives collection
+        (`derivatives/<afni_name>/`), into which its AFNI datasets are
+        converted (not to be confused with `derivatives`: derivative
+        datasets that a raw collection's archives hold, copied with the
+        key `derivatives`)
+    afni : tuple[AfniOutput]
+        The AFNI datasets of each subject of a derivatives collection
     summary : str
         What it holds (from its INDI page)
     wrapper : str | None
         Folder that wraps the BIDS tree in its archives (`site-ecnu`);
-        None: the tree is at the root of the archives
+        None: the tree is at the root of the archives; `ANY`: in any one
+        folder, or at the root (`detect_wrapper`: archives whose
+        contents were never seen)
     width : int | None
         Digits of its subject labels (`sub-032209`: 6); None: labels
         that are not numbers (`sub-m01`), taken verbatim (a number given
@@ -522,6 +630,10 @@ class Collection:
     licence_terms: str = ""
     access: str = "public"
     kind: str = "raw"
+    password: str = ""
+    agreement: str = ""
+    afni_name: str = ""
+    afni: tuple[AfniOutput, ...] = ()
     summary: str = ""
     wrapper: str | None = None
     width: int | None = 6
@@ -557,8 +669,36 @@ class Collection:
         check(self.archives, "no archive")
         check(self.species_names and len(set(self.species_names)) ==
               len(self.species_names), "species: none, or twice")
-        unknown = set(self.keys) - set(self.predicates)
-        check(not unknown, f"unknown keys {sorted(unknown)}")
+        if self.kind == "derivative":
+            check(LABEL.fullmatch(self.afni_name or "-"),
+                  "a derivatives collection needs the name of its "
+                  "derivative dataset (`afni_name`, alphanumeric)")
+            check(self.afni, "a derivatives collection needs its AFNI "
+                             "datasets (`afni`)")
+            outputs = [o.key for o in self.afni]
+            check(tuple(dict.fromkeys(outputs)) == tuple(self.keys),
+                  "the keys of a derivatives collection are those of its "
+                  "AFNI datasets, in order")
+            check(len({o.dataset for o in self.afni}) == len(self.afni),
+                  "an AFNI dataset declared twice")
+            check(not {"meta", DERIVATIVES} & set(self.keys),
+                  f"keys `meta` and `{DERIVATIVES}` are reserved")
+            check(not self.derivatives, "a derivatives collection converts "
+                  "its AFNI datasets (`afni`); `derivatives` are those of "
+                  "the archives of a raw collection")
+        else:
+            check(not (self.afni_name or self.afni),
+                  "`afni_name` and `afni` are for kind=\"derivative\"")
+            unknown = set(self.keys) - set(self.predicates)
+            check(not unknown, f"unknown keys {sorted(unknown)}")
+        check((self.access == "encrypted") == bool(self.password),
+              "an encrypted collection says how to get its password "
+              "(`password`; a public one does not)")
+        check(self.access != "encrypted" or all(
+            PurePosixPath(a).name.endswith(f"{ENCRYPTED}.tar.gz")
+            for a in self.archives),
+            f"the archives of an encrypted collection are named "
+            f"`<name>{ENCRYPTED}.tar.gz`")
         check(_SPDX.fullmatch(self.licence),
               f"licence {self.licence!r} is not an SPDX identifier")
         check(self.licence in LICENCES or self.licence_name,
@@ -677,11 +817,109 @@ class Collection:
         return {**SUFFIX_KEYS, **self.extra_keys}
 
     def key_aliases(self) -> KeyAliases:
-        """Keys of its roast: `meta`, its BIDS keys (and `derivatives`)."""
+        """
+        Keys of its roast: `meta`, its BIDS keys (and `derivatives`).
+
+        A derivatives collection: `meta` and the keys of its AFNI
+        datasets, categories (flat, as the keys of the other collections:
+        the umbrella merges flat keys only; without a folder: the README,
+        description and participants table of the derivative dataset are
+        `meta`, and the roaster asks `ctx.wants` of each dataset's key).
+        """
+        if self.kind == "derivative":
+            return KeyAliases({"meta", *self.keys})
         predicates = self.predicates
         extra = {DERIVATIVES} if self.derivatives else set()
         return KeyAliases({"meta", *self.keys, *extra},
                           bids={k: predicates[k] for k in self.keys})
+
+    # ------------------------------------------------------------------
+    #   Encrypted archives
+    # ------------------------------------------------------------------
+    @property
+    def encrypted(self) -> bool:
+        """Whether its archives on the bucket are encrypted."""
+        return self.access == "encrypted"
+
+    @staticmethod
+    def decrypted_name(archive: str) -> str:
+        """
+        Name of the decrypted copy of an archive.
+
+        ```python
+        Collection.decrypted_name("NIMH_encrypted.tar.gz")  # NIMH.tar.gz
+        ```
+        """
+        name = PurePosixPath(archive).name
+        if name.endswith(f"{ENCRYPTED}.tar.gz"):
+            return name[:-len(f"{ENCRYPTED}.tar.gz")] + ".tar.gz"
+        return name
+
+    def decrypt_command(self, archive: str, source: str | Path = ".",
+                        windows: bool | None = None) -> str:
+        """
+        The INDI command that decrypts an archive (`DECRYPT`).
+
+        Parameters
+        ----------
+        archive : str
+            The encrypted archive (a key of `archives`)
+        source : path
+            The folder it is in (`sourcedata/`)
+        windows : bool, optional
+            Paths and quotes of Windows, else of POSIX (default: those of
+            this platform; `shell_quote`)
+        """
+        windows = os.name == "nt" if windows is None else windows
+        flavour = PureWindowsPath if windows else PurePosixPath
+        src = flavour(str(source)) / PurePosixPath(archive)
+        dst = src.with_name(self.decrypted_name(archive))
+        return DECRYPT.format(src=shell_quote(src, windows),
+                              dst=shell_quote(dst, windows))
+
+    def access_guidance(self, source: str | Path = ".",
+                        archives: tuple[str, ...] | None = None
+                        ) -> list[str]:
+        """
+        How to obtain the password and decrypt the archives (lines).
+
+        Parameters
+        ----------
+        source : path
+            The `sourcedata/` folder of the dataset
+        archives : tuple[str], optional
+            The archives to decrypt (default: all of them)
+
+        Returns
+        -------
+        list[str]
+            The password (its INDI page, the agreement), the command of
+            each archive, what roast then reads; [] for a public
+            collection. brainspresso never asks for, stores or sends a
+            password.
+        """
+        if not self.encrypted:
+            return []
+        archives = self.archives if archives is None else tuple(archives)
+        lines = [
+            f"{self.name}: the archive of the collection is encrypted. "
+            f"{self.password}"
+            + (f" ({self.agreement})" if self.agreement else "")
+            + f". See its INDI page: {self.url}.",
+            "Then decrypt it (the command of the PRIME-DE download page; "
+            "openssl asks for the password):",
+        ]
+        lines += [f"  {self.decrypt_command(a, source)}" for a in archives]
+        lines += [
+            "(if the result is not a gzip archive, OpenSSL 1.1 or later "
+            "may need `-md md5` too: archives encrypted by older versions "
+            "derive the key with MD5)",
+            f"`bx {self.name} roast` reads the decrypted copy "
+            f"({', '.join(self.decrypted_name(a) for a in archives)} "
+            f"next to the encrypted one, or `--decrypted PATH`); "
+            f"brainspresso never asks for, stores or sends the password.",
+        ]
+        return lines
 
     def licence_info(self) -> tuple[str, str, str]:
         """(short name, URL, terms) of its licence."""
@@ -696,9 +934,34 @@ class Collection:
     # ------------------------------------------------------------------
     #   Archive members
     # ------------------------------------------------------------------
+    @staticmethod
+    def detect_wrapper(parts: tuple[str, ...]) -> str | None:
+        """
+        The wrapper folder that a member shows (`wrapper=ANY`).
+
+        A top folder that is not a BIDS folder (`sub-<label>`,
+        `derivatives`, `sourcedata`, `code`, `phenotype`, `stimuli`...;
+        `BIDS_FOLDERS`) and that holds a subject folder or a
+        `dataset_description.json`: `X/sub-01/...`,
+        `X/dataset_description.json`. The roaster keeps the first one of
+        an archive (`remap(wrapper=)`).
+
+        Returns
+        -------
+        str | None
+            The folder; None if the member shows none
+        """
+        if len(parts) < 2 or parts[0].startswith("sub-") or \
+                parts[0] in BIDS_FOLDERS:
+            return None
+        if parts[1].startswith("sub-") and len(parts) >= 3 or \
+                parts[1] == "dataset_description.json":
+            return parts[0]
+        return None
+
     def remap(self, parts: tuple[str, ...], relabel: bool = True,
-              labels: Mapping[str, tuple[str, str | None]] | None = None
-              ) -> str | None:
+              labels: Mapping[str, tuple[str, str | None]] | None = None,
+              wrapper: str | None = None) -> str | None:
         """
         BIDS path of an archive member.
 
@@ -714,6 +977,13 @@ class Collection:
             resolved); without it, each label is split alone
             (`split_label`), which is right only where no two subjects
             of the archive have one BIDS label
+        wrapper : str, optional
+            With `wrapper=ANY`: the wrapper of the archive
+            (`detect_wrapper` of an earlier member); else the member's
+            own `detect_wrapper`. Members outside it are paths of the
+            archive's root: a BIDS folder other than the subjects'
+            (`derivatives/`, `code/`...) stays out of raw (the roaster
+            skips it, with a note)
 
         Returns
         -------
@@ -724,7 +994,14 @@ class Collection:
             `JUNK`) and members outside the wrapper. Top-level files are
             returned too (the roaster does not copy them).
         """
-        parts = self.unwrap(parts)
+        if self.kind == "derivative":
+            if not parts or any(p in JUNK or p.startswith("._")
+                                for p in parts):
+                return None
+            found = self.afni_member(parts)
+            return None if found is None else \
+                found[1].bids_path(found[0], "")
+        parts = self.unwrap(parts, wrapper)
         if parts is None:
             return None
         path = "/".join(parts)
@@ -734,7 +1011,8 @@ class Collection:
             path = re.sub(pattern, replacement, path)
         return self.rename(repair_name(path))
 
-    def unwrap(self, parts: tuple[str, ...]) -> tuple[str, ...] | None:
+    def unwrap(self, parts: tuple[str, ...], wrapper: str | None = None
+               ) -> tuple[str, ...] | None:
         """
         The parts of a member below the wrapper (None: junk, outside).
 
@@ -742,6 +1020,9 @@ class Collection:
         ----------
         parts : tuple[str]
             Normalised parts of its name
+        wrapper : str, optional
+            With `wrapper=ANY`: the wrapper of the archive (`remap`);
+            else the member's own (`detect_wrapper`)
 
         Returns
         -------
@@ -751,7 +1032,13 @@ class Collection:
         """
         if not parts or any(p in JUNK or p.startswith("._") for p in parts):
             return None
-        if self.wrapper is not None:
+        if self.wrapper == ANY:
+            # (the wrapper found in the archive, else the member's own:
+            # never a BIDS folder, whose files then stay out of raw)
+            found = wrapper or self.detect_wrapper(parts)
+            if found is not None and len(parts) >= 2 and parts[0] == found:
+                parts = parts[1:]
+        elif self.wrapper is not None:
             if parts[0] != self.wrapper or len(parts) < 2:
                 return None
             parts = parts[1:]
@@ -792,6 +1079,41 @@ class Collection:
         name = "_".join(["-".join(p) for p in pairs] + [tokens[-1]]) + dot \
             + ext
         return reorder_entities(f"{folder}/{name}" if folder else name)
+
+    def afni_member(self, parts: tuple[str, ...]
+                    ) -> tuple[str, AfniOutput, str] | None:
+        """
+        The AFNI dataset of a member of a derivatives collection.
+
+        `<wrapper>/<label>/<label>_<dataset>+<view>.<HEAD|BRIK|BRIK.gz>`
+        (`AFNI_MEMBER`) of a declared dataset (`afni`).
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of its name
+
+        Returns
+        -------
+        tuple[str, AfniOutput, str] | None
+            Its subject label, its output and its extension (`.HEAD`,
+            `.BRIK`, `.BRIK.gz`); None for another member
+        """
+        if self.wrapper not in (None, ANY):
+            if not parts or parts[0] != self.wrapper:
+                return None
+            parts = parts[1:]
+        elif self.wrapper == ANY and len(parts) == 3:
+            parts = parts[1:]           # (any one leading folder)
+        if len(parts) != 2:
+            return None
+        match = AFNI_MEMBER.fullmatch(parts[1])
+        if match is None or match["label"] != parts[0]:
+            return None
+        for output in self.afni:
+            if output.dataset == match["dataset"]:
+                return match["label"], output, match["ext"]
+        return None
 
     def subject_of(self, parts: tuple[str, ...],
                    labels: Mapping[str, tuple[str, str | None]] | None
@@ -1124,15 +1446,8 @@ class Collection:
         """What to cite: the PRIME-DE descriptor, then its own."""
         return [PRIME_DE, *self.citations]
 
-    def description(self) -> dict:
-        """
-        Its `dataset_description.json` (licence, authors, citations).
-
-        Returns
-        -------
-        dict
-            Empty fields left out
-        """
+    def how_to_acknowledge(self) -> str:
+        """The `HowToAcknowledge` of its descriptions."""
         how = " ".join(
             f"{c.text.rstrip('.')}{f' ({c.url})' if c.url else ''}."
             for c in self.references())
@@ -1142,6 +1457,36 @@ class Collection:
             else (f"Cite the PRIME-DE data descriptor: {how} Acknowledge "
                   f"the contributing site as its INDI page asks "
                   f"({self.url}).")
+        return how
+
+    def description(self) -> dict:
+        """
+        Its `dataset_description.json` (licence, authors, citations).
+
+        That of the raw dataset; a derivatives collection has the
+        description of its derivative dataset too
+        (`derivative_description`).
+
+        Returns
+        -------
+        dict
+            Empty fields left out
+        """
+        s = "s" if len(self.archives) > 1 else ""
+        if self.kind == "derivative":
+            what = (f"The PRIME-DE archive{s} of "
+                    f"s3://fcp-indi/data/Projects/{BUCKET_PREFIX}/ hold "
+                    f"derivatives only: this raw dataset has its "
+                    f"description and README, the converted files are in "
+                    f"derivatives/{self.afni_name}/ (see the README)")
+        else:
+            what = ("Converted from the "
+                    + ("decrypted copy of the encrypted "
+                       if self.encrypted else "")
+                    + f"PRIME-DE archive{s} of "
+                    f"s3://fcp-indi/data/Projects/{BUCKET_PREFIX}/ (file "
+                    f"names and sidecars repaired, participants table "
+                    f"with species; see the README)")
         out = {
             "Name": f"PRIME-DE: {self.title}",
             "BIDSVersion": BIDS_VERSION,
@@ -1149,23 +1494,50 @@ class Collection:
             "License": self.licence,
             "Authors": list(self.investigators),
             "Acknowledgements": self.acknowledgements,
-            "HowToAcknowledge": how,
+            "HowToAcknowledge": self.how_to_acknowledge(),
             "Funding": list(self.funding),
             "EthicsApprovals": list(self.ethics),
             "ReferencesAndLinks": [self.url, *(
                 c.url for c in self.references() if c.url)],
             "GeneratedBy": [{
                 "Name": "brainspresso",
-                "Description": (
-                    f"Converted from the PRIME-DE archive"
-                    f"{'s' if len(self.archives) > 1 else ''} of "
-                    f"s3://fcp-indi/data/Projects/{BUCKET_PREFIX}/ (file "
-                    f"names and sidecars repaired, participants table "
-                    f"with species; see the README)"),
+                "Description": what,
                 "CodeURL": "https://github.com/balbasty/brainspresso",
             }],
         }
         return {k: v for k, v in out.items() if v}
+
+    def afni_description(self) -> dict:
+        """
+        The `dataset_description.json` of its derivative dataset.
+
+        `DatasetType` derivative, generated by AFNI (as distributed by the
+        collection) and converted by brainspresso; its source is the
+        INDI page of the collection (its raw data are not shared).
+
+        Returns
+        -------
+        dict
+            Empty fields left out ({} for a raw collection)
+        """
+        if self.kind != "derivative":
+            return {}
+        out = self.description()
+        out["Name"] = f"PRIME-DE: {self.title} ({self.afni_name})"
+        out["DatasetType"] = "derivative"
+        out["GeneratedBy"] = [
+            {"Name": "AFNI",
+             "Description": "The AFNI datasets of the archive of the "
+                            "collection (made by its investigators)"},
+            {"Name": "brainspresso",
+             "Description": (
+                 "Converted from AFNI (HEAD/BRIK) to NIfTI, with sidecars "
+                 "from the AFNI headers (labels and statistics of the "
+                 "sub-bricks, the labels of the atlas); see the README"),
+             "CodeURL": "https://github.com/balbasty/brainspresso"},
+        ]
+        out["SourceDatasets"] = [{"URL": self.url}]
+        return out
 
     def readme(self) -> str:
         """Its `README` (what it is, terms of use, how to cite)."""
@@ -1175,9 +1547,8 @@ class Collection:
             lines += [self.summary, ""]
         facts = [
             ("Species", ", ".join(self.species_names)),
-            ("Access", "encrypted archive (a password from INDI, after a "
-                       "data use agreement)"
-             if self.access == "encrypted" else ""),
+            ("Access", f"encrypted archive: {self.password}"
+             if self.encrypted else ""),
             ("Sample", self.sample),
             ("Scanner", self.scanner),
             ("Investigators", ", ".join(self.investigators)),
@@ -1205,6 +1576,17 @@ class Collection:
             lines += ["", f"Acknowledgements: {self.acknowledgements}"]
         if self.funding:
             lines += ["", f"Funding: {'; '.join(self.funding)}"]
+        if self.kind == "derivative":
+            lines += [
+                "", "## Conversion", "",
+                "The archive of the collection holds derivatives only "
+                "(AFNI datasets): this raw dataset has no subject. "
+                f"`bx {self.name} roast` converts them to NIfTI in "
+                f"`derivatives/{self.afni_name}/` (see its README), with "
+                "`participants.tsv` (the species, and what the INDI page "
+                "says of each subject).",
+            ]
+            return "\n".join(lines) + "\n"
         table = (
             "`participants.tsv` from the archive's own table (quoted cells "
             "repaired; else the table of the INDI page, else the curated "
@@ -1225,7 +1607,75 @@ class Collection:
                "the subjects take the BIDS label of their label)"
                if self.label_species else "")
             + ". The description and README of the archive are replaced "
-              "by these.",
+              "by these."
+            + (" The archive was read from the copy that the user "
+               "decrypted (the encrypted archive of the bucket is never "
+               "read; brainspresso never asks for or stores its password)."
+               if self.encrypted else ""),
+        ]
+        if self.derivatives:
+            lines += ["", "## Derivatives", "",
+                      f"With `--keys {DERIVATIVES}` (not roasted by "
+                      f"default), the derivatives of the archive are "
+                      f"copied to `{DERIVATIVES}/`:", ""]
+            lines += [f"* `{DERIVATIVES}/{d.output}/`: {d.title}"
+                      + (f" (`{DERIVATIVES}/{d.folder}/` in the archive)"
+                         if d.output != d.folder else "")
+                      for d in self.derivatives]
+        return "\n".join(lines) + "\n"
+
+    def afni_readme(self) -> str:
+        """
+        The `README` of its derivative dataset ("" for a raw collection).
+
+        What each file is (`AfniOutput`), the figures of the publication
+        that its sub-bricks make, the conversion.
+        """
+        if self.kind != "derivative":
+            return ""
+        short, url, terms = self.licence_info()
+        lines = [f"# PRIME-DE: {self.title} ({self.afni_name})", ""]
+        if self.summary:
+            lines += [self.summary, ""]
+        lines += ["## Files", "",
+                  "For each subject `sub-<label>` (the monkeys of the "
+                  "archive), in the native space of its anatomical "
+                  "underlay (AFNI view `+orig`: `space-orig`, whose "
+                  "`SpatialReference` is the underlay):", ""]
+        for output in self.afni:
+            lines.append(f"* `{output.bids_path('<label>')}` "
+                         f"(`--keys {output.key}`; AFNI "
+                         f"`<label>_{output.dataset}`): "
+                         f"{output.description}")
+            for label, figures in output.figures.items():
+                lines.append(f"    * `{label}`: {figures}")
+        lines += [
+            "",
+            "A segmentation has a `.tsv` of its labels (`index`, `name`: "
+            "the values and structures of its AFNI `ATLAS_LABEL_TABLE`). "
+            "The sidecar of a map of several volumes lists them in AFNI "
+            "order (`VolumeLabels`), with the statistic of each and its "
+            "parameters (`Statistics`, from `BRICK_STATAUX`: e.g. "
+            "`t` and its degrees of freedom) and the figures they make "
+            "(`Figures`). `_stats` is not a BIDS suffix (statistical maps "
+            "are BIDS extension proposal BEP041): `.bidsignore` lists "
+            "these maps.",
+            "", "## Terms of use", "",
+            f"License: {short}" + (f" ({url})" if url else "") + "."
+            + (f" {terms}." if terms else ""),
+            "", "## How to cite", "",
+        ]
+        for c in self.references():
+            lines.append(f"* {c.text}" + (f" {c.url}" if c.url else ""))
+        lines += [
+            "", "## Conversion", "",
+            f"Converted by brainspresso (`bx {self.name} roast`, "
+            "`brainspresso.convert.afni`) from the AFNI datasets of the "
+            "archive: the sub-bricks in AFNI order, in the data type they "
+            "are stored in (a scale factor of all of them as the NIfTI "
+            "scale; factors that differ between sub-bricks: the scaled "
+            "data, as float32); the affine of the AFNI header as sform and "
+            "qform, with the code of its view (`+orig`: scanner).",
         ]
         if self.derivatives:
             lines += ["", "## Derivatives", "",

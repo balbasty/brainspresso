@@ -15,8 +15,10 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 |---------|------------|---------|----------|------------|---------|
 | [`prime-amu`](amu.md) | Aix-Marseille Université | *Macaca mulatta* | 4 | T1w, T2w, DWI | CC BY-NC-SA 4.0 |
 | [`prime-caltech`](caltech.md) | California Institute of Technology | *Macaca mulatta* | 2 | fMRI | CC BY-NC-SA 4.0 |
+| [`prime-carmen-lyon`](carmen-lyon.md) | Université de Lyon - CarMeN Laboratory | *Macaca fascicularis* | 20 | T1w, T2w, DWI (encrypted) | Data usage agreement |
 | [`prime-ecnu`](ecnu.md) | East China Normal University (Kwok) | *Macaca mulatta* | 4 | T1w, T2w, rest, DWI | CC BY-NC-SA 4.0 |
 | [`prime-ecnu-chen`](ecnu-chen.md) | East China Normal University (Chen) | *Macaca mulatta* | 10 | T1w | CC BY-NC-SA 4.0 |
+| [`prime-georgetown`](georgetown.md) | Georgetown University | *Macaca mulatta* | 2 | derivatives: underlay, D99 atlas, statistical maps | CC BY-NC-SA 4.0 |
 | [`prime-ion`](ion.md) | Institute of Neuroscience | *Macaca fascicularis*, *Macaca mulatta* | 8 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-iscmj`](iscmj.md) | Institut des Sciences Cognitives Marc Jeannerod | *Macaca mulatta*, *Macaca fascicularis* | 8 (5 on its page) | T1w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-lyon`](lyon.md) | Lyon Neuroscience Research Center | *Macaca mulatta* | 4 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
@@ -26,15 +28,19 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 | [`prime-mountsinai-s`](mountsinai-s.md) | Mount Sinai School of Medicine (Siemens) | *Macaca mulatta* | 6 (5 in the table) | T1w, T2w, DWI | CC BY-NC-SA 4.0 |
 | [`prime-neurospin`](neurospin.md) | NeuroSpin | *Macaca mulatta* | 10 (3 in the table of collections) | T1w, fMRI, DWI | CC BY-NC-SA 4.0 |
 | [`prime-newcastle`](newcastle.md) | Newcastle University | *Macaca mulatta* | 14 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
+| [`prime-nimh`](nimh.md) | National Institute of Mental Health (Leopold & Russ) | *Macaca mulatta* | 3 | T1w, T2w, fMRI (encrypted) | Data usage agreement |
+| [`prime-nimh-ct`](nimh-ct.md) | National Institute of Mental Health (Messinger) | *Macaca mulatta* | 3 | T1w, fMRI (encrypted) | Data usage agreement |
 | [`prime-nin`](nin.md) | Netherlands Institute for Neuroscience | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-nki`](nki.md) | Nathan Kline Institute | *Macaca mulatta* | 2 | T1w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-ohsu`](ohsu.md) | Oregon National Primate Research Center, Oregon Health and Science University | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps | CC BY-NC-SA 4.0 |
+| [`prime-oxford`](oxford.md) | University of Oxford | *Macaca mulatta* | 20 | T1w, fMRI (encrypted) | CC BY-NC-SA 4.0 and an agreement |
 | [`prime-oxford-pm`](oxford-pm.md) | University of Oxford (post-mortem) | *Macaca mulatta* | 6 | DWI | CC BY-NC-SA 4.0 |
 | [`prime-princeton`](princeton.md) | Princeton NA&P Lab | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
 | [`prime-rochester`](rochester.md) | University of Rochester Medical Center | *Macaca fascicularis* | 3 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-rockefeller`](rockefeller.md) | Rockefeller University | *Macaca mulatta*, *Macaca fascicularis* | 6 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-sbri`](sbri.md) | Stem Cell and Brain Research Institute | *Macaca fascicularis*, *Macaca mulatta* | 22 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-ucdavis`](ucdavis.md) | University of California, Davis | *Macaca mulatta* | 19 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-ucdavis-amaral`](ucdavis-amaral.md) | University of California, Davis (Amaral and Bennett) | *Macaca mulatta* | 56 (47 in the table) | T1w, T2w, field maps, DWI (encrypted) | CC BY-NC-SA 4.0 |
 | [`prime-uminn`](uminn.md) | University of Minnesota | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
 | [`prime-utrecht`](utrecht.md) | NIN Primate Brain Bank / Utrecht University | 40 species, from lemurs to great apes | 51 | T1w (post-mortem) | CC BY-NC-SA 4.0 |
 | [`prime-uwmadison`](uwmadison.md) | University of Wisconsin–Madison | *Macaca mulatta* | 592 | T1w, fMRI, DWI, field maps | CC BY-NC-SA 4.0 |
@@ -58,8 +64,9 @@ pipeline, the MADI@700 template), roasted with `--keys derivatives`; its
 archive's description says CC BY-SA 4.0, its page CC BY 4.0. Utrecht holds
 51 post-mortem brains of 40 primate species: its subject labels hold the
 species (`sub-032224PanTroglodytesTroglodytes` becomes `sub-032224`, species
-*Pan troglodytes troglodytes*). The other collections are planned. `bx prime` organises them as one
-multi-site dataset (below).
+*Pan troglodytes troglodytes*). Georgetown holds derivatives only, and five collections are
+encrypted (both below). The other collections are planned. `bx prime`
+organises them as one multi-site dataset (below).
 
 ## Harvest
 
@@ -131,6 +138,42 @@ other datasets. A `--sub` that no archive holds is an error. With bundled
 archive indexes, harvest also takes `--sub`, and skips the archives (parts)
 that hold no selected subject (see
 [archive indexes](../../../guide/harvest.md#archive-indexes)).
+
+### A collection of derivatives: Georgetown
+
+The archive of [`prime-georgetown`](georgetown.md) holds no raw image: AFNI
+datasets (`.HEAD`/`.BRIK`) of two monkeys, the files of the figures of a
+paper. Its roast converts them to NIfTI (`brainspresso.convert.afni`) in the
+derivative dataset `derivatives/archakov2020/`, with sidecars from the AFNI
+headers (labels and statistics of the volumes, the labels of the atlas in a
+`.tsv`) and the participants table; its raw dataset has its README and
+description only (no subject). Its keys are `underlay`, `atlas` and `stats`,
+and `meta`. The statistical maps (`_stats`) are not
+a BIDS suffix yet: the derivative's `.bidsignore` lists them.
+
+### Encrypted collections
+
+Five collections are encrypted on the bucket (`<name>_encrypted.tar.gz`):
+[`prime-nimh`](nimh.md), [`prime-nimh-ct`](nimh-ct.md),
+[`prime-oxford`](oxford.md), [`prime-carmen-lyon`](carmen-lyon.md) and
+[`prime-ucdavis-amaral`](ucdavis-amaral.md). INDI gives the password after a
+data usage agreement (NIMH, CarMeN), a click-through agreement (Oxford) or on
+request to the investigators (UC Davis, Amaral and Bennett): each page says
+how. brainspresso never asks for, stores or sends a password:
+
+* `harvest` downloads the encrypted archive (anonymously, as the others) and
+  prints how to get the password and the command that decrypts it, that of
+  the PRIME-DE download page (`openssl aes-256-cbc -d -a -in <name>_encrypted.tar.gz
+  -out <name>.tar.gz`; openssl asks for the password);
+* `roast` reads the archive you decrypted, `<name>.tar.gz` next to the
+  encrypted one in `sourcedata/` (or `--decrypted PATH`), and checks that it
+  is a gzip archive; without it, it fails with the same instructions. The
+  encrypted archive is never read.
+
+Their contents were never seen: their keys are the modalities of the table of
+collections of the PRIME-DE page (unverified), the tree may be in any one
+folder of the archive, and the roast applies the generic repairs. `bx prime
+harvest` leaves them out unless `--site` names them.
 
 ## All collections: `bx prime`
 

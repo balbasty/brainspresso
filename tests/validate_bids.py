@@ -54,6 +54,8 @@ import test_girder  # noqa: E402
 import test_hosted  # noqa: E402
 import test_prime  # noqa: E402
 import test_prime_batch_de  # noqa: E402
+import test_prime_encrypted  # noqa: E402
+import test_prime_georgetown  # noqa: E402
 import test_prime_umbrella  # noqa: E402
 import test_roast_abide1_nitrc  # noqa: E402
 import test_roast_abide1_xnat  # noqa: E402
@@ -220,6 +222,11 @@ FIXTURES = {
                                test_prime.make_source),
     "prime-nki": roast_source("prime-nki", "PRIME-DE/nki",
                               test_prime.make_nki_source),
+    "prime-georgetown": roast_source("prime-georgetown",
+                                     "PRIME-DE/georgetown",
+                                     test_prime_georgetown.make_source),
+    "prime-nimh": roast_source("prime-nimh", "PRIME-DE/nimh",
+                               test_prime_encrypted.source),
     "prime": prime,
     "prime-sites": prime_sites,
     # (every key: its derivatives too, a file of a template space)

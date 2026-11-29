@@ -1,0 +1,21 @@
+﻿participant_id,species,age,sex,weight-ses-01,weight-ses-02,study_year
+sub-01,Macaca Fascicularis,5,M,7.55,0,2016
+sub-02,Macaca Fascicularis,5,M,6.6,6.45,2016
+sub-03,Macaca Fascicularis,5,M,5.5,0,2016
+sub-04,Macaca Fascicularis,5,M,7.55,7.55,2016
+sub-05,Macaca Fascicularis,6,M,10.05,0,2017
+sub-06,Macaca Fascicularis,6,M,7.25,0,2017
+sub-07,Macaca Fascicularis,6,M,9.15,0,2017
+sub-08,Macaca Fascicularis,6,M,8.55,0,2017
+sub-09,Macaca Fascicularis,6,M,9.65,0,2017
+sub-10,Macaca Fascicularis,6,M,7.55,0,2017
+sub-11,Macaca Fascicularis,7,M,6.75,0,2019
+sub-12,Macaca Fascicularis,6,M,6.85,0,2019
+sub-13,Macaca Fascicularis,6,M,7.3,0,2019
+sub-14,Macaca Fascicularis,6,M,6.75,0,2019
+sub-15,Macaca Fascicularis,6,M,7.65,0,2019
+sub-16,Macaca Fascicularis,7,M,6.1,0,2019
+sub-17,Macaca Fascicularis,7,M,7.1,0,2019
+sub-18,Macaca Fascicularis,7,M,6.7,0,2019
+sub-19,Macaca Fascicularis,6,M,6.65,0,2019
+sub-20,Macaca Fascicularis,6,M,7.05,0,2019

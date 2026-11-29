@@ -1,0 +1,15 @@
+Archakov2020/Archakov 2020 readme.txt
+Archakov2020/Do/Do_Stats+orig.BRIK
+Archakov2020/Do/Do_Anatom+orig.BRIK
+Archakov2020/Do/Do_Stats+orig.HEAD
+Archakov2020/Do/Do_Anatom+orig.HEAD
+Archakov2020/Do/Do_AtlasSegm+orig.HEAD
+Archakov2020/Do/Do_AtlasSegm+orig.BRIK.gz
+Archakov2020/Ra/Ra_StatsEarly+orig.HEAD
+Archakov2020/Ra/Ra_AtlasSegm+orig.HEAD
+Archakov2020/Ra/Ra_StatsEarly+orig.BRIK
+Archakov2020/Ra/Ra_Anatom+orig.BRIK
+Archakov2020/Ra/Ra_Stats+orig.HEAD
+Archakov2020/Ra/Ra_AtlasSegm+orig.BRIK.gz
+Archakov2020/Ra/Ra_Anatom+orig.HEAD
+Archakov2020/Ra/Ra_Stats+orig.BRIK

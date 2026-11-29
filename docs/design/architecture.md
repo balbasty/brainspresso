@@ -1000,7 +1000,13 @@ Datasets without an index behave as before, request for request.
     (`analyze_to_nifti(hdr, img, dst, *, affine, sources)`, paths or
     binary file objects, in memory; `analyze_action(archive, src,
     members, dst, ...)` reads a pair of members of an open archive in
-    the order given, archive order: OASIS-I and OASIS-II), `nibabel`
+    the order given, archive order: OASIS-I and OASIS-II), `afni`
+    (`.HEAD` + `.BRIK[.gz]`: `afni_to_nifti(src, dst, *, brik)`, paths,
+    bytes or file objects; its own `parse_head`, a string being the
+    `count` characters after its quote, because nibabel splits a HEAD
+    on blank lines and fails on an `ATLAS_LABEL_TABLE`; then nibabel's
+    `AFNIHeader` and `AFNIArrayProxy`; `volume_labels`, `statistics`
+    of `BRICK_STATAUX` with `STATCODES`, `label_table`; r64), `nibabel`
     (`nibabel_convert`, `.mgz`/`.mgh`..., and its action
     `BabelConvert`), `nifti` (`NIFTI`, `image_ext`, `header_tr`,
     `TR_RANGE`), `volume` (`make_affine`, `relabel(data, sources)`
@@ -2220,6 +2226,29 @@ collection follows (r57):
   note naming the extra. `scripts/make_prime_phenotypes.py` writes them
   from the page tables (only the collections with one table a map
   reads).
+* **Derivatives and encrypted collections** (r64). `kind="derivative"`
+  (georgetown): `afni_name` (the name of the derivative dataset) and
+  `afni` (`AfniOutput`: an AFNI dataset of each subject, its key, BIDS
+  path, description, atlas, figures); its keys are flat categories
+  (the umbrella merges flat keys only); the raw dataset has its README
+  and description only, the shard is `afni.roast_afni` (members
+  buffered until a dataset has its HEAD and BRIK, read forward once;
+  `AfniConvert`, sidecar from the header, `.tsv` of an atlas), and the
+  `finalize` hook writes the participants table in the derivative
+  dataset (the derivative's `.bidsignore` lists `_stats`). The umbrella
+  counts its subjects in the derivative; the merged participants table
+  and merged layouts take raw subjects only (its `derivatives/` is
+  named as not merged). `access="encrypted"`: `password` (how to get
+  it, from the INDI page), `agreement`, archives named
+  `<name>_encrypted.tar.gz`, `wrapper=ANY` (any one folder; contents
+  never seen, keys from the PRIME-DE table); harvest downloads the
+  ciphertext and prints `access_guidance` (the password, `DECRYPT`, the
+  INDI command); the roast reads `decrypted_name` next to it or
+  `--decrypted` (`DecryptedOptions`), refused unless gzip (the
+  ciphertext, base64 of `Salted__`, is named as such), under the task
+  of the encrypted archive (`archive_shards(id=)`); without it, one
+  `Fail` with the guidance. No password is ever asked for, stored or
+  sent; the ciphertext is never opened.
 * **Archive repairs** (`bids/repair.py`, not applied to hosted trees):
   `repair_name` (`run_1` -> `run-1`, then `reorder_entities`, moved
   there from `indi/engine.py` with `ENTITY_ORDER`), `rename_keys`
@@ -4747,3 +4776,59 @@ up as an XPASS failure once fixed (then drop the marker).
   collisions), umbrella runs (`--site MADI@700 --keys derivatives`,
   `--site NINPBBUtrecht`); validator fixtures `prime-madi700` (every key,
   derivatives included) and `prime-utrecht`: warnings only.
+* r64: PRIME-DE plan P9 and P10 (r63: P7/P8, another branch). P9:
+  `prime-georgetown`, a collection of derivatives only (owner decision
+  7): the AFNI datasets of `georgetown.tar.gz` (13 MB, listed in full:
+  `Archakov2020/<Do|Ra>/<M>_{Anatom,AtlasSegm,Stats}+orig`, `Ra_StatsEarly`)
+  are converted by the new `convert/afni.py` (registered for `.HEAD`
+  and `.BRIK`) into `derivatives/archakov2020/`: `space-orig` underlay
+  (`desc-underlay_T1w`; by its history the D99 template warped to the
+  monkey, `SkullStripped`), `atlas-D99_dseg` (+ `.tsv` of the 196 labels
+  of `ATLAS_LABEL_TABLE`), `task-piano_..._desc-<trained|early>_stats`
+  (4D, `VolumeLabels`, `Statistics`, `Figures` of the archive's readme
+  in the sidecar), every sidecar's `SpatialReference` the underlay;
+  `.bidsignore` for `_stats` (BEP041); participants (sex from the
+  page's prose) in the derivative; the raw dataset has no subject (the
+  validator: warning `SUBJECT_FOLDERS`; a participants table there would
+  be an error). P10: `prime-nimh`, `-nimh-ct`, `-oxford`,
+  `-carmen-lyon`, `-ucdavis-amaral` (owner decision 3): declarations from
+  the INDI pages, page tables mapped (nimh, oxford, carmen-lyon) or
+  curated (nimh-ct per session, ucdavis-amaral per scan age: bundled
+  tables by hand), keys from the PRIME-DE table (unverified); harvest
+  guidance, decrypted-copy roast, `--decrypted` (see "Derivatives and
+  encrypted collections"). `Collection` gains `password`, `agreement`,
+  `afni_name`, `afni`, `ANY`; `COLLECTIONS` is sorted by site. Data
+  package 0.5.0 (tables of the six; the five page CSVs; 0.4.0 is r63's). Docs pages
+  generated for the six (derivative contents; access sections), index
+  and origins tables. Tests: `test_convert_afni.py` (hand-written
+  HEAD/BRIK, `tests/afni_utils.py`), `test_prime_georgetown.py`,
+  `test_prime_encrypted.py` (no prompt, ciphertext never opened);
+  golden and validator fixtures `prime-georgetown` (0 errors) and
+  validator fixture `prime-nimh`; the umbrella's golden key lists gain
+  `underlay`, `atlas`, `stats`. Review of #63: `wrapper=ANY` strips only
+  the wrapper an archive shows (`Collection.detect_wrapper`: a top
+  folder holding `sub-*` or `dataset_description.json`, never a BIDS
+  folder, `BIDS_FOLDERS`; the first one of the archive, `remap(wrapper=)`),
+  so `derivatives/`, `code/`... of a tree at the root stay out of raw (a
+  note); `afni_member` takes one leading folder with `ANY`; malformed
+  AFNI attributes are `ConvertError`s naming the HEAD (`statistics`,
+  `volume_labels`, `label_table`, `ijk_to_dicom` take `name`); `to_nifti`
+  keeps the stored data type (one factor: the NIfTI scale; several:
+  float32) and codes sform/qform by the view (`xform_code`: +orig 1,
+  +acpc 2, +tlrc 3 Talairach, 4 MNI, else 5 template); the decrypt
+  command quotes paths per platform (`shell_quote`: `shlex.quote` on
+  POSIX, `list2cmdline` on Windows; docs pages POSIX); `info` uses the
+  layout's `sourcedata/`; harvest guides for the ciphertexts on disk and
+  names a failed download; `--decrypted` is refused for a collection of
+  several archives.
+  Merged after r63: `Collection.derivatives` (`Derivative`: the
+  derivative datasets of a raw collection's archives, copied with the
+  key `derivatives`) and a derivatives collection (`kind="derivative"`:
+  its archive's AFNI datasets converted into `derivatives/<afni_name>/`,
+  `datasets/indi/prime/afni.py`, `afni_description`, `afni_readme`) are
+  two mechanisms: the field `derivative` became `afni_name` (the method
+  `Collection.derivative(link)` of r63), the module `derivatives.py`
+  `afni.py`; a derivatives collection has no `derivatives` and no key
+  `derivatives`; georgetown declares its space as r63's `spaces`
+  (`orig` -> its underlay: `spatial_reference`) and `width=None`;
+  `wrapper=ANY` lives in `unwrap`; `COLLECTIONS` stays sorted by site.

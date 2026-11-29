@@ -50,9 +50,12 @@ from brainspresso.datasets.indi.prime import (
 )
 from brainspresso.datasets.indi.prime import phenotype, roaster
 from brainspresso.datasets.indi.prime.collection import (
+    ANY,
     JUNK,
     PRIME_DE,
+    AfniOutput,
     Collection,
+    Derivative,
     Phenotype,
 )
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
@@ -206,8 +209,9 @@ def test_declarations(site):
     assert isinstance(ds, PrimeDataset) and ds.collection is c
     assert ds.summary == f"PRIME-DE: {c.title}"
     assert ds.help_group == HELP_GROUP
-    assert set(c.keys) <= set(c.predicates)
-    assert c.access in ("public", "encrypted") and c.kind == "raw"
+    assert c.kind == "derivative" or set(c.keys) <= set(c.predicates)
+    assert c.access in ("public", "encrypted")
+    assert c.kind in ("raw", "derivative")
     # a bundled table for every collection (the fallback of its page
     # tables, or the table of a page that has none), and a sessions table
     # for a collection with a page table of sessions
@@ -276,11 +280,28 @@ EXTENSIONS = (".nii.gz", ".nii", ".json", ".bval", ".bvec")
 
 
 def listing(site: str) -> list[str]:
-    """Names of the listed members of a collection's archive"""
-    return (DATA / f"{site}.txt").read_text(encoding="utf-8").split()
+    """Names of the listed members of a collection's archive (one per
+    line: georgetown's readme has spaces)"""
+    return [line for line in (DATA / f"{site}.txt").read_text(
+        encoding="utf-8").splitlines() if line.strip()]
 
 
-@pytest.mark.parametrize("site", sorted(COLLECTIONS))
+#: Collections of BIDS-like raw archives that were listed (all but the
+#: encrypted ones, whose contents were never seen, and the derivatives
+#: collection, `test_prime_georgetown.py`)
+LISTED = sorted(s for s, c in COLLECTIONS.items()
+                if c.kind == "raw" and not c.encrypted)
+
+
+def test_listings():
+    """Every collection whose archive can be read has a listing; the
+    encrypted ones have none (`test_prime_encrypted.py`)"""
+    listed = {p.stem for p in DATA.glob("*.txt")
+              if not p.stem.endswith("-derivatives")}
+    assert listed == {s for s, c in COLLECTIONS.items() if not c.encrypted}
+
+
+@pytest.mark.parametrize("site", LISTED)
 def test_keys_cover_the_archive(site):
     """The declared keys of a collection classify every image of its
     archive (the listing of the real archive, names only: a suffix with
@@ -327,7 +348,7 @@ def is_bids_name(rel: str) -> bool:
     return suffix in SUFFIXES[folders[-1]]
 
 
-@pytest.mark.parametrize("site", sorted(COLLECTIONS))
+@pytest.mark.parametrize("site", LISTED)
 def test_rename_rules_give_bids_names(site):
     """Every member of the listing of a collection's archive (in a
     sample: the members seen) maps to a BIDS name of its subject (or to
@@ -368,11 +389,34 @@ def test_declaration_checks(tmp_path, monkeypatch):
     assert c.key_aliases().key_of("sub-1/fmap/sub-1_epi.nii.gz") == "epi"
     dua = Collection(**{**base, "licence": "LicenseRef-NIMH-DUA",
                         "licence_name": "NIMH data use agreement",
-                        "access": "encrypted"})
+                        "access": "encrypted", "password": "Ask INDI",
+                        "archives": ("x_encrypted.tar.gz",)})
     assert dua.licence_info()[0] == "NIMH data use agreement"
-    assert "Access: encrypted" in dua.readme()
-    assert Collection(**{**base, "kind": "derivative"}).kind == "derivative"
+    assert "Access: encrypted archive: Ask INDI" in dua.readme()
+    afni = (AfniOutput("Anat", "anat", "anat/space-orig_T1w", "x"),)
+    derivative = Collection(**{**base, "kind": "derivative",
+                               "afni_name": "x", "afni": afni,
+                               "keys": ("anat",)})
+    assert derivative.kind == "derivative"
     for bad in ({"keys": ("epi",)}, {"licence": "MIT"},
+                {"access": "encrypted"},            # (no password)
+                {"access": "encrypted", "password": "x"},   # (its name)
+                {"password": "x"},                  # (not encrypted)
+                {"kind": "derivative"},             # (no derivative)
+                {"kind": "derivative", "afni_name": "x"},  # (no afni)
+                {"kind": "derivative", "afni_name": "x", "afni": afni},
+                {"kind": "derivative", "afni_name": "x", "afni": afni * 2,
+                 "keys": ("anat",)},
+                # (a derivatives collection has no `derivatives` of r63,
+                # nor their key)
+                {"kind": "derivative", "afni_name": "x", "afni": afni,
+                 "keys": ("anat",), "derivatives": (Derivative("d", "D"),)},
+                {"kind": "derivative", "afni_name": "x", "keys":
+                 ("derivatives",), "afni": (AfniOutput(
+                     "A", "derivatives", "anat/x_T1w", "x"),)},
+                {"kind": "derivative", "afni_name": "a_b", "afni": afni,
+                 "keys": ("anat",)},
+                {"afni_name": "x"}, {"afni": afni},
                 {"licence": "not spdx!"}, {"archives": ()},
                 {"access": "secret"}, {"kind": "mixed"},
                 {"participants": "csv"}, {"drop_entities": ("foo",)},
@@ -804,7 +848,8 @@ def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.requires_prime_data
-@pytest.mark.parametrize("version,older", [("0.4.0", False),
+@pytest.mark.parametrize("version,older", [("0.5.0", False),
+                                           ("0.4.0", True),
                                            ("0.3.0", True),
                                            ("0.2.0", True),
                                            ("0.1.0", True)])
@@ -822,7 +867,7 @@ def test_participants_data_package_without_the_table(
     [note] = tables.notes
     assert f"brainspresso-prime-data {version} has no participants table " \
         "for ohsu: upgrade it" in note
-    assert ("needs 0.4.0 or later" in note) == older
+    assert ("needs 0.5.0 or later" in note) == older
     assert "install it" not in note
 
 
@@ -1603,10 +1648,12 @@ def test_aliases_and_archives_are_unique():
     assert len(files) == len(set(files))
     for c in COLLECTIONS.values():
         # (or none: the BIDS tree at the root of the archives; MADI@700:
-        # a folder of its own name)
+        # a folder of its own name; any folder: an encrypted archive,
+        # never seen; the AFNI folder of georgetown)
         assert c.wrapper in (
             None, f"site-{c.archives[0].removesuffix('.tar.gz')}",
-            *WRAPPERS.get(c.site, ()))
+            *WRAPPERS.get(c.site, ()), *((ANY,) if c.encrypted else ()),
+            *(("Archakov2020",) if c.site == "georgetown" else ())), c.site
 
 
 # ----------------------------------------------------------------------

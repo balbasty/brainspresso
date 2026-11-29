@@ -857,11 +857,14 @@
      "--keys",
      "T1w",
      "T2w",
+     "atlas",
      "bold",
      "derivatives",
      "dwi",
      "fmap",
-     "meta"
+     "meta",
+     "stats",
+     "underlay"
     ],
     "exit": 0,
     "report": {
@@ -3766,11 +3769,14 @@
      "--keys",
      "T1w",
      "T2w",
+     "atlas",
      "bold",
      "derivatives",
      "dwi",
      "fmap",
-     "meta"
+     "meta",
+     "stats",
+     "underlay"
     ],
     "exit": 0,
     "report": {

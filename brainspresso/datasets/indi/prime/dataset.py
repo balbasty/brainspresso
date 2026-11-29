@@ -9,7 +9,10 @@ One class (`PrimeDataset`), one instance per collection
 `bx --help`.
 """
 from logging import getLogger
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+from typing import Annotated, Optional
+
+from cyclopts import Parameter
 
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.prime.collection import (
@@ -26,6 +29,7 @@ from brainspresso.datasets.indi.prime.roaster import (
     roast_spec,
     roasted_subjects,
 )
+from brainspresso.datasets.options import OptionGroup, Panel, option_group
 from brainspresso.errors import UsageError
 from brainspresso.sources.base import Wants
 from brainspresso.sources.index import trusted
@@ -39,6 +43,19 @@ HELP_GROUP = "PRIME-DE collections"
 
 #: Keys of the harvest
 KEYS = ("raw", "meta")
+
+
+@option_group("PRIME-DE (encrypted archive)", Panel.OWN)
+class DecryptedOptions(OptionGroup):
+    """`roast --decrypted PATH` (an encrypted collection)."""
+
+    decrypted: Annotated[Optional[Path], Parameter(
+        help="The archive of the collection as you decrypted it (default: "
+             "its name without `_encrypted`, next to the encrypted one in "
+             "sourcedata/). The encrypted archive is never read; "
+             "brainspresso never asks for or stores its password",
+    )] = None
+
 
 HELP = """
 PRIME-DE: {title}
@@ -54,8 +71,21 @@ Harvest: the archive{s} of the collection from s3://fcp-indi (no
 login), downloaded whole to `sourcedata/`, and the participants table
 of its INDI page (`--keys meta`). Roast: BIDS, with repaired file names
 and sidecars, and a participants table with the species of each
-subject (see `datasets/indi/prime/roaster.py`).
+subject (see `datasets/indi/prime/roaster.py`).{more}
 """
+
+#: The help of a derivatives collection, and of an encrypted one
+HELP_DERIVATIVE = """
+
+Its archive holds derivatives only (AFNI datasets): roast converts them
+to NIfTI in `derivatives/{derivative}/`; the raw dataset has its README
+and description only."""
+HELP_ENCRYPTED = """
+
+Its archive is encrypted: {password}. Harvest downloads the encrypted
+archive and says how to decrypt it; roast reads the copy you decrypted
+(`--decrypted`). brainspresso never asks for, stores or sends a
+password."""
 
 
 class PrimeDataset(Dataset):
@@ -99,11 +129,15 @@ class PrimeDataset(Dataset):
     def help(self):
         """Help of the collection."""
         c = self.collection
+        more = HELP_DERIVATIVE.format(derivative=c.afni_name) \
+            if c.kind == "derivative" else ""
+        if c.encrypted:
+            more += HELP_ENCRYPTED.format(password=c.password)
         return HELP.format(
             title=c.title, species=", ".join(c.species_names),
             sample=c.sample or "-",
             keys=", ".join(c.keys), licence=c.licence_info()[0],
-            url=c.url, s="s" if len(c.archives) > 1 else "")
+            url=c.url, s="s" if len(c.archives) > 1 else "", more=more)
 
     @property
     def harvest_subjects(self):
@@ -135,6 +169,12 @@ class PrimeDataset(Dataset):
         if command == "roast":
             return roast_spec(self.collection)
         return self.keys
+
+    def options(self, command):
+        """`roast --decrypted` (an encrypted collection)."""
+        if command == "roast" and self.collection.encrypted:
+            return {"decrypted": DecryptedOptions}
+        return super().options(command)
 
     def groups(self, command):
         """Harvest: whole archives (no `--ses`)."""
@@ -242,9 +282,14 @@ class PrimeDataset(Dataset):
         which archive holds them is not known: a warning says to harvest
         `raw` too.
         """
-        out = super().harvest(layout, args)
         c = self.collection
         wants = self.wants("harvest", args.keys.keys, args.keys.exclude_keys)
+        try:
+            out = super().harvest(layout, args)
+        finally:
+            # (also after a failed download: says which one failed)
+            if c.encrypted and wants("raw") and not args.dry_run:
+                self.print_access(layout)
         override = list(args.source.source)
         if c.participants != "archive" or not wants("meta") or \
                 wants("raw") or (override and "s3" not in override):
@@ -277,19 +322,69 @@ class PrimeDataset(Dataset):
         """The archives on s3://fcp-indi, the table of the INDI page."""
         return sources(self.collection)
 
+    def print_access(self, layout) -> None:
+        """
+        Print how to get the password and decrypt the archives.
+
+        After a harvest of an encrypted collection: for each encrypted
+        archive on disk (`Collection.access_guidance`); one that is not
+        there is named as a failed download. Never asks for a password.
+        """
+        c = self.collection
+        source = Path(layout.source) if layout is not None else \
+            Path("sourcedata")
+        found = tuple(a for a in c.archives if (source / a).is_file())
+        for archive in c.archives:
+            if archive not in found:
+                print(f"{c.name}: the download of {archive} failed (it is "
+                      f"not in {source}): harvest again")
+        if found:
+            for line in c.access_guidance(source, found):
+                print(line)
+
     def roast_options(self, args):
-        """The collection that the roaster roasts."""
-        return {"collection": self.collection.site}
+        """
+        The collection that the roaster roasts.
+
+        And, for an encrypted one, `--decrypted` (`roaster.
+        decrypted_archive`).
+        """
+        out = {"collection": self.collection.site}
+        if self.collection.encrypted:
+            decrypted = args.extra("decrypted", "decrypted", None)
+            if decrypted is not None:
+                out["decrypted"] = str(Path(decrypted).expanduser()
+                                       .absolute())
+        return out
 
     def describe(self, command):
         """Help of roast."""
+        if command == "roast" and self.collection.kind == "derivative":
+            c = self.collection
+            return (
+                f"Convert the AFNI datasets of {self.title} to NIfTI, in "
+                f"the derivative dataset `derivatives/{c.afni_name}/`.\n\n"
+                "Each dataset (`--keys "
+                + " ".join(c.keys) + "`) is written as its BIDS file, "
+                "with a sidecar from its AFNI header (the labels and "
+                "statistics of its sub-bricks; the labels of an atlas in "
+                "a `.tsv`). `participants.tsv` (species, and what the INDI "
+                "page says of each subject) is that of the derivative "
+                f"dataset, from the curated table of {DATA_PACKAGE}; the "
+                "raw dataset has its README and description only."
+            )
         if command == "roast":
             c = self.collection
             first = "the archive's own `participants.tsv`, else from " \
                 if c.participants == "archive" else ""
+            encrypted = (
+                " The collection is encrypted: roast reads the archive "
+                "that you decrypted (`--decrypted`, else its name without "
+                "`_encrypted` in sourcedata/), never the encrypted one."
+                if c.encrypted else "")
             return (
                 f"Convert the archive{'s' if len(c.archives) > 1 else ''} "
-                f"of {self.title} to BIDS.\n\n"
+                f"of {self.title} to BIDS.{encrypted}\n\n"
                 "Images are copied as they are, their file names and "
                 "sidecars repaired (`run_1` and entity order; misspelt "
                 "keys, `TaskName`). `participants.tsv` (species, sex, age, "
@@ -341,11 +436,19 @@ class PrimeDataset(Dataset):
         if c.sample:
             print(f"  sample: {c.sample}")
         print(f"  license: {c.licence}")
-        print(f"  access: {c.access}" + (" (a password from INDI, after a "
-                                         "data use agreement)"
-                                         if c.access == "encrypted" else ""))
+        print(f"  access: {c.access}" + (f" ({c.password})"
+                                         if c.encrypted else ""))
+        if c.encrypted:
+            source = Path(layout.source) if layout is not None else \
+                Path("sourcedata")
+            for name in c.archives:
+                print(f"  decrypt: {c.decrypt_command(name, source)}")
+            print("  contents: never seen (the archive is encrypted): "
+                  "keys from the table of collections of the PRIME-DE "
+                  "page, unverified")
         if c.kind != "raw":
-            print(f"  kind: {c.kind}")
+            print(f"  kind: {c.kind} (derivatives/{c.afni_name}/: AFNI "
+                  f"datasets converted to NIfTI)")
         print(f"  archives: {c.archive_summary()}")
         if c.derivatives:
             print(f"  derivatives (--keys {DERIVATIVES}): "

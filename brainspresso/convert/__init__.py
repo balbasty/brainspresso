@@ -7,6 +7,8 @@ Also between the formats of nibabel.
 * `nrrd`: NRRD (`.nrrd`, `.nhdr`), with DWI gradients, `nrrd_to_nifti`;
 * `analyze`: Analyze pairs (`.hdr` + `.img`, paths or members of an
   open archive), `analyze_to_nifti`;
+* `afni`: AFNI datasets (`.HEAD` + `.BRIK[.gz]`; labels, statistics and
+  atlas tables of the header), `afni_to_nifti`;
 * `nibabel`: what nibabel reads (`.mgz`/`.mgh`...), `nibabel_convert`
   and its action `BabelConvert`;
 * `nifti`: NIfTI names and headers (`image_ext`, `header_tr`);
@@ -37,7 +39,8 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
 from brainspresso.actions.action import Action, IfExistsChoice, Kind
-from brainspresso.convert import analyze, metaimage, nrrd
+from brainspresso.convert import afni, analyze, metaimage, nrrd
+from brainspresso.convert.afni import afni_to_nifti
 from brainspresso.convert.analyze import analyze_to_nifti
 from brainspresso.convert.base import ConvertError
 from brainspresso.convert.metaimage import metaimage_to_nifti
@@ -45,7 +48,8 @@ from brainspresso.convert.nibabel import BabelConvert, nibabel_convert
 from brainspresso.convert.nrrd import nrrd_to_nifti
 
 __all__ = ["CONVERTERS", "SOURCES", "BabelConvert", "Convert",
-           "ConvertError", "convert", "converter_of", "sources_of"]
+           "ConvertError", "afni_to_nifti", "convert", "converter_of",
+           "sources_of"]
 
 
 def _analyze(src: str | os.PathLike, dst: str | os.PathLike,
@@ -65,6 +69,8 @@ CONVERTERS: dict[str, Callable] = {
     ".img": _analyze,
     ".mgz": nibabel_convert,
     ".mgh": nibabel_convert,
+    ".head": afni_to_nifti,
+    ".brik": afni_to_nifti,
 }
 
 
@@ -78,6 +84,8 @@ SOURCES: dict[str, Callable[[Path], list[Path]]] = {
     ".nhdr": nrrd.sources,
     ".hdr": analyze.sources,
     ".img": analyze.sources,
+    ".head": afni.sources,
+    ".brik": afni.sources,
 }
 
 

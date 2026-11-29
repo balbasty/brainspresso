@@ -2146,7 +2146,9 @@ collection follows (r57):
   row; sessions tables per subject). `Note`: an action of no output (a
   row of the display, tag `notes`, logged as a warning), which
   `PrimeDataset.roast` prints again after the display (the console log
-  is hidden while it is shown).
+  is hidden while it is shown), from `Report.notes` (the actions done
+  with a message: those of shards in worker processes, and those that
+  a skipped shard replays from its task record, `notes`).
 * **Curated tables** (owner decision): CC BY-NC-SA 4.0 content, so a
   data package of its own in this repository,
   `packages/brainspresso-prime-data/` (`brainspresso_prime_data`, its own

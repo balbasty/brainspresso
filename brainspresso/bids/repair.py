@@ -69,6 +69,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import math
 import re
 from logging import getLogger
 from pathlib import Path
@@ -150,6 +151,8 @@ def to_number(value, key: str = ""):
     text = value.strip()
     try:
         number = float(text)
+        if not math.isfinite(number):
+            return None         # ("NaN", "inf": no JSON number)
         return int(number) if number.is_integer() else number
     except ValueError:
         pass

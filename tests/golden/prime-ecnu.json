@@ -2,7 +2,7 @@
  "flat/default": {
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
-   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -25,7 +25,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -239,6 +239,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
      "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
@@ -314,7 +326,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -325,7 +337,7 @@
  "flat/keys-all": {
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
-   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -348,7 +360,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -569,6 +581,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
      "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
@@ -644,7 +668,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -753,6 +777,13 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
      "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
@@ -815,7 +846,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -826,7 +857,7 @@
  "flat/keys-meta": {
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
-   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
@@ -835,7 +866,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -896,7 +927,7 @@
  "flat/rerun": {
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
-   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -919,7 +950,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -1196,6 +1227,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
      "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
@@ -1271,7 +1314,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -1282,7 +1325,7 @@
  "flat/sidecars-only": {
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
-   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -1299,7 +1342,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -1480,6 +1523,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
      "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
@@ -1549,7 +1604,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -1562,7 +1617,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -1589,7 +1644,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -1809,6 +1864,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
      "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
@@ -1884,7 +1951,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -1897,7 +1964,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -1924,7 +1991,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -2151,6 +2218,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
      "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
@@ -2226,7 +2305,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -2347,6 +2426,13 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
      "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
@@ -2409,7 +2495,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -2422,7 +2508,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
@@ -2435,7 +2521,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -2504,7 +2590,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -2531,7 +2617,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -2820,6 +2906,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
      "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
@@ -2895,7 +2993,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -2908,7 +3006,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -2929,7 +3027,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -3116,6 +3214,18 @@
       ]
      ]
     ],
+    "notes": [
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json"
+     ],
+     [
+      "notes",
+      "ecnu.tar.gz",
+      "prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
+     ]
+    ],
     "outputs": [
      "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
      "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
@@ -3185,7 +3295,7 @@
       "032211"
      ]
     },
-    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
+    "signature": "ad51724da22a4dbf4519e8278e3881b04327573308e9c84a87cb7f9467ca8216",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",

@@ -4644,8 +4644,19 @@ up as an XPASS failure once fixed (then drop the marker).
   source the keys of its own group (`Wants.restrict`), so the s3 source
   of `raw` never saw `meta` and its index skipped part 1 (the tables);
   `PrimeDataset.index_needs` reads `Wants.unrestricted()` (new: the
-  keys of the whole harvest), so `harvest --sub` keeps part 1 unless
-  `--keys raw`. Smaller changes: `PrimeS3.list` lists a folder of parts
+  keys of the whole harvest), so `harvest --sub` keeps part 1 only when
+  `meta` is among the wanted keys (not with `--keys raw`). `--keys meta` alone runs no s3 source (`plan_sources`): for a
+  `participants="archive"` collection `PrimeDataset.harvest` then also
+  fetches the archives whose trusted index holds the top-level tables
+  (`table_archives`); without indexes, which archive holds them is not
+  known (a warning: harvest `--keys raw meta`). The roast note of tables
+  not staged names only those archives where an index says which, and
+  gives the command that gets them (`--keys meta` with indexes, `--keys
+  raw meta` without). A collection is in parts when its archives share
+  one folder (`Collection.parts_folder`, `archive_summary`: `info` and
+  the docs say "30 parts, first to last"). The PRIME-DE tests read and
+  write text files as UTF-8 (Windows CI decoded the README's en dash with
+  cp1252), as do the config loader (YAML) and `skipped_archives`. Smaller changes: `PrimeS3.list` lists a folder of parts
   once (`UWMadison/`: one request, not 30); the roast note of tables not
   staged names the first three of many archives (`roaster.some`); the
   README and roast help say where an archive-table collection's table

@@ -114,7 +114,7 @@ def make_tar(path: Path, members: dict, mode="w:gz", dirs=()):
 def read_tsv(path: Path) -> list[list[str]]:
     return [
         line.split("\t")
-        for line in Path(path).read_text().splitlines() if line
+        for line in Path(path).read_text(encoding="utf-8").splitlines() if line
     ]
 
 

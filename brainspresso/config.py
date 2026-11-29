@@ -623,7 +623,7 @@ def read_file(path: Path) -> dict:
             except ImportError as e:
                 raise ConfigError(f"Config {path}: YAML files need PyYAML "
                                   f"(pip install pyyaml)") from e
-            data = yaml.safe_load(path.read_text()) or {}
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         elif suffix == ".toml":
             with path.open("rb") as f:
                 data = tomllib.load(f)

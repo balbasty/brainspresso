@@ -168,11 +168,14 @@ PAGES = {
         "`DatasetDOI`: 10.1016/j.neuron.2019.12.023), `participants.json` "
         "and `participants.tsv`, whose cells are all quoted. Harvest takes "
         "`--sub`: with bundled archive indexes, it downloads only the parts "
-        "that hold a selected subject (and part 1, for its tables, unless "
-        "`--keys raw`); without them, every part. The page says that site "
-        "1 also provides magnitude and phase field map images, and "
-        "recommends the real and imaginary ones (the rounding of GE phase "
-        "images).")),
+        "that hold a selected subject, and part 1 for its tables only when "
+        "`meta` is among the wanted keys (no `--keys`, or `--keys meta`; "
+        "not `--keys raw`); `--keys meta` alone fetches "
+        "part 1 (and the page table). Without indexes, every part is "
+        "downloaded, and `--keys meta` alone fetches no part. The page "
+        "says that site 1 also provides magnitude and phase field map "
+        "images, and recommends the real and imaginary ones (the rounding "
+        "of GE phase images).")),
 }
 
 #: What the listing of a sampled collection shows, if not the first
@@ -194,8 +197,8 @@ def size(n: int) -> str:
 
 
 def archives(c) -> str:
-    """The archives of a collection (the first and last of many parts)."""
-    if len(c.archives) > 3:
+    """The archives of a collection (the first and last of its parts)."""
+    if c.parts_folder:
         return (f"{len(c.archives)} parts, `{c.archives[0]}` to "
                 f"`{c.archives[-1]}`")
     return ", ".join(f"`{a}`" for a in c.archives)
@@ -215,7 +218,8 @@ def patterns(c) -> dict[str, list[str]]:
     """BIDS paths of each key in the listing, labels generalised."""
     selection = c.key_aliases().selection()
     out: dict[str, list[str]] = {}
-    for name in (LISTINGS / f"{c.site}.txt").read_text().split():
+    listing = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8")
+    for name in listing.split():
         rel = c.remap(tuple(name.split("/")))
         if rel is None or "/" not in rel or not rel.endswith(".nii.gz"):
             continue
@@ -277,9 +281,12 @@ def page(site: str) -> str:
         meta += (f"; `sub-<label>/sub-<label>_sessions.tsv`: "
                  f"{', '.join(sessions)}")
     lines += [f"| `meta` | {meta} |", ""]
-    names = (LISTINGS / f"{c.site}.txt").read_text().split()
+    names = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8").split()
     label = next(filter(None, (c.subject_of(tuple(n.split("/")))
-                               for n in names)))
+                               for n in names)), None)
+    if label is None:
+        raise SystemExit(f"{LISTINGS / f'{c.site}.txt'}: no member of a "
+                         f"subject (the listing of {c.name})")
     sidecars = any(n.endswith(".json") and "/" in n for n in names)
     sessions = any("/ses-" in n for n in names)
     lines.append(

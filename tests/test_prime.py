@@ -149,7 +149,8 @@ def make_source(root, csv=CSV):
              dirs=[W, f"{W}/sub-{S1}", f"{W}/sub-{S1}/ses-001"])
     if csv is not None:
         (src / "phenotype").mkdir(parents=True, exist_ok=True)
-        (src / "phenotype" / "ecnu-kwok.csv").write_text(csv, newline="")
+        (src / "phenotype" / "ecnu-kwok.csv").write_text(csv, newline="",
+            encoding="utf-8")
     return root
 
 
@@ -181,7 +182,7 @@ KEYS = {"meta", "T1w", "T2w", "bold", "dwi"}
 
 
 def sidecar(root, rel):
-    return json.loads(raw_file(root, rel).read_text())
+    return json.loads(raw_file(root, rel).read_text(encoding="utf-8"))
 
 
 # ----------------------------------------------------------------------
@@ -264,7 +265,7 @@ EXTENSIONS = (".nii.gz", ".nii", ".json", ".bval", ".bvec")
 
 def listing(site: str) -> list[str]:
     """Names of the listed members of a collection's archive"""
-    return (DATA / f"{site}.txt").read_text().split()
+    return (DATA / f"{site}.txt").read_text(encoding="utf-8").split()
 
 
 @pytest.mark.parametrize("site", sorted(COLLECTIONS))
@@ -451,10 +452,12 @@ def test_roast_all(root, caplog):
     assert raw_file(root, ses(S3, "dwi", "run-1_dwi.bval")).read_bytes() \
         == b"0 1000\n"
     # curated top-level files (not the archive's description)
-    desc = json.loads(raw_file(root, "dataset_description.json").read_text())
+    desc = json.loads(raw_file(root, "dataset_description.json").read_text(
+        encoding="utf-8"))
     assert desc == ECNU.description()
     assert desc["License"] == "CC-BY-NC-SA-4.0"
-    assert raw_file(root, "README").read_text() == ECNU.readme()
+    assert raw_file(root, "README").read_text(
+        encoding="utf-8") == ECNU.readme()
     rows = read_tsv(raw_file(root, "participants.tsv"))
     assert rows == [
         ["participant_id", "species", "sex", "age", "weight"],
@@ -470,7 +473,8 @@ def test_roast_all(root, caplog):
         f"sub-{S1}", f"sub-{S2}", f"sub-{S3}"]
     assert "phenotype rows for subjects not in the archive, not written: " \
         "sub-032299" in caplog.text
-    meta = json.loads(raw_file(root, "participants.json").read_text())
+    meta = json.loads(raw_file(root, "participants.json").read_text(
+        encoding="utf-8"))
     assert meta["age"]["Units"] == "year" and "species" in meta
     # warnings: the synthetic table is not the one of the map; the
     # sidecar without image; the member outside the subject folders
@@ -576,7 +580,8 @@ def templates(tmp_path, monkeypatch):
 
     def declare(**files):
         for name, content in files.items():
-            (folder / "ecnu" / name).write_text(json.dumps(content))
+            (folder / "ecnu" / name).write_text(json.dumps(content),
+                encoding="utf-8")
         monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
             ECNU, sidecars=tuple(files)))
         return roaster.python_roast("ecnu")
@@ -592,7 +597,7 @@ def test_sidecar_templates(tmp_path, templates):
     make_source(root)
     report = roast_t(root, keys=["T1w"], display=False)
     assert not report.errors, report.errors
-    assert json.loads((root / "T1w.json").read_text()) == {
+    assert json.loads((root / "T1w.json").read_text(encoding="utf-8")) == {
         "Manufacturer": "X"}
     # the archive's T1w sidecars are written as they are (no merge)
     assert sidecar(root, ses(S2, "anat", "run-1_T1w.json")) == {
@@ -623,7 +628,8 @@ def test_sidecar_templates_give_required_fields(tmp_path, templates,
     assert sidecar(root, ses(S2, "func", "task-rest_run-1_bold.json")) == {}
     assert not raw_file(root, ses(S3, "func",
                                   "task-rest_run-1_bold.json")).exists()
-    assert json.loads((root / "task-rest_bold.json").read_text()) == {
+    assert json.loads((root / "task-rest_bold.json").read_text(
+        encoding="utf-8")) == {
         "RepetitionTime": 2.5, "TaskName": "Resting state"}
 
 
@@ -684,7 +690,7 @@ def tables_of(tmp_path, text=None, collection=ECNU, name="ecnu-kwok.csv"):
     source = tmp_path / "sourcedata"
     (source / "phenotype").mkdir(parents=True, exist_ok=True)
     if text is not None:
-        (source / "phenotype" / name).write_text(text)
+        (source / "phenotype" / name).write_text(text, encoding="utf-8")
     return phenotype.page_tables(collection, source)
 
 
@@ -742,7 +748,8 @@ def test_participants_without_page_table(tmp_path, capsys):
         assert "ecnu-kwok.csv not found in sourcedata/phenotype/" in out
         assert f"{PKG} is used" in out
     original = layout_of(root).original(root / "participants.tsv")
-    assert original.read_text() == ECNU.fallback.read_text()
+    assert original.read_text(encoding="utf-8") == ECNU.fallback.read_text(
+        encoding="utf-8")
     chen = COLLECTIONS["ecnu-chen"]
     tables = phenotype.page_tables(chen, tmp_path / "sourcedata")
     assert len(tables.participants) == 10 and tables.notes == []
@@ -807,21 +814,23 @@ def test_data_package_version():
     one that brainspresso's `prime-data` extra requires"""
     repo = Path(__file__).parents[1]
     pyproject = (repo / "packages" / "brainspresso-prime-data" /
-                 "pyproject.toml").read_text()
+                 "pyproject.toml").read_text(encoding="utf-8")
     init = (repo / "packages" / "brainspresso-prime-data" / "src" /
-            "brainspresso_prime_data" / "__init__.py").read_text()
+            "brainspresso_prime_data" / "__init__.py").read_text(
+                encoding="utf-8")
     version = collection_module.DATA_VERSION
     assert f'\nversion = "{version}"\n' in pyproject
     assert f'\n__version__ = "{version}"\n' in init
     assert f"brainspresso-prime-data>={version}\n" in \
-        (repo / "setup.cfg").read_text()
+        (repo / "setup.cfg").read_text(encoding="utf-8")
 
 
 def test_participants_completed_from_disk(root):
     """Subjects on disk that the table does not list get a row (species
     of the collection, n/a elsewhere): princeton's case"""
     csv = root / "sourcedata" / "phenotype" / "ecnu-kwok.csv"
-    csv.write_text(CSV.replace(f"{int(S3)},2.75,4.6,F\r\n", ""))
+    csv.write_text(CSV.replace(f"{int(S3)},2.75,4.6,F\r\n", ""),
+        encoding="utf-8")
     report = roast(root, display=False)
     assert not report.errors
     rows = read_tsv(raw_file(root, "participants.tsv"))
@@ -854,11 +863,13 @@ def test_page_table_maps(tmp_path):
     (source / "people.csv").write_text(
         "ID,Species,Sex,W,DOB,Origin\n"
         "1,Macaca mulatta (Rhesus),M,5500,1/1/14,China\n"
-        "2,mmulatta,F,,,\n3,Macaque  fascicularis,,4000,7/1/15,\n")
-    (source / "more.csv").write_text("ID,Sex,Cage\n3,F,A\n4,M,B\n")
+        "2,mmulatta,F,,,\n3,Macaque  fascicularis,,4000,7/1/15,\n",
+            encoding="utf-8")
+    (source / "more.csv").write_text("ID,Sex,Cage\n3,F,A\n4,M,B\n",
+        encoding="utf-8")
     (source / "visits.csv").write_text(
-        "ID,Session,Age (months)\n1,1,72\n1,2,78\n3,1,54\n")
-    (source / "notes.csv").write_text("transposed,table\n")
+        "ID,Session,Age (months)\n1,1,72\n1,2,78\n3,1,54\n", encoding="utf-8")
+    (source / "notes.csv").write_text("transposed,table\n", encoding="utf-8")
     tables = phenotype.page_tables(c, tmp_path / "sourcedata")
     assert phenotype.header(c) == ["participant_id", "species", "sex",
                                    "age", "weight", "origin", "cage"]
@@ -898,7 +909,7 @@ def test_sessions_tables_written(tmp_path, monkeypatch):
     assert read_tsv(root / f"sub-{S1}" / f"sub-{S1}_sessions.tsv") == [
         ["session_id", "weight"], ["ses-001", "3.7"]]
     assert json.loads((root / f"sub-{S1}" / f"sub-{S1}_sessions.json")
-                      .read_text())["weight"]["Units"] == "kg"
+                      .read_text(encoding="utf-8"))["weight"]["Units"] == "kg"
     assert not (root / "sub-032299").exists()
 
 
@@ -932,7 +943,7 @@ def test_participants_from_the_archive(tmp_path, monkeypatch):
         ["sub-032210", "Macaca mulatta", "n/a"],
         ["sub-032211", "Macaca mulatta", "n/a"],
     ]
-    meta = json.loads((root / "participants.json").read_text())
+    meta = json.loads((root / "participants.json").read_text(encoding="utf-8"))
     assert meta["sex"] == {"Description": "Sex"} and "species" in meta
     assert read_tsv(root / "phenotype" / "scores.tsv") == [
         ["participant_id", "score"], ["sub-032209", "1"]]
@@ -962,15 +973,15 @@ def test_make_prime_phenotypes(tmp_path, monkeypatch, capsys):
     it; it offers only the collections whose page table a map reads"""
     monkeypatch.setattr(script, "TABLES", tmp_path / "tables")
     csv = tmp_path / "t.csv"
-    csv.write_text(CSV)
+    csv.write_text(CSV, encoding="utf-8")
     assert script.main(["ecnu", str(csv)]) == 2
     assert "is not the one of the map" in capsys.readouterr().err
     assert script.main(["ecnu", str(csv), "--force"]) == 0
     out = tmp_path / "tables" / "ecnu" / "participants.tsv"
-    assert out.read_text().splitlines()[1] == \
+    assert out.read_text(encoding="utf-8").splitlines()[1] == \
         f"sub-{S1}\tMacaca mulatta\tM\t3.5\t3.7"
     assert script.main(["ecnu", str(csv), "--force", "--check"]) == 0
-    out.write_text("edited")
+    out.write_text("edited", encoding="utf-8")
     assert script.main(["ecnu", str(csv), "--force", "--check"]) == 1
     assert "ecnu-chen" not in script.mapped()
     with pytest.raises(SystemExit):
@@ -984,10 +995,10 @@ def test_make_prime_phenotypes(tmp_path, monkeypatch, capsys):
         "site-ohsu/sub-032217/ses-001/anat/sub-032217_ses-001_run-1_T1w"
         ".nii.gz\n\nsite-ohsu/dataset_description.json\n  \n"
         "site-ohsu/sub-032216/ses-001/anat/sub-032216_ses-001_run-1_T2w"
-        ".nii.gz\nsite-ohsu/sub-032215/notes on it.txt\n")
+        ".nii.gz\nsite-ohsu/sub-032215/notes on it.txt\n", encoding="utf-8")
     assert script.main(["ohsu", "--listing", str(listing)]) == 0
     out = tmp_path / "tables" / "ohsu" / "participants.tsv"
-    assert out.read_text().splitlines() == [
+    assert out.read_text(encoding="utf-8").splitlines() == [
         "participant_id\tspecies\tsex\tage\tweight",
         "sub-032215\tMacaca mulatta\tM\t5\tn/a",
         "sub-032216\tMacaca mulatta\tM\t5\tn/a",
@@ -1235,7 +1246,7 @@ def test_harvest_sub_with_indexes(tmp_path, host, monkeypatch, caplog):
     assert not (src / "ecnu.tar.gz").exists()
     assert "ecnu.tar.gz" in json.loads(
         (tmp_path / "PRIME-DE" / "ecnu" / ".brainspresso" /
-         "skipped_archives.json").read_text())
+         "skipped_archives.json").read_text(encoding="utf-8"))
     root = tmp_path / "PRIME-DE" / "ecnu"
     report = roaster.python_roast("ecnu")(root, sub=[32212], display=False)
     assert not report.errors, report.errors
@@ -1347,7 +1358,8 @@ def test_sidecar_with_nan(tmp_path):
     })
     report = roast(root, keys=["T1w"], display=False)
     assert not report.errors, report.errors
-    text = raw_file(root, ses(S1, "anat", "run-1_T1w.json")).read_text()
+    text = raw_file(root, ses(S1, "anat", "run-1_T1w.json")).read_text(
+        encoding="utf-8")
 
     def strict(value):
         raise ValueError(value)
@@ -1385,12 +1397,15 @@ def test_tables_archive_skipped_by_harvest(tmp_path, monkeypatch, capsys):
     state = Path(layout_of(root).state)
     state.mkdir(parents=True, exist_ok=True)
     (state / "skipped_archives.json").write_text(json.dumps(
-        {"tables.tar.gz": {"source": "s3", "subjects": []}}))
+        {"tables.tar.gz": {"source": "s3", "subjects": []}}), encoding="utf-8")
     bx("prime-ecnu", "roast", "--out", root, "--sub", S1)
     out = capsys.readouterr().out
     assert "not harvested, tables.tar.gz may hold the tables of the " \
            "collection" in out
-    assert "--keys meta" in out and "roast its images once" not in out
+    # (no index says which archive holds them: a harvest of raw and meta)
+    assert "harvest with `--keys raw meta` (or no `--keys`) and the same " \
+        "--sub" in out
+    assert "roast its images once" not in out
 
 
 def test_phenotype_tables_of_the_archive_repaired(tmp_path, monkeypatch):
@@ -1436,7 +1451,8 @@ def test_sidecar_with_nan_as_text(tmp_path):
     })
     report = roast(root, keys=["T1w"], display=False)
     assert not report.errors, report.errors
-    text = raw_file(root, ses(S1, "anat", "run-1_T1w.json")).read_text()
+    text = raw_file(root, ses(S1, "anat", "run-1_T1w.json")).read_text(
+        encoding="utf-8")
 
     def strict(value):
         raise ValueError(value)
@@ -1507,6 +1523,7 @@ def test_tables_archive_missing(tmp_path, monkeypatch, capsys):
     bx("prime-ecnu", "roast", "--out", root)
     out = capsys.readouterr().out
     assert "tables.tar.gz not found in sourcedata/" in out
+    assert "`--keys raw meta`" in out
     assert "roast its images once" not in out
 
 
@@ -1665,9 +1682,10 @@ def test_roast_nki(tmp_path):
         ["session_id", "mion"], ["ses-010", "Yes"]]
     bold = json.loads((root / "sub-032144" / "ses-005" / "func" /
                        "sub-032144_ses-005_task-rest_run-1_bold.json")
-                      .read_text())
+                      .read_text(encoding="utf-8"))
     assert bold["TaskName"] == "rest"
-    desc = json.loads((root / "dataset_description.json").read_text())
+    desc = json.loads((root / "dataset_description.json").read_text(
+        encoding="utf-8"))
     assert desc == COLLECTIONS["nki"].description()
 
 
@@ -1690,7 +1708,7 @@ def test_roast_mountsinai_s(tmp_path):
         f"{anat}acq-mp2rageinv2_run-1_T1w.nii.gz",
     }
     assert json.loads((root / f"{anat}acq-mp2rageinv1_run-1_T1w.json")
-                      .read_text()) == {"EchoTime": 0.003,
+                      .read_text(encoding="utf-8")) == {"EchoTime": 0.003,
                                         "TI": "0.650/1.82"}
     assert read_tsv(root / "participants.tsv")[:2] == [
         ["participant_id", "species", "sex", "age", "weight", "housing"],
@@ -1720,17 +1738,19 @@ def test_roast_ion(tmp_path):
         ".json",
     }
     assert json.loads((root / f"sub-{a}/ses-001/anat/sub-{a}_ses-001_run-1"
-                       "_T1w.json").read_text()) == {"EchoTime": 0.00312,
+                       "_T1w.json").read_text(
+                           encoding="utf-8")) == {"EchoTime": 0.00312,
                                                      "Slice": 44}
     bold = json.loads((root / f"sub-{b}/ses-001/func/sub-{b}_ses-001_task-"
-                       "resting_run-1_bold.json").read_text())
+                       "resting_run-1_bold.json").read_text(encoding="utf-8"))
     assert bold == {"TaskName": "resting", "RepetitionTime": 2.0}
     assert read_tsv(root / "participants.tsv") == [
         ["participant_id", "species", "sex", "age", "weight", "scanner"],
         [f"sub-{a}", "Macaca mulatta", "M", "5.81", "9.8", "Trio"],
         [f"sub-{b}", "Macaca fascicularis", "F", "5.38", "5", "AC88"],
     ]
-    assert "Trio" in json.loads((root / "participants.json").read_text())[
+    assert "Trio" in json.loads((root / "participants.json").read_text(
+        encoding="utf-8"))[
         "scanner"]["Description"]
 
 
@@ -1749,14 +1769,15 @@ def test_roast_caltech(tmp_path):
         f"sub-{s}/ses-001/func/sub-{s}_ses-001_task-movie_run-{r}_bold{e}"
         for s, r in ((a, 1), (a, 2), (b, 1)) for e in (".nii.gz", ".json")}
     bold = json.loads((root / f"sub-{b}/ses-001/func/sub-{b}_ses-001_task-"
-                       "movie_run-1_bold.json").read_text())
+                       "movie_run-1_bold.json").read_text(encoding="utf-8"))
     assert bold == {"TaskName": "movie", "RepetitionTime": 2.0}
     assert read_tsv(root / "participants.tsv") == [
         ["participant_id", "species", "sex", "age", "weight"],
         [f"sub-{a}", "Macaca mulatta", "M", "n/a", "n/a"],
         [f"sub-{b}", "Macaca mulatta", "M", "n/a", "n/a"],
     ]
-    sex = json.loads((root / "participants.json").read_text())["sex"]
+    sex = json.loads((root / "participants.json").read_text(
+        encoding="utf-8"))["sex"]
     assert "both male" in sex["Description"]
     assert "caltech.html" in sex["Description"]
 
@@ -1774,7 +1795,7 @@ def test_roast_neurospin(tmp_path):
             "ManufacturesModelName": "Tim Trio", "Manufacturer": "Siemens"}),
         f"{name}.nii.gz": nii_bytes((2, 2, 2, 3), tr=1.0),
     })
-    assert json.loads((root / f"{name}.json").read_text()) == {
+    assert json.loads((root / f"{name}.json").read_text(encoding="utf-8")) == {
         "RepetitionTime": 1.0, "EchoTime": 0.02,
         "MagneticFieldStrength": 3.0, "TaskName": "Resting",
         "ManufacturersModelName": "Tim Trio", "Manufacturer": "Siemens"}
@@ -1825,7 +1846,7 @@ def test_roast_rockefeller(tmp_path, capsys):
         [f"sub-{a}", "n/a", "M", "n/a", "n/a"],
         [f"sub-{b}", "n/a", "M", "n/a", "n/a"],
     ]
-    assert json.loads((root / f"{name}.json").read_text()) == {
+    assert json.loads((root / f"{name}.json").read_text(encoding="utf-8")) == {
         "RepetitionTime": 2.53, "InversionTime": 1.1, "EchoTime": 0.00307,
         "Slice": 240.0}
 
@@ -1850,7 +1871,7 @@ def test_docs_pages(capsys):
     """Every collection has a documentation page, in the navigation; the
     generated ones are up to date (`scripts/make_prime_docs.py`)"""
     repo = Path(__file__).parents[1]
-    nav = (repo / "zensical.toml").read_text()
+    nav = (repo / "zensical.toml").read_text(encoding="utf-8")
     for site in COLLECTIONS:
         assert (docs_script.DOCS / f"{site}.md").is_file(), site
         assert f'"origins/indi/prime/{site}.md"' in nav, site
@@ -1953,7 +1974,8 @@ def test_roast_ion_qcq_collision(tmp_path):
     assert "qcq-SiemensTimTrioAC88_run-1_T1w.nii.gz" in error
     assert "qcq-SiemensTimTrio_run-1_T1w.nii.gz" in error
     assert (root / f"{anat}_run-1_T1w.nii.gz").is_file()
-    assert "naming both members" in (docs_script.DOCS / "ion.md").read_text()
+    assert "naming both members" in (docs_script.DOCS / "ion.md").read_text(
+        encoding="utf-8")
     # a shard that failed after reading its archive still checks `--sub`
     # (only an unreadable archive does not: `unreadable_archives`)
     assert not roaster.unreadable_archives(layout_of(root))
@@ -2050,10 +2072,10 @@ def test_roast_rochester(tmp_path):
         for e in (".nii.gz", ".json")}
     for d in ("FH", "HF"):
         bold = json.loads((root / f"{a}/func/sub-{R1}_ses-001_task-rest_dir-"
-                           f"{d}_bold.json").read_text())
+                           f"{d}_bold.json").read_text(encoding="utf-8"))
         assert bold == {"TaskName": "rest", "RepetitionTime": 2.73}
     assert json.loads((root / f"{a}/fmap/sub-{R1}_ses-001_acq-fMRI_dir-FH"
-                       "_epi.json").read_text()) == {}
+                       "_epi.json").read_text(encoding="utf-8")) == {}
     assert read_tsv(root / "participants.tsv") == [
         ["participant_id", "species", "sex", "age", "weight", "isoflurane"],
         [f"sub-{R1}", "Macaca fascicularis", "F", "3", "3.1", "1.5"],
@@ -2189,7 +2211,8 @@ def test_uwmadison_parts_skipped_by_indexes(tmp_path, host, uwmadison,
     assert not any(UWM_PARTS[1] in k for k, _ in host.gets)
     assert (src / "phenotype" / "uwmadison.csv").is_file()
     assert Path(UWM_PARTS[1]).name in json.loads(
-        (root / ".brainspresso" / "skipped_archives.json").read_text())
+        (root / ".brainspresso" / "skipped_archives.json").read_text(
+            encoding="utf-8"))
     bx("prime-uwmadison", "roast", tmp_path, "--sub", "2102")
     assert raw_tree(root) == META | {
         "sub-2102/anat/sub-2102_T1w.nii.gz", "sub-2102/anat/sub-2102_T1w.json",
@@ -2205,19 +2228,25 @@ def test_uwmadison_parts_skipped_by_indexes(tmp_path, host, uwmadison,
         header, ["sub-1001", "Macaca mulatta", "1.756164384", "M"],
         ["sub-1002", "Macaca mulatta", "1.783561644", "F"],
         ["sub-2102", "Macaca mulatta", "2.5", "F"]]
-    meta = json.loads(raw_file(root, "participants.json").read_text())
+    meta = json.loads(raw_file(root, "participants.json").read_text(
+        encoding="utf-8"))
     assert meta["age"]["Units"] == "years" and "species" in meta
     assert json.loads(raw_file(root, "dataset_description.json")
-                      .read_text()) == UWM.description()
+                      .read_text(encoding="utf-8")) == UWM.description()
 
 
 @pytest.mark.requires_prime_data
 def test_uwmadison_raw_harvest_skips_the_tables(tmp_path, host, uwmadison,
                                                monkeypatch, capsys):
     """`harvest --keys raw --sub`: part 1 is skipped too (its tables are
-    only needed by `meta`); the roast says so, and how to get them, and
-    uses the bundled table meanwhile"""
+    only needed by `meta`); the roast names it (its index holds the
+    tables, not part 2's), says how to get it, and uses the bundled table
+    meanwhile. Following the advice (`harvest --keys meta`, the same
+    `--sub`) fetches part 1 alone, and the roast reads its table"""
     uwm_indexes(tmp_path, monkeypatch, uwmadison)
+    # (the index of part 1 holds the tables, not those of parts 2 and 3)
+    assert dataset("prime-uwmadison").table_archives() == [
+        Path(UWM_PARTS[0]).name]
     bx("prime-uwmadison", "harvest", tmp_path, "--keys", "raw",
        "--sub", "2102")
     root = tmp_path / "PRIME-DE" / "uwmadison"
@@ -2226,10 +2255,11 @@ def test_uwmadison_raw_harvest_skips_the_tables(tmp_path, host, uwmadison,
     capsys.readouterr()
     bx("prime-uwmadison", "roast", tmp_path, "--sub", "2102")
     out = capsys.readouterr().out
-    assert "not harvested, site-uwmadison_part1.tar.gz, " \
-        "site-uwmadison_part2.tar.gz may hold the tables of the " \
-        "collection" in out
-    assert "--keys meta" in out and "not found in sourcedata/, " not in out
+    assert "not harvested, site-uwmadison_part1.tar.gz holds the tables " \
+        "of the collection" in out
+    assert "site-uwmadison_part2.tar.gz" not in out.split("Notes (")[1]
+    advice = "harvest with `--keys meta` (or no `--keys`) and the same --sub"
+    assert advice in out and "not found in sourcedata/, " not in out
     # (of many parts: the first ones)
     assert roaster.some([f"p{n}" for n in range(1, 30)]) == \
         "p1, p2, p3 and 26 others"
@@ -2237,6 +2267,87 @@ def test_uwmadison_raw_harvest_skips_the_tables(tmp_path, host, uwmadison,
     assert read_tsv(raw_file(root, "participants.tsv")) == [
         ["participant_id", "species", "sex", "age", "weight"],
         ["sub-2102", "Macaca mulatta", "M", "1.931506849", "n/a"]]
+    # the advice, followed
+    gets = len(host.gets)
+    bx("prime-uwmadison", "harvest", tmp_path, "--keys", "meta",
+       "--sub", "2102")
+    assert [(src / k).is_file() for k in UWM_PARTS] == [True, False, True]
+    assert [k for k, _ in host.gets[gets:] if k.endswith(".tar.gz")] == [
+        f"data/Projects/INDI/PRIME/{UWM_PARTS[0]}"]
+    assert Path(UWM_PARTS[0]).name not in json.loads(
+        (root / ".brainspresso" / "skipped_archives.json").read_text(
+            encoding="utf-8"))
+    capsys.readouterr()
+    bx("prime-uwmadison", "roast", tmp_path, "--sub", "2102")
+    assert "no participants.tsv staged" not in capsys.readouterr().out
+    assert read_tsv(raw_file(root, "participants.tsv")) == [
+        ["participant_id", "species", "age", "sex"],
+        ["sub-2102", "Macaca mulatta", "2.5", "F"]]
+
+
+def test_uwmadison_meta_alone_without_indexes(tmp_path, host, uwmadison,
+                                              caplog, capsys):
+    """Without indexes, which part holds the tables is not known: `--keys
+    meta` alone fetches the page table and no part (a warning says to
+    harvest raw too); the roast's note gives the same advice, which,
+    followed, gets the tables"""
+    bx("prime-uwmadison", "harvest", tmp_path, "--keys", "meta")
+    root = tmp_path / "PRIME-DE" / "uwmadison"
+    src = root / "sourcedata"
+    assert not any((src / k).exists() for k in UWM_PARTS)
+    assert (src / "phenotype" / "uwmadison.csv").is_file()
+    assert "harvest with `--keys raw meta` (or no `--keys`)" in caplog.text
+    capsys.readouterr()
+    bx("prime-uwmadison", "roast", tmp_path, "--keys", "meta")
+    out = capsys.readouterr().out
+    assert "harvest with `--keys raw meta` (or no `--keys`) and the same " \
+        "--sub" in out
+    bx("prime-uwmadison", "harvest", tmp_path, "--keys", "raw", "meta",
+       "--sub", "1001")
+    assert all((src / k).is_file() for k in UWM_PARTS)
+    capsys.readouterr()
+    bx("prime-uwmadison", "roast", tmp_path, "--sub", "1001")
+    assert "no participants.tsv staged" not in capsys.readouterr().out
+    assert read_tsv(raw_file(root, "participants.tsv")) == [
+        ["participant_id", "species", "age", "sex"],
+        ["sub-1001", "Macaca mulatta", "1.756164384", "M"]]
+
+
+def test_parts_folder():
+    """A collection is in parts when its archives share one folder (not
+    by their number): `info` and the docs then give the first and last"""
+    assert UWM.parts_folder == "UWMadison"
+    assert UWM.archive_summary() == (
+        "30 parts, UWMadison/site-uwmadison_part1.tar.gz to "
+        "UWMadison/site-uwmadison_part30.tar.gz")
+    assert dataclasses.replace(UWM, archives=UWM.archives[:2]).parts_folder \
+        == "UWMadison"
+    two = dataclasses.replace(ECNU, archives=(
+        "ecnu.tar.gz", "a.tar.gz", "b.tar.gz", "c.tar.gz"))
+    assert two.parts_folder is None
+    assert two.archive_summary() == "ecnu.tar.gz, a.tar.gz, b.tar.gz, c.tar.gz"
+    assert ECNU.parts_folder is None and \
+        docs_script.archives(ECNU) == "`ecnu.tar.gz`"
+    mixed = dataclasses.replace(ECNU, archives=("a/x.tar.gz", "b/y.tar.gz"))
+    assert mixed.parts_folder is None
+
+
+def test_docs_page_of_a_listing_without_subjects(tmp_path, monkeypatch):
+    """A listing that names no member of a subject: an error that names
+    the listing (not a StopIteration)"""
+    (tmp_path / "rochester.txt").write_text("dataset_description.json\n",
+        encoding="utf-8")
+    monkeypatch.setattr(docs_script, "LISTINGS", tmp_path)
+    with pytest.raises(SystemExit, match="rochester.txt: no member of a "
+                                         "subject"):
+        docs_script.page("rochester")
+
+
+def test_table_archives():
+    """The archives whose index holds the tables: only with
+    `participants="archive"` and indexes"""
+    assert dataset("prime-uwmadison").table_archives() is None
+    assert dataset("prime-ecnu").table_archives() is None
 
 
 def test_uwmadison_without_indexes(tmp_path, host, uwmadison):
@@ -2254,7 +2365,8 @@ def test_uwmadison_without_indexes(tmp_path, host, uwmadison):
     assert raw_tree(root) >= {"sub-1002/dwi/sub-1002_dwi.bval",
                               "sub-1002/func/sub-1002_task-rest_bold.json"}
     bold = json.loads(raw_file(
-        root, "sub-1002/func/sub-1002_task-rest_bold.json").read_text())
+        root, "sub-1002/func/sub-1002_task-rest_bold.json").read_text(
+            encoding="utf-8"))
     assert bold == {"TaskName": "rest", "RepetitionTime": 2.0}
     assert [r[0] for r in read_tsv(raw_file(root, "participants.tsv"))] \
         == ["participant_id", "sub-1001", "sub-1002", "sub-2102"]

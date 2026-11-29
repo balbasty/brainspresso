@@ -1307,7 +1307,8 @@ def skipped_archives(layout) -> dict[str, dict]:
     if state is None:
         return {}
     try:
-        doc = json.loads((Path(state) / SKIPPED).read_text())
+        doc = json.loads((Path(state) / SKIPPED).read_text(
+            encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return {str(k): v for k, v in doc.items() if isinstance(v, dict)} \

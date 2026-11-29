@@ -497,6 +497,27 @@ class Collection:
         return "n/a" if self.mixed else self.species_names[0]
 
     @property
+    def parts_folder(self) -> str | None:
+        """
+        The folder of its parts: several archives that all are in one
+        folder of the bucket (`UWMadison`); None otherwise.
+        """
+        folders = {a.rpartition("/")[0] for a in self.archives}
+        if len(self.archives) < 2 or len(folders) != 1:
+            return None
+        return folders.pop() or None
+
+    def archive_summary(self) -> str:
+        """
+        Its archives in a line: all of them, or the number of parts, the
+        first and the last (`parts_folder`).
+        """
+        if self.parts_folder:
+            return (f"{len(self.archives)} parts, {self.archives[0]} to "
+                    f"{self.archives[-1]}")
+        return ", ".join(self.archives)
+
+    @property
     def url(self) -> str:
         """Its INDI page."""
         return f"{INDI_PAGES}/{self.page}"

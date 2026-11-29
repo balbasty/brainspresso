@@ -138,10 +138,10 @@ bx prime compost /data --sourcedata --yes
   harvests every public collection (encrypted ones only when named), and the
   other commands run on the collections on disk.
 * `--keys` and `--source` go to the collections that have them. For harvest
-  and roast, `--sub` goes to every collection, except those that are known to
-  hold none of the subjects (their participants table, or their archive
-  indexes, list every subject); a collection that holds none of them is
-  skipped, and a subject that no collection holds is an error. For compost,
+  and roast, `--sub` goes to every collection, except those whose archive
+  indexes say they hold none of the subjects (indexes that match the archives
+  on disk, or on the host); a collection that holds none of them is skipped,
+  and a subject that no collection holds is an error. For compost,
   the filters say what is kept in every collection selected, as for other
   datasets with one dataset per site (use `--site`).
 * A collection that fails does not stop the others; the command then fails,
@@ -161,7 +161,11 @@ prime-<site>`, leaves them as they are until then).
 With `--layout study` or `--layout flat`, `PRIME-DE/` is one BIDS dataset of
 the collections. Each collection is then a dataset of its own in
 `PRIME-DE/sourcedata/<site>/`, harvested and roasted by its own command, and
-the umbrella's roast copies it into the merged raw dataset:
+the umbrella's roast merges it into one raw dataset:
+
+* images are hard links of those of `sourcedata/<site>/` (stored once; copies
+  where the filesystem has no hard links), sidecars and tables are copies (see
+  [Layout](../../../guide/layout.md#datasets-made-of-other-datasets));
 
 * subject labels are those of each collection, unless two collections share a
   label: those collections are given a site code, their name without hyphens

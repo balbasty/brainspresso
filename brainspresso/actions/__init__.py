@@ -3,7 +3,8 @@ Actions: stage-agnostic units of work that write files, and their engine.
 
 * `action`: `Action` (outputs `dst` or a `Claim`, opaque `kind`, `tag`,
   `staging`, `compare`), `Fail`, `WrapAction`, `IfExists`;
-* `writers`: `WriteJSON`, `WriteTSV`, `CopyBytes`... (`Action`s);
+* `writers`: `WriteJSON`, `WriteTSV`, `CopyBytes`, `LinkOrCopy` (a hard
+  link, else a copy)... (`Action`s);
 * `archive`: `ExtractMember`, `ExtractMembers` (members of archives);
 * `file`: `File`, the files that actions read (shared lock) and write
   (exclusive lock, temporary file renamed into place);

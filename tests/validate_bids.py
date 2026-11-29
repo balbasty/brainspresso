@@ -470,9 +470,12 @@ def main(argv=None):
         validator = [*command, "--schema", schema.as_uri()]
         work = args.work or Path(tmp) / "work"
         found, versions = run(args.datasets, args.layouts, validator, work)
-    # (versions: the schema's from the reports, the BIDS version from the
-    # schema the validator was given, its own from `--version`)
-    versions["bids"] = json.loads(schema.read_text()).get("bids_version")
+        # (versions: the schema's from the reports, the BIDS version from
+        # the schema the validator was given, its own from `--version`;
+        # read here: a downloaded schema without `--schema-cache` is in
+        # the temporary folder)
+        versions["bids"] = json.loads(schema.read_text()).get(
+            "bids_version")
     versions["validator"] = validator_version(command)
     rules = [r for r in json.loads(IGNORE.read_text())["ignore"]
              if set(r["datasets"]) & set(args.datasets)]

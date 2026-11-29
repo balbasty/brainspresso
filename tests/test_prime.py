@@ -1751,6 +1751,12 @@ def test_roast_ion_qcq_collision(tmp_path):
     assert "qcq-SiemensTimTrio_run-1_T1w.nii.gz" in error
     assert (root / f"{anat}_run-1_T1w.nii.gz").is_file()
     assert "naming both members" in (docs_script.DOCS / "ion.md").read_text()
+    # a shard that failed after reading its archive still checks `--sub`
+    # (only an unreadable archive does not: `unreadable_archives`)
+    assert not roaster.unreadable_archives(layout_of(root))
+    with pytest.raises(UsageError, match="No selected subject"):
+        roaster.python_roast("ion")(root, keys=["meta"], sub=["099999"],
+                                    display=False)
 
 
 @pytest.mark.requires_prime_data

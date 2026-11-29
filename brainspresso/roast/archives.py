@@ -70,6 +70,7 @@ lg = getLogger(__name__)
 
 __all__ = [
     "ARCHIVE_ERRORS",
+    "UNREADABLE",
     "STRICT_ENV",
     "ArchiveError",
     "BackwardRead",
@@ -92,6 +93,11 @@ ARCHIVE_ERRORS = (tarfile.TarError, EOFError, zlib.error, OSError)
 
 #: Environment variable that makes every `reading` strict (tests)
 STRICT_ENV = "BRAINSPRESSO_STRICT_ARCHIVES"
+
+
+#: Mark of the `Fail` of an unreadable archive (`marks` of the task state
+#: of its shard)
+UNREADABLE = "unreadable"
 
 
 class ArchiveError(Exception):
@@ -137,7 +143,8 @@ class ArchiveError(Exception):
         -------
         Fail
         """
-        return Fail(f"{self}{note}", name=name or self.path.name, tag=tag)
+        return Fail(f"{self}{note}", name=name or self.path.name, tag=tag,
+                    mark=UNREADABLE)
 
 
 class BackwardRead(RuntimeError):

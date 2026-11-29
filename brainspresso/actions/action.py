@@ -518,6 +518,15 @@ class Action:
 
         return True
 
+    def set_times(self, path: Path, atime: float, mtime: float) -> None:
+        """
+        Set the times of an output once written.
+
+        `mtime`: the latest of its sources. `LinkOrCopy` leaves a hard
+        link alone: its times are those of its source, which it shares.
+        """
+        os.utime(path, (atime, mtime))
+
     def __iter__(self) -> Iterator[dict]:
         """Run the action, yielding statuses (and a claim's actions)."""
         self.rendered = False
@@ -607,9 +616,11 @@ class Action:
         # --------------------------------------------------------------
         try:
             if self.digests:
-                checksum, checkalgo = next(iter(self.digests.items()))
+                checkalgo, checksum = next(iter(self.digests.items()))
             else:
                 checksum = checkalgo = None
+
+            mismatch = None
 
             def get_tmp_files(*paths: Path) -> Files:
                 return Files(*[File(path, self.mode) for path in paths])
@@ -638,7 +649,30 @@ class Action:
                     if isinstance(action, GeneratorType):
                         yield from action
 
-                if compare and all(
+                # digests: checked on the temporary files, before they
+                # replace anything (a mismatch is discarded)
+                if checksum:
+                    checksums = [checksum] * len(dst) \
+                        if isinstance(checksum, str) else checksum
+                    for tmp_file, dst1, checksum1 in zip(tmp_files, dst,
+                                                         checksums):
+                        outchecksum = get_digest(tmp_file.safename,
+                                                 checkalgo)
+                        if outchecksum != checksum1:
+                            mismatch = (f'{checkalgo}: output '
+                                        f'{outchecksum} != {checksum1}')
+                            lg.debug(f'{dst1!s} is different: '
+                                     f'{mismatch}.')
+                            break
+                        lg.debug(f'Verified that {dst1!s} has correct '
+                                 f'{checkalgo}: {outchecksum}')
+                    if mismatch:
+                        for tmp_file in tmp_files:
+                            tmp_file.discard = True
+
+                if mismatch:
+                    pass                        # (discarded above)
+                elif compare and all(
                     filecmp.cmp(tmp_file.safename, dst1, shallow=False)
                     for tmp_file, dst1 in zip(tmp_files, dst)
                 ):
@@ -660,6 +694,10 @@ class Action:
                                f'dataset): replaced, the old file is in '
                                f'{backup!s}')
 
+            if mismatch:
+                yield {'checksum': 'differs', 'status': 'error',
+                       'message': f'{mismatch} (not written)'}
+                return
             if keep:
                 lg.warning(self.keep_edit)
                 yield {'status': 'skipped', 'message': 'kept'}
@@ -671,43 +709,16 @@ class Action:
                 return
 
             # ----------------------------------------------------------
-            # success! -> a few checks then break out of trials loop
+            # success! (digests were checked before the rename)
             # ----------------------------------------------------------
 
-            if checksum:
-                if isinstance(checksum, str):
-                    checksum = [checksum] * len(dst)
-
-                for dst1, checksum1 in zip(dst, checksum):
-                    outchecksum = get_digest(dst1, checkalgo)
-
-                    if outchecksum != checksum1:
-                        msg = (
-                            f'{checkalgo}: '
-                            f'output {outchecksum} != {checksum1}'
-                        )
-                        yield {
-                            'checksum': 'differs',
-                            'status': 'error',
-                            'message': msg,
-                        }
-                        lg.debug(f'{dst1!s} is different: {msg}.')
-                        return
-                    else:
-                        yield {'checksum': 'ok'}
-                        lg.debug(
-                            f'Verified that {dst1!s} has correct '
-                            f'{checkalgo}: {outchecksum}'
-                        )
-
-            else:
-                yield {'checksum': '-'}
+            yield {'checksum': 'ok' if checksum else '-'}
 
             yield {'status': 'setting mtime'}
             atime = time.time()
             mtime = self.mtime.timestamp() if self.mtime else atime
             for dst1 in dst:
-                os.utime(dst1, (atime, mtime))
+                self.set_times(dst1, atime, mtime)
 
             self.rendered = True
             yield {'status': 'done'}
@@ -763,18 +774,28 @@ class Fail(Action):
         Name shown in the display
     tag : str
         Progress group
+    mark : str, optional
+        What the error means, recorded in the task state of the shard
+        that yields it (`marks`, `actions.engine`), so that later
+        commands can tell it from other errors (e.g. "unreadable": an
+        archive that cannot be read, `roast.archives.ArchiveError`)
     """
 
-    def __init__(self, message: str, *, name: str = '', tag: str = None):
+    def __init__(self, message: str, *, name: str = '', tag: str = None,
+                 mark: str | None = None):
         super().__init__([], [], _keep_all, tag=tag)
         self.message = message
         self.name = name
+        self.mark = mark
 
     def __iter__(self) -> Iterator[dict]:
         """Report the error."""
         lg.error(self.message)
         self.outputs = []
-        yield {'status': 'error', 'message': self.message}
+        status = {'status': 'error', 'message': self.message}
+        if self.mark:
+            status['mark'] = self.mark
+        yield status
 
 
 class WrapAction(Action):

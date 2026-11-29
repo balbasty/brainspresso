@@ -76,14 +76,28 @@ PRIME-DE/                         not a BIDS dataset
 
 With `--layout study` or `--layout flat`, the umbrella is one BIDS dataset of
 every collection. Each collection is then a dataset of its own in
-`sourcedata/<site>/` (its archives and its BIDS tree), and `roast` copies the
-collections into the merged raw dataset. Subject labels stay those of each
+`sourcedata/<site>/` (its archives and its BIDS tree), and `roast` merges the
+collections into one raw dataset. Subject labels stay those of each
 collection, unless two collections share a label: those collections get a site
 code (`sub-ecnuchen032209`), decided the first time a collection is merged and
 then kept, so that adding a collection never renames the subjects already
 merged. `participants.tsv` has the columns `site`, `species` and `license`, and
 `dataset_description.json` the license of every collection merged, as an SPDX
 expression (`CC-BY-NC-SA-4.0 AND CC-BY-4.0`).
+
+!!! note "Images are stored once"
+    In a merged layout, the images of the merged raw dataset are *hard links*
+    of the images of `sourcedata/<site>/`: two names of one file, which takes
+    the disk space of one. Where the filesystem has no hard links, or
+    `sourcedata/` is on another filesystem (FAT/exFAT drives, some network
+    shares), they are copies. Sidecars, tables, `bval`/`bvec` and other small
+    text files are always copies. brainspresso never writes into a linked
+    file: a roast that rewrites one (`--if-exists overwrite`) writes a new
+    file in its place, and the collection's file stays as it was. A program
+    that edits an image *in place* (most image writers truncate and rewrite
+    the file they are given) changes it under both names: save edited
+    images under a new name (a roast links a merged image that is not
+    its collection's file again, unless `--if-exists skip`).
 
 ## The `.brainspresso/` folder
 

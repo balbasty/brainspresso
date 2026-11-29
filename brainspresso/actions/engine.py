@@ -570,9 +570,9 @@ class _Reporter:
     def status(self, tag: str, path: str, status: dict) -> None:
         pass
 
-    def outcome(self, tag, path, outcome, message="") -> None:
+    def outcome(self, tag, path, outcome, message="", mark=None) -> None:
         if self.tasks:
-            self.tasks[-1].outcome(tag, outcome, message, path)
+            self.tasks[-1].outcome(tag, outcome, message, path, mark)
         self._outcome(tag, path, outcome, message)
 
     def progress(self, tag, total=None, advance=0) -> None:
@@ -772,9 +772,12 @@ class _TaskState:
         except OSError as e:          # progress is a convenience
             lg.warning(f"Could not write the state of {self.task}: {e}")
 
-    def outcome(self, tag, outcome, message="", path="") -> None:
+    def outcome(self, tag, outcome, message="", path="", mark=None) -> None:
         counts = self.record["counts"].setdefault(tag, {})
         counts[outcome] = counts.get(outcome, 0) + 1
+        if mark and mark not in self.record.setdefault("marks", []):
+            # (what an error means: `Fail(mark=)`, read by later commands)
+            self.record["marks"].append(mark)
         if outcome == "error" and not self.record["error"]:
             self.record["error"] = message
         if outcome == "done" and message:
@@ -1592,18 +1595,20 @@ class Engine:
         self.policy.prepare(action, ctx)
 
         outcome, message, nb_sub, outputs = None, "", 0, []
+        mark = None
         for item in action:
             if isinstance(item, Action):
                 nb_sub += 1
                 outputs += self.run_action(item, tag, staging)
             elif item.get("status") in OUTCOMES:
                 outcome, message = item["status"], item.get("message", "")
+                mark = item.get("mark", mark)
             else:
                 reporter.status(tag, name, item)
 
         own = action.outputs or []
         if action.claim is None:
-            reporter.outcome(tag, name, outcome or "done", message)
+            reporter.outcome(tag, name, outcome or "done", message, mark)
         elif outcome == "error":
             reporter.outcome(tag, name, "error", message)
         elif not nb_sub:

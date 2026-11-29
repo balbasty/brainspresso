@@ -234,12 +234,18 @@ class RemoteFile:
                 return None
         return None
 
-    async def stat(self) -> dict:
+    async def stat(self, strict: bool = False) -> dict:
         """
         Size, ETag and Last-Modified time of the remote file.
 
         They are read from the GET response if one is open, else from
-        one HEAD request (None values if it fails).
+        one HEAD request.
+
+        Parameters
+        ----------
+        strict : bool
+            Raise if the HEAD request fails (connection, HTTP error,
+            authentication); else, its values are None
 
         Returns
         -------
@@ -247,9 +253,20 @@ class RemoteFile:
             `{"size": int | None, "etag": str | None,
             "last_modified": datetime | None}`
         """
-        r = self.response if self.response is not None else (
-            await self._head_once()
-        )
+        if self.response is not None:
+            r = self.response
+        elif strict:
+            try:
+                r = await self._request("HEAD")
+                r.release()
+                self._head = r
+            finally:
+                if self.session_is_mine and self.session is not None:
+                    await self.session.close()
+                    self.session = None
+                    self.session_is_mine = False
+        else:
+            r = await self._head_once()
         if not r:
             return {"size": None, "etag": None, "last_modified": None}
         offset = self.offset if r is self.response else 0

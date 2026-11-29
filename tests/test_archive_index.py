@@ -12,16 +12,21 @@ import logging
 import stat
 import tarfile
 import zipfile
+from pathlib import Path
 
 import pytest
 from cli_utils import bx
 from fake_archive_host import ArchiveHost, tar_bytes, zip_bytes
 
 from brainspresso.bids.select import Selection
+from brainspresso.datasets.catalog import load
+from brainspresso.datasets.indi import dataset as indi_dataset
 from brainspresso.datasets.indi.abide.ii.dataset import ABIDE2
 from brainspresso.datasets.indi.cobre.dataset import COBRE
 from brainspresso.datasets.indi.corr.dataset import CoRR
+from brainspresso.datasets.indi.dataset import INDIDataset
 from brainspresso.datasets.oasis.ii.dataset import OASIS2
+from brainspresso.download import remote
 from brainspresso.sources import index as idx
 from brainspresso.sources.base import (
     CompositeSource,
@@ -231,13 +236,14 @@ def test_attach_match_stale_unknown(tmp_path, caplog):
     assert out[0].meta["index_match"] == MATCH
     assert "index" not in a.meta and out[0] is not a      # (a copy)
     assert "index" not in out[1].meta and "index" not in out[2].meta
-    assert "index" not in out[3].meta and out[4] is d
+    # not checked (no size, no probe): attached, marked as such
+    assert out[3].meta["index_match"] == UNKNOWN and out[4] is d
     stale = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert len(stale) == 1                  # one warning per archive
     assert stale[0].message.startswith("nitrc: b.tar.gz: the bundled "
                                        "index does not match")
     assert "size 51 instead of 50" in stale[0].message
-    assert any("c.tar.gz: the bundled index cannot be checked"
+    assert any("c.tar.gz: the bundled index is not checked"
                in r.message for r in caplog.records)
 
 
@@ -260,10 +266,10 @@ def test_attach_probe(host, tmp_path):
     assert out[0].mtime is not None
     assert [m for m, *_ in host.requests] == ["HEAD"]
     assert entry.size is None                       # (unchanged)
-    # a host that does not answer: not used, no error
+    # a host that does not answer (404): not checked, no error
     gone = RemoteEntry("a.tar.gz", f"{host.url}/files/gone.tar.gz")
     out = attach_indexes([gone], ArchiveIndexes(tmp_path), probe=True)
-    assert "index" not in out[0].meta
+    assert out[0].meta["index_match"] == UNKNOWN
 
 
 def test_source_dry_run(host, tmp_path, capsys):
@@ -274,7 +280,8 @@ def test_source_dry_run(host, tmp_path, capsys):
         ("a/1/x.nii.gz", 10, 0), ("a/2/y.nii.gz", 1, 1024),
         ("a/README", 5, 2048)], etag=host.files["a.tar.gz"]["etag"],
     ).dump(folder)
-    indexes = ArchiveIndexes(folder, lambda p: p[1] if len(p) > 2 else None)
+    indexes = ArchiveIndexes(folder,
+                             lambda p, a: p[1] if len(p) > 2 else None)
     source = StaticURLs({"raw": [url]}).with_indexes(indexes)
     source.harvest(tmp_path / "ds", Selection(sub={"2"}),
                    options=DownloadOptions(dry_run=True))
@@ -400,13 +407,13 @@ def test_corr_dry_run_selection(tmp_path, monkeypatch, capsys):
     folder = tmp_path / "index"
     monkeypatch.setattr(CoRR, "index_folder", lambda self: folder)
     make_index("BMB_1_0003001_0003042.tar.gz", 2000, [
-        ("BMB_1/0003001/session_1/anat_1/anat.nii.gz", 100, 0),
-        ("BMB_1/0003001/session_1/rest_1/rest.nii.gz", 200, 1024),
-        ("BMB_1/0003002/session_1/anat_1/anat.nii.gz", 100, 2048),
-        ("BMB_1/README", 1, 4096),
+        ("0003001/session_1/anat_1/anat.nii.gz", 100, 0),
+        ("0003001/session_1/rest_1/rest.nii.gz", 200, 1024),
+        ("0003002/session_1/anat_1/anat.nii.gz", 100, 2048),
+        ("README", 1, 4096),
     ]).dump(folder)
     make_index("BMB_1_0003044_0003064.tar.gz", 1000, [
-        ("BMB_1/0003044/session_1/anat_1/anat.nii.gz", 100, 0),
+        ("0003044/session_1/anat_1/anat.nii.gz", 100, 0),
     ]).dump(folder)
     # the host gives sizes only: the index is assumed to match
     sizes = {"BMB_1_0003001_0003042.tar.gz": 2000,
@@ -433,23 +440,143 @@ def test_corr_dry_run_selection(tmp_path, monkeypatch, capsys):
 
 def test_index_subjects_of_datasets():
     corr, abide2, cobre = CoRR(), ABIDE2(), COBRE()
+    rng = "BMB_1_0003001_0003042.tar.gz"
+    # CoRR: the tarballs hold `<id>/session_<n>/...` (or below a site)
+    assert corr.index_subject(("0003001", "session_1", "anat_1",
+                               "anat.nii.gz"), rng) == "3001"
     assert corr.index_subject(("BMB_1", "0003001", "session_1", "anat_1",
-                               "anat.nii.gz")) == "3001"
-    assert corr.index_subject(("BMB_1", "README")) is None
+                               "anat.nii.gz"), rng) == "3001"
+    assert corr.index_subject(("BMB_1", "README"), rng) is None
+    assert corr.index_subject(("0003001",), rng) is None     # (a file)
+    # ... or a subject's scans, of the one subject the name gives
+    utah = "Utah_2_0026017_part1.tar.gz"
+    assert corr.index_subject(("session_6", "rest_10", "rest.nii"),
+                              utah) == "26017"
+    assert corr.index_subject(("session_6", "rest_10", "rest.nii"),
+                              "XHCUMS_0025982.tar.gz") == "25982"
+    assert corr.index_subject(("session_6", "rest_10", "rest.nii"),
+                              rng) is None
     assert abide2.index_subject(("ABIDEII-KUL_3", "29658", "session_1",
-                                 "anat_1", "anat.nii.gz")) == "29658"
-    assert abide2.index_subject(("ABIDEII-KUL_3", "29658", "notes.txt")) \
-        is None
+                                 "anat_1", "anat.nii.gz"), "x") == "29658"
+    assert abide2.index_subject(("ABIDEII-KUL_3", "29658", "notes.txt"),
+                                "x") is None
     assert cobre.index_subject(("COBRE", "40000", "session_1", "anat_1",
-                                "mprage.nii.gz")) == "0040000"
-    assert cobre.index_subject(("COBRE", "README")) is None
+                                "mprage.nii.gz"), "x") == "0040000"
+    assert cobre.index_subject(("COBRE", "README"), "x") is None
     # by default: subjects unknown
-    assert OASIS2().index_subject(("a", "b")) is None
+    assert OASIS2().index_subject(("a", "b"), "x") is None
     assert not OASIS2().archive_indexes()           # (none bundled)
 
 
-def test_host_down_probe_is_unknown(tmp_path):
+def test_host_down_probe_is_not_checked(tmp_path):
     make_index("a.tar.gz").dump(tmp_path)
     entry = RemoteEntry("a.tar.gz", "http://127.0.0.1:9/a.tar.gz")
     out = attach_indexes([entry], ArchiveIndexes(tmp_path), probe=True)
-    assert "index" not in out[0].meta and out[0].size is None
+    assert out[0].meta["index_match"] == UNKNOWN and out[0].size is None
+    lines = idx.dry_run_lines(out)
+    assert lines[1].endswith("(not checked against the host)")
+
+
+def test_corr_utah_parts_name_their_subject(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "index"
+    monkeypatch.setattr(CoRR, "index_folder", lambda self: folder)
+    for part in (1, 2):
+        make_index(f"Utah_2_0026017_part{part}.tar.gz", 1000, [
+            ("session_6/rest_10/rest.nii", 100, 0)]).dump(folder)
+    monkeypatch.setattr(idx, "probe_entries", lambda entries, insecure=False: [
+        {"size": 1000, "etag": None, "last_modified": None}
+        for e in entries])
+    bx("corr", "harvest", tmp_path / "data", "--source", "nitrc",
+       "--site", "Utah", "--sub", "3001", "--dry-run")
+    out = capsys.readouterr().out
+    assert ("Utah_2_0026017_part1.tar.gz (1.0 kB): 0 of 1 member, 0 Bytes "
+            "uncompressed, 0 of 1 subject (none selected)") in out
+    bx("corr", "harvest", tmp_path / "data", "--source", "nitrc",
+       "--site", "Utah", "--sub", "26017", "--dry-run")
+    out = capsys.readouterr().out
+    assert "Utah_2_0026017_part2.tar.gz (1.0 kB): 1 of 1 member, " in out
+
+
+def test_etag_without_size():
+    index = make_index(size=1000, etag='"abc"')
+    assert index.match(None, '"abc"') == MATCH
+    assert index.match(None, '"xyz"') == STALE
+    assert index.match(None, None, WHEN) == UNKNOWN
+    assert make_index().match(None, '"abc"') == UNKNOWN
+
+
+UNSAFE = ["../evil", "/abs/x", "C:/x", "a\\b", "a//b"]
+
+
+def test_unsafe_names_are_not_selected(tmp_path, capsys):
+    index = make_index(members=[("a/1/x", 10, 0)] + [
+        (name, 1, 512 * (i + 1)) for i, name in enumerate(UNSAFE)])
+    assert [m.path for m in index.unsafe] == UNSAFE
+    assert not index.members[0].unsafe
+
+    def subject(parts, archive):
+        return parts[1] if len(parts) > 2 else None
+    assert [m.path for m in index.select(subject)] == ["a/1/x"]
+    assert [m.path for m in index.select(subject, Selection(sub={"1"}))] \
+        == ["a/1/x"]
+    assert list(index.subjects(subject)) == ["1"]
+    entry = RemoteEntry("a.tar.gz", meta={"index": index,
+                                          "index_match": MATCH})
+    line = idx.dry_run_lines([entry], None, subject)[1]
+    assert "1 of 6 members, 10 Bytes uncompressed" in line
+    assert "5 members of unsafe names skipped" in line
+    index.dump(tmp_path)
+    lines = idx.info_lines(ArchiveIndexes(tmp_path, subject))
+    assert lines[-1].endswith("1 subject (5 of unsafe names)")
+
+
+def test_probe_one_line_dead_host_budget(host, tmp_path, monkeypatch,
+                                         caplog):
+    calls = []
+    stat = remote.RemoteFile.stat
+
+    async def counted(self, strict=False):
+        calls.append(self.url.geturl())
+        return await stat(self, strict)
+
+    monkeypatch.setattr(remote.RemoteFile, "stat", counted)
+    monkeypatch.setattr(idx, "PROBE_JOBS", 1)
+    dead = [RemoteEntry(f"{n}.tar", f"http://127.0.0.1:9/{n}.tar")
+            for n in "abc"]
+    with caplog.at_level(logging.INFO):
+        out = idx.probe_entries(dead)
+    assert out == [None, None, None]
+    assert len(calls) == 1                  # (the host is not asked again)
+    assert [r.message for r in caplog.records
+            if r.message.startswith("Checking")] == [
+        "Checking 3 indexed archives against the host"]
+    # a host that does not answer in time: the budget ends the probe
+    host.delay = 5
+    url = host.put("slow.tar", b"x")
+    calls.clear()
+    out = idx.probe_entries([RemoteEntry("slow.tar", url)], budget=0.3)
+    assert out == [None]
+
+
+def test_indi_info_prints_indexes(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(indi_dataset, "collect",
+                        lambda project, **kw: ([], None))
+    monkeypatch.setattr(INDIDataset, "index_folder",
+                        lambda self: tmp_path)
+    make_index("x.tar.gz").dump(tmp_path)
+    bx("sald", "info")
+    out = capsys.readouterr().out
+    assert "  archive indexes: 1 archive (built 2026-11-29)" in out
+    assert "    (no source): 1 archive, " in out
+
+
+def test_index_folder_per_dataset():
+    folders = {name: load(name).index_folder()
+               for name in ("sald", "slim", "nki-rs", "corr", "abide2")}
+    paths = {k: Path(str(v)).as_posix() for k, v in folders.items()}
+    assert paths["sald"].endswith("datasets/indi/sald/index/sald")
+    assert paths["slim"].endswith("datasets/indi/slim/index/slim")
+    assert paths["nki-rs"].endswith("datasets/indi/nki_rs/index/nki-rs")
+    assert paths["corr"].endswith("datasets/indi/corr/index/corr")
+    assert paths["abide2"].endswith("datasets/indi/abide/ii/index/abide2")
+    assert len(set(paths.values())) == len(paths)

@@ -29,7 +29,8 @@ and `bx <dataset> info` lists the indexed archives, per key, with their
 number of files, subjects and uncompressed size. An index is used only if the
 archive on the host is still the one that was indexed (same name and size,
 and the same ETag or modification time): if the host copy was replaced, a
-warning says so, and the archive is handled as if it had no index. Without
+warning says so, and the archive is handled as if it had no index. If the
+host cannot be asked, the line says "not checked against the host". Without
 an index, nothing changes.
 
 ## Sources

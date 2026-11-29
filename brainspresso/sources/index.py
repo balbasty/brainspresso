@@ -7,7 +7,8 @@ tarball, an OASIS disc, a GSP part, a PRIME-DE collection), so that
 is downloaded. It is built by a maintainer
 (`scripts/make_archive_index.py`, which streams the archive and never
 stores it) and bundled with the dataset, one gzipped JSON file per
-archive, in the `index/` folder of the dataset's package:
+archive, in `index/<dataset name>/` in the dataset's package
+(`Dataset.index_folder`):
 
 ```json
 {"schema": 1,
@@ -31,13 +32,14 @@ and sizes match and, when both sides have one, the ETags match (else,
 when both sides have one, the Last-Modified times): `match` is "match"
 (size and a validator agree), "assumed" (the sizes agree, no validator
 to compare: a local copy, a host without ETag), "stale" (they differ:
-the host copy was replaced) or "unknown" (the size of the host copy is
-not known). A stale index is reported once per archive and not used:
-the archive behaves as without an index. Without an index, nothing
-changes.
+the host copy was replaced) or "unknown" (nothing to compare: no size,
+no ETag). A stale index is reported once per archive and not used:
+the archive behaves as without an index. The others are attached to
+the entry with how they were checked (`attach_indexes`), which says
+what they may decide. Without an index, nothing changes.
 
 ```python
-indexes = ArchiveIndexes(files("brainspresso.datasets.indi.corr") / "index")
+indexes = CoRR().archive_indexes()        # index/corr/ of its package
 index = indexes.get("BMB_1_0003001_0003042.tar.gz")
 index.match(size=2_700_000_000, etag='"abc"')      # "match" or "stale"
 ```
@@ -46,6 +48,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import contextlib
 import copy
 import datetime
 import gzip
@@ -54,17 +57,19 @@ import os
 import secrets
 import stat
 import tarfile
+import time
 import zipfile
 from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
 from logging import getLogger
 from pathlib import Path
 from typing import IO, Callable, Iterable, Iterator, NamedTuple
+from urllib.parse import urlparse
 
 import aiohttp
 from humanize import naturalsize
 
-from brainspresso.utils.archive import member_parts
+from brainspresso.utils.archive import is_unsafe, member_parts
 
 lg = getLogger(__name__)
 
@@ -91,14 +96,22 @@ FORMATS = {
     ".txz": "tar.xz", ".zip": "zip",
 }
 
-# HEAD requests of `probe_entries`
-PROBE_TIMEOUT = aiohttp.ClientTimeout(total=60, sock_connect=15,
-                                      sock_read=30)
+# HEAD requests of `probe_entries`: per request, at once, in all
+PROBE_TIMEOUT = aiohttp.ClientTimeout(total=20, sock_connect=10,
+                                      sock_read=15)
 PROBE_JOBS = 8
+PROBE_BUDGET = 60.0
+
+#: A subject function: `(normalised member parts, archive name) -> label`
+SubjectOf = Callable[[tuple, str], "str | None"]
 
 
 class IndexFileError(ValueError):
     """An index file that cannot be read (format, schema, name)."""
+
+
+class TruncatedArchive(ValueError):
+    """An archive whose data ends before its end-of-archive marker."""
 
 
 def archive_format(name: str) -> str | None:
@@ -148,6 +161,15 @@ class IndexMember(NamedTuple):
     def parts(self) -> tuple[str, ...] | None:
         """Normalised parts of the path (`utils.archive.member_parts`)."""
         return member_parts(self.path)
+
+    @property
+    def unsafe(self) -> bool:
+        """Whether its name may point outside a folder (`is_unsafe`).
+
+        A roast never extracts such a member: it is listed in the index
+        (as stored) but counted in no subject and no selection.
+        """
+        return is_unsafe(self.path)
 
 
 def _utc(value) -> datetime.datetime | None:
@@ -391,6 +413,12 @@ class ArchiveIndex:
                 last_modified=None) -> tuple[str, str]:
         """`match`, with the reason (for messages)."""
         if size is None:
+            # (an ETag alone identifies a host copy)
+            mine, theirs = _etag(self.etag), _etag(etag)
+            if mine and theirs:
+                if mine != theirs:
+                    return STALE, f"ETag {etag} instead of {self.etag}"
+                return MATCH, "ETag"
             return UNKNOWN, "size of the copy unknown"
         if int(size) != self.size:
             return STALE, f"size {size} instead of {self.size}"
@@ -425,16 +453,22 @@ class ArchiveIndex:
         """Sum of the member sizes."""
         return sum(m.size for m in self.members)
 
-    def subjects(self, subject: Callable[[tuple[str, ...]], str | None]
-                 ) -> dict[str | None, list[IndexMember]]:
+    @property
+    def unsafe(self) -> list[IndexMember]:
+        """Members whose names a roast refuses (`IndexMember.unsafe`)."""
+        return [m for m in self.members if m.unsafe]
+
+    def subjects(self, subject: SubjectOf) -> dict[str | None,
+                                                   list[IndexMember]]:
         """
-        Members per subject.
+        Members per subject (members of unsafe names left out).
 
         Parameters
         ----------
-        subject : callable(parts) -> str | None
-            Subject label of a member (its normalised parts), None for
-            files of no subject (`Dataset.index_subject`)
+        subject : callable(parts, archive) -> str | None
+            Subject label of a member (its normalised parts, and the
+            name of this archive), None for files of no subject
+            (`Dataset.index_subject`)
 
         Returns
         -------
@@ -444,29 +478,33 @@ class ArchiveIndex:
         """
         out: dict[str | None, list[IndexMember]] = {}
         for member in self.members:
+            if member.unsafe:
+                continue
             parts = member.parts
-            label = subject(parts) if parts else None
+            label = subject(parts, self.name) if parts else None
             out.setdefault(label, []).append(member)
         return out
 
-    def select(self, subject: Callable[[tuple[str, ...]], str | None],
+    def select(self, subject: SubjectOf,
                selection=None) -> list[IndexMember]:
         """
         Members of the selected subjects, and those of no subject.
 
+        Members of unsafe names are never selected.
+
         Parameters
         ----------
-        subject : callable(parts) -> str | None
+        subject : callable(parts, archive) -> str | None
             Subject label of a member
         selection : Selection, optional
-            `keeps_subject(label)`; None: every member
+            `keeps_subject(label)`; None: every subject
 
         Returns
         -------
         list[IndexMember]
         """
         if selection is None:
-            return list(self.members)
+            return [m for m in self.members if not m.unsafe]
         out = []
         for label, members in self.subjects(subject).items():
             if label is None or selection.keeps_subject(label):
@@ -479,7 +517,7 @@ class ArchiveIndex:
 #   Bundled indexes of a dataset
 # ----------------------------------------------------------------------
 
-def _no_subject(parts: tuple[str, ...]) -> str | None:
+def _no_subject(parts: tuple[str, ...], archive: str) -> str | None:
     return None
 
 
@@ -495,13 +533,11 @@ class ArchiveIndexes:
     folder : path | Traversable | None
         Index folder (`<dataset package>/index`); None or missing: no
         index
-    subject : callable(parts) -> str | None
+    subject : callable(parts, archive) -> str | None
         Subject of a member (`Dataset.index_subject`)
     """
 
-    def __init__(self, folder=None,
-                 subject: Callable[[tuple[str, ...]], str | None]
-                 | None = None):
+    def __init__(self, folder=None, subject: SubjectOf | None = None):
         self.folder = folder
         self.subject = subject or _no_subject
         self._cache: dict[str, ArchiveIndex | None] = {}
@@ -588,27 +624,68 @@ class ArchiveIndexes:
 #   Building (`scripts/make_archive_index.py`)
 # ----------------------------------------------------------------------
 
+def _magic(fileobj: IO[bytes], n: int) -> bytes:
+    """Return the first bytes of a stream, without consuming them."""
+    peek = getattr(fileobj, "peek", None)
+    if peek is not None:
+        return peek(n)[:n]
+    if fileobj.seekable():
+        pos = fileobj.tell()
+        data = fileobj.read(n)
+        fileobj.seek(pos)
+        return data
+    raise TypeError("tar_members needs a buffered or seekable stream")
+
+
 def tar_members(fileobj: IO[bytes]) -> list[IndexMember]:
     """
-    Members of a tarball read as a stream (`tarfile` "r|*").
+    Members of a tarball read as a stream (`tarfile` "r|").
+
+    A gzipped one is read through `gzip.GzipFile` (several gzip members,
+    as `cat a.gz b.gz` makes, are one stream, as a roast reads them;
+    zero padding after the last one is ignored); other compressions
+    are detected by `tarfile` ("r|*"). The tar data must end with its
+    end-of-archive block: a tarball that ends at a member boundary is
+    truncated, not complete.
 
     Parameters
     ----------
     fileobj : file
-        Readable binary stream (compressed or not); it is read forward
-        only, to the end of the tar data
+        Readable binary stream (compressed or not), buffered (`peek`)
+        or seekable; it is read forward only, to the end of the tar
+        data, and left open
 
     Returns
     -------
     list[IndexMember]
         Regular files, in archive order (offset: of the member's header
         in the uncompressed stream)
+
+    Raises
+    ------
+    TruncatedArchive
+        If the tar data ends without an end-of-archive block.
+    tarfile.ReadError, EOFError, OSError
+        If the archive cannot be read.
     """
     out = []
-    with tarfile.open(fileobj=fileobj, mode="r|*") as tar:
+    with contextlib.ExitStack() as stack:
+        if _magic(fileobj, 2) == b"\x1f\x8b":
+            fileobj = stack.enter_context(
+                gzip.GzipFile(fileobj=fileobj, mode="rb"))
+            mode = "r|"
+        else:
+            mode = "r|*"
+        tar = stack.enter_context(tarfile.open(fileobj=fileobj, mode=mode))
         for info in tar:
             if info.isreg():
                 out.append(IndexMember(info.name, info.size, info.offset))
+        # the iteration ends on a zero block (read: the position is past
+        # it) or at the end of the data (no block read)
+        if tar.fileobj.tell() < tar.offset + tarfile.BLOCKSIZE:
+            raise TruncatedArchive(
+                f"the tar data ends at byte {tar.fileobj.tell()} without "
+                f"an end-of-archive block")
     return out
 
 
@@ -649,30 +726,55 @@ def host_metadata(entry) -> dict:
             "last_modified": entry.mtime}
 
 
-async def _probe(entries, insecure: bool) -> list[dict | None]:
+async def _probe(entries, insecure: bool,
+                 budget: float) -> list[dict | None]:
     # (imported here: download.remote imports requests and aiohttp
     # sessions, not needed until an index is checked)
     from brainspresso.download.remote import RemoteFile  # noqa: PLC0415
     from brainspresso.download.session import new_session  # noqa: PLC0415
 
     limit = asyncio.Semaphore(PROBE_JOBS)
+    dead: set[str] = set()          # hosts that could not be reached
+    deadline = time.monotonic() + budget
+    out: list[dict | None] = [None] * len(entries)
     async with new_session(timeout=PROBE_TIMEOUT) as session:
-        async def one(entry):
+        async def one(i, entry):
+            host = urlparse(entry.url).netloc
             async with limit:
+                if host in dead or time.monotonic() > deadline:
+                    return
                 try:
-                    return await RemoteFile(entry.url, session=session,
-                                            insecure=insecure).stat()
+                    out[i] = await RemoteFile(
+                        entry.url, session=session, insecure=insecure,
+                    ).stat(strict=True)
+                except (aiohttp.ClientConnectionError,
+                        asyncio.TimeoutError) as e:
+                    if not isinstance(e, aiohttp.ServerDisconnectedError):
+                        dead.add(host)      # (no other request to it)
+                    lg.debug(f"HEAD {entry.url}: {e}")
                 except Exception as e:      # (a probe never fails a run)
                     lg.debug(f"HEAD {entry.url}: {e}")
-                    return None
-        return await asyncio.gather(*(one(e) for e in entries))
+        tasks = [asyncio.ensure_future(one(i, e))
+                 for i, e in enumerate(entries)]
+        done, pending = await asyncio.wait(tasks, timeout=budget)
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.wait(pending)
+            lg.info(f"{len(pending)} indexed archives not checked in "
+                    f"{budget:.0f} s")
+    return out
 
 
-def probe_entries(entries, insecure: bool = False) -> list[dict | None]:
+def probe_entries(entries, insecure: bool = False,
+                  budget: float = PROBE_BUDGET) -> list[dict | None]:
     """
     Size, ETag and Last-Modified of remote files (one HEAD each).
 
-    No credentials are sent. A failed request gives None.
+    No credentials are sent; at most `PROBE_JOBS` requests at once. A
+    failed request gives None; after a host could not be reached, its
+    other files are not asked for; whatever is not answered within
+    `budget` seconds gives None.
 
     Parameters
     ----------
@@ -680,6 +782,8 @@ def probe_entries(entries, insecure: bool = False) -> list[dict | None]:
         Entries with a URL
     insecure : bool
         Do not verify TLS certificates
+    budget : float
+        Seconds for all the requests
 
     Returns
     -------
@@ -689,13 +793,16 @@ def probe_entries(entries, insecure: bool = False) -> list[dict | None]:
     entries = list(entries)
     if not entries:
         return []
+    lg.info(f"Checking {len(entries)} indexed archive"
+            f"{'s' if len(entries) != 1 else ''} against the host")
     try:
         asyncio.get_running_loop()
     except RuntimeError:
-        return asyncio.run(_probe(entries, insecure))
+        return asyncio.run(_probe(entries, insecure, budget))
     # (called from a running loop: in a thread of its own)
     with concurrent.futures.ThreadPoolExecutor(1) as pool:
-        return pool.submit(asyncio.run, _probe(entries, insecure)).result()
+        return pool.submit(asyncio.run,
+                           _probe(entries, insecure, budget)).result()
 
 
 def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
@@ -704,11 +811,18 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
     """
     Attach their index to the entries of indexed archives.
 
-    An entry whose name has an index gets a copy with `meta["index"]`
-    (the `ArchiveIndex`) and `meta["index_match"]` ("match" or
-    "assumed") when the index applies to it. A stale index is reported
-    once per archive and not attached; an index that cannot be checked
-    (the listing gives no size, and no probe) is not attached either.
+    An entry whose name has an index that is not stale gets a copy with
+    `meta["index"]` (the `ArchiveIndex`) and `meta["index_match"]`:
+    "match" (size and a validator agree), "assumed" (the sizes agree, no
+    validator to compare) or "unknown" (not checked: the listing gives
+    no size, and no probe or a failed one). A stale index is reported
+    once per archive and not attached: the archive is as without one.
+
+    What may be decided from an index depends on `index_match`: a
+    report (`--dry-run`) may show any of them, saying which; skipping
+    an archive (no selected subject in it) may rely only on "match", or
+    on "assumed" for a local copy (`ArchiveIndexes.for_file`), never on
+    "unknown".
 
     Parameters
     ----------
@@ -761,10 +875,13 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
     for i, index in found.items():
         entry = entries[i]
         status, why = index.compare(**host_metadata(entry))
-        if status in (MATCH, ASSUMED):
+        if status != STALE:
             entry.meta["index"] = index
             entry.meta["index_match"] = status
-        elif status == STALE:
+            if status == UNKNOWN:
+                lg.debug(f"{prefix}{entry.name}: the bundled index is not "
+                         f"checked against the host ({why})")
+        else:
             if entry.name not in warned:
                 warned.add(entry.name)
                 lg.warning(
@@ -772,11 +889,6 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
                     f"match the host copy ({why}); it is not used: what "
                     f"the archive holds is only known once it is "
                     f"downloaded")
-        else:
-            # (without a probe, a listing of no sizes: nothing to say)
-            log = lg.info if probe else lg.debug
-            log(f"{prefix}{entry.name}: the bundled index cannot be "
-                f"checked against the host ({why}): not used")
     return entries
 
 
@@ -810,7 +922,7 @@ def dry_run_lines(entries: Iterable, selection=None,
         Entries of the harvest (`attach_indexes`)
     selection : Selection, optional
         Subject selection of the harvest
-    subject : callable(parts) -> str | None
+    subject : callable(parts, archive) -> str | None
         Subject of a member (`ArchiveIndexes.subject`)
 
     Returns
@@ -840,8 +952,15 @@ def dry_run_lines(entries: Iterable, selection=None,
                 text += " (none selected)"
         if index.built.get("date"):
             text += f"; index of {index.built['date']}"
-        if entry.meta.get("index_match") == ASSUMED:
+        unsafe = len(index.unsafe)
+        if unsafe:
+            text += (f"; {_count(unsafe, 'member')} of unsafe names "
+                     f"skipped")
+        match = entry.meta.get("index_match")
+        if match == ASSUMED:
             text += " (size checked only)"
+        elif match == UNKNOWN:
+            text += " (not checked against the host)"
         rows.append(text)
         total += index.size
         members += len(kept)
@@ -907,6 +1026,9 @@ def info_lines(indexes: ArchiveIndexes | None,
                 f"uncompressed")
         if labels:
             text += ", " + _subjects(len(labels))
+        unsafe = sum(len(i.unsafe) for i in index_list)
+        if unsafe:
+            text += f" ({unsafe} of unsafe names)"
         return text
 
     labels_of = {}

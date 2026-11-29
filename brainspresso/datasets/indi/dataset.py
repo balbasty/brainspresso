@@ -73,6 +73,10 @@ class INDIDataset(Dataset):
         """Command name of the project."""
         return self.project.name
 
+    def index_folder(self):
+        """`index/<name>/` in the package of the project (not this one)."""
+        return self.package_index_folder(type(self.project).__module__)
+
     @property
     def folder(self):
         """Folder of the project."""
@@ -255,6 +259,7 @@ class INDIDataset(Dataset):
             names = [s.name for s in self.project.select_sites(sites)
                      if s.name and not s.derivative]
             print(f"  sites ({len(names)}): {', '.join(names)}")
+        self.info_indexes()
 
 
 def project_dataset(project: type):

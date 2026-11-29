@@ -55,6 +55,8 @@ class ArchiveHost:
         self.login: set[str] = set()      # files behind the login
         self.logins = 0
         self.sent = 0
+        self.delay = 0                  # (seconds before each answer)
+        self.no_length: set[str] = set()   # HEAD: no size, no ETag
         self.url = None
 
     def put(self, name: str, data: bytes, mtime=None):
@@ -81,6 +83,8 @@ class ArchiveHost:
         name = request.match_info["name"]
         self.requests.append((request.method, name,
                               request.headers.get("Range")))
+        if self.delay:
+            await asyncio.sleep(self.delay)
         if name in self.login and request.cookies.get("session") != "ok":
             return web.Response(status=401)
         f = self.files.get(name)
@@ -99,6 +103,12 @@ class ArchiveHost:
             status = 206
             headers["Content-Range"] = \
                 f"bytes {start}-{start + len(body) - 1}/{len(data)}"
+        if request.method == "HEAD" and name in self.no_length:
+            # (nothing to key the index with: no size, no validator)
+            resp = web.StreamResponse(status=status)
+            resp.enable_chunked_encoding()
+            await resp.prepare(request)
+            return resp
         headers["Content-Length"] = str(len(body))
         if request.method == "HEAD":
             return web.Response(status=status, headers=headers)

@@ -642,76 +642,101 @@ archive once, the package ships the listing, and the commands that
 today can only say "an archive of unknown content" say what it holds.
 Datasets without an index behave as before, request for request.
 
-* **Format.** One file per archive, `<dataset package>/index/<archive
-  name>.json.gz` (package data `index/*.json.gz`, next to
-  `templates/`; `Dataset.index_folder`), gzipped JSON, schema 1:
-  `{"schema", "archive": {name, url, size, etag, last_modified,
-  format}, "built": {date, brainspresso, by}, "members": [[path as
-  stored, size, offset], ...]}`. Members are regular files only
-  (folders and links dropped), in archive order; the offset is that of
-  the member's header in the uncompressed stream of a tarball, of its
-  local header in a zip. Written reproducibly (no gzip time stamp,
-  sorted keys, one member per line) and atomically. There is no
-  subject field: the dataset maps a member to a subject on use
-  (`Dataset.index_subject(parts) -> label | None`, from the normalised
-  parts of `utils.archive.member_parts`; default None, subjects
-  unknown; ABIDE-II, CoRR and COBRE have one), so the format knows
-  nothing of datasets. `ArchiveIndex` (load, dump, `match`, `subjects`,
-  `select`), `ArchiveIndexes(folder, subject)` (the bundled files of a
-  dataset, read on use; an unreadable file, a newer schema or a file
-  named after another archive is one warning and no index).
+* **Format.** One file per archive, `<dataset package>/index/<dataset
+  name>/<archive name>.json.gz` (package data `index/*/*.json.gz`, next
+  to `templates/`; `Dataset.index_folder`: one folder per dataset, also
+  when one class serves several, as INDI projects, whose folder is in
+  the project's package, and PRIME-DE collections), gzipped JSON,
+  schema 1: `{"schema", "archive": {name, url, size, etag,
+  last_modified, format}, "built": {date, brainspresso, by},
+  "members": [[path as stored, size, offset], ...]}`. Members are
+  regular files only (folders and links dropped), in archive order; the
+  offset is that of the member's header in the uncompressed stream of a
+  tarball, of its local header in a zip. Written reproducibly (no gzip
+  time stamp, sorted keys, one member per line) and atomically. Names
+  are kept as stored; members whose names a roast refuses
+  (`utils.archive.is_unsafe`: `..`, absolute, `C:`, `\`) are counted in
+  no subject and no selection, and reported. There is no subject field:
+  the dataset maps a member to a subject on use
+  (`Dataset.index_subject(parts, archive) -> label | None`, from the
+  normalised parts of `utils.archive.member_parts` and the archive's
+  name, which is all some archives say of their one subject: CoRR's
+  `Utah_2_0026017_part1.tar.gz` holds `session_6/rest_10/rest.nii`;
+  default None, subjects unknown; ABIDE-II, CoRR and COBRE have one),
+  so the format knows nothing of datasets. `ArchiveIndex` (load, dump,
+  `match`, `subjects`, `select`), `ArchiveIndexes(folder, subject)` (the
+  bundled files of a dataset, read on use; an unreadable file, a newer
+  schema or a file named after another archive is one warning and no
+  index).
 * **Keying and stale rule.** An index applies to a copy of its archive
   when the names and sizes match and, when both sides have one, the
   ETags match (weak prefix and quotes ignored; they decide alone), else,
-  when both have one, the Last-Modified times (to the second):
-  `match` is "match" (size and a validator), "assumed" (size only: a
-  local copy, an index built with `--local`, a host without
-  validators), "stale" or "unknown" (no size to compare). A stale
-  index is one warning per archive ("does not match the host copy ...
-  it is not used") and the archive behaves as without an index; an
-  unknown one is an info line, same behaviour. S3 entries carry their
-  ETag (`meta["etag"]`) for this.
+  when both have one, the Last-Modified times (to the second); without
+  a size, equal ETags still match. `match` is "match" (a validator
+  agrees), "assumed" (the sizes agree, no validator to compare: a local
+  copy, an index built with `--local`, a host without validators),
+  "stale" or "unknown" (nothing to compare). A stale index is one
+  warning per archive ("does not match the host copy ... it is not
+  used") and the archive behaves as without an index. Otherwise the
+  index is attached with its `index_match`, and what may be decided
+  from it depends on that: a report shows any (saying "size checked
+  only" or "not checked against the host"); skipping an archive that
+  holds no selected subject (I3) may rely only on "match", or "assumed"
+  for a local copy, never on "unknown". S3 entries carry their ETag
+  (`meta["etag"]`) for this.
 * **Use.** `Dataset.configured_sources` hands the indexes to every
   source (`Source.with_indexes`, a copy; not a per-run option).
   `Source.harvest` attaches them between `list` and `fetch`
   (`Source.attach_indexes` -> `index.attach_indexes`): an entry whose
-  name has an index that applies gets a copy with `meta["index"]` and
+  name has an index gets a copy with `meta["index"]` and
   `meta["index_match"]` (the class-level entries of static sources are
   never mutated). Static URLs give no size: in a dry run, the source
-  probes the indexed archives only (one anonymous HEAD each, at most 8
-  at once, short timeouts, failures ignored), which fills `size`,
-  `mtime` and `meta["etag"]` of the copy; a real harvest does not probe
-  in this step (nothing reads the index yet). `harvest --dry-run`
-  prints, after the download list (whose sizes are now known for the
-  indexed archives), per indexed archive: its size, the members a roast
-  reads for the selection (members of selected subjects and of no
-  subject), their uncompressed size, the selected subjects, the date
-  of the index. `info` prints, without a request, the indexes per key
+  probes the indexed archives only (`probe_entries`: one "Checking N
+  indexed archives" line, one anonymous HEAD each, at most 8 at once,
+  short timeouts, no other request to a host that could not be
+  reached, 60 s in all, failures ignored), which fills `size`, `mtime`
+  and `meta["etag"]` of the copy; a real harvest does not probe in this
+  step (nothing reads the index yet). `harvest --dry-run` prints, after
+  the download list (whose sizes are now known for the indexed
+  archives), per indexed archive: its size, the members a roast reads
+  for the selection (members of selected subjects and of no subject),
+  their uncompressed size, the selected subjects, the date of the
+  index, how it was checked. `info` (`Dataset.info_indexes`, also in
+  INDI projects' `info`) prints, without a request, the indexes per key
   and per archive (archives per key from `Source.archives()`: the
-  archives a source knows without a listing, static URLs, `meta["keys"]`;
-  indexes of no declared archive under "(no source)"): archives indexed
-  of those declared, compressed and uncompressed sizes, members,
-  subjects. Per-key sizes are per *harvest* key (the key an archive is
-  listed under); roast keys that map to member globs are not
-  summarised.
+  archives a source knows without a listing, static URLs,
+  `meta["keys"]`; indexes of no declared archive under "(no source)"):
+  archives indexed of those declared, compressed and uncompressed
+  sizes, members, subjects. Per-key sizes are per *harvest* key (the
+  key an archive is listed under); roast keys that map to member globs
+  are not summarised.
 * **Building** (`scripts/make_archive_index.py`, a maintainer step,
   owner decision: no index is built from a cloud session). The
   archives of the dataset's sources (`Source.archives()`, composite
   sources by part, the first source of a name wins; `--archive`,
   `--source`), or `--url`, or `--local` files. A tarball is streamed
-  into `tarfile` "r|*" from a pull-based reader over `RemoteFile` (one
-  event loop thread, chunks pulled on demand: back-pressure, no queue,
-  never on disk); a zip's central directory is read by range requests
-  (3 small GETs; a host that ignores ranges is an error, not a full
+  from a pull-based reader over `RemoteFile` (one event loop thread,
+  chunks pulled on demand: back-pressure, no queue, never on disk;
+  the reader is kept until the stream is drained, since closing it
+  aborts the response) into `tarfile` "r|" (`tar_members`; gzip
+  through `gzip.GzipFile`, so `cat a.gz b.gz` reads as one stream as
+  in a roast, zero padding ignored; other compressions "r|*"). The tar
+  data must end with its end-of-archive block (`TruncatedArchive`:
+  a tarball cut at a member boundary is not complete); what follows
+  it (record padding of `tar -b`, zeros after the gzip data) is read
+  and counted. A zip's central directory is read by range requests (3
+  small GETs; a host that ignores ranges is an error, not a full
   download). The bytes are counted: fewer than the size, a payload or
   connection error is a cut stream, and the archive restarts from its
   start (`--retries`, default 3; no partial index); an unreadable but
   complete archive is not retried. Resumable per archive: an index that
   still matches its host copy (HEAD) is skipped (`--force`). `--check`:
-  HEAD only; ok / stale / missing / unknown per archive, orphan index
-  files; exit 1 on stale or orphan (for a scheduled job). Credentials:
-  the source's hook, created on the first 401/403 (anonymous NITRC
-  hosts never ask), or its request options (a Dataverse token).
+  HEAD only; ok / stale / missing / unknown (no size nor validator) /
+  error (the request failed: host down, 404, refused login) per
+  archive, orphan index files; exit 2 on an error, else 1 on stale or
+  orphan (or missing, `--strict`), else 0. Credentials: the source's
+  hook, created on the first 401/403 (anonymous NITRC hosts never ask),
+  or its request options (a Dataverse token).
 * Not in this step: early `--sub` errors and skipping archives that
   hold no selected subject (they need a probe in real harvests too),
   roasters that list an archive first (OASIS-I/II) using a matching
@@ -1482,9 +1507,10 @@ def sources(self, args: Args | None = None) -> dict[str, Source]
 def configured_sources(self, args) -> dict   # + Source.configure(
                                   #   **self.source_options(args)),
                                   #   + with_indexes(archive_indexes())
-def index_folder(self) -> Traversable | None # <package>/index (§4)
-def archive_indexes(self) -> ArchiveIndexes  # bundled, read on use
-def index_subject(self, parts) -> str | None # member -> label; None
+def index_folder(self) -> Traversable | None # <package>/index/<name>
+def archive_indexes(self) -> ArchiveIndexes  # bundled, read on use (§4)
+def index_subject(self, parts, archive) -> str | None  # member -> label
+def info_indexes(self, sources=None) -> None # `info` lines of the indexes
 def bind(self, **arguments) -> Self          # copy for one accession
 def keys_for(self, command: str) -> KeySpec | None   # default: keys
 def select_sites(self, values) -> tuple[str, ...]   # case-insensitive;
@@ -4086,8 +4112,8 @@ up as an XPASS failure once fixed (then drop the marker).
   and broken stubs. No dataset changes either attribute yet.
 * r55: archive member index (§4 "Archive member index"): one generic
   mechanism for every archive dataset (owner decision). Format (one
-  gzipped JSON file per archive, package data `index/*.json.gz` next to
-  the dataset; members `[path, size, offset]`, no subject field: the
+  gzipped JSON file per archive, package data `index/<dataset>/*.json.gz`
+  next to the dataset; members `[path, size, offset]`, no subject field: the
   dataset's `index_subject`), keying (name and size, then ETag else
   Last-Modified when both sides have one) and stale rule (one warning,
   then as without an index), `Source.with_indexes` /
@@ -4097,6 +4123,10 @@ up as an XPASS failure once fixed (then drop the marker).
   script `scripts/make_archive_index.py` (streamed, never stored; zip
   by ranges; cut streams restart their archive; resumable; `--check`,
   `--local`, `--url`). No index is bundled yet (owner decision: built by
-  the maintainer). Refined from the plan: `index_subject` is a
-  `Dataset` method (the archive layout is the dataset's, whatever source
-  serves it), and static sources are probed only in a dry run.
+  the maintainer). Refined from the plan: `index_subject(parts,
+  archive)` is a `Dataset` method (the archive layout is the dataset's,
+  whatever source serves it; the archive's name names the one subject
+  of some), indexes are in one folder per dataset
+  (`index/<name>/`), static sources are probed only in a dry run, and
+  an index that cannot be checked is attached as "unknown" (shown as
+  such, never a reason to skip an archive).

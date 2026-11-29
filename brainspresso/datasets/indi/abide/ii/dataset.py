@@ -51,7 +51,7 @@ class ABIDE2(Dataset):
         """NITRC."""
         return DEFAULTS
 
-    def index_subject(self, parts):
+    def index_subject(self, parts, archive):
         """Subject of a tarball member (`<id>/session_<s>/<kind>_<n>/*`)."""
         if len(parts) < 5:
             return None

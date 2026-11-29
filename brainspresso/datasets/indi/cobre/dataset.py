@@ -42,7 +42,7 @@ class COBRE(Dataset):
             return KeySpec(ROAST_ALIASES, ROAST_KEYS, ROAST_KEYS)
         return self.keys
 
-    def index_subject(self, parts):
+    def index_subject(self, parts, archive):
         """Subject of a tarball member (`COBRE/<id>/session_1/...`)."""
         if len(parts) < 3 or not parts[1].isdigit():
             return None

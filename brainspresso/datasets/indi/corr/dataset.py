@@ -40,18 +40,24 @@ class CoRR(Dataset):
         """s3, then nitrc."""
         return DEFAULTS
 
-    def index_subject(self, parts):
+    def index_subject(self, parts, archive):
         """
-        Subject of a tarball member (`<Site>_<n>/<id>/session_<n>/...`).
+        Subject of a tarball member.
 
         The first folder named by a number, among the first two
-        (`0003001` is `3001`, as in the bucket).
+        (`0003001/session_1/...`, `<Site>_<n>/0003001/...`: `0003001` is
+        `3001`, as in the bucket); else, the one subject that the name
+        of the tarball gives (`Utah_2_0026017_part1.tar.gz` holds
+        `session_6/rest_10/rest.nii`, of `0026017`; not a range
+        `BMB_1_0003001_0003042`).
         """
         for part in parts[:2][:len(parts) - 1]:
             label = LABELS.to_bids(part)
             if label is not None:
                 return label
-        return None
+        stem = archive.split(".", 1)[0]
+        ids = [t for t in stem.split("_") if len(t) >= 5 and t.isdigit()]
+        return LABELS.to_bids(ids[0]) if len(ids) == 1 else None
 
     def sources(self, args=None):
         """s3://fcp-indi, NITRC tarballs."""

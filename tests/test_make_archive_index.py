@@ -4,9 +4,12 @@ zip (by range requests), a cut stream restarting its archive,
 resumability per archive, `--check`, `--local`, the archives of a
 dataset's sources and their credentials.
 """
+import gzip
 import importlib.util
 import io
 import os
+import shutil
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -251,3 +254,99 @@ def test_dataset_archives(host, tmp_path, monkeypatch, capsys):
         run("--dataset", "toy", "--archive", "z.tar")
     with pytest.raises(SystemExit, match="Unknown sources"):
         run("--dataset", "toy", "--source", "nope")
+
+
+def test_tarfile_stops_before_the_end(host, tmp_path, capsys):
+    """Valid tarballs whose tar data ends before the stream does."""
+    out = tmp_path / "index"
+    raw = tar_bytes(FILES, "w")
+    # `tar -b 2048`: records of 1 MiB, zero padded
+    padded = raw + bytes(5 * 1024 * 1024)
+    # a gzipped one followed by zeros
+    zeros = tar_bytes(FILES) + bytes(4096)
+    urls = [host.put("b.tar", padded), host.put("z.tar.gz", zeros)]
+    sources = {"b.tar": padded, "z.tar.gz": zeros}
+    # a GNU sparse member (`tar -S`), if GNU tar is here
+    if shutil.which("tar"):
+        folder = tmp_path / "s"
+        folder.mkdir()
+        with open(folder / "sparse.bin", "wb") as f:
+            f.seek(20000)
+            f.write(b"x")
+        sparse = tmp_path / "sp.tar"
+        done = subprocess.run(["tar", "-S", "-cf", str(sparse), "-C",
+                               str(tmp_path), "s"], capture_output=True)
+        if done.returncode == 0:
+            sources["sp.tar"] = sparse.read_bytes()
+            urls.append(host.put("sp.tar", sources["sp.tar"]))
+    assert run("--url", *urls, "--out", out) == 0, capsys.readouterr()
+    for name in sources:
+        assert host.gets(name) == 1                 # (no restart)
+        index = ArchiveIndex.load(out / f"{name}.json.gz")
+        assert index.size == len(sources[name])
+    assert [list(m) for m in ArchiveIndex.load(
+        out / "b.tar.json.gz").members] == expected(raw)
+    if "sp.tar" in sources:
+        members = ArchiveIndex.load(out / "sp.tar.json.gz").members
+        assert [(m.path, m.size) for m in members] == [("s/sparse.bin",
+                                                        20001)]
+
+
+def test_truncated_and_multi_member(host, tmp_path, capsys):
+    out = tmp_path / "index"
+    raw = tar_bytes(FILES, "w")
+    # cut after its first member, served with an honest length
+    first = expected(raw)[1][2]             # (header of the second one)
+    url = host.put("cut.tar", raw[:first])
+    assert run("--url", url, "--out", out) == 1
+    printed = capsys.readouterr().out
+    assert "FAILED      cut.tar: TruncatedArchive" in printed
+    assert host.gets("cut.tar") == 1                # (not retried)
+    assert not out.exists() or not any(out.iterdir())
+    # `cat a.gz b.gz`: one stream, as a roast reads it
+    multi = gzip.compress(raw[:30_000]) + gzip.compress(raw[30_000:])
+    url = host.put("multi.tar.gz", multi)
+    assert run("--url", url, "--out", out) == 0
+    index = ArchiveIndex.load(out / "multi.tar.gz.json.gz")
+    assert [list(m) for m in index.members] == expected(raw)
+    with tarfile.open(fileobj=io.BytesIO(multi)) as tar:    # (roast)
+        assert [m.name for m in tar] == list(FILES)
+
+
+def test_unsafe_names_reported(host, tmp_path, capsys):
+    url = host.put("u.tar", tar_bytes({"../evil": b"x", "ok/a": b"a"},
+                                      "w"))
+    assert run("--url", url, "--out", tmp_path) == 0
+    assert "(1 of unsafe names, which a roast skips)" in \
+        capsys.readouterr().out
+    index = ArchiveIndex.load(tmp_path / "u.tar.json.gz")
+    assert [m.path for m in index.unsafe] == ["../evil"]
+
+
+def test_check_exit_status(host, tmp_path, capsys):
+    data = tar_bytes(FILES)
+    url = host.put("a.tar.gz", data)
+    out = tmp_path / "index"
+    assert run("--url", url, "--out", out) == 0
+    capsys.readouterr()
+    # missing: 0, unless --strict
+    other = host.put("m.tar.gz", data)
+    assert run("--url", url, other, "--out", out, "--check") == 0
+    assert run("--url", url, other, "--out", out, "--check",
+               "--strict") == 1
+    capsys.readouterr()
+    # a host that answers without a size: unknown, 0
+    host.no_length.add("a.tar.gz")
+    assert run("--url", url, "--out", out, "--check") == 0
+    assert capsys.readouterr().out.startswith("unknown     a.tar.gz")
+    host.no_length.clear()
+    # a request that fails: 404, a dead host, a refused login: 2
+    ArchiveIndex("gone.tar.gz", 1).dump(out)
+    ArchiveIndex("dead.tar.gz", 1).dump(out)
+    for target in (f"{host.url}/files/gone.tar.gz",
+                   "http://127.0.0.1:9/files/dead.tar.gz"):
+        assert run("--url", target, "--out", out, "--check") == 2
+        assert capsys.readouterr().out.startswith("error       ")
+    host.login = {"a.tar.gz"}
+    assert run("--url", url, "--out", out, "--check") == 2
+    assert "401" in capsys.readouterr().out

@@ -687,19 +687,38 @@ class Dataset:
         """
         Return the folder of the bundled archive indexes.
 
-        It is the `index/` folder of the dataset's package (next to its
-        `templates/`), filled by `scripts/make_archive_index.py`.
+        It is `index/<name>/` in the package of the dataset (next to its
+        `templates/`), filled by `scripts/make_archive_index.py`: one
+        folder per dataset, also when one class serves several datasets
+        (INDI projects, PRIME-DE collections).
 
         Returns
         -------
         importlib.resources.abc.Traversable | None
             The folder (it may not exist: no index)
         """
-        package = type(self).__module__.rpartition(".")[0]
-        if not package:
+        return self.package_index_folder(type(self).__module__)
+
+    def package_index_folder(self, module: str):
+        """
+        Return `index/<name>/` in the package of a module.
+
+        Parameters
+        ----------
+        module : str
+            A module of the package (`type(self).__module__`)
+
+        Returns
+        -------
+        importlib.resources.abc.Traversable | None
+            None if the module is not in a package, or the dataset has
+            no name
+        """
+        package = module.rpartition(".")[0]
+        if not package or not self.name:
             return None
         try:
-            return importlib.resources.files(package) / "index"
+            return importlib.resources.files(package) / "index" / self.name
         except (ModuleNotFoundError, TypeError, ValueError):
             return None
 
@@ -715,7 +734,7 @@ class Dataset:
         """
         return ArchiveIndexes(self.index_folder(), self.index_subject)
 
-    def index_subject(self, parts: tuple) -> str | None:
+    def index_subject(self, parts: tuple, archive: str) -> str | None:
         """
         Return the subject of an archive member (archive indexes).
 
@@ -727,6 +746,8 @@ class Dataset:
         parts : tuple[str]
             Normalised parts of the member's path
             (`utils.archive.member_parts`)
+        archive : str
+            File name of the archive (some name their one subject)
 
         Returns
         -------
@@ -1522,12 +1543,27 @@ class Dataset:
         if self.site_names:
             print(f"  sites ({len(self.site_names)}): "
                   f"{', '.join(self.site_names)}")
+        self.info_indexes(sources)
+
+    def info_indexes(self, sources: Mapping | None = None) -> None:
+        """
+        Print the bundled archive indexes (`info`; nothing if none).
+
+        Parameters
+        ----------
+        sources : dict[str, Source], optional
+            Sources (default: `sources()`), whose `archives()` give the
+            key of each archive
+        """
         indexes = self.archive_indexes()
-        if indexes:
-            archives = [entry for src in sources.values()
-                        for entry in src.archives()]
-            for line in info_lines(indexes, archives):
-                print(line)
+        if not indexes:
+            return
+        if sources is None:
+            sources = self.sources()
+        archives = [entry for src in sources.values()
+                    for entry in src.archives()]
+        for line in info_lines(indexes, archives):
+            print(line)
 
     def cli(self, app) -> None:
         """

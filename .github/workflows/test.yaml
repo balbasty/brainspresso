@@ -95,6 +95,10 @@ jobs:
         # resolves to the installed package, not to the source tree.
         # Tests run in parallel, one process per CPU.
         working-directory: ${{ runner.temp }}
+        # (the tests that need the curated PRIME-DE tables run, never
+        # skip: `tests/conftest.py`)
+        env:
+          BRAINSPRESSO_REQUIRE_PRIME_DATA: "1"
         run: |
           python -c "import brainspresso; print(brainspresso.__file__)"
           pytest "$GITHUB_WORKSPACE/tests" -n auto

@@ -13,8 +13,9 @@ Sources:
   (`<INDI_PAGES>/files/<name>.csv`, no login), saved in
   `sourcedata/phenotype/`. A collection whose page has none lists
   nothing; a table that cannot be fetched is a failed download of the
-  harvest, and `roast` uses the copy shipped with brainspresso
-  (`phenotype.page_tables`, a note).
+  harvest, and `roast` uses the curated copy of the
+  brainspresso-prime-data package (`prime-data` extra;
+  `phenotype.page_tables`, a note).
 
 With bundled archive indexes (`index/<name>/`), `--sub` skips the
 archives that hold no selected subject, and refuses subjects that none

@@ -8,8 +8,9 @@ BIDS paths (the wrapper folder, rename rules), and how its participants
 table is read (the column map of its INDI page table, `Phenotype`).
 Every collection is served by one dataset class (`dataset.PrimeDataset`)
 and one roaster (`roaster.roast_prime`); the declarations are in
-`collections.py`, the files a collection ships (fallback participants
-table, sidecar templates) in `templates/<site>/`.
+`collections.py`, the sidecar templates a collection ships in
+`templates/<site>/`, its curated participants (and sessions) table in
+the brainspresso-prime-data package (`prime-data` extra, `data_tables`).
 
 ```python
 ECNU = Collection(
@@ -41,7 +42,7 @@ __all__ = [
     "ACCESS", "BUCKET_PREFIX", "Citation", "Collection", "FILES",
     "INDI_PAGES", "JUNK", "KINDS", "LABEL", "LEVELS", "LICENCES",
     "PARTICIPANTS", "PRIME_DE", "Phenotype", "SUFFIX_KEYS", "TEMPLATES",
-    "UNITS", "DATA_EXTRA", "DATA_INSTALL", "data_tables",
+    "UNITS", "DATA_EXTRA", "DATA_INSTALL", "DATA_PACKAGE", "data_tables",
 ]
 
 #: Folder of the collections in `s3://fcp-indi/data/Projects/`
@@ -110,6 +111,8 @@ DATA_EXTRA = "prime-data"
 #: How to install them
 DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
                 'pip install ./packages/brainspresso-prime-data)')
+#: What they are, in messages and help
+DATA_PACKAGE = f"the brainspresso-prime-data package (`{DATA_EXTRA}` extra)"
 
 
 def data_tables() -> Path | None:
@@ -318,8 +321,9 @@ class Collection:
     default_task : str | None
         Task entity of the `func` files that have none (`rest`)
     phenotypes : tuple[Phenotype]
-        Its INDI page tables (none: the bundled
-        `templates/<site>/participants.tsv` is used)
+        Its INDI page tables (none: the curated `<site>/participants.tsv`
+        of the brainspresso-prime-data package, `prime-data` extra, is
+        used)
     participants : {"page", "archive"}
         Where the participants table comes from: the page tables (else
         the bundled table), or the archive's own top-level
@@ -654,7 +658,7 @@ class Collection:
             "entity order); sidecars repaired (misspelt keys, numbers "
             "stored as text, `TaskName` from the task entity); "
             "`participants.tsv` from the table of the INDI page (else the "
-            "curated copy shipped with brainspresso), with the species of "
+            f"curated copy of {DATA_PACKAGE}), with the species of "
             "each subject. The description and README of the archive are "
             "replaced by these.",
         ]

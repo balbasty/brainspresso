@@ -8,17 +8,18 @@ One class (`PrimeDataset`), one instance per collection
 `PRIME-DE/<site>/`, listed in the "PRIME-DE collections" panel of
 `bx --help`.
 """
-import logging
-from pathlib import Path
-
-from brainspresso.actions.state import read_task_states
-from brainspresso.bids.harvest import check_selected_subjects
-from brainspresso.bids.select import Selection
 from brainspresso.datasets.base import Dataset, KeySpec
-from brainspresso.datasets.indi.prime.collection import LICENCES, Collection
+from brainspresso.datasets.indi.prime.collection import (
+    DATA_PACKAGE,
+    Collection,
+)
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
 from brainspresso.datasets.indi.prime.harvest import DEFAULTS, sources
-from brainspresso.datasets.indi.prime.roaster import ARCHIVE_TABLES
+from brainspresso.datasets.indi.prime.roaster import (
+    ARCHIVE_TABLES,
+    check_subjects,
+    roasted_subjects,
+)
 from brainspresso.errors import UsageError
 
 __all__ = ["HELP_GROUP", "PrimeDataset", "dataset"]
@@ -45,20 +46,6 @@ of its INDI page (`--keys meta`). Roast: BIDS, with repaired file names
 and sidecars, and a participants table with the species of each
 subject (see `datasets/indi/prime/roaster.py`).
 """
-
-
-class _Notes(logging.Handler):
-    """The notes of a roast (`roaster.Note`: warnings of the roaster)."""
-
-    def __init__(self):
-        super().__init__(logging.WARNING)
-        self.messages: list[str] = []
-
-    def emit(self, record):
-        message = record.getMessage()
-        if record.name.endswith(".roaster") and \
-                message not in self.messages:
-            self.messages.append(message)
 
 
 class PrimeDataset(Dataset):
@@ -102,7 +89,7 @@ class PrimeDataset(Dataset):
         c = self.collection
         return HELP.format(
             title=c.title, species=c.species, sample=c.sample or "-",
-            keys=", ".join(c.keys), licence=LICENCES[c.licence][0],
+            keys=", ".join(c.keys), licence=c.licence_info()[0],
             url=c.url, s="s" if len(c.archives) > 1 else "")
 
     @property
@@ -176,8 +163,8 @@ class PrimeDataset(Dataset):
                 "sidecars repaired (`run_1` and entity order; misspelt "
                 "keys, `TaskName`). `participants.tsv` (species, sex, age, "
                 "weight) comes from the table of the INDI page in "
-                "`sourcedata/phenotype/`, else from the copy shipped with "
-                "brainspresso; it lists the subjects whose folder is on "
+                "`sourcedata/phenotype/`, else from the curated copy of "
+                f"{DATA_PACKAGE}; it lists the subjects whose folder is on "
                 "disk (all of them are in the pristine copy, "
                 "`.brainspresso/orig/`)."
             )
@@ -189,35 +176,26 @@ class PrimeDataset(Dataset):
 
         The notes (`roaster.Note`: tables missing or changed, members
         skipped) are logged while the display hides the console log:
-        they are printed again once it is closed. A `--sub` that no
-        archive holds (nothing on disk, no shard saw it) is an error.
+        they are printed again once it is closed (sorted), from the report
+        (`Report.notes`: those of shards run in worker processes, and
+        of shards skipped as unchanged, included). A `--sub` that no
+        archive holds (nothing on disk, no shard saw it) is an error
+        (`roaster.check_subjects`).
         """
-        notes = _Notes()
-        logger = logging.getLogger("brainspresso.datasets.indi.prime")
-        logger.addHandler(notes)
-        try:
-            report = super().roast(layout, args)
-        finally:
-            logger.removeHandler(notes)
-        if notes.messages:
-            print(f"Notes ({len(notes.messages)}):")
-            for message in notes.messages:
+        report = super().roast(layout, args)
+        # (sorted: shards in worker processes end in any order)
+        notes = sorted(set(m for _, _, m in report.notes))
+        if notes:
+            print(f"Notes ({len(notes)}):")
+            for message in notes:
                 print(f"  * {message}")
-        check_selected_subjects(
-            Selection(sub=self.labels(args.subjects.sub)), (),
-            found=self.roasted_subjects(layout),
-            place=f"the archives of {self.name}")
+        check_subjects(layout, self.labels(args.subjects.sub),
+                       self.collection)
         return report
 
-    def roasted_subjects(self, layout) -> set[str]:
-        """Subjects seen by the archive shards, or on disk."""
-        raw = Path(layout.raw)
-        found = {p.name[4:] for p in raw.glob("sub-*")} if raw.is_dir() \
-            else set()
-        for task, record in read_task_states(layout.state).items():
-            if task.startswith("roast/raw/"):
-                found |= set((record.get("seen") or {}).get("sub") or ())
-        return found
+    def roasted_subjects(self, layout) -> set[str] | None:
+        """Subjects seen by the archive shards, or on disk (or None)."""
+        return roasted_subjects(layout)
 
     def info(self, layout=None, args=None):
         """What the collection is (licence, species, archives), then keys."""
@@ -236,7 +214,7 @@ class PrimeDataset(Dataset):
         print("  participants: " + (
             "the archive's own table" if c.participants == "archive"
             else ", ".join(p.url for p in c.phenotypes)
-            or "table shipped with brainspresso (the prime-data extra)"))
+            or f"curated table of {DATA_PACKAGE}"))
         print(f"  INDI page: {c.url}")
 
 

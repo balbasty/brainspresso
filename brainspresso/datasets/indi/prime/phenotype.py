@@ -13,8 +13,9 @@ Each collection's `participants.tsv` has the columns `participant_id`,
    it (a note). Tables of `level="sessions"` give one row per session,
    written to `sub-<label>/sub-<label>_sessions.tsv`;
 2. else (a table missing, or that its map no longer reads; a note) the
-   table shipped with brainspresso, `templates/<site>/participants.tsv`
-   (and `sessions.tsv`): already in the output format, written by
+   curated table of the brainspresso-prime-data package (`prime-data`
+   extra), `<site>/participants.tsv` (and `sessions.tsv`;
+   `collection.data_tables`): already in the output format, written by
    `scripts/make_prime_phenotypes.py` from the page tables, or by hand
    from the page for the collections that have none, or whose tables
    are `curated` (fetched for provenance, never parsed: no note).
@@ -41,8 +42,8 @@ from typing import Iterable
 
 from brainspresso.bids.repair import repair_table, unquote
 from brainspresso.datasets.indi.prime.collection import (
-    DATA_EXTRA,
     DATA_INSTALL,
+    DATA_PACKAGE,
     LABEL,
     UNITS,
     Collection,
@@ -466,18 +467,18 @@ def _level(collection: Collection, source: Path, level: str,
     what = "participants" if level == "participants" else "sessions"
     maps = [p for p in pages if not p.curated]
     found, failed = [], not maps
+    why = []                    # (why the page tables are not used)
     for page in maps:
         path = page_path(source, page)
         if not path.is_file():
-            tables.notes.append(
-                f"{collection.name}: {page.file} not found in sourcedata/"
-                f"{PHENOTYPE_DIR}/ (harvest --keys meta)")
+            why.append(f"{page.file} not found in sourcedata/"
+                       f"{PHENOTYPE_DIR}/ (harvest --keys meta)")
             failed = True
             continue
         try:
             rows = read_page(path, collection, page)
         except TableError as e:
-            tables.notes.append(f"{collection.name}: {e}")
+            why.append(str(e))
             failed = True
             continue
         if _digest(path) != page.sha256:
@@ -493,18 +494,20 @@ def _level(collection: Collection, source: Path, level: str,
     bundled = collection.fallback if level == "participants" \
         else collection.sessions_fallback
     if bundled is None or not bundled.is_file():
+        # (one note: why the page tables are not used, and what is done)
         if level == "participants":
-            tables.notes.append(
-                f"{collection.name}: no participants table shipped with "
-                f"brainspresso (the {DATA_EXTRA} extra: {DATA_INSTALL}): "
-                f"the subjects on disk are listed with their species only")
+            what_now = (f"no participants table from {DATA_PACKAGE} "
+                        f"(install it with: {DATA_INSTALL}): the subjects "
+                        f"on disk are listed with their species only")
         else:
-            tables.notes.append(f"{collection.name}: no sessions table "
-                                f"shipped with brainspresso: none written")
+            what_now = f"no sessions table from {DATA_PACKAGE}: none written"
+        tables.notes.append(f"{collection.name}: " + "; ".join(
+            [*why, what_now]))
         return []
+    tables.notes += [f"{collection.name}: {w}" for w in why]
     if maps:
-        tables.notes.append(f"{collection.name}: the {what} table shipped "
-                            f"with brainspresso is used")
+        tables.notes.append(f"{collection.name}: the {what} table of "
+                            f"{DATA_PACKAGE} is used")
     tables.inputs.append(bundled)
     expected = header(collection) if level == "participants" else \
         ["participant_id", *session_header(collection)]

@@ -50,7 +50,12 @@ from brainspresso.roast import (
     archives,
     copy_templates,
 )
-from brainspresso.roast.helpers import archive_shards, attempt, missing_input
+from brainspresso.roast.helpers import (
+    archive_shards,
+    attempt,
+    missing_input,
+    skipped_by_harvest,
+)
 from brainspresso.roast.run import doc_entry, python_api
 from brainspresso.roast.sidecars import copy_sidecar, template_config
 from brainspresso.roast.tables import (
@@ -152,6 +157,10 @@ def roast_oasis2(ctx: RoastContext) -> Iterator:
             continue
         path = part_path(ctx, part)
         if not path.exists():
+            if skipped_by_harvest(ctx, path.name):
+                lg.info(f"{path.name}: not harvested (its index holds "
+                        f"no selected subject)")
+                continue
             yield from missing_input(
                 f"{path.name} not found", name=path.name, tag="parts",
                 required=named is not None, level=WARNING, logger=lg)

@@ -26,6 +26,7 @@ class WUSTL(StaticURLs):
     name = "wustl"
     roaster = staticmethod(roast_oasis2)
     parts: frozenset = frozenset({1, 2})
+    named_parts: frozenset = frozenset()        # (`--parts` as given)
     urls = {
         "raw": [StaticURLs.entry(url, part=part)
                 for part, url in enumerate(URLS["raw"], 1)],
@@ -53,3 +54,11 @@ class WUSTL(StaticURLs):
         """
         part = entry.meta.get("part")
         return part is None or part in self.parts
+
+    def subjects_in_archives(self) -> bool:
+        """Parts and a spreadsheet: the subjects are in the parts."""
+        return True
+
+    def named_archive(self, entry) -> bool:
+        """Return whether `--parts` names a part (never skipped)."""
+        return entry.meta.get("part") in self.named_parts

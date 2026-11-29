@@ -83,6 +83,10 @@ class NITRCTarballs(SitesOption, NITRC):
         """Whether to fetch an entry (its site is selected)."""
         return self.keeps_site(entry.meta["site"])
 
+    def subjects_in_archives(self) -> bool:
+        """Tarballs and phenotype files: the subjects are in the tarballs."""
+        return True
+
 
 class NITRCMissingFromS3(NITRCTarballs):
     """Tarballs of the sites that the bucket lacks."""

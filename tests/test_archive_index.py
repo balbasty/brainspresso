@@ -20,6 +20,7 @@ from fake_archive_host import ArchiveHost, tar_bytes, zip_bytes
 
 from brainspresso.bids.select import Selection
 from brainspresso.datasets.catalog import load
+from brainspresso.datasets.gsp.dataset import GSP
 from brainspresso.datasets.indi import dataset as indi_dataset
 from brainspresso.datasets.indi.abide.ii.dataset import ABIDE2
 from brainspresso.datasets.indi.cobre.dataset import COBRE
@@ -230,7 +231,7 @@ def test_attach_match_stale_unknown(tmp_path, caplog):
     b2 = RemoteEntry("again/b.tar.gz", "http://h/b.tar.gz", size=51)
     c = RemoteEntry("c.tar.gz", "http://h/c.tar.gz")        # no size
     d = RemoteEntry("d.csv", "http://h/d.csv")
-    with caplog.at_level(logging.DEBUG):
+    with caplog.at_level(logging.DEBUG, logger="brainspresso"):
         out = attach_indexes([a, b, b2, c, d], indexes, source="nitrc")
     assert out[0].meta["index"].name == "a.tar.gz"
     assert out[0].meta["index_match"] == MATCH
@@ -464,7 +465,8 @@ def test_index_subjects_of_datasets():
                                 "mprage.nii.gz"), "x") == "0040000"
     assert cobre.index_subject(("COBRE", "README"), "x") is None
     # by default: subjects unknown
-    assert OASIS2().index_subject(("a", "b"), "x") is None
+    assert GSP().index_subject(("a", "b"), "x") is None
+    assert not GSP().archive_indexes().knows_subjects
     assert not OASIS2().archive_indexes()           # (none bundled)
 
 

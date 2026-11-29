@@ -45,6 +45,7 @@ class WUSTL(StaticURLs):
     name = "wustl"
     roaster = staticmethod(roast_oasis1)
     discs: frozenset = frozenset(range(1, 13))
+    named_discs: frozenset = frozenset()        # (`--discs` as given)
     urls = {
         key: (
             [StaticURLs.entry(url, disc=disc)
@@ -75,3 +76,11 @@ class WUSTL(StaticURLs):
         """
         disc = entry.meta.get("disc")
         return disc is None or disc in self.discs
+
+    def subjects_in_archives(self) -> bool:
+        """Discs, spreadsheets and a PDF: the subjects are in the discs."""
+        return True
+
+    def named_archive(self, entry) -> bool:
+        """Return whether `--discs` names a disc (never skipped)."""
+        return entry.meta.get("disc") in self.named_discs

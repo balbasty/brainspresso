@@ -15,6 +15,14 @@ URLS = {
 }
 
 
+class COBREFiles(NITRC):
+    """The tarball and tables of COBRE on NITRC (login)."""
+
+    def subjects_in_archives(self) -> bool:
+        """Return True: the subjects are in the tarball (and tables)."""
+        return True
+
+
 def sources() -> dict:
     """
     Return the sources of COBRE.
@@ -24,4 +32,4 @@ def sources() -> dict:
     dict[str, Source]
         NITRC files (login), four at a time, roasted by `roast_cobre`
     """
-    return {"nitrc": NITRC(URLS, jobs=4, roaster=roast_cobre)}
+    return {"nitrc": COBREFiles(URLS, jobs=4, roaster=roast_cobre)}

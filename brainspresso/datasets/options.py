@@ -430,6 +430,28 @@ class SubjectOptions(OptionGroup):
     )] = ()
     exclude_sub: Annotated[Strings, _many("Not these subjects")] = ()
 
+    @classmethod
+    def helps(cls, dataset, command):
+        """Harvest by archive indexes: what `--sub` decides."""
+        if command != "harvest" or dataset.harvest_subjects:
+            return {}
+        head = ("Only these subjects (labels, with or without `sub-`; a "
+                "file lists one per line). Default: all. Archives are "
+                "downloaded whole; with bundled indexes that match the "
+                "host copies, ")
+        tail = ("a subject that no archive holds is reported before any "
+                "download (otherwise every archive is downloaded, with a "
+                "warning)")
+        if dataset.index_skip:
+            return {
+                "sub": head + "an archive that holds none of them (and "
+                       "nothing else that roast reads) is not downloaded, "
+                       "and " + tail,
+                "exclude_sub": "Not these subjects (an archive whose "
+                               "matching index holds only these is not "
+                               "downloaded)",
+            }
+        return {"sub": head + tail}
 
 @option_group("Selection", Panel.SELECTION)
 class SessionOptions(OptionGroup):

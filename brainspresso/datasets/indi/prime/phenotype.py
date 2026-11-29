@@ -25,7 +25,10 @@ top-level `participants.tsv` wins (`archive_participants`: quoted cells
 repaired, `species` added if it has none).
 
 Subjects on disk that a table does not list get a row (`complete`: the
-species of the collection, `n/a` elsewhere).
+species of the collection, `n/a` elsewhere). The roaster leaves out the
+rows of subjects that the archives do not hold, once each archive was
+read (`roaster.archive_subjects`, with a note), and writes the sessions
+tables of the subjects and sessions on disk only.
 
 Maps read strictly (a column they name is missing, a number that is
 not one, a sex or species they do not know: `TableError`): messy tables

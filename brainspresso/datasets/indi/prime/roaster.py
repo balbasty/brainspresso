@@ -369,7 +369,7 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
         else:
             notes.append(unstaged_note(ctx, collection))
         yield from archive_phenotypes(ctx, phenotypes)
-    held = roasted_subjects(ctx.layout)
+    held = archive_subjects(ctx.layout, collection)
     if held is not None and collection.participants != "archive":
         rows, absent = held_rows(rows, held | set(subjects))
         if absent:
@@ -387,6 +387,25 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
     if tables.sessions:
         yield from sessions_tables(ctx, collection, tables.sessions,
                                    tables.inputs, subjects)
+
+
+def archive_subjects(layout, collection: Collection) -> set[str] | None:
+    """
+    The subjects of every archive of a collection (None: not known).
+
+    Known once a shard of each of its archives has run (this roast or an
+    earlier one: their task records hold the subjects they saw, selected
+    or not); None while an archive (a part not harvested yet) was never
+    read, as a subject of the page table may be in it.
+    """
+    states = read_task_states(layout.state)
+    found: set[str] = set()
+    for archive in collection.archives:
+        record = states.get(f"roast/raw/{PurePosixPath(archive).name}")
+        if record is None:
+            return None
+        found |= set((record.get("seen") or {}).get("sub") or ())
+    return found
 
 
 def held_rows(rows: list[dict], held: set[str]

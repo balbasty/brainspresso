@@ -57,6 +57,34 @@ there is no manifest, the layout is detected from the files.
 Multi-site INDI projects also accept `--layout sites`, which writes one BIDS
 dataset per site. See [INDI](../origins/indi/index.md#multi-site-projects).
 
+## Datasets made of other datasets
+
+`bx prime` organises datasets of their own, the PRIME-DE collections
+(`bx prime-<site>`), as the sites of one dataset. Its default layout is
+`sites`, and its site folders *are* the folders of the collections: `bx
+prime-ecnu harvest /data` and `bx prime harvest /data --site ecnu` both write
+`/data/PRIME-DE/ecnu/`, and each command sees what the other made.
+
+```
+PRIME-DE/                         not a BIDS dataset
+├── README                        the collections, their species and licenses
+├── participants.tsv              every subject on disk (site, species, license)
+├── ecnu/                         = bx prime-ecnu (a study or flat dataset)
+├── ecnu-chen/                    = bx prime-ecnu-chen
+└── .brainspresso/
+```
+
+With `--layout study` or `--layout flat`, the umbrella is one BIDS dataset of
+every collection. Each collection is then a dataset of its own in
+`sourcedata/<site>/` (its archives and its BIDS tree), and `roast` copies the
+collections into the merged raw dataset. Subject labels stay those of each
+collection, unless two collections share a label: those collections get a site
+code (`sub-ecnuchen032209`), decided the first time a collection is merged and
+then kept, so that adding a collection never renames the subjects already
+merged. `participants.tsv` has the columns `site`, `species` and `license`, and
+`dataset_description.json` the license of every collection merged, as an SPDX
+expression (`CC-BY-NC-SA-4.0 AND CC-BY-4.0`).
+
 ## The `.brainspresso/` folder
 
 This folder holds brainspresso's own records. Do not edit it by hand.
@@ -65,6 +93,7 @@ This folder holds brainspresso's own records. Do not edit it by hand.
 |------|----------|
 | `manifest.json` | Layout, harvest history, and for hosted datasets the snapshot, filters, files, URLs and checksums |
 | `orig/` | Untouched copies of tables that brainspresso rewrites (`participants.tsv`, `*_sessions.tsv`, `*_scans.tsv`) |
+| `sites.json` | Site codes of a merged umbrella (`bx prime --layout study`) |
 | `replaced/` | Backups of files replaced by `roast --if-exists update` |
 | `locks/`, `runs/` | Lock files and records of running commands (see [Concurrency](concurrency.md)) |
 

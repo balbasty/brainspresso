@@ -47,7 +47,7 @@ from brainspresso.bids.tables import (
 )
 from brainspresso.download import Downloader, DownloadManager, IfExists
 from brainspresso.download.session import new_session
-from brainspresso.errors import UsageError
+from brainspresso.errors import SubjectsNotFound, UsageError
 
 lg = getLogger(__name__)
 
@@ -208,8 +208,8 @@ def check_selected_subjects(selection, entries, found=None,
 
     Raises
     ------
-    UsageError
-        If no selected subject is in the listing
+    SubjectsNotFound
+        If no selected subject is in the listing (a `UsageError`)
     """
     wanted = {str(s) for s in getattr(selection, "sub", None) or ()}
     if not wanted:
@@ -218,7 +218,7 @@ def check_selected_subjects(selection, entries, found=None,
         found = subjects_of(e.path for e in entries)
     missing = sorted(wanted - set(found))
     if missing and len(missing) == len(wanted):
-        raise UsageError(f"No selected subject is in {place}: "
+        raise SubjectsNotFound(f"No selected subject is in {place}: "
                          f"{', '.join(missing)}")
     if missing:
         lg.warning(f"Selected subjects not in {place}: "

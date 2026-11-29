@@ -16,8 +16,9 @@ brainspresso package), the copy that `roast` uses when the page table
 is missing or no longer read by its map. The file must be the one the
 map was written for (its `sha256`; `--force` writes another one that
 the map reads). `--sessions` also writes its `sessions.tsv` from the
-collection's table of sessions. Only collections with one participants table that a
-map reads are offered; the others get a table written by hand.
+collection's table of sessions. Only collections with one participants
+table that a map reads are offered; the others get a table written by
+hand.
 
 Exit status: 0, 1 if `--check` finds the bundled table out of date, 2 if
 the file cannot be used.

@@ -33,8 +33,8 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 Subjects and modalities are those of the INDI pages. Except for the two ECNU
 collections, the file names were checked on the first members of each archive
 only (its first 32 MB); each page says which keys come from the INDI page
-alone. The other collections, and a `bx prime` command that organises them as
-one multi-site dataset, are planned.
+alone. The other collections are planned. `bx prime` organises them as one
+multi-site dataset (below).
 
 ## Harvest
 
@@ -73,7 +73,10 @@ The archives are already close to BIDS (`site-<name>/sub-<label>/ses-<label>/
   INDI page. If that table was not harvested, or no longer reads as
   expected, a curated copy is used instead (see below). Collections whose
   page has no table always use the curated copy. Subjects on disk that no
-  table lists get a row with their species;
+  table lists get a row with their species; rows of subjects that the
+  archive does not hold are not written (a note names them), and the
+  sessions tables (a page table per session, such as NKI's) have the
+  sessions on disk only;
 * says what you should know (a table missing or changed, members of the
   archive that were skipped) in a "notes" row of the progress table, and
   again in a list printed after it.
@@ -99,6 +102,77 @@ other datasets. A `--sub` that no archive holds is an error. With bundled
 archive indexes, harvest also takes `--sub`, and skips the archives (parts)
 that hold no selected subject (see
 [archive indexes](../../../guide/harvest.md#archive-indexes)).
+
+## All collections: `bx prime`
+
+`bx prime` is the umbrella of the collections: one multi-site dataset whose
+sites are the collections. Each of its commands runs the command of each
+collection, with the same options, in the same folders: `bx prime harvest
+/data --site ecnu` is `bx prime-ecnu harvest /data`, and writes
+`/data/PRIME-DE/ecnu/`. A collection harvested alone is a site of the umbrella,
+and a site harvested by the umbrella is the collection's own dataset.
+
+```shell
+bx prime info                              # the collections: species, license, access
+bx prime harvest /data                     # every public collection
+bx prime roast /data --site ecnu ecnu2     # some of them (names or aliases)
+bx prime roast /data --keys T1w            # a key that a collection lacks skips it
+bx prime compost /data --sourcedata --yes
+```
+
+* `--site` takes the names of the collections (`ecnu`), their commands
+  (`prime-ecnu`) and the names of their INDI pages (`ecnu2` for
+  `ecnu-chen`); `--exclude-site` leaves some out. Without `--site`, a harvest
+  harvests every public collection (encrypted ones only when named), and the
+  other commands run on the collections on disk.
+* `--keys` and `--source` go to the collections that have them. For harvest
+  and roast, `--sub` goes to every collection, except those that are known to
+  hold none of the subjects (their participants table, or their archive
+  indexes, list every subject); a collection that holds none of them is
+  skipped, and a subject that no collection holds is an error. For compost,
+  the filters say what is kept in every collection selected, as for other
+  datasets with one dataset per site (use `--site`).
+* A collection that fails does not stop the others; the command then fails,
+  naming each one.
+* `bx prime info --site <site>` shows what a collection provides.
+
+### Layouts
+
+The default layout is `sites`: `PRIME-DE/<site>/` is the dataset of each
+collection (study or flat, `--layout sites:study|sites:flat`). `PRIME-DE/`
+itself is not a BIDS dataset: its `README` lists the collections (species,
+subjects, license, page) and its `participants.tsv` every subject on disk,
+with the columns `site`, `species` and `license`. Both are rewritten after
+every `bx prime` command (a command of one collection alone, `bx
+prime-<site>`, leaves them as they are until then).
+
+With `--layout study` or `--layout flat`, `PRIME-DE/` is one BIDS dataset of
+the collections. Each collection is then a dataset of its own in
+`PRIME-DE/sourcedata/<site>/`, harvested and roasted by its own command, and
+the umbrella's roast copies it into the merged raw dataset:
+
+* subject labels are those of each collection, unless two collections share a
+  label: those collections are given a site code, their name without hyphens
+  (`sub-ecnuchen032209`). Codes are decided when a collection is first merged
+  and recorded (`.brainspresso/sites.json`): a collection added later is coded
+  if it collides, and the subjects merged before keep their labels. If two
+  collections merged without a code come to share a label (a new subject),
+  the roast stops before anything is done, and says which collection needs
+  its code and which subject folders would be relabelled. `--sub` takes the
+  merged labels, or the labels of the collections;
+* `participants.tsv` (and phenotype tables) concatenate those of the
+  collections, with `site`, `species` and `license`;
+* `dataset_description.json` has the license of each collection merged, as an
+  SPDX expression (`CC-BY-NC-SA-4.0 AND CC-BY-4.0`), and the authors,
+  funding and references of all of them;
+* top-level metadata of a collection (BIDS inheritance: sidecars, `bval`,
+  `bvec`, `events.tsv`) is written at the subject level of each of its
+  subjects, so that it does not apply to the other collections; its
+  `derivatives/` and other folders are not merged (the roast names them).
+
+`compost` of a merged layout composts the merged dataset (merged labels);
+`--sourcedata` deletes the collections' archives and their datasets in
+`sourcedata/`.
 
 ## Terms of use
 

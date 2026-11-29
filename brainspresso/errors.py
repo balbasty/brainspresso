@@ -13,3 +13,7 @@ class UsageError(ValueError):
 
 class DatasetNotFound(UsageError, FileNotFoundError):
     """A dataset folder that a command needs does not exist."""
+
+
+class SubjectsNotFound(UsageError):
+    """No subject of `--sub` is in a dataset (`check_selected_subjects`)."""

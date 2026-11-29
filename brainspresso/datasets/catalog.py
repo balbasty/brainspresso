@@ -169,6 +169,10 @@ CATALOG: dict[str, tuple[str, str]] = {
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: Princeton NA&P Lab",
     ),
+    "prime-rochester": (
+        "brainspresso.datasets.indi.prime.dataset:dataset",
+        "PRIME-DE: University of Rochester Medical Center",
+    ),
     "prime-rockefeller": (
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: Rockefeller University",
@@ -184,6 +188,10 @@ CATALOG: dict[str, tuple[str, str]] = {
     "prime-uminn": (
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: University of Minnesota",
+    ),
+    "prime-uwmadison": (
+        "brainspresso.datasets.indi.prime.dataset:dataset",
+        "PRIME-DE: University of Wisconsin\u2013Madison",
     ),
     "prime-uwo": (
         "brainspresso.datasets.indi.prime.dataset:dataset",
@@ -229,10 +237,12 @@ GROUPS: dict[str, str] = {
     "prime-ohsu": "PRIME-DE collections",
     "prime-oxford-pm": "PRIME-DE collections",
     "prime-princeton": "PRIME-DE collections",
+    "prime-rochester": "PRIME-DE collections",
     "prime-rockefeller": "PRIME-DE collections",
     "prime-sbri": "PRIME-DE collections",
     "prime-ucdavis": "PRIME-DE collections",
     "prime-uminn": "PRIME-DE collections",
+    "prime-uwmadison": "PRIME-DE collections",
     "prime-uwo": "PRIME-DE collections",
     # END GROUPS
 }

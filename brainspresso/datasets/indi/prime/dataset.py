@@ -8,6 +8,9 @@ One class (`PrimeDataset`), one instance per collection
 `PRIME-DE/<site>/`, listed in the "PRIME-DE collections" panel of
 `bx --help`.
 """
+from logging import getLogger
+from pathlib import PurePosixPath
+
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.prime.collection import (
     DATA_PACKAGE,
@@ -21,8 +24,12 @@ from brainspresso.datasets.indi.prime.roaster import (
     roasted_subjects,
 )
 from brainspresso.errors import UsageError
+from brainspresso.sources.base import Wants
+from brainspresso.sources.index import trusted
 
 __all__ = ["HELP_GROUP", "PrimeDataset", "dataset"]
+
+lg = getLogger(__name__)
 
 #: Panel of `bx --help` of the collections
 HELP_GROUP = "PRIME-DE collections"
@@ -138,14 +145,95 @@ class PrimeDataset(Dataset):
         Whether the roaster reads a member of no subject.
 
         Only the archive's top-level tables, with `participants =
-        "archive"` and `meta` wanted (the other top-level files, junk
-        and members outside the subject folders are never read).
+        "archive"` and `meta` wanted by the harvest (the other top-level
+        files, junk and members outside the subject folders are never
+        read). `meta` is a key of the page tables' source: the archives'
+        source asks with the keys of its own group (`raw`), so the keys
+        of the whole harvest are read (`Wants.unrestricted`).
         """
+        unrestricted = getattr(wants, "unrestricted", None)
+        if callable(unrestricted):
+            wants = unrestricted()
         if self.collection.participants != "archive" or not wants("meta"):
             return False
         rel = self.collection.remap(tuple(parts))
         return rel is not None and (rel in ARCHIVE_TABLES or
                                     rel.startswith("phenotype/"))
+
+    def table_archives(self) -> list[str] | None:
+        """
+        The archives whose bundled index holds the archive's tables.
+
+        With `participants="archive"`: the file names of the archives
+        whose index has a top-level table (`index_needs` with `meta`),
+        in the order of the collection (UW-Madison: its part 1).
+
+        Returns
+        -------
+        list[str] | None
+            None if the collection does not read the archive's tables,
+            or no archive of it has an index (which one holds them is
+            then not known)
+        """
+        c = self.collection
+        indexes = self.archive_indexes()
+        if c.participants != "archive" or not indexes:
+            return None
+        names = [PurePosixPath(a).name for a in c.archives]
+        if not any(name in indexes for name in names):
+            return None
+        wants = Wants(["meta"])
+        out = []
+        for name in names:
+            index = indexes.get(name) if name in indexes else None
+            if index is not None and any(
+                    self.index_needs(m.parts or (), name, wants)
+                    for m in indexes.subjects_of(index).get(None, ())):
+                out.append(name)
+        return out
+
+    def harvest(self, layout, args):
+        """
+        Harvest; with `--keys meta` alone, also the archive of the tables.
+
+        A collection that reads the archive's own tables
+        (`participants="archive"`) has them in an archive of `raw`,
+        which a harvest of `meta` alone would not fetch (the s3 source
+        has the keys of `raw`): the archives whose trusted bundled index
+        holds them (`table_archives`) are fetched too. Without indexes,
+        which archive holds them is not known: a warning says to harvest
+        `raw` too.
+        """
+        out = super().harvest(layout, args)
+        c = self.collection
+        wants = self.wants("harvest", args.keys.keys, args.keys.exclude_keys)
+        override = list(args.source.source)
+        if c.participants != "archive" or not wants("meta") or \
+                wants("raw") or (override and "s3" not in override):
+            return out
+        how = ("harvest with `--keys raw meta` (or no `--keys`) and the "
+               "same --sub")
+        names = self.table_archives()
+        if not names:
+            lg.warning(f"{self.name}: the participants table is in one of "
+                       f"the archives, which no archive index names: not "
+                       f"harvested by `--keys meta` alone ({how})")
+            return out
+        options = args.harvest.runtime(**self.download)
+        s3 = self.configured_sources(args)["s3"]
+        entries = [e for e in s3.attach_indexes(
+                       s3.list(), options, layout=layout,
+                       keys=Wants(["meta"]))
+                   if e.name in names and trusted(e)]
+        if not entries:
+            lg.warning(f"{self.name}: the archive indexes of "
+                       f"{', '.join(names)} (the tables) do not match the "
+                       f"host copies: not harvested ({how})")
+            return out
+        if not options.dry_run:
+            s3.record_skipped(layout, entries, [])
+        s3.fetch(entries, layout, options)
+        return out
 
     def sources(self, args=None):
         """The archives on s3://fcp-indi, the table of the INDI page."""
@@ -158,12 +246,16 @@ class PrimeDataset(Dataset):
     def describe(self, command):
         """Help of roast."""
         if command == "roast":
+            c = self.collection
+            first = "the archive's own `participants.tsv`, else from " \
+                if c.participants == "archive" else ""
             return (
-                f"Convert the archive of {self.title} to BIDS.\n\n"
+                f"Convert the archive{'s' if len(c.archives) > 1 else ''} "
+                f"of {self.title} to BIDS.\n\n"
                 "Images are copied as they are, their file names and "
                 "sidecars repaired (`run_1` and entity order; misspelt "
                 "keys, `TaskName`). `participants.tsv` (species, sex, age, "
-                "weight) comes from the table of the INDI page in "
+                f"weight) comes from {first}the table of the INDI page in "
                 "`sourcedata/phenotype/`, else from the curated copy of "
                 f"{DATA_PACKAGE}; it lists the subjects whose folder is on "
                 "disk (all of them are in the pristine copy, "
@@ -211,11 +303,13 @@ class PrimeDataset(Dataset):
                                          if c.access == "encrypted" else ""))
         if c.kind != "raw":
             print(f"  kind: {c.kind}")
-        print(f"  archives: {', '.join(c.archives)}")
+        print(f"  archives: {c.archive_summary()}")
+        pages = ", ".join(p.url for p in c.phenotypes)
         print("  participants: " + (
-            "the archive's own table" if c.participants == "archive"
-            else ", ".join(p.url for p in c.phenotypes)
-            or f"curated table of {DATA_PACKAGE}"))
+            "the archive's own table" + (f" (else {pages})" if pages
+                                         else "")
+            if c.participants == "archive"
+            else pages or f"curated table of {DATA_PACKAGE}"))
         print(f"  INDI page: {c.url}")
 
 

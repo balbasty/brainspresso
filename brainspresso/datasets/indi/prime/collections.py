@@ -6,8 +6,9 @@ Facts are from the INDI pages of the collections
 collections of the PRIME-DE page (modalities), the tables of the pages
 (`packages/brainspresso-prime-data/pages/`, verbatim) and from the
 listings of their archives (`tests/data/prime/<site>.txt`). The pilots
-(`ecnu`, `ecnu-chen`) were checked on full listings; the other
-collections on the first 32 MB of their archive only (the first members:
+(`ecnu`, `ecnu-chen`) and `rochester` were checked on full listings; the
+other collections on the first 32 MB of their archive only (the first
+4 MB of three of its parts for `uwmadison`; the first members:
 a maintainer's full listing, an archive index, settles the rest), as the
 comment of each declaration says ("Sampled"): their rename rules are those
 of the sampled members plus the generic repairs (`bids.repair`), and keys
@@ -25,7 +26,8 @@ __all__ = [
     "AMU", "CALTECH", "COLLECTIONS", "ECNU", "ECNU_CHEN", "ION", "ISCMJ",
     "LYON", "MCGILL", "MOUNTSINAI_P", "MOUNTSINAI_S", "NEUROSPIN",
     "NEWCASTLE", "NIN", "NKI", "OHSU", "OXFORD_PM", "PRINCETON",
-    "ROCKEFELLER", "SBRI", "UCDAVIS", "UMINN", "UWO",
+    "ROCHESTER", "ROCKEFELLER", "SBRI", "UCDAVIS", "UMINN", "UWMADISON",
+    "UWO",
 ]
 
 _NC = "CC-BY-NC-SA-4.0"
@@ -1190,11 +1192,190 @@ ROCKEFELLER = Collection(
                                     "Sex distribution: All male")},
 )
 
+
+# ----------------------------------------------------------------------
+#   Batch C: BIDS at the root of the archives (no `site-<name>/` folder)
+# ----------------------------------------------------------------------
+
+# Listed in full (`tests/data/prime/rochester.txt`, 3 subjects): no
+# description or README in the archive; bold named without a task
+# (`dir-FH_bold`): `task-rest` (the page: resting-state); field maps
+# `acq-fMRI_dir-<FH|HF>_epi`; every sidecar is `{}`. The page table
+# writes the species "Macaque fascicularis".
+ROCHESTER = Collection(
+    site="rochester",
+    title="University of Rochester Medical Center",
+    page="rochester.html",
+    archives=("rochester.tar.gz",),
+    species="Macaca fascicularis",
+    licence=_NC,
+    keys=("T1w", "bold", "fmap"),
+    width=7,
+    default_task="rest",
+    summary=(
+        "Anatomical (T1w) and resting-state functional MRI, with field "
+        "maps of reversed phase encoding, of 3 anaesthetised cynomolgus "
+        "macaques, scanned at the University of Rochester Medical Center "
+        "(Del Monte Institute for Neuroscience)."
+    ),
+    sample="3 monkeys, 3 years, 3.1-4.2 kg, 2 male, 1 female",
+    scanner="Siemens Prisma 3 T, custom-built head coil",
+    investigators=("Julie L. Fudge", "Edmund Kwok", "Keshov K. Sharma"),
+    acknowledgements=(
+        "Jianhui Zhong, PhD; Arun Venkataraman, MD-PhD; Axel Wismueller, "
+        "MD-PhD"
+    ),
+    funding=(
+        "URMC Center for Advanced Brain Imaging and Neurophysiology "
+        "(06/01/2018 - 06/01/2021, \"Large-scale Granger causality "
+        "modeling of resting-state data in the macaque: validating an "
+        "approach\")",
+    ),
+    ethics=(
+        "All experimental procedures for nonhuman primate research were "
+        "approved by the University Committee on Animal Resources (UCAR) "
+        "at University of Rochester and conformed to National Institutes "
+        "of Health guidelines for the humane care and use of laboratory "
+        "animals",
+    ),
+    phenotypes=(Phenotype(
+        file="rochester_participants.csv",
+        sha256="924d7e06bb3ff1c701cff96f5cb3af8e"
+               "3ee83f81820baa63d216287c808af22a",
+        id="id",
+        columns={"species": "species", "sex": "sex", "age": "age_years",
+                 "weight": "weight_kg"},
+        values={"species": {"Macaque fascicularis": "Macaca fascicularis"}},
+        extra={"isoflurane": (
+            "iso_percent", "Isoflurane concentration of the anaesthesia "
+                           "(percent), as in the table of the INDI page")},
+    ),),
+)
+
+#: The parts of the UW-Madison collection (`UWMadison/` on the bucket)
+_UWMADISON_PARTS = tuple(f"UWMadison/site-uwmadison_part{n}.tar.gz"
+                         for n in range(1, 31))
+
+# Sampled: the first 4 MB of parts 1, 2 and 30 (the first member of each
+# subject is a T1w of about 90 MB): part 1 starts with the archive's
+# description and participants table (all its cells quoted: repaired),
+# then the subjects; each part holds a range of subjects, without
+# sessions. Its participants table wins over the page table (the same
+# rows, `uwmadison.csv`), which is the fallback while part 1 is not
+# harvested. Not the UNC-Wisconsin dataset (`bx unc-wisconsin`).
+UWMADISON = Collection(
+    site="uwmadison",
+    title="University of Wisconsin\u2013Madison",
+    page="uwmadison.html",
+    archives=_UWMADISON_PARTS,
+    species="Macaca mulatta",
+    licence=_NC,
+    keys=("T1w", "bold", "dwi", "fmap"),
+    width=4,
+    participants="archive",
+    harvest_subjects=True,
+    summary=(
+        "The UW-Madison Rhesus MRI dataset: anatomical (T1w), "
+        "resting-state functional and diffusion-weighted MRI, with field "
+        "maps, of 592 anaesthetised young rhesus macaques, scanned at two "
+        "sites of the University of Wisconsin\u2013Madison: subjects "
+        "whose label starts with 1 at site 1 (GE Discovery MR750), with 2 "
+        "at site 2 (GE Signa EXCITE). The largest PRIME-DE collection, in "
+        "30 archives (parts), each of a range of subjects. Not the "
+        "UNC-Wisconsin dataset (`bx unc-wisconsin`)."
+    ),
+    sample="592 monkeys, 0.835616438-4.419178082 years, 327 male, "
+           "265 female",
+    scanner="GE Discovery MR750 3 T (site 1), GE Signa EXCITE 3 T (site 2)",
+    investigators=("Ned Kalin", "Drew Fox", "Jonathan Oler", "Rasmus Birn",
+                   "Do Tromp", "Andy Alexander"),
+    acknowledgements=(
+        "We thank Steve Shelton, Helen Van Valkenberg, Marissa Riedel, and "
+        "the personnel of the Harlow Center for Biological Psychology, the "
+        "Wisconsin National Primate Research Center, the HealthEmotions "
+        "Research Institute, and the Waisman Laboratory for Brain Imaging "
+        "and Behavior."
+    ),
+    funding=("R01-MH046729", "R01-MH081884", "P50-MH100031"),
+    ethics=(
+        "Procedures were performed using protocols that were approved by "
+        "the University of Wisconsin Institutional Animal Care and Use "
+        "Committee in compliance with the Guide for the Care and Use of "
+        "Laboratory Animals published by the US National Institutes of "
+        "Health",
+    ),
+    citations=(
+        Citation(
+            "Tromp DPM, Fox AS, Oler JA, Alexander AL, Kalin NH. The "
+            "Relationship Between the Uncinate Fasciculus and Anxious "
+            "Temperament Is Evolutionarily Conserved and Sexually "
+            "Dimorphic. Biol Psychiatry 86(12):890-898, 2019."),
+        Citation(
+            "Fox AS, Oler JA, Birn RM, Shackman AJ, Alexander AL, Kalin NH. "
+            "Functional Connectivity within the Primate Extended Amygdala "
+            "Is Heritable and Associated with Early-Life Anxious "
+            "Temperament. J Neurosci 38(35):7611-7621, 2018."),
+        Citation(
+            "Fox AS, Oler JA, Shackman AJ, Shelton SE, Raveendran M, McKay "
+            "DR, Converse AK, Alexander A, Davidson RJ, Blangero J, Rogers "
+            "J, Kalin NH. Intergenerational neural mediators of early-life "
+            "anxious temperament. Proc Natl Acad Sci U S A "
+            "112(29):9118-22, 2015."),
+        Citation(
+            "Birn RM, Shackman AJ, Oler JA, Williams LE, McFarlin DR, "
+            "Rogers GM, Shelton SE, Alexander AL, Pine DS, Slattery MJ, "
+            "Davidson RJ, Fox AS, Kalin NH. Evolutionarily conserved "
+            "prefrontal-amygdalar dysfunction in early-life anxiety. Mol "
+            "Psychiatry 19(8):915-22, 2014."),
+        Citation(
+            "Shackman AJ, Fox AS, Oler JA, Shelton SE, Davidson RJ, Kalin "
+            "NH. Neural mechanisms underlying heterogeneity in the "
+            "presentation of anxious temperament. Proc Natl Acad Sci U S A "
+            "110(15):6145-50, 2013."),
+        Citation(
+            "Rogers J, Raveendran M, Fawcett GL, Fox AS, Shelton SE, Oler "
+            "JA, Cheverud J, Muzny DM, Gibbs RA, Davidson RJ, Kalin NH. "
+            "CRHR1 genotypes, neural circuits and the diathesis for anxiety "
+            "and depression. Mol Psychiatry 18(6):700-7, 2013."),
+        Citation(
+            "Fox AS, Oler JA, Shelton SE, Nanda SA, Davidson RJ, Roseboom "
+            "PH, Kalin NH. Central amygdala nucleus (Ce) gene expression "
+            "linked to increased trait-like Ce metabolism and anxious "
+            "temperament in young primates. Proc Natl Acad Sci U S A "
+            "109(44):18108-13, 2012."),
+        Citation(
+            "Oler JA, Birn RM, Patriat R, Fox AS, Shelton SE, Burghy CA, "
+            "Stodola DE, Essex MJ, Davidson RJ, Kalin NH. Evidence for "
+            "coordinated functional activity within the extended amygdala "
+            "of non-human and human primates. Neuroimage 61(4):1059-66, "
+            "2012."),
+        Citation(
+            "Oler JA, Fox AS, Shelton SE, Rogers J, Dyer TD, Davidson RJ, "
+            "Shelledy W, Oakes TR, Blangero J, Kalin NH. Amygdalar and "
+            "hippocampal substrates of anxious temperament differ in their "
+            "heritability. Nature 466(7308):864-8, 2010."),
+        Citation(
+            "Roseboom PH, Nanda SA, Fox AS, Oler JA, Shackman AJ, Shelton "
+            "SE, Davidson RJ, Kalin NH. Neuropeptide Y Receptor Gene "
+            "Expression in the Primate Amygdala Predicts Anxious "
+            "Temperament and Brain Metabolism. Biol Psychiatry 76:850-857, "
+            "2015."),
+    ),
+    phenotypes=(Phenotype(
+        file="uwmadison.csv",
+        sha256="c4e182f1dc3a01789c277665ea97bbb5"
+               "3e27a44cd318d80d2183956bf69c0d58",
+        id="participant_id",
+        columns={"age": "age", "sex": "sex"},
+    ),),
+)
+
 #: site -> collection
 COLLECTIONS: dict[str, Collection] = {
     c.site: c for c in (
         AMU, CALTECH, ECNU, ECNU_CHEN, ION, ISCMJ, LYON, MCGILL,
         MOUNTSINAI_P, MOUNTSINAI_S, NEUROSPIN, NEWCASTLE, NIN, NKI, OHSU,
-        OXFORD_PM, PRINCETON, ROCKEFELLER, SBRI, UCDAVIS, UMINN, UWO,
+        OXFORD_PM, PRINCETON, ROCHESTER, ROCKEFELLER, SBRI, UCDAVIS, UMINN,
+        UWMADISON, UWO,
     )
 }

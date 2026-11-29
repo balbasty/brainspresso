@@ -116,7 +116,7 @@ DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
 DATA_PACKAGE = f"the brainspresso-prime-data package (`{DATA_EXTRA}` extra)"
 #: Version of the data package with a table for every declared collection
 #: (that of the `prime-data` extra, `setup.cfg`)
-DATA_VERSION = "0.2.0"
+DATA_VERSION = "0.3.0"
 
 
 def data_version() -> str | None:
@@ -497,6 +497,27 @@ class Collection:
         return "n/a" if self.mixed else self.species_names[0]
 
     @property
+    def parts_folder(self) -> str | None:
+        """
+        The folder of its parts: several archives that all are in one
+        folder of the bucket (`UWMadison`); None otherwise.
+        """
+        folders = {a.rpartition("/")[0] for a in self.archives}
+        if len(self.archives) < 2 or len(folders) != 1:
+            return None
+        return folders.pop() or None
+
+    def archive_summary(self) -> str:
+        """
+        Its archives in a line: all of them, or the number of parts, the
+        first and the last (`parts_folder`).
+        """
+        if self.parts_folder:
+            return (f"{len(self.archives)} parts, {self.archives[0]} to "
+                    f"{self.archives[-1]}")
+        return ", ".join(self.archives)
+
+    @property
     def url(self) -> str:
         """Its INDI page."""
         return f"{INDI_PAGES}/{self.page}"
@@ -717,15 +738,21 @@ class Collection:
             lines += ["", f"Acknowledgements: {self.acknowledgements}"]
         if self.funding:
             lines += ["", f"Funding: {'; '.join(self.funding)}"]
+        table = (
+            "`participants.tsv` from the archive's own table (quoted cells "
+            "repaired; else the table of the INDI page, else the curated "
+            f"copy of {DATA_PACKAGE})" if self.participants == "archive"
+            else "`participants.tsv` from the table of the INDI page (else "
+            f"the curated copy of {DATA_PACKAGE})")
         lines += [
             "", "## Conversion", "",
             "Converted by brainspresso (`bx " + self.name + " roast`) from "
-            "the archive of the collection: images and bval/bvec copied as "
+            f"the archive{'s' if len(self.archives) > 1 else ''} of the "
+            "collection: images and bval/bvec copied as "
             "they are; file names repaired (entities written `run_1`, "
             "entity order); sidecars repaired (misspelt keys, numbers "
             "stored as text, `TaskName` from the task entity); "
-            "`participants.tsv` from the table of the INDI page (else the "
-            f"curated copy of {DATA_PACKAGE}), with the species of "
+            f"{table}, with the species of "
             "each subject. The description and README of the archive are "
             "replaced by these.",
         ]

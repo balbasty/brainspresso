@@ -56,10 +56,12 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`prime-ohsu`](indi/prime/ohsu.md) | PRIME-DE: Oregon National Primate Research Center, Oregon Health and Science University | Rhesus macaques | converted | Open |
 | [`prime-oxford-pm`](indi/prime/oxford-pm.md) | PRIME-DE: University of Oxford (post-mortem) | Rhesus macaques (post-mortem) | converted | Open |
 | [`prime-princeton`](indi/prime/princeton.md) | PRIME-DE: Princeton NA&P Lab | Rhesus macaques | converted | Open |
+| [`prime-rochester`](indi/prime/rochester.md) | PRIME-DE: University of Rochester Medical Center | Cynomolgus macaques | converted | Open |
 | [`prime-rockefeller`](indi/prime/rockefeller.md) | PRIME-DE: Rockefeller University | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-sbri`](indi/prime/sbri.md) | PRIME-DE: Stem Cell and Brain Research Institute | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-ucdavis`](indi/prime/ucdavis.md) | PRIME-DE: University of California, Davis | Rhesus macaques | converted | Open |
 | [`prime-uminn`](indi/prime/uminn.md) | PRIME-DE: University of Minnesota | Rhesus macaques | converted | Open |
+| [`prime-uwmadison`](indi/prime/uwmadison.md) | PRIME-DE: University of Wisconsin–Madison | Rhesus macaques | converted | Open |
 | [`prime-uwo`](indi/prime/uwo.md) | PRIME-DE: University of Western Ontario | Rhesus macaques | converted | Open |
 | [`sald`](indi/sald.md) | Southwest University Adult Lifespan Dataset | Healthy, lifespan | hosted | Open |
 | [`simon`](indi/simon.md) | SIMON: one individual, ~70 sessions | Healthy, single subject | hosted | Open |

@@ -68,20 +68,28 @@ class PrimeS3(FCP):
 
     def list(self, selection=None, keys=None) -> list[RemoteEntry]:
         """
-        List the archives of the collection (one listing per archive).
+        List the archives of the collection.
+
+        One listing per archive at the top of `INDI/PRIME/`, one per
+        folder of parts (`UWMadison/`: its 30 parts in one listing).
 
         Raises
         ------
         SourceUnavailable
             If the bucket cannot be listed, or an archive is not there
         """
+        listed: dict[str, dict[str, RemoteEntry]] = {}
         out = []
         for key in self._collection.archives:
-            found = [e for e in self.entries(key) if e.path == key]
-            if not found:
+            folder, _, _ = key.rpartition("/")
+            prefix = f"{folder}/" if folder else key
+            if prefix not in listed:
+                listed[prefix] = {e.path: e for e in self.entries(prefix)}
+            found = listed[prefix].get(key)
+            if found is None:
                 raise SourceUnavailable(
                     f"s3://fcp-indi/{self.prefix}{key}: not found")
-            out += found
+            out.append(found)
         return out
 
 

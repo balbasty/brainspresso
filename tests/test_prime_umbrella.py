@@ -274,8 +274,9 @@ def test_roast_sites(tmp_path, kind):
     layout = Layout.detect(top)
     assert layout.kind == "sites" and set(layout.children) == {
         "ecnu", "ecnu-chen"}
-    assert json.loads((top / ".brainspresso" / "manifest.json").read_text(
-        ))["children"] == {"ecnu": kind, "ecnu-chen": kind}
+    children = json.loads((top / ".brainspresso" / "manifest.json").read_text(
+        encoding="utf-8"))["children"]
+    assert children == {"ecnu": kind, "ecnu-chen": kind}
     assert not (top / "dataset_description.json").exists()
     rows = participants(top / "participants.tsv")
     assert [(r["participant_id"], r["site"]) for r in rows] == [
@@ -286,9 +287,10 @@ def test_roast_sites(tmp_path, kind):
     assert {r["species"] for r in rows} == {"Macaca mulatta"}
     assert {r["license"] for r in rows} == {"CC-BY-NC-SA-4.0"}
     assert rows[0]["age"] == "3.5"
-    sidecar = json.loads((top / "participants.json").read_text())
+    sidecar = json.loads((top / "participants.json").read_text(
+        encoding="utf-8"))
     assert {"site", "species", "license", "sex", "age"} <= set(sidecar)
-    readme = (top / "README").read_text()
+    readme = (top / "README").read_text(encoding="utf-8")
     for text in ("# PRIME-DE", "| ecnu | East China Normal University "
                  "(Kwok) | *Macaca mulatta* | 3 |", "| ecnu-chen |",
                  "License: CC-BY-NC-SA-4.0.", "not a BIDS dataset"):
@@ -436,10 +438,12 @@ def test_collection_run_alone_seen_by_the_umbrella(tmp_path):
     init_layout(chen, "study")
     bx("prime-ecnu-chen", "roast", tmp_path)
     assert "ecnu-chen" not in json.loads(
-        (top / ".brainspresso" / "manifest.json").read_text())["children"]
+        (top / ".brainspresso" / "manifest.json").read_text(
+            encoding="utf-8"))["children"]
     bx("prime", "roast", tmp_path)
-    assert json.loads((top / ".brainspresso" / "manifest.json").read_text(
-        ))["children"] == {"ecnu": "flat", "ecnu-chen": "study"}
+    children = json.loads((top / ".brainspresso" / "manifest.json").read_text(
+        encoding="utf-8"))["children"]
+    assert children == {"ecnu": "flat", "ecnu-chen": "study"}
     assert {r["site"] for r in participants(top / "participants.tsv")} == {
         "ecnu", "ecnu-chen"}
 
@@ -608,7 +612,8 @@ def test_merged_without_collisions(tmp_path, kind):
     layout = Layout.detect(top)
     assert layout.kind == kind
     assert raw_tree(top) == RAW | chen_tree() | ECNU_META
-    assert json.loads((top / ".brainspresso" / CODES).read_text()) == {
+    assert json.loads((top / ".brainspresso" / CODES).read_text(
+        encoding="utf-8")) == {
         "codes": {"ecnu": "", "ecnu-chen": ""},
         "merged": ["ecnu", "ecnu-chen"]}
     rows = participants(layout.raw / "participants.tsv")
@@ -623,7 +628,8 @@ def test_merged_without_collisions(tmp_path, kind):
     orig = participants(layout.original(layout.raw / "participants.tsv"))
     assert {r["participant_id"] for r in orig} == {
         f"sub-{x}" for x in (S1, S2, S3, C1, C2)}
-    desc = json.loads((layout.raw / "dataset_description.json").read_text())
+    desc = json.loads((layout.raw / "dataset_description.json").read_text(
+        encoding="utf-8"))
     assert desc["License"] == "CC-BY-NC-SA-4.0"
     assert desc["DatasetType"] == "raw"
     assert desc["Name"] == "PRIME-DE: 2 collections"
@@ -631,10 +637,11 @@ def test_merged_without_collisions(tmp_path, kind):
                                     "Aihua Chen"}
     assert "Milham MP" in desc["HowToAcknowledge"]
     assert CHEN.url in desc["HowToAcknowledge"]
-    readme = (layout.raw / "README").read_text()
+    readme = (layout.raw / "README").read_text(encoding="utf-8")
     assert "sourcedata/<site>/" in readme and "site code" not in readme
     if kind == "study":
-        study = json.loads((top / "dataset_description.json").read_text())
+        study = json.loads((top / "dataset_description.json").read_text(
+            encoding="utf-8"))
         assert study["DatasetType"] == "study"
         assert study["License"] == "CC-BY-NC-SA-4.0"
     # a second roast: nothing to do
@@ -651,7 +658,8 @@ def test_merged_with_collisions(tmp_path):
     chen = {relabel_path(r, prefix_labels("ecnuchen"))
             for r in chen_tree((S1, C1))}
     assert raw_tree(top) == ecnu | chen | ECNU_META
-    assert json.loads((top / ".brainspresso" / CODES).read_text())[
+    assert json.loads((top / ".brainspresso" / CODES).read_text(
+        encoding="utf-8"))[
         "codes"] == {"ecnu": "ecnu", "ecnu-chen": "ecnuchen"}
     rows = participants(top / "participants.tsv")
     assert [(r["participant_id"], r["site"]) for r in rows] == [
@@ -659,7 +667,7 @@ def test_merged_with_collisions(tmp_path):
         (f"sub-ecnu{S3}", "ecnu"), (f"sub-ecnuchen{S1}", "ecnu-chen"),
         (f"sub-ecnuchen{C1}", "ecnu-chen")]
     assert rows[0]["age"] == "3.5" and rows[3]["sex"] == "M"
-    readme = (top / "README").read_text()
+    readme = (top / "README").read_text(encoding="utf-8")
     assert "site code" in readme and "ecnu-chen (`ecnuchen`)" in readme
     # the merged labels select subjects (compost)
     bx("prime", "compost", "--out", top, "--sub", f"ecnu{int(S2)}",
@@ -680,7 +688,8 @@ def test_site_codes_are_kept(tmp_path):
     chen = {relabel_path(r, prefix_labels("ecnuchen"))
             for r in chen_tree((S1, C1))}
     assert raw_tree(top) == RAW | chen | ECNU_META
-    assert json.loads((top / ".brainspresso" / CODES).read_text())[
+    assert json.loads((top / ".brainspresso" / CODES).read_text(
+        encoding="utf-8"))[
         "codes"] == {"ecnu": "", "ecnu-chen": "ecnuchen"}
     # roast `--sub` takes the merged labels
     bx("prime", "roast", "--out", top, "--sub", f"ecnuchen{S1}",
@@ -704,12 +713,15 @@ def test_combined_licence(tmp_path, monkeypatch):
     top = merged_source(tmp_path / "PRIME-DE", "study")
     bx("prime", "roast", "--out", top, "--site", "ecnu")
     raw = Layout.detect(top).raw
-    assert json.loads((raw / "dataset_description.json").read_text())[
+    assert json.loads((raw / "dataset_description.json").read_text(
+        encoding="utf-8"))[
         "License"] == "CC-BY-NC-SA-4.0"
     bx("prime", "roast", "--out", top, "--if-exists", "update")
-    assert json.loads((raw / "dataset_description.json").read_text())[
+    assert json.loads((raw / "dataset_description.json").read_text(
+        encoding="utf-8"))[
         "License"] == "CC-BY-NC-SA-4.0 AND CC-BY-4.0"
-    assert json.loads((top / "dataset_description.json").read_text())[
+    assert json.loads((top / "dataset_description.json").read_text(
+        encoding="utf-8"))[
         "License"] == "CC-BY-NC-SA-4.0 AND CC-BY-4.0"
     rows = participants(raw / "participants.tsv")
     assert {(r["site"], r["license"]) for r in rows} == {
@@ -718,7 +730,7 @@ def test_combined_licence(tmp_path, monkeypatch):
     sites = sites_source(tmp_path / "sites" / "PRIME-DE")
     bx("prime", "roast", "--out", sites)
     assert "License: CC-BY-NC-SA-4.0 AND CC-BY-4.0." in (
-        sites / "README").read_text()
+        sites / "README").read_text(encoding="utf-8")
 
 
 def test_merged_top_level_sidecars_go_to_the_subjects(tmp_path):
@@ -728,12 +740,13 @@ def test_merged_top_level_sidecars_go_to_the_subjects(tmp_path):
     bx("prime", "roast", "--out", top, "--site", "ecnu")
     member = top / "sourcedata" / "ecnu"
     (member / "task-resting_bold.json").write_text(
-        json.dumps({"TaskName": "resting"}))
+        json.dumps({"TaskName": "resting"}), encoding="utf-8")
     bx("prime", "roast", "--out", top)
     assert not (top / "task-resting_bold.json").exists()
     for label in (S1, S2, S3):
         path = top / f"sub-{label}" / f"sub-{label}_task-resting_bold.json"
-        assert json.loads(path.read_text()) == {"TaskName": "resting"}
+        assert json.loads(path.read_text(
+            encoding="utf-8")) == {"TaskName": "resting"}
     assert not (top / f"sub-{C1}" / f"sub-{C1}_task-resting_bold.json"
                 ).exists()
 
@@ -804,12 +817,14 @@ def test_merged_relabels_intended_for_and_scans(tmp_path):
     bx("prime", "roast", "--out", top)
     sub = f"sub-ecnuchen{S1}"
     fmap = json.loads((top / sub / "ses-001" / "fmap" /
-                       f"{sub}_ses-001_phasediff.json").read_text())
+                       f"{sub}_ses-001_phasediff.json").read_text(
+                           encoding="utf-8"))
     assert fmap["IntendedFor"] == [
         f"ses-001/anat/{sub}_ses-001_run-1_T1w.nii.gz"]
     assert (top / fmap["IntendedFor"][0].replace("ses-001", f"{sub}/"
                                                  "ses-001", 1)).is_file()
-    scans = (top / sub / "ses-001" / f"{sub}_ses-001_scans.tsv").read_text()
+    scans = (top / sub / "ses-001" / f"{sub}_ses-001_scans.tsv").read_text(
+        encoding="utf-8")
     assert f"anat/{sub}_ses-001_run-1_T1w.nii.gz" in scans
 
 
@@ -857,7 +872,8 @@ def test_late_collision_is_refused_before_any_work(tmp_path, capsys):
     # a subject of ecnu that ecnu-chen's complete table now lists
     chen = top / "sourcedata" / "ecnu-chen"
     table = chen / ".brainspresso" / "orig" / "participants.tsv"
-    table.write_text(table.read_text() + f"sub-{S1}\tMacaca mulatta"
+    table.write_text(table.read_text(
+        encoding="utf-8") + f"sub-{S1}\tMacaca mulatta"
                      "\tM\tn/a\tn/a\n")
     files = digests(top)
     with pytest.raises(AssertionError):
@@ -874,9 +890,11 @@ def test_late_collision_is_refused_before_any_work(tmp_path, capsys):
         for path in sorted((top / f"sub-{label}").rglob("*"), reverse=True):
             path.unlink() if path.is_file() else path.rmdir()
         (top / f"sub-{label}").rmdir()
-    record = json.loads((top / ".brainspresso" / CODES).read_text())
+    record = json.loads((top / ".brainspresso" / CODES).read_text(
+        encoding="utf-8"))
     record["codes"]["ecnu-chen"] = "ecnuchen"
-    (top / ".brainspresso" / CODES).write_text(json.dumps(record))
+    (top / ".brainspresso" / CODES).write_text(json.dumps(record),
+        encoding="utf-8")
     bx("prime", "roast", "--out", top)
     assert {r.split("/")[0] for r in raw_tree(top) if r.startswith("sub-")
             } == {f"sub-{x}" for x in (S1, S2, S3)} | {
@@ -896,7 +914,8 @@ def test_late_collision_found_by_the_roast(tmp_path, capsys):
     assert "The sites were roasted, nothing was merged." in err
     assert (top / "sourcedata" / "ecnu-chen" / f"sub-{S1}").is_dir()
     assert not (top / f"sub-ecnuchen{S1}").exists()
-    assert json.loads((top / ".brainspresso" / CODES).read_text())[
+    assert json.loads((top / ".brainspresso" / CODES).read_text(
+        encoding="utf-8"))[
         "codes"] == {"ecnu": "", "ecnu-chen": ""}
 
 
@@ -919,8 +938,9 @@ def test_top_level_metadata_and_unmerged_folders(tmp_path, capsys):
     top = merged_source(tmp_path / "PRIME-DE", "flat")
     bx("prime", "roast", "--out", top, "--site", "ecnu")
     member = top / "sourcedata" / "ecnu"
-    (member / "dwi.bval").write_text("0 1000\n")
-    (member / "task-resting_events.tsv").write_text("onset\tduration\n")
+    (member / "dwi.bval").write_text("0 1000\n", encoding="utf-8")
+    (member / "task-resting_events.tsv").write_text("onset\tduration\n",
+        encoding="utf-8")
     (member / "derivatives" / "x").mkdir(parents=True)
     capsys.readouterr()
     bx("prime", "roast", "--out", top)
@@ -943,13 +963,15 @@ def test_every_collection_is_a_site(every_collection, capsys):
     """The sites are every declared collection (batch A included), with
     the INDI page names as aliases; `info` lists each"""
     ds = PrimeUmbrella()
-    assert ds.site_names == tuple(COLLECTIONS) and len(COLLECTIONS) >= 20
+    assert ds.site_names == tuple(COLLECTIONS) and len(COLLECTIONS) >= 24
     assert {"amu", "ion", "mcgill", "mountsinai-p", "mountsinai-s",
             "newcastle", "nin", "nki", "oxford-pm", "princeton", "sbri",
             "ucdavis", "uminn", "uwo",
             # batch B
             "caltech", "iscmj", "lyon", "neurospin", "ohsu",
-            "rockefeller"} <= set(ds.site_names)
+            "rockefeller",
+            # batch C
+            "rochester", "uwmadison"} <= set(ds.site_names)
     assert sorted(ds.select_sites(["mssm1", "MSSM2", "oxford2",
                                    "prime-nki", "crnl"])) == [
         "lyon", "mountsinai-p", "mountsinai-s", "nki", "oxford-pm"]
@@ -988,7 +1010,7 @@ def test_sites_of_batch_a(every_collection, tmp_path):
     # (the sites in the order of the declarations)
     assert [r["site"] for r in rows] == sorted(
         (r["site"] for r in rows), key=list(COLLECTIONS).index)
-    readme = (top / "README").read_text()
+    readme = (top / "README").read_text(encoding="utf-8")
     assert "| ion | Institute of Neuroscience | *Macaca fascicularis*, " \
         "*Macaca mulatta* | 2 |" in readme, readme
     assert "| nki | Nathan Kline Institute | *Macaca mulatta* | 2 |" \
@@ -1145,11 +1167,11 @@ def test_merged_overwrite_never_writes_into_a_collection(tmp_path):
     assert image.samefile(member_tree / image.relative_to(top).as_posix(
         ).replace(f"sub-ecnuchen{C1}", f"sub-{C1}"))
     sidecar = image.with_name(image.name.replace(".nii.gz", ".json"))
-    sidecar.write_text('{"edited": true}\n')
+    sidecar.write_text('{"edited": true}\n', encoding="utf-8")
     bx("prime", "roast", "--out", top, "--if-exists", "update")
-    assert json.loads(sidecar.read_text()) == {"edited": True}
+    assert json.loads(sidecar.read_text(encoding="utf-8")) == {"edited": True}
     bx("prime", "roast", "--out", top, "--if-exists", "overwrite")
-    assert "edited" not in json.loads(sidecar.read_text())
+    assert "edited" not in json.loads(sidecar.read_text(encoding="utf-8"))
     assert digests(member_tree) == before
 
 
@@ -1192,7 +1214,7 @@ def test_sites_of_batch_b(every_collection, tmp_path):
         ("sub-032998", "lyon", "Macaca mulatta", "F", "n/a"),
         ("sub-032999", "ohsu", "Macaca mulatta", "M", "5"),
     ]
-    readme = (top / "README").read_text()
+    readme = (top / "README").read_text(encoding="utf-8")
     assert "| lyon | Lyon Neuroscience Research Center | *Macaca mulatta* " \
         "| 2 |" in readme, readme
 
@@ -1212,7 +1234,7 @@ def test_sites_of_mixed_species(every_collection, tmp_path, capsys):
         "sub-032116", "n/a", "M")
     assert "| rockefeller | Rockefeller University | *Macaca " \
         "fascicularis*, *Macaca mulatta* | 1 |" in \
-        (top / "README").read_text()
+        (top / "README").read_text(encoding="utf-8")
     assert PrimeUmbrella().member_columns("rockefeller", {})["species"] \
         == "n/a"
     capsys.readouterr()
@@ -1220,3 +1242,37 @@ def test_sites_of_mixed_species(every_collection, tmp_path, capsys):
     assert any(line.split()[:4] == ["rockefeller", "prime-rockefeller",
                                     "Macaca", "mulatta,"]
                for line in capsys.readouterr().out.splitlines())
+
+
+def test_sites_of_batch_c(every_collection, tmp_path, monkeypatch):
+    """`bx prime roast --site rochester uwmadison` (BIDS at the root of
+    their archives; uwmadison in parts, here one, with its own table):
+    the merged participants with the species and tables of each, the
+    README rows"""
+    uwm = COLLECTIONS["uwmadison"]
+    monkeypatch.setitem(COLLECTIONS, "uwmadison", dataclasses.replace(
+        uwm, archives=uwm.archives[:1]))
+    top = tmp_path / "PRIME-DE"
+    init_layout(top / "rochester", "flat")
+    collection_source(top / "rochester", "rochester", {
+        "sub-1234570/ses-001/func/sub-1234570_ses-001_dir-FH_bold.nii.gz":
+            nii_bytes((2, 2, 2, 3), tr=2.73)})
+    init_layout(top / "uwmadison", "flat")
+    collection_source(top / "uwmadison", "uwmadison", {
+        "participants.tsv": b'"participant_id"\t"age"\t"sex"\n'
+                            b'"sub-1001"\t1.75\t"M"\n',
+        "sub-1001/anat/sub-1001_T1w.nii.gz": nii_bytes()})
+    bx("prime", "roast", "--out", top, "--site", "rochester", "uwmadison")
+    assert (top / "rochester" / "sub-1234570" / "ses-001" / "func" /
+            "sub-1234570_ses-001_task-rest_dir-FH_bold.json").is_file()
+    rows = participants(top / "participants.tsv")
+    assert sorted((r["participant_id"], r["site"], r["species"], r["sex"],
+                   r["age"]) for r in rows) == [
+        ("sub-1001", "uwmadison", "Macaca mulatta", "M", "1.75"),
+        ("sub-1234570", "rochester", "Macaca fascicularis", "F", "3")]
+    readme = (top / "README").read_text(encoding="utf-8")
+    assert "| rochester | University of Rochester Medical Center | " \
+        "*Macaca fascicularis* | 1 |" in readme, readme
+    assert "| uwmadison | University of Wisconsin\u2013Madison | " \
+        "*Macaca mulatta* | 1 |" in readme, readme
+

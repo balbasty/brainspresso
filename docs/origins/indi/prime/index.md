@@ -30,22 +30,27 @@ brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
 | [`prime-ohsu`](ohsu.md) | Oregon National Primate Research Center, Oregon Health and Science University | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-oxford-pm`](oxford-pm.md) | University of Oxford (post-mortem) | *Macaca mulatta* | 6 | DWI | CC BY-NC-SA 4.0 |
 | [`prime-princeton`](princeton.md) | Princeton NA&P Lab | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-rochester`](rochester.md) | University of Rochester Medical Center | *Macaca fascicularis* | 3 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-rockefeller`](rockefeller.md) | Rockefeller University | *Macaca mulatta*, *Macaca fascicularis* | 6 | T1w, fMRI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-sbri`](sbri.md) | Stem Cell and Brain Research Institute | *Macaca fascicularis*, *Macaca mulatta* | 22 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 | [`prime-ucdavis`](ucdavis.md) | University of California, Davis | *Macaca mulatta* | 19 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
 | [`prime-uminn`](uminn.md) | University of Minnesota | *Macaca mulatta* | 2 | T1w, T2w, fMRI, field maps, DWI | CC BY-NC-SA 4.0 |
+| [`prime-uwmadison`](uwmadison.md) | University of Wisconsin–Madison | *Macaca mulatta* | 592 | T1w, fMRI, DWI, field maps | CC BY-NC-SA 4.0 |
 | [`prime-uwo`](uwo.md) | University of Western Ontario | *Macaca mulatta* | 12 | T1w, T2w, fMRI | CC BY-NC-SA 4.0 |
 
 Subjects and modalities are those of the INDI pages. Except for the two ECNU
-collections, the file names were checked on the first members of each archive
-only (its first 32 MB); each page says which keys come from the INDI page
-alone. The collections whose INDI page has no table (Caltech, ECNU (Chen),
+collections and Rochester, the file names were checked on the first members of
+each archive only (its first 32 MB; for UW-Madison, the first 4 MB of three of
+its parts); each page says which keys come from the INDI page alone. The collections whose INDI page has no table (Caltech, ECNU (Chen),
 ISCMJ, Lyon, NeuroSpin, OHSU, Rockefeller) have a curated participants table
 that lists the subjects of their listing (for all but ECNU (Chen), the sampled
 subjects); the roast adds the others, with the species and what the page says
 of every subject. ISCMJ and Rockefeller hold two species and no source says
 which subject is of which: their `species` is `n/a` (the roast says so in a
-note). The other collections are planned. `bx prime` organises them as one
+note). Rochester and UW-Madison have their BIDS tree at the root of their
+archives; UW-Madison is in 30 parts, and its participants table is the one of
+its first part (which wins over the page table). The other collections are
+planned. `bx prime` organises them as one
 multi-site dataset (below).
 
 ## Harvest
@@ -53,7 +58,9 @@ multi-site dataset (below).
 `bx prime-<site> harvest` downloads, anonymously:
 
 * `raw`: the archive of the collection, whole, to `sourcedata/` (a
-  collection's archive cannot be split by subject). An interrupted download
+  collection's archive cannot be split by subject; a collection in parts,
+  UW-Madison, is downloaded part by part, and takes `--sub`: with archive
+  indexes, only the parts that hold a selected subject are downloaded). An interrupted download
   resumes from the partial file; `--if-exists refresh` downloads an archive
   again when its size or date on the bucket changed.
 * `meta`: the participants table of the collection's INDI page, if it has one,
@@ -82,7 +89,8 @@ The archives are already close to BIDS (`site-<name>/sub-<label>/ses-<label>/
   instead of the minimal ones of the archive;
 * writes `participants.tsv` with the columns `species` (BIDS assumes humans
   otherwise), `sex`, `age` (years) and `weight` (kg), from the table of the
-  INDI page. If that table was not harvested, or no longer reads as
+  INDI page (UW-Madison: from the archive's own table, its cells unquoted,
+  with `species`). If that table was not harvested, or no longer reads as
   expected, a curated copy is used instead (see below). Collections whose
   page has no table always use the curated copy. Subjects on disk that no
   table lists get a row with their species; rows of subjects that the

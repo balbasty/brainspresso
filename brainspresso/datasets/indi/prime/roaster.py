@@ -298,30 +298,61 @@ def archive_tables(ctx: RoastContext, collection: Collection
     return rows, sidecar, phenotypes, inputs
 
 
+def some(names: list[str], shown: int = 3) -> str:
+    """
+    Names of archives in a note: the first ones of many (parts).
+
+    ```python
+    some(["p1", "p2", "p3", "p4"])          # "p1, p2, p3, p4"
+    some(["p1", "p2", "p3", "p4", "p5"])    # "p1, p2, p3 and 2 others"
+    ```
+    """
+    if len(names) <= shown + 1:
+        return ", ".join(names)
+    rest = len(names) - shown
+    return f"{', '.join(names[:shown])} and {rest} others"
+
+
 def unstaged_note(ctx: RoastContext, collection: Collection) -> str:
     """
     The note of a roast that found no staged `participants.tsv`.
 
-    An archive that harvest skipped (`harvest --sub` without `--keys
-    meta`: an archive of the tables only holds no selected subject) is
-    named, with how to get it; else its images were never roasted.
+    An archive that harvest skipped (`harvest --sub --keys raw`: an
+    archive of the tables only holds no selected subject) is named, with
+    how to get it; else its images were never roasted. Where the bundled
+    indexes say which archives hold the tables
+    (`PrimeDataset.table_archives`), only those are named, and `harvest
+    --keys meta` fetches them; else every archive that is not on disk
+    may hold them, and only a harvest of `raw` and `meta` gets them.
     """
+    # (imported here: the dataset imports this module)
+    from brainspresso.datasets.indi.prime.dataset import (  # noqa: PLC0415
+        dataset,
+    )
+    known = dataset(collection.name).table_archives()
     missing = [Path(key).name for key in collection.archives
                if not (Path(ctx.source) / key).exists()]
+    if known:
+        missing = [name for name in missing if name in known]
     skipped = [name for name in missing if skipped_by_harvest(ctx, name)]
     missing = [name for name in missing if name not in skipped]
+    hold = "hold" if known else "may hold"
+    if known and len(missing or skipped) == 1:
+        hold = "holds"
+    how = ("harvest with `--keys meta` (or no `--keys`) and the same --sub"
+           if known else "harvest with `--keys raw meta` (or no `--keys`) "
+           "and the same --sub")
     if missing:
         return (f"{collection.name}: no participants.tsv staged from the "
-                f"archives: {', '.join(missing)} not found in sourcedata/, "
-                f"and may hold the tables of the collection; harvest it "
-                f"(with `--keys meta`), then roast again")
+                f"archives: {some(missing)} not found in sourcedata/, "
+                f"and {hold} the tables of the collection; {how}, then "
+                f"roast again")
     if skipped:
         return (f"{collection.name}: no participants.tsv staged from the "
-                f"archives: not harvested, {', '.join(skipped)} may hold "
-                f"the tables of the collection (`harvest --sub` without "
-                f"`--keys meta` skips an archive of no selected subject); "
-                f"harvest with `--keys meta` (and the same --sub), then "
-                f"roast again")
+                f"archives: not harvested, {some(skipped)} {hold} the "
+                f"tables of the collection (`harvest --sub` skips an "
+                f"archive of no selected subject unless `meta` is "
+                f"wanted); {how}, then roast again")
     return (f"{collection.name}: no participants.tsv staged from the "
             f"archive (roast its images once)")
 

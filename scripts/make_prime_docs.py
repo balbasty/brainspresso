@@ -148,15 +148,60 @@ PAGES = {
         "`Resolution`: `TE` and `TI` become `EchoTime` and "
         "`InversionTime`. The page says 5 rhesus and 1 cynomolgus "
         "macaques, all male, without saying which is the cynomolgus.")),
+    "rochester": (448946631, (
+        "The archive holds the BIDS tree at its root, without a "
+        "description or README. Its functional images have no task entity "
+        "(`dir-FH_bold`): they take `task-rest` (the page: resting-state). "
+        "Every sidecar of the archive is empty (`{}`): `TaskName` comes "
+        "from the task entity and `RepetitionTime` from the NIfTI header; "
+        "the field maps (`acq-fMRI_dir-<FH|HF>_epi`, reversed phase "
+        "encoding) have neither the `PhaseEncodingDirection` nor the "
+        "`TotalReadoutTime` that BIDS requires. The page table writes the "
+        "species `Macaque fascicularis` (read as *Macaca fascicularis*); "
+        "its isoflurane concentrations (`isoflurane`, 1.5 %) are kept as "
+        "they are, while the page's prose says 1-1.25 %.")),
+    "uwmadison": (167353627382, (
+        "The collection is in 30 archives (parts) of 1.2 to 8.5 GB, each "
+        "of a range of subjects (`sub-1<nnn>`, site 1, then `sub-2<nnn>`, "
+        "site 2), with the BIDS tree at their root and no sessions. Part 1 "
+        "starts with the archive's `dataset_description.json` (its "
+        "`DatasetDOI`: 10.1016/j.neuron.2019.12.023), `participants.json` "
+        "and `participants.tsv`, whose cells are all quoted. Harvest takes "
+        "`--sub`: with bundled archive indexes, it downloads only the parts "
+        "that hold a selected subject, and part 1 for its tables only when "
+        "`meta` is among the wanted keys (no `--keys`, or `--keys meta`; "
+        "not `--keys raw`); `--keys meta` alone fetches "
+        "part 1 (and the page table). Without indexes, every part is "
+        "downloaded, and `--keys meta` alone fetches no part. The page "
+        "says that site 1 also provides magnitude and phase field map "
+        "images, and recommends the real and imaginary ones (the rounding "
+        "of GE phase images).")),
 }
 
-#: Collections whose listing is the whole archive
-FULL = {"ecnu", "ecnu-chen"}
+#: What the listing of a sampled collection shows, if not the first
+#: 32 MB of its archive
+SAMPLES = {
+    "uwmadison": ("the first members of parts 1, 2 and 30 (their first "
+                  "4 MB: the tables of part 1, then one T1w image of a "
+                  "subject per part)"),
+}
+
+#: Collections whose listing is the whole archive (the pilots `ecnu` and
+#: `ecnu-chen` have pages written by hand)
+FULL = {"ecnu", "ecnu-chen", "rochester"}
 
 
 def size(n: int) -> str:
     """A size in MB or GB (decimal)."""
     return f"{n / 1e6:.0f} MB" if n < 1e9 else f"{n / 1e9:.1f} GB"
+
+
+def archives(c) -> str:
+    """The archives of a collection (the first and last of its parts)."""
+    if c.parts_folder:
+        return (f"{len(c.archives)} parts, `{c.archives[0]}` to "
+                f"`{c.archives[-1]}`")
+    return ", ".join(f"`{a}`" for a in c.archives)
 
 
 def species_of(c) -> list[str]:
@@ -173,7 +218,8 @@ def patterns(c) -> dict[str, list[str]]:
     """BIDS paths of each key in the listing, labels generalised."""
     selection = c.key_aliases().selection()
     out: dict[str, list[str]] = {}
-    for name in (LISTINGS / f"{c.site}.txt").read_text().split():
+    listing = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8")
+    for name in listing.split():
         rel = c.remap(tuple(name.split("/")))
         if rel is None or "/" not in rel or not rel.endswith(".nii.gz"):
             continue
@@ -210,8 +256,7 @@ def page(site: str) -> str:
         ("Scanner", c.scanner),
         ("Access", "Open (S3)" if c.access == "public" else
          "Encrypted archive (a password from INDI)"),
-        ("Archive", ", ".join(f"`{a}`" for a in c.archives)
-         + f" ({size(archive_size)})"),
+        ("Archive", archives(c) + f" ({size(archive_size)})"),
         ("License", f"{short}," + nc if nc else short),
         ("Website", f"<{c.url}>"),
     ]
@@ -228,25 +273,34 @@ def page(site: str) -> str:
             "listed on the INDI page (not in the sampled members)"
         lines.append(f"| `{key}` | {cell} |")
     columns = header(c)[1:]
-    meta = f"`participants.tsv`: {', '.join(columns)}"
+    meta = f"`participants.tsv`: {', '.join(columns)}" \
+        if c.participants != "archive" else \
+        "`participants.tsv`: species, and the columns of the archive's table"
     sessions = session_header(c)[1:]
     if sessions:
         meta += (f"; `sub-<label>/sub-<label>_sessions.tsv`: "
                  f"{', '.join(sessions)}")
     lines += [f"| `meta` | {meta} |", ""]
-    first = (LISTINGS / f"{c.site}.txt").read_text().split()[0]
-    label = c.subject_of(tuple(first.split("/")))
-    sidecars = any(n.endswith(".json") for n in
-                   (LISTINGS / f"{c.site}.txt").read_text().split())
+    names = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8").split()
+    label = next(filter(None, (c.subject_of(tuple(n.split("/")))
+                               for n in names)), None)
+    if label is None:
+        raise SystemExit(f"{LISTINGS / f'{c.site}.txt'}: no member of a "
+                         f"subject (the listing of {c.name})")
+    sidecars = any(n.endswith(".json") and "/" in n for n in names)
+    sessions = any("/ses-" in n for n in names)
     lines.append(
-        f"Subject labels have {c.width} digits (`sub-{label}`), session "
-        f"labels {c.session_width} (`ses-001`)."
+        f"Subject labels have {c.width} digits (`sub-{label}`)"
+        + (f", session labels {c.session_width} (`ses-001`)." if sessions
+           else "; there are no session folders.")
         + (" Images come with their JSON sidecars." if sidecars else
            " The sampled members have no JSON sidecar."))
     if site not in FULL:
+        sample = SAMPLES.get(site, "the first members of the archive (its "
+                                   "first 32 MB, the first subject or "
+                                   "subjects)")
         lines += ["", (
-            "These names are those of the first members of the archive "
-            "(its first 32 MB, the first subject or subjects); keys that "
+            f"These names are those of {sample}; keys that "
             "they do not show come from the modalities of the INDI page. "
             "The other members are expected to follow the same pattern, "
             "with the generic repairs (see [PRIME-DE](index.md#conversion))."
@@ -258,7 +312,16 @@ def page(site: str) -> str:
               if not p.curated for col, (_, text) in p.extra.items()}
     session_extras = [col for p in c.page_tables("sessions")
                       if not p.curated for col in p.extra]
-    if not c.page_tables("participants"):
+    if c.participants == "archive":
+        lines.append(
+            "The participants table is the archive's own "
+            "(`participants.tsv`, its cells unquoted, with the species), "
+            "which wins over the table of the INDI page ("
+            + ", ".join(f"[`{p.file}`]({p.url})" for p in tables)
+            + ", the same rows): that one is used while the archive of the "
+              "tables is not harvested, then the curated copy of the data "
+              "package.")
+    elif not c.page_tables("participants"):
         lines.append(
             "The INDI page has no table: the participants table is the "
             "curated table of the data package, which lists the subjects "

@@ -342,6 +342,18 @@ class Wants:
         }
         return out
 
+    def unrestricted(self) -> "Wants":
+        """
+        Return the keys of the whole harvest (before `restrict`).
+
+        For a source whose archives also hold what another key wants
+        (PRIME-DE `participants="archive"`: the tables of `meta` in an
+        archive of `raw`), so that its archive indexes keep that archive.
+        """
+        out = copy.copy(self)
+        out.within = None
+        return out
+
     def __repr__(self):
         """Represent the wanted keys."""
         return (f"Wants({sorted(self.keys) or 'all'}"

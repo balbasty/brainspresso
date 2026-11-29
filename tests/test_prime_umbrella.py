@@ -21,7 +21,18 @@ from pathlib import Path
 import pytest
 from cli_utils import bx
 from roast_utils import init_layout, make_tar, nii_bytes, raw_tree, read_tsv
-from test_prime import CSV, RAW, S1, S2, S3, Host, archive_bytes, js, serve
+from test_prime import (
+    CSV,
+    RAW,
+    S1,
+    S2,
+    S3,
+    Host,
+    archive_bytes,
+    index_of,
+    js,
+    serve,
+)
 from test_prime import META as ECNU_META
 from test_prime import make_source as make_ecnu
 
@@ -302,12 +313,14 @@ def test_keys_and_subjects_of_each_collection(tmp_path, capsys):
     assert "--- ecnu\n" in out and "none of the selected subjects (No " \
         "selected subject is in the archives of prime-ecnu" in out
     assert raw_tree(top / "ecnu-chen") == chen_tree([C1]) | ECNU_META
-    # with its participants table (every subject it lists): skipped
+    # with its participants table: still tried (a table is no complete
+    # listing, only trusted archive indexes are)
     bx("prime", "roast", "--out", top, "--site", "ecnu", "--keys", "meta")
     capsys.readouterr()
     bx("prime", "roast", "--out", top, "--sub", int(C2))
-    assert "--- ecnu: none of the selected subjects" in \
-        capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "--- ecnu\n" in out and "none of the selected subjects (No " \
+        "selected subject is in the archives of prime-ecnu" in out
     assert raw_tree(top / "ecnu-chen") == chen_tree() | ECNU_META
     # a subject that no collection holds
     with pytest.raises(AssertionError):
@@ -720,9 +733,9 @@ def test_python_api(tmp_path):
 # ----------------------------------------------------------------------
 
 def test_route_needs_a_complete_listing(tmp_path):
-    """Subjects on disk or seen by roasted parts are not all of them: a
-    member is skipped only when a complete listing (its pristine
-    participants table, or archive indexes) says it lacks the subject"""
+    """Subjects on disk, seen by roasted parts or listed in a table are
+    not all of them: a member is skipped only when trusted archive
+    indexes say it lacks the subject"""
     ds = PrimeUmbrella()
     top = sites_source(tmp_path / "PRIME-DE", chen=())
     bx("prime-ecnu", "roast", "--out", top / "ecnu", "--keys", "T1w")
@@ -734,10 +747,12 @@ def test_route_needs_a_complete_listing(tmp_path):
     # (a subject of another part of the collection, say)
     assert ds.route(member, child, ["032299"], labels) == ("032299",)
     bx("prime-ecnu", "roast", "--out", top / "ecnu", "--keys", "meta")
-    assert ds.complete_subjects(member, child) == {S1, S2, S3, "032299"}
-    assert ds.route(member, child, ["32299"], labels) == ("032299",)
-    assert ds.route(member, child, ["032400"], labels) is None
-    assert ds.route(member, child, [S1, "032400"], labels) == (S1,)
+    # (the pristine table: positive evidence, not a complete listing)
+    assert ds.complete_subjects(member, child) is None
+    assert ds.listed_subjects(child) == {S1, S2, S3, "032299"}
+    assert ds.known_subjects(member, child) >= {S1, S2, S3, "032299"}
+    assert ds.route(member, child, ["32299"], labels) == ("32299",)
+    assert ds.route(member, child, ["032400"], labels) == ("032400",)
 
 
 def test_merged_first_roast_with_sub_and_collisions(tmp_path):
@@ -889,3 +904,139 @@ def test_top_level_metadata_and_unmerged_folders(tmp_path, capsys):
 
 def test_subjects_not_found_is_a_usage_error():
     assert issubclass(SubjectsNotFound, UsageError)
+
+
+# ----------------------------------------------------------------------
+#   Follow-ups of #57
+# ----------------------------------------------------------------------
+
+#: Labels of an `ecnu-chen` archive that is replaced by a larger one
+N1, N2 = "039901", "039902"
+
+
+def test_route_a_subject_added_to_a_replaced_archive(tmp_path, capsys):
+    """The pristine participants table of a collection is no complete
+    listing: a subject of a newer archive that it does not list is
+    roasted"""
+    top = sites_source(tmp_path / "PRIME-DE", chen=(N1,), ecnu=False)
+    bx("prime", "roast", "--out", top)
+    assert raw_tree(top / "ecnu-chen") >= chen_tree([N1])
+    make_chen(top / "ecnu-chen", (N1, N2))
+    capsys.readouterr()
+    bx("prime", "roast", "--out", top, "--sub", N2)
+    assert "--- ecnu-chen: none of the selected subjects" not in \
+        capsys.readouterr().out
+    assert raw_tree(top / "ecnu-chen") >= chen_tree([N1, N2])
+
+
+def test_route_trusts_only_matching_indexes(tmp_path, monkeypatch, capsys):
+    """An archive index excludes a subject only if it matches the local
+    copy of its archive (`match` or `assumed`): a stale one does not"""
+    top = sites_source(tmp_path / "PRIME-DE", chen=(N1,), ecnu=False)
+    archive = top / "ecnu-chen" / "sourcedata" / "ecnu-chen.tar.gz"
+    folder = tmp_path / "index"
+    index_of("ecnu-chen.tar.gz", archive.read_bytes()).dump(folder)
+    monkeypatch.setattr(PrimeDataset, "index_folder", lambda self: folder)
+    ds = PrimeUmbrella()
+    layout = ds.layout(top)
+    child, member = layout.child("ecnu-chen"), ds.member("ecnu-chen")
+    labels = prefix_labels("")
+    assert ds.complete_subjects(member, child) == {N1}
+    assert ds.route(member, child, [N2], labels) is None
+    assert ds.route(member, child, [N1, N2], labels) == (N1,)
+    # the archive replaced: the index no longer matches it
+    make_chen(top / "ecnu-chen", (N1, N2))
+    assert ds.complete_subjects(member, child) is None
+    assert ds.route(member, child, [N2], labels) == (N2,)
+    # without a local copy: only an index that matches the host copy
+    # as listed (a size and a validator) would do
+    archive.unlink()
+    assert ds.complete_subjects(member, child) is None
+
+
+def test_corrupt_archive_is_reported_not_a_missing_subject(tmp_path,
+                                                          capsys):
+    """An archive that cannot be read: its error is reported, and `--sub`
+    is not checked against what its failed shard saw (nothing)"""
+    top = sites_source(tmp_path / "PRIME-DE", ecnu=False)
+    archive = top / "ecnu-chen" / "sourcedata" / "ecnu-chen.tar.gz"
+    archive.write_bytes(b"not an archive" * 64)
+    bx("prime", "roast", "--out", top, "--sub", C1)
+    out = capsys.readouterr().out
+    assert "ecnu-chen.tar.gz: cannot be read" in out
+    assert "--sub is not checked: the roast of ecnu-chen.tar.gz failed" \
+        in out
+    assert "none of the selected subjects" not in out
+    # the collection alone: the same (no `SubjectsNotFound`)
+    bx("prime-ecnu-chen", "roast", "--out", top / "ecnu-chen", "--sub", C1)
+    assert "--sub is not checked" in capsys.readouterr().out
+    # repaired: checked again
+    make_chen(top / "ecnu-chen")
+    with pytest.raises(AssertionError):
+        bx("prime-ecnu-chen", "roast", "--out", top / "ecnu-chen", "--sub",
+           "099999")
+    assert "No selected subject is in the archives of prime-ecnu-chen" \
+        in capsys.readouterr().err
+    bx("prime", "roast", "--out", top, "--sub", C1)
+    assert raw_tree(top / "ecnu-chen") >= chen_tree([C1])
+
+
+def merged_files(top: Path, site: str) -> list[tuple[Path, Path]]:
+    """(file of a collection, its file in the merged raw dataset), for a
+    collection merged without a site code"""
+    member, raw = top / "sourcedata" / site, Path(Layout.detect(top).raw)
+    return [(p, raw / p.relative_to(member)) for p in sorted(member.glob(
+        "sub-*/**/*")) if p.is_file()]
+
+
+@pytest.mark.parametrize("kind", ["study", "flat"])
+def test_merged_images_are_hard_links(tmp_path, kind):
+    """Merged layouts store each image once: a hard link of the file of
+    its collection; text files are copies"""
+    top = merged_source(tmp_path / "PRIME-DE", kind)
+    bx("prime", "roast", "--out", top)
+    files = merged_files(top, "ecnu-chen")
+    assert files
+    for member, merged in files:
+        linked = merged.samefile(member)
+        assert linked == merged.name.endswith(".nii.gz"), merged
+        assert merged.read_bytes() == member.read_bytes()
+    # nothing to do again, the links are kept
+    inodes = {m: m.stat().st_ino for _, m in files}
+    for mode in ("skip", "update", "different"):
+        bx("prime", "roast", "--out", top, "--if-exists", mode)
+        assert {m: m.stat().st_ino for _, m in files} == inodes
+
+
+def test_merged_copies_where_links_fail(tmp_path, monkeypatch):
+    def fail(src, dst, *args, **kwargs):
+        raise OSError(18, "Invalid cross-device link")
+    monkeypatch.setattr("os.link", fail)
+    top = merged_source(tmp_path / "PRIME-DE", "flat")
+    bx("prime", "roast", "--out", top)
+    files = merged_files(top, "ecnu-chen")
+    for member, merged in files:
+        assert not merged.samefile(member)
+        assert merged.read_bytes() == member.read_bytes()
+    before = digests(top)
+    bx("prime", "roast", "--out", top, "--if-exists", "update")
+    assert digests(top) == before
+
+
+def test_merged_overwrite_never_writes_into_a_collection(tmp_path):
+    """`--if-exists overwrite`, sidecars edited under `update`: the files
+    of the collections are never changed by the merge"""
+    top = merged_source(tmp_path / "PRIME-DE", "flat", chen=(S1, C1))
+    bx("prime", "roast", "--out", top)
+    member_tree = top / "sourcedata" / "ecnu-chen"
+    before = digests(member_tree)
+    image = next(p for p in (top / f"sub-ecnuchen{C1}").rglob("*.nii.gz"))
+    assert image.samefile(member_tree / image.relative_to(top).as_posix(
+        ).replace(f"sub-ecnuchen{C1}", f"sub-{C1}"))
+    sidecar = image.with_name(image.name.replace(".nii.gz", ".json"))
+    sidecar.write_text('{"edited": true}\n')
+    bx("prime", "roast", "--out", top, "--if-exists", "update")
+    assert json.loads(sidecar.read_text()) == {"edited": True}
+    bx("prime", "roast", "--out", top, "--if-exists", "overwrite")
+    assert "edited" not in json.loads(sidecar.read_text())
+    assert digests(member_tree) == before

@@ -10,6 +10,7 @@ WriteBytes(io: IO|bytes, dst: Path): ...    # Write from a binary buffer
 WriteText(io: IO|str, dst: Path): ...       # Write from a text buffer
 CopyJSON(src: Path, dst: Path): ...         # Copy a JSON file
 CopyBytes(io: IO, dst: Path): ...           # Copy a binary file
+LinkOrCopy(src: Path, dst: Path): ...       # Hard link (else copy) a file
 Unlink(dst: Path): ...                      # Remove a file
 ```
 
@@ -17,6 +18,8 @@ Converters of image formats are not here: `brainspresso.convert`
 (`Convert`, `BabelConvert`) and `brainspresso.freesurfer.actions`
 (`Freesurfer2Gifti`); `actions/` imports no format package.
 """
+import os
+import shutil
 from datetime import datetime
 from logging import getLogger
 from pathlib import Path
@@ -428,6 +431,157 @@ class CopyBytes(Action):
         """Write the output (the actor of the action)."""
         _check_source(self)
         return copy_from_buffer(self.src, file)
+
+
+#: Files that `LinkOrCopy` copies (never links): small text files,
+#: which are relabelled or rewritten (sidecars, tables, gradients)
+TEXT_SUFFIXES = (".json", ".tsv", ".bval", ".bvec", ".txt", ".md", ".csv",
+                 ".rst", ".html", ".bidsignore")
+#: ... and these names, with or without a suffix (`README.md`)
+TEXT_NAMES = ("README", "CHANGES", "LICENSE", "CITATION")
+
+
+def is_text_file(path: str | Path) -> bool:
+    """
+    Whether `LinkOrCopy` copies a file by its name (a small text file).
+
+    Parameters
+    ----------
+    path : str | Path
+
+    Returns
+    -------
+    bool
+        True for `TEXT_SUFFIXES` and `TEXT_NAMES` (case-insensitive)
+    """
+    name = Path(path).name.lower()
+    stem = name.split(".", 1)[0]
+    return name.endswith(TEXT_SUFFIXES) or \
+        stem.upper() in TEXT_NAMES
+
+
+class LinkOrCopy(Action):
+    """
+    A file made a hard link of its source, else a copy.
+
+    For large files that already are on disk, in the tree of another
+    dataset (the images of the members of a merged layout, `bx prime
+    --layout study|flat`): `os.link` stores them once. Small text files
+    (`is_text_file`: sidecars, tables, `bval`/`bvec`, README) are
+    always copied, so that they are files of their own (they are
+    rewritten or relabelled, and tracked by digest, `roast.policy`).
+    Any `OSError` of the link (another filesystem, FAT/exFAT, a system
+    without hard links, a full link count) falls back to a real copy.
+
+    It is an `Action` like `CopyBytes`: the link is made as the
+    temporary file of the output (`actions.file`), renamed into place
+    under the output's exclusive lock, so `IfExists` applies unchanged
+    (`skip`, `different`/`update`, `refresh`, `overwrite`, `error`, size
+    and digest checks, `compare`, `backup`, `keep_edit`). An output that
+    replaces a file never writes into it: a rewrite is a new file
+    renamed over the old name, which breaks a link (the source keeps its
+    content). The times of a link are those of its source (it shares
+    them): they are not set (`set_times`).
+
+    An outside program that writes a linked output *in place*
+    (truncates and rewrites it, as most image writers do) writes the
+    source too: replace such a file instead (write a new one, rename it
+    over the output), or edit a copy.
+
+    Attributes
+    ----------
+    linked : bool | None
+        Once run: whether the output is a hard link of the source (None:
+        not written)
+    """
+
+    def __init__(
+        self,
+        src: str | Path,
+        dst: str | Path,
+        *,
+        link: bool | None = None,
+        ifexists: IfExistsChoice | None = None,
+        kind: Kind | None = None,
+        tag: str | None = None,
+        staging: bool = False,
+        size: int = None,
+        digests: dict = None,
+        compare: bool | None = None,
+    ):
+        """
+        Build the action.
+
+        Parameters
+        ----------
+        src : str | Path
+            The file (on disk)
+        dst : str | Path
+            The output
+
+        Other Parameters
+        ----------------
+        link : bool | None
+            Make a hard link (None: unless `is_text_file(dst)`); False:
+            copy
+        ifexists : {'error', 'skip', 'overwrite', 'different', 'refresh',
+                    'update'}
+            Behaviour if destination file already exists
+        kind : str
+            Kind of output (default: set by the layer that runs it)
+        tag : str
+            Progress group (`actions.engine`)
+        staging : bool
+            Intermediate file, not subject to the JSON policy
+        size : int
+            Expected output size, in bytes
+        digests : dict | None
+            Expected digest(s) of the file.
+        compare : bool | None
+            Regenerate and compare the output under "different"
+            (`Action`; default: set by the layer that runs it)
+        """
+        super().__init__(
+            src=src,
+            dst=dst,
+            action=self.action,
+            mode="wb",
+            input="path",
+            ifexists=ifexists,
+            kind=kind,
+            tag=tag,
+            staging=staging,
+            size=size,
+            digests=digests,
+            compare=compare,
+        )
+        self.link = (not is_text_file(dst) and not is_text_file(src)) \
+            if link is None else bool(link)
+        self.linked: bool | None = None
+
+    def action(self, path: Path):
+        """Link (else copy) the source to `path` (the temporary file)."""
+        _check_source(self)
+        src = Path(self.src)
+        self.linked = False
+        if self.link:
+            try:
+                os.link(src, path)
+            except OSError as e:
+                # (another filesystem, FAT/exFAT, no hard links...)
+                lg.debug(f"{src}: no hard link to {self.dst} ({e}): "
+                         f"copied")
+            else:
+                self.linked = True
+                lg.info(f"link {Path(self.dst).name}")
+                return
+        lg.info(f"write {Path(self.dst).name}")
+        shutil.copyfile(src, path)
+
+    def set_times(self, path: Path, atime: float, mtime: float) -> None:
+        """Set the times of a copy (a link shares its source's)."""
+        if not self.linked:
+            super().set_times(path, atime, mtime)
 
 
 class WriteText(Action):

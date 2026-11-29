@@ -863,13 +863,28 @@ def roasted_subjects(layout) -> set[str] | None:
     return found if found or shards else None
 
 
+def failed_archives(layout) -> list[str]:
+    """
+    Archives whose last shard failed (task records, `roast/raw/<name>`).
+
+    A failed shard records no subjects (`seen`): what its archive holds
+    is unknown, e.g. a corrupt archive that cannot be read.
+    """
+    return sorted(
+        task.removeprefix("roast/raw/")
+        for task, record in read_task_states(layout.state).items()
+        if task.startswith("roast/raw/") and record.get("status") == "failed")
+
+
 def check_subjects(layout, sub, collection: Collection) -> None:
     """
     Check `--sub` after a roast (`bids.harvest.check_selected_subjects`).
 
     Only once an archive shard has run (this roast or an earlier one: a
     task record), or subjects are on disk (`roasted_subjects`): a first
-    roast of the metadata only reads no archive.
+    roast of the metadata only reads no archive. Not if the shard of an
+    archive failed (`failed_archives`: its error is in the report of
+    the roast, it may hold the subjects): a note says so.
 
     Parameters
     ----------
@@ -885,11 +900,20 @@ def check_subjects(layout, sub, collection: Collection) -> None:
         If no archive holds any selected subject (nothing on disk, no
         shard saw it); some of them: a warning
     """
+    sub = list(sub)
+    if not sub:
+        return
+    names = {PurePosixPath(key).name for key in collection.archives}
+    failed = [a for a in failed_archives(layout) if a in names]
+    if failed:
+        print(f"--sub is not checked: the roast of {', '.join(failed)} "
+              f"failed (see its error), what it holds is unknown")
+        return
     found = roasted_subjects(layout)
     if found is None:
         return
     check_selected_subjects(
-        Selection(sub=list(sub)), (), found=found,
+        Selection(sub=sub), (), found=found,
         place=f"the archives of {collection.name}")
 
 

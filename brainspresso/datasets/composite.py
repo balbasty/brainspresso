@@ -20,10 +20,12 @@ Layouts (`--layout`):
 * **study**, **flat** (merged): one BIDS dataset with every member.
   Each member is a dataset of its own (flat) in `<DS>/sourcedata/<site>/`
   (its source data and its BIDS tree, made by its own commands), and
-  the roast of the composite copies the members' trees into the merged
-  raw dataset (`roast_merged`): subject labels are prefixed with a site
-  code (`sub-<code><label>`) only for the members whose labels collide
-  with another's (`site_codes`: decided once, recorded in
+  the roast of the composite puts the members' trees into the merged
+  raw dataset (`roast_merged`; images and other large files as hard
+  links of the members' files where the filesystem allows, so that they
+  are stored once: `actions.LinkOrCopy`): subject labels are prefixed
+  with a site code (`sub-<code><label>`) only for the members whose
+  labels collide with another's (`site_codes`: decided once, recorded in
   `<state>/sites.json`, never changed); the participants and phenotype
   tables are concatenated (with a `site` column); top-level sidecars of
   a member are moved to the subject level; README and description are
@@ -60,7 +62,7 @@ import traceback
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Iterable, Mapping
 
-from brainspresso.actions import CopyBytes, WriteJSON, WriteText
+from brainspresso.actions import LinkOrCopy, WriteJSON, WriteText
 from brainspresso.actions.locks import LOCKS_DIR, FileLock, is_state_folder
 from brainspresso.actions.state import read_task_states
 from brainspresso.bids.harvest import record_run, update_files
@@ -92,7 +94,7 @@ from brainspresso.roast import make_context
 from brainspresso.roast.run import with_study_readme
 from brainspresso.roast.tables import table_action
 from brainspresso.sources.base import LabelMap, prefix_labels
-from brainspresso.sources.index import ASSUMED, MATCH
+from brainspresso.sources.index import ASSUMED, MATCH, host_metadata
 
 lg = logging.getLogger(__name__)
 
@@ -546,37 +548,58 @@ class CompositeDataset(Dataset):
     @staticmethod
     def complete_subjects(member: Dataset, layout) -> set[str] | None:
         """
-        Every subject of a member, if a complete listing says.
+        Every subject of a member, if trusted archive indexes say.
 
-        Its bundled archive indexes, if they know subjects and index
-        every archive of its sources (local copies that match them), else
-        the pristine copy of its participants table (written by a roast
-        of its tables: every subject they list); None if neither.
+        Its bundled archive indexes, if they know subjects and every
+        archive of its sources is indexed by one that matches it: its
+        local copy (`match` or `assumed`: `ArchiveIndex.match_file`),
+        else the host copy as its source lists it (`match`: a size and
+        a validator; the rules of `sources.index.trusted`). None
+        otherwise: then no subject is excluded (`route`). A table of
+        the member (its participants) is no complete listing: it may
+        be older than the archives (`listed_subjects`, positive
+        evidence only).
         """
         indexes = member.archive_indexes()
-        if indexes and indexes.knows_subjects:
-            entries = [e for src in member.sources().values()
-                       for e in src.archives()]
-            found, ok = set(), bool(entries)
-            for entry in entries:
-                index = indexes.get(entry.name)
-                local = [Path(layout.source) / x
-                         for x in (entry.path, entry.name)]
-                local = [x for x in local if x.is_file()]
-                if index is None or (local and index.match_file(local[0])
-                                     not in (MATCH, ASSUMED)):
-                    ok = False
-                    break
-                found |= indexes.labels_of(index)
-            if ok:
-                return found
+        if not indexes or not indexes.knows_subjects:
+            return None
+        entries = [e for src in member.sources().values()
+                   for e in src.archives()]
+        if not entries:
+            return None
+        found = set()
+        for entry in entries:
+            index = indexes.get(entry.name)
+            if index is None:
+                return None
+            local = [Path(layout.source) / x
+                     for x in (entry.path, entry.name) if x]
+            local = [x for x in local if x.is_file()]
+            if local:
+                if index.match_file(local[0]) not in (MATCH, ASSUMED):
+                    return None
+            elif index.match(**host_metadata(entry)) != MATCH:
+                return None
+            found |= indexes.labels_of(index)
+        return found
+
+    @staticmethod
+    def listed_subjects(layout) -> set[str]:
+        """
+        Subjects that the pristine participants table of a member lists.
+
+        Written by a roast of its tables (every subject they list): a
+        subject listed there is one the member holds (positive
+        evidence), but the table may be older than the archives, so a
+        subject it does not list may be held too.
+        """
         table = Path(layout.original(Path(layout.raw) / "participants.tsv"))
         if not table.is_file():
-            return None
+            return set()
         try:
             _, rows = read_tsv(table.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            return None
+            return set()
         return {_strip(r.get("participant_id") or "") for r in rows} - {""}
 
     @staticmethod
@@ -609,10 +632,12 @@ class CompositeDataset(Dataset):
         -------
         tuple[str] | None
             Empty: every subject; None: the member holds none of them
-            (its subjects on disk, seen by its shards and listed
-            completely, `complete_subjects`); else its labels of the
-            values (all of them, unless a complete listing tells which it
-            holds: the member decides)
+            (its subjects on disk, seen by its shards, listed in its
+            tables and listed completely by trusted archive indexes,
+            `complete_subjects`); else its labels of the values (all of
+            them, unless trusted indexes tell which it holds: the member
+            decides). Only trusted indexes exclude a subject: what is on
+            disk, seen or in a table is positive evidence only.
         """
         if not values:
             return ()
@@ -624,7 +649,8 @@ class CompositeDataset(Dataset):
         complete = self.complete_subjects(member, layout)
         if complete is None:
             return tuple(dict.fromkeys(own))
-        known = complete | self.member_subjects(layout)
+        known = complete | self.member_subjects(layout) | \
+            self.listed_subjects(layout)
         held = sorted(self.labels_of(member, own) & known)
         return tuple(held) or None
 
@@ -813,9 +839,12 @@ class CompositeDataset(Dataset):
                 for s in self.present_sites(layout)}
 
     def known_subjects(self, member: Dataset, layout) -> set[str]:
-        """Subjects of a member: on disk, seen, and listed completely."""
-        return self.member_subjects(layout) | (
-            self.complete_subjects(member, layout) or set())
+        """
+        Subjects of a member: on disk, seen, listed in its tables, and
+        listed completely by its archive indexes.
+        """
+        return self.member_subjects(layout) | self.listed_subjects(
+            layout) | (self.complete_subjects(member, layout) or set())
 
     def merged_labels(self, layout, values,
                       codes: Mapping[str, str] | None = None) -> list[str]:
@@ -1201,7 +1230,10 @@ class CompositeDataset(Dataset):
         coded = {s: c for s, c in (codes or {}).items() if c}
         lines = ["", "One BIDS dataset with every site: the dataset of "
                      "each site is in `sourcedata/<site>/`, and its "
-                     "subjects are copied here."]
+                     "subjects are copied here (images as hard links of "
+                     "the files of `sourcedata/<site>/` where the "
+                     "filesystem allows: edit them by writing a new "
+                     "file, not in place)."]
         if coded:
             lines += ["", "Subject labels are those of each site, except "
                           "for the sites whose labels collide with "
@@ -1519,11 +1551,13 @@ def roast_merged(ctx):
     `ctx.options["composite"]` (`CompositeDataset.roast_merged`): the
     sites to merge (`raw`: their raw dataset, `code`), README,
     description and merged tables. Files under the subject folders are
-    copied (paths relabelled; `IntendedFor` and the `filename` of scans
-    tables too); top-level sidecars of a site go to the subject level of
-    each of its subjects (BIDS inheritance would apply them to every
-    site); tables are written as pristine copies (trimmed after the
-    roast); members' `.bidsignore` lines are merged.
+    hard links of the members' files (`LinkOrCopy`: images stored once;
+    a copy where links are not possible, and always for small text
+    files), paths relabelled (`IntendedFor` and the `filename` of scans
+    tables too, rewritten); top-level sidecars of a site go to the
+    subject level of each of its subjects (BIDS inheritance would apply
+    them to every site); tables are written as pristine copies (trimmed
+    after the roast); members' `.bidsignore` lines are merged.
     """
     plan = ctx.options["composite"]
     raw = Path(ctx.layout.raw)
@@ -1552,7 +1586,7 @@ def roast_merged(ctx):
             subject = rel.split("/", 1)[0]
             local = mapping[rel].split("/", 1)[0]
             if not item["code"]:
-                yield CopyBytes(path, dst, tag=tag)
+                yield LinkOrCopy(path, dst, tag=tag)
             elif path.name.endswith("_scans.tsv"):
                 text = path.read_text(encoding="utf-8")
                 here = PurePosixPath(rel).parent.as_posix()
@@ -1567,16 +1601,16 @@ def roast_merged(ctx):
                 fixed = relabel_intended(content, mapping, subject, local) \
                     if isinstance(content, dict) else content
                 if fixed is content:
-                    yield CopyBytes(path, dst, tag=tag)
+                    yield LinkOrCopy(path, dst, tag=tag)
                 else:
                     yield WriteJSON(fixed, dst, tag=tag)
             else:
-                yield CopyBytes(path, dst, tag=tag)
+                yield LinkOrCopy(path, dst, tag=tag)
         subjects = sorted({rel.split("/", 1)[0] for rel in mapping})
         for path in top:
             for subject in subjects:
                 local = relabel_path(subject, labels)
-                yield CopyBytes(path, raw / local / f"{local}_{path.name}",
+                yield LinkOrCopy(path, raw / local / f"{local}_{path.name}",
                                 tag=tag)
         bidsignore = source / ".bidsignore"
         if bidsignore.is_file():

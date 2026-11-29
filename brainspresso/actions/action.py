@@ -518,6 +518,15 @@ class Action:
 
         return True
 
+    def set_times(self, path: Path, atime: float, mtime: float) -> None:
+        """
+        Set the times of an output once written.
+
+        `mtime`: the latest of its sources. `LinkOrCopy` leaves a hard
+        link alone: its times are those of its source, which it shares.
+        """
+        os.utime(path, (atime, mtime))
+
     def __iter__(self) -> Iterator[dict]:
         """Run the action, yielding statuses (and a claim's actions)."""
         self.rendered = False
@@ -607,7 +616,7 @@ class Action:
         # --------------------------------------------------------------
         try:
             if self.digests:
-                checksum, checkalgo = next(iter(self.digests.items()))
+                checkalgo, checksum = next(iter(self.digests.items()))
             else:
                 checksum = checkalgo = None
 
@@ -707,7 +716,7 @@ class Action:
             atime = time.time()
             mtime = self.mtime.timestamp() if self.mtime else atime
             for dst1 in dst:
-                os.utime(dst1, (atime, mtime))
+                self.set_times(dst1, atime, mtime)
 
             self.rendered = True
             yield {'status': 'done'}

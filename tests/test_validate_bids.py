@@ -130,3 +130,34 @@ def test_validator_timeout(monkeypatch):
     monkeypatch.setattr(vb, "TIMEOUT", 0.5)
     with pytest.raises(RuntimeError, match="timed out"):
         vb.call([sys.executable, "-c", "import time; time.sleep(5)"])
+
+
+def test_downloaded_schema_without_a_cache(tmp_path, fake, monkeypatch,
+                                           capsys):
+    """Without `--schema-cache`, the schema is downloaded to a temporary
+    folder: it is read before the folder is deleted"""
+    validator, _ = fake
+    url = "https://example.org/v/schema.json"
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self):
+            return b'{"bids_version": "4.5.6"}'
+
+    monkeypatch.delenv("BIDS_SCHEMA_CACHE", raising=False)
+    monkeypatch.setattr(vb.urllib.request, "urlopen",
+                        lambda request, timeout: Response())
+    known_file = tmp_path / "known.json"
+    known_file.write_text(json.dumps({"findings": []}))
+    monkeypatch.setattr(vb, "KNOWN", known_file)
+    summary = tmp_path / "summary.md"
+    status = vb.main(["--datasets", "cobre", "--layouts", "flat",
+                      "--validator", shlex.join(validator),
+                      "--schema", url, "--summary", str(summary)])
+    assert status == 0
+    assert "(BIDS 4.5.6)" in summary.read_text()

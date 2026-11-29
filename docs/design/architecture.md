@@ -96,9 +96,10 @@ holds a README and a merged `participants.tsv`, never a
 `dataset_description.json` (the tree detection would read the parent as
 a study or flat dataset). In its merged layouts (`study`, `flat`) each
 member is a flat dataset of its own in `<DS>/sourcedata/<site>/`, and
-the composite's roast copies the members' trees into the merged raw
-dataset, with site codes only where labels collide
-(`<state>/sites.json`, §6 "Composite datasets").
+the composite's roast puts the members' trees into the merged raw
+dataset (images as hard links of the members' files, r60), with site
+codes only where labels collide (`<state>/sites.json`, §6 "Composite
+datasets").
 
 The historical `<DS>/rawdata/` layout is invalid BIDS and is **removed**,
 without migration (pre-release project).
@@ -1238,6 +1239,32 @@ layer in 2b-iv):
   counted as "empty". `ExtractMember`, `ExtractMembers` (claim,
   `staging=`) in `actions/archive.py`; `Fail(message)` reports a
   missing input and is never hidden (no outputs).
+* `LinkOrCopy(src, dst, link=None)` (r60, `actions/writers.py`): an
+  output that is a file already on disk elsewhere (the members' trees
+  of a merged composite layout). Its actor `os.link`s the source to the
+  writer's temporary file, which `File` renames into place like any
+  output, and falls back to a real copy (`shutil.copyfile`) on any
+  `OSError` (another filesystem, FAT/exFAT, no hard links, link count).
+  Small text files (`is_text_file`: `*.json`, `*.tsv`, `*.bval`,
+  `*.bvec`, `*.txt`, `*.md`, `.bidsignore`, README/CHANGES/LICENSE)
+  are always copied (`link=False`/`True` forces it): they are rewritten
+  or relabelled, and tracked files must be files of their own for the
+  digest test of `update`. Everything else is the `Action` core
+  unchanged, so `IfExists` and records apply as to `CopyBytes`: `skip`,
+  `different`/`update` (an existing untracked output, i.e. a linked
+  image, is kept: no size/digest given, no compare), `refresh` (a link
+  has its source's mtime), `overwrite`, `error`, `size`/`digests`,
+  `compare`, `backup` (a copy of the old output), `keep_edit`; tracked
+  text files are copies, hashed and edit-tested as before. No writer
+  ever writes into a linked file: every write is a temporary file
+  renamed over the output (`a`/`r+` copy the old file first), which
+  replaces the name and leaves the source's inode alone (tests:
+  `test_link_or_copy.py`, `test_roast_ifexists.py` with both copiers).
+  `Action.set_times(path, atime, mtime)` sets the times of an output
+  once written; `LinkOrCopy` skips it for a link (shared with its
+  source, which must not change). An outside program that rewrites a
+  linked file in place changes both names (documented in the layout
+  guide).
 * File locks (2b-iv, `actions/locks.py`): a reader (`File(path, "r")`)
   holds a **shared** lock for its whole context (any number of readers;
   every reopen inside it sees the same content), a writer an
@@ -2117,7 +2144,10 @@ collection follows (r57):
   (`harvest_takes_subjects`), skips the archives that hold no selected
   subject (recorded; the roast does not report them missing,
   `skipped_by_harvest`) and refuses a `--sub` that none holds. The roast
-  refuses one too, after the shards (subjects they saw, or on disk).
+  refuses one too, after the shards (subjects they saw, or on disk;
+  `check_subjects`), except when the last shard of an archive failed
+  (r60, `failed_archives`: a corrupt archive records no subjects; its
+  error is in the report, and a note says that `--sub` is not checked).
 * **Harvest** (`harvest.py`): `PrimeS3` (one listing per archive key; a
   key not on the bucket is `SourceUnavailable`; `archives()` without a
   listing) for `raw`; the page tables from NITRC (`login=False`) to
@@ -2201,13 +2231,17 @@ defaults; the union of flat `KeyAliases` as the hierarchy),
   is skipped), `--site` and `--layout` the composite's. Compost filters
   say what is kept in every member (as `run_compost` with the sites of
   a sites layout). Harvest and roast `--sub` (a member's label, with
-  or without its site code) go to every member, except one that a
-  complete listing says holds none of them (`route`,
-  `complete_subjects`: its bundled archive indexes when they index
-  every archive and match the local copies, else the pristine copy of
-  its participants table; subjects on disk or seen by roasted archives
-  alone are not all of them, e.g. a collection in parts): the member
-  decides. A member whose own check of `--sub` fails
+  or without its site code) go to every member, except one that
+  trusted archive indexes say hold none of them (`route`,
+  `complete_subjects`: its bundled indexes, when they know subjects
+  and index every archive of its sources, each matching its local copy
+  (`match`, or `assumed`: size only) or, without one, the host copy as
+  its source lists it (`match`); the rules of `sources.index.trusted`,
+  r56). Nothing else excludes a subject (r60): the subjects on disk,
+  seen by roasted archives or listed in the pristine participants table
+  (`listed_subjects`; it may be older than the archives, e.g. an
+  archive replaced by a larger one) are positive evidence only; the
+  member decides. A member whose own check of `--sub` fails
   (`SubjectsNotFound`, the `UsageError` of `check_selected_subjects`)
   is skipped; any other error is a failure; only a selection that no
   member holds is an error. A member that fails does not stop the
@@ -2243,16 +2277,19 @@ defaults; the union of flat `KeyAliases` as the hierarchy),
   `member_columns`), each under an exclusive `FileLock`.
 * **Merged layouts** (`roast_merged`): the members are roasted first,
   then merged by one engine roast of the composite (`with_study_readme`,
-  the members' trees copied, `--if-exists`, `--sidecars`, `--keys` of
-  the merged `KeyAliases`, `--sub` of merged labels). Site codes
+  the members' files as `LinkOrCopy` actions (r60: images are hard links
+  of the members' files where the filesystem allows, text files copies;
+  relabelled sidecars and scans tables rewritten), `--if-exists`,
+  `--sidecars`, `--keys` of the merged `KeyAliases`, `--sub` of merged
+  labels). Site codes
   (`plan_codes`, `site_codes`, `<state>/sites.json`: `{"codes":
   {site: code}, "merged": [...]}`, under an exclusive `FileLock`): a
   member gets its code (its name without non-alphanumerics, made unique
   among the sites: `ab`, `ab2`) only if one of its labels is a label of
   another member: of a member already recorded (that one keeps its
   labels) or of another new member (both are coded). Labels are those
-  on disk, seen by its shards and listed completely
-  (`known_subjects`). Codes are recorded the first time a member has
+  on disk, seen by its shards, listed in its pristine participants
+  table, and listed completely by trusted indexes (`known_subjects`). Codes are recorded the first time a member has
   subjects and never change. Members recorded without a code that come
   to share a label cannot be merged: the codes are checked before any
   member runs (and again after the members' roasts, before the merge),
@@ -4474,3 +4511,23 @@ up as an XPASS failure once fixed (then drop the marker).
   the codes decided by the roast, members' locks in merged layouts,
   late collisions refused before any work, unique site codes,
   `SubjectsNotFound`, inherited bval/bvec/tsv pushed down.
+* r60: follow-ups of the umbrella (r58). `actions.LinkOrCopy` (§5): a
+  hard link of a file already on disk, a copy on any `OSError` of
+  `os.link` and always for small text files; the `IfExists` modes,
+  digests and records are those of the `Action` core, and no write ever
+  goes into a linked file (temporary file renamed over the name);
+  `Action.set_times` (a link keeps its source's times). Merged composite
+  layouts link the members' images instead of copying them (stored
+  once; layout guide). `route`/`complete_subjects`: only archive indexes
+  trusted by the r56 rules (a local copy that matches, `match` or
+  `assumed`; else `match` with the host copy as listed) exclude a
+  subject; the pristine participants table is positive evidence only
+  (`listed_subjects`, in `known_subjects`): a subject of an archive
+  replaced by a larger one is roasted. PRIME-DE: a failed archive shard
+  (a corrupt archive) is reported, and `--sub` is not checked against
+  the subjects it did not see (`failed_archives`), instead of "no
+  selected subject". `Action` checks the digests of its outputs after
+  writing them with the algorithm, not the digest, as the name of the
+  algorithm (a latent swap). `tests/validate_bids.py` reads the BIDS
+  version of a downloaded schema before its temporary folder is deleted
+  (it failed at the end without `--schema-cache`).

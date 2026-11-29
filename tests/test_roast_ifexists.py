@@ -16,7 +16,12 @@ from roast_utils import init_layout, layout_of
 
 from brainspresso.actions.action import Action, Fail, IfExists
 from brainspresso.actions.engine import Shard
-from brainspresso.actions.writers import CopyBytes, WriteJSON, WriteText
+from brainspresso.actions.writers import (
+    CopyBytes,
+    LinkOrCopy,
+    WriteJSON,
+    WriteText,
+)
 from brainspresso.bids.compost import compost
 from brainspresso.bids.harvest import update_files
 from brainspresso.bids.keys import KeyAliases
@@ -45,8 +50,9 @@ def template(root: Path, rel: str) -> Path:
 def toy(ctx):
     """The roaster: tracked files, an image, tables, a derivative."""
     root = ctx.layout.root
+    copy = ctx.options.get("copy", CopyBytes)
     for rel in (*TRACKED.values(), IMAGE):
-        yield CopyBytes(template(root, rel), ctx.layout.raw / rel)
+        yield copy(template(root, rel), ctx.layout.raw / rel)
     rows = [["participant_id"]] + [
         [f"sub-{s}"] for s in ctx.options.get("subjects", ["01"])]
     yield WriteText("\n".join("\t".join(r) for r in rows) + "\n",
@@ -70,7 +76,12 @@ def make_root(tmp_path, layout="study") -> Path:
 def set_template(root: Path, rel: str, text: str, later: int = 0) -> None:
     path = template(root, rel)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(text.encode())        # (no CRLF on Windows: hashes)
+    # (no CRLF on Windows: hashes; a new file renamed over the old one, as
+    # brainspresso writes: never in place, which would also change an
+    # output that `LinkOrCopy` linked to it)
+    tmp = path.with_name(path.name + ".new")
+    tmp.write_bytes(text.encode())
+    os.replace(tmp, path)
     if later:
         stat = path.stat()
         os.utime(path, (stat.st_atime + later, stat.st_mtime + later))
@@ -186,13 +197,15 @@ def _expected(mode: str, state: str) -> tuple[str, str | None, str]:
     return "new", "new", ""
 
 
+@pytest.mark.parametrize("copy", [CopyBytes, LinkOrCopy])
 @pytest.mark.parametrize("state", STATES)
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("which", sorted(TRACKED))
-def test_tracked_file(tmp_path, caplog, which, mode, state):
+def test_tracked_file(tmp_path, caplog, which, mode, state, copy):
+    """(`LinkOrCopy` copies text files: they are tracked as copies)"""
     rel = TRACKED[which]
     root = make_root(tmp_path)
-    roast(root)
+    roast(root, copy=copy)
     path = raw(root, rel)
     assert path.read_text() == f"old {rel}\n"
     assert entry(root, rel) == {"origin": "converted",
@@ -209,7 +222,7 @@ def test_tracked_file(tmp_path, caplog, which, mode, state):
     elif state == "unknown":
         forget_hash(root, rel)
     caplog.clear()
-    report = roast(root, ifexists=mode)
+    report = roast(root, ifexists=mode, copy=copy)
     content, recorded, warning = _expected(mode, state)
     assert path.read_text() == texts[content]
     assert entry(root, rel).get("sha256") == \
@@ -226,6 +239,8 @@ def test_tracked_file(tmp_path, caplog, which, mode, state):
         assert backup.read_text() == texts["old"]
     errors = [e for e in report.errors if e[1] == path.name]
     assert bool(errors) == (mode == "error" and state != "absent")
+    # (a text file is never a link of its source)
+    assert not path.samefile(template(root, rel))
 
 
 def test_skip_reads_no_hash(tmp_path, monkeypatch, caplog):
@@ -282,17 +297,24 @@ def test_pristine_tables_follow_under_skip(tmp_path):
     assert not entry(root, "participants.tsv")      # (not tracked)
 
 
-def test_data_under_update(tmp_path):
+@pytest.mark.parametrize("copy", [CopyBytes, LinkOrCopy])
+def test_data_under_update(tmp_path, copy):
     root = make_root(tmp_path)
-    roast(root)
+    roast(root, copy=copy)
     image = raw(root, IMAGE)
+    old = template(root, IMAGE)
+    assert image.samefile(old) == (copy is LinkOrCopy)
     set_template(root, IMAGE, "new image\n", later=10)
-    for mode in ("update", "different"):
-        roast(root, ifexists=mode)
+    for mode in ("update", "different", "skip"):
+        roast(root, ifexists=mode, copy=copy)
         assert image.read_text() == f"old {IMAGE}\n"
     assert not entry(root, IMAGE)
-    roast(root, ifexists="overwrite")
+    roast(root, ifexists="refresh", copy=copy)
     assert image.read_text() == "new image\n"
+    set_template(root, IMAGE, "newer image\n", later=20)
+    roast(root, ifexists="overwrite", copy=copy)
+    assert image.read_text() == "newer image\n"
+    assert image.samefile(template(root, IMAGE)) == (copy is LinkOrCopy)
 
 
 def test_derivative_description_is_not_an_edit(tmp_path, caplog):

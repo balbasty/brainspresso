@@ -26,6 +26,7 @@ from cyclopts import Group, Parameter
 from humanize import naturalsize
 
 from brainspresso.actions.action import IfExists
+from brainspresso.bids.layout import DEFAULT_LAYOUT
 from brainspresso.download import CHUNK_SIZE
 from brainspresso.download.manager import DEFAULT_JOBS
 from brainspresso.errors import UsageError
@@ -885,7 +886,7 @@ class CompostOptions(OptionGroup):
 _LAYOUT_HELP = (
     "Layout of the dataset: \"study\" (raw dataset in `rawbids/`) or "
     "\"flat\" (raw dataset at the root){sites}. Default: the layout of an "
-    "existing dataset, else \"study\""
+    "existing dataset, else \"{default}\""
 )
 _SITES_HELP = (
     "; \"sites\": one dataset per site (with the layout of existing sites, "
@@ -900,7 +901,7 @@ class LayoutOptions(OptionGroup):
     deprecated = {"site_layout": ("layout", "--layout sites:<layout>")}
 
     layout: Annotated[Literal["study", "flat"] | None, Parameter(
-        help=_LAYOUT_HELP.format(sites=_SITES_HELP)
+        help=_LAYOUT_HELP.format(sites=_SITES_HELP, default=DEFAULT_LAYOUT)
     )] = None
     site_layout: Annotated[Literal["study", "flat"] | None, Parameter(
         show=False, help="Deprecated: use `--layout sites:<layout>`"
@@ -914,9 +915,12 @@ class LayoutOptions(OptionGroup):
     @classmethod
     def helps(cls, dataset, command):
         """Without site layouts, the help does not describe them."""
-        if any(str(x).startswith("sites") for x in dataset.layouts):
+        sites = _SITES_HELP if any(
+            str(x).startswith("sites") for x in dataset.layouts) else ""
+        default = dataset.default_layout or DEFAULT_LAYOUT
+        if sites and default == DEFAULT_LAYOUT:
             return {}
-        return {"layout": _LAYOUT_HELP.format(sites="")}
+        return {"layout": _LAYOUT_HELP.format(sites=sites, default=default)}
 
     def value(self, dataset=None) -> str | None:
         """

@@ -14,7 +14,8 @@ config file reads two more tables: `ARGUMENTS` (the arguments of the
 entries that take some: OpenNeuro's accession) and `KEYS` (the config
 keys of each command, over every dataset), and `DEPRECATED` (the
 deprecated aliases, which config files refuse) and `CHOICES` (the
-choices of each option over every dataset).
+choices of each option over every dataset). `GROUPS` names the help
+panel (`Dataset.help_group`) of the entries outside `DEFAULT_GROUP`.
 """
 import importlib
 import inspect
@@ -28,6 +29,7 @@ sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
 
 from brainspresso.config import FORBIDDEN  # noqa: E402
 from brainspresso.datasets.base import Dataset  # noqa: E402
+from brainspresso.datasets.catalog import DEFAULT_GROUP  # noqa: E402
 from brainspresso.datasets.indi.engine import Project  # noqa: E402
 from brainspresso.datasets.register import (  # noqa: E402
     command_names,
@@ -71,6 +73,18 @@ def arguments() -> dict[str, tuple[str, ...]]:
     """`name: argument names` of the datasets that take arguments."""
     return {name: tuple(a.name for a in ds.arguments)
             for name, (_, ds) in datasets().items() if ds.arguments}
+
+
+def groups() -> dict[str, str]:
+    """`name: help panel` of the datasets outside `DEFAULT_GROUP`."""
+    return {name: ds.help_group for name, (_, ds) in datasets().items()
+            if ds.help_group != DEFAULT_GROUP}
+
+
+def render_groups(table: dict[str, str]) -> str:
+    """Lines of the generated `GROUPS` table."""
+    q = json.dumps
+    return "".join(f"    {q(k)}: {q(v)},\n" for k, v in table.items())
 
 
 def keys() -> dict[str, tuple[str, ...]]:
@@ -175,6 +189,7 @@ def main(check: bool = False) -> int:
     """Rewrite (or check) the catalog."""
     text = CATALOG.read_text(encoding="utf-8")
     new = _replace(text, "CATALOG", render(entries()))
+    new = _replace(new, "GROUPS", render_groups(groups()))
     new = _replace(new, "ARGUMENTS", render_table(arguments()))
     new = _replace(new, "KEYS", render_table(keys()))
     new = _replace(new, "DEPRECATED", render_table(deprecated()))

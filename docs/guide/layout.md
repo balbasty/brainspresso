@@ -27,6 +27,11 @@ IXI/
 Each derivative dataset points back to the raw data through
 `SourceDatasets: [{"URL": "../../rawbids/"}]`.
 
+An existing dataset keeps the layout it has. A dataset may declare another
+default for new folders, used when no `--layout` is given (command line, config
+file or `BRAINSPRESSO_OPT_LAYOUT`): `bx <dataset> info` and the `--layout` help
+show it.
+
 ## Flat layout
 
 With `--layout flat`, the dataset folder is the raw BIDS dataset itself, as in

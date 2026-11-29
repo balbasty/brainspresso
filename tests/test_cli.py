@@ -9,6 +9,7 @@ The command line built from `Dataset` classes (step 4).
 """
 import importlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,9 +26,11 @@ from brainspresso.bids.layout import (
     LayoutError,
     make_layout,
     parse_layout,
+    resolve_layout,
 )
 from brainspresso.cli import app, main
 from brainspresso.datasets import catalog
+from brainspresso.datasets import options as opt
 from brainspresso.datasets.base import Args, Dataset, KeySpec
 from brainspresso.datasets.bullitt.dataset import Bullitt
 from brainspresso.datasets.catalog import CATALOG, load
@@ -51,6 +54,7 @@ from brainspresso.utils.deps import UNAVAILABLE
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from cli_snapshot import flags, snapshot  # noqa: E402
+from make_catalog import groups, render_groups  # noqa: E402
 from make_catalog import main as make_catalog  # noqa: E402
 
 SNAPSHOT = Path(__file__).parent / "data" / "cli_flags_step3.json"
@@ -829,3 +833,133 @@ def test_dataset_selection_bids_names():
     assert IXI().selection() is None
     with pytest.raises(TypeError, match=r"'datatypes' \(use 'datatype'\)"):
         IXI().selection(datatypes=["anat"])
+
+
+# ----------------------------------------------------------------------
+#   Help panels (`Dataset.help_group`, `catalog.GROUPS`)
+# ----------------------------------------------------------------------
+
+class _Collection(Dataset):
+    name = "prime-toy"
+    folder = "PRIME-DE/toy"
+    help = "A toy PRIME-DE collection"
+    help_group = "PRIME-DE collections"
+
+
+def _panels(text: str) -> dict[str, str]:
+    """`{title: body}` of the panels of a help."""
+    out, title = {}, None
+    for line in text.splitlines():
+        if line.startswith("╭─"):
+            title = line.strip("╭─╮ ")
+            out[title] = ""
+        elif title is not None:
+            out[title] += line + "\n"
+    return out
+
+
+def test_help_groups_of_the_catalog():
+    assert Dataset.help_group == catalog.DEFAULT_GROUP == "Origins"
+    for name in CATALOG:
+        group = load(name).help_group
+        assert catalog.GROUPS.get(name, catalog.DEFAULT_GROUP) == group
+    assert groups() == catalog.GROUPS
+    text = render_groups({"prime-toy": _Collection.help_group})
+    assert text == '    "prime-toy": "PRIME-DE collections",\n'
+
+
+def test_root_help_panels(monkeypatch, capsys):
+    monkeypatch.setitem(catalog.CATALOG, "prime-toy",
+                        ("brainspresso.datasets.nowhere:X", "Toy PRIME"))
+    monkeypatch.setitem(catalog.GROUPS, "prime-toy", _Collection.help_group)
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    panels = _panels(capsys.readouterr().out)
+    assert "prime-toy" in panels["PRIME-DE collections"]
+    assert "prime-toy" not in panels["Origins"]
+    assert "ixi" in panels["Origins"]
+    # registered (the dataset that runs): the same panel
+    monkeypatch.setattr(cli, "load", lambda name: _Collection())
+    app = cli.build_app("prime-toy")
+    assert [getattr(g, "name", g) for g in app["prime-toy"].group] == [
+        "PRIME-DE collections"]
+    assert [getattr(g, "name", g) for g in app["ixi"].group] == ["Origins"]
+
+
+# ----------------------------------------------------------------------
+#   Per-dataset default layout (`Dataset.default_layout`)
+# ----------------------------------------------------------------------
+
+@pytest.fixture
+def flat_ixi(monkeypatch, tmp_path):
+    """IXI with a default layout "flat"; harvest records its layout."""
+    monkeypatch.setenv("BRAINSPRESSO_CONFIG_HOME", str(tmp_path / "home"))
+    for var in list(os.environ):
+        if var.startswith("BRAINSPRESSO_OPT_"):
+            monkeypatch.delenv(var)
+    monkeypatch.setattr(IXI, "default_layout", "flat")
+    seen = []
+    monkeypatch.setattr(IXI, "harvest",
+                        lambda self, layout, args: seen.append(layout.kind))
+    return seen
+
+
+def test_default_layout_precedence(flat_ixi, tmp_path, monkeypatch):
+    """CLI > env > config files > dataset default > "study"."""
+    def kind(name, *tokens):
+        bx("ixi", "harvest", "--out", tmp_path / name, *tokens)
+        return flat_ixi[-1]
+
+    assert kind("default") == "flat"                    # dataset default
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "config.toml").write_text("[ixi.harvest]\nlayout = 'study'\n")
+    assert kind("config") == "study"                    # config file
+    (home / "config.toml").write_text("[harvest]\nlayout = 'flat'\n")
+    monkeypatch.setenv("BRAINSPRESSO_OPT_LAYOUT", "study")
+    assert kind("env") == "study"                       # env > config
+    monkeypatch.setenv("BRAINSPRESSO_OPT_LAYOUT", "flat")
+    assert kind("cli", "--layout", "study") == "study"  # CLI > env
+    # an existing dataset keeps its detected layout
+    monkeypatch.delenv("BRAINSPRESSO_OPT_LAYOUT")
+    (home / "config.toml").unlink()
+    (tmp_path / "existing" / "rawbids").mkdir(parents=True)
+    assert kind("existing") == "study"
+    # without a dataset default: "study"
+    monkeypatch.setattr(IXI, "default_layout", None)
+    assert kind("global") == "study"
+
+
+def test_default_layout_python_api(flat_ixi, tmp_path):
+    IXI().execute("harvest", out=tmp_path / "a")
+    assert flat_ixi == ["flat"]
+    IXI().execute("harvest", out=tmp_path / "b",
+                  layout=opt.LayoutOptions(layout="study"))
+    assert flat_ixi == ["flat", "study"]
+    assert IXI().layout(tmp_path / "c").kind == "flat"
+    assert IXI().layout(tmp_path / "c", "study").kind == "study"
+
+
+def test_default_layout_of_sites(tmp_path):
+    layout = resolve_layout(tmp_path / "a", None, default="sites:flat")
+    assert layout.kind == "sites" and layout.child_kind == "flat"
+    layout = resolve_layout(tmp_path / "b", None, default="sites")
+    assert layout.kind == "sites" and layout.child_kind == "study"
+    assert resolve_layout(tmp_path / "c", "flat", default="sites").kind \
+        == "flat"
+    (tmp_path / "d" / "sub-01").mkdir(parents=True)      # existing: flat
+    assert resolve_layout(tmp_path / "d", None, default="sites").kind \
+        == "flat"
+
+
+def test_default_layout_help_and_info(flat_ixi, capsys):
+    app = register(IXI())
+    with pytest.raises(SystemExit):
+        app(["harvest", "--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert 'else "flat"' in out.replace("│ ", "")
+    bx("ixi", "info")
+    assert "  default layout: flat\n" in capsys.readouterr().out
+    for name in CATALOG:
+        dataset = load(name)
+        assert dataset.default_layout in (None, *dataset.layouts), name

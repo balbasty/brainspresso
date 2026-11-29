@@ -892,13 +892,17 @@ def make_layout(kind: str | None, root: str | os.PathLike, **kwargs) -> Layout:
 def resolve_layout(
     root: str | os.PathLike | Layout,
     layout: str | None = None,
+    *,
+    default: str | None = None,
     **kwargs,
 ) -> Layout:
     """
     Choose the layout of a dataset.
 
-    The detected layout of an existing dataset, else `layout` (default:
-    DEFAULT_LAYOUT).
+    The detected layout of an existing dataset, else `layout`, else
+    `default` (a `--layout` value: `sites:<kind>` included; the
+    per-dataset default, `Dataset.default_layout`), else
+    DEFAULT_LAYOUT.
 
     Raises `LayoutError` if `layout` is given and differs from the
     detected one.
@@ -912,6 +916,10 @@ def resolve_layout(
     root = _path(root)
     found = Layout.detect(root)
     if found is None:
+        if not layout and default:
+            layout, child = parse_layout(default)
+            if child:
+                kwargs = {**kwargs, "child_kind": child}
         return make_layout(layout, root, **kwargs)
     if layout and found.kind != layout:
         raise LayoutError(

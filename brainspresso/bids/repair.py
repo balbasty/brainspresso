@@ -24,6 +24,22 @@ JSON files
 * `*_phasediff.json` without `EchoTime1`/`EchoTime2` (dcm2niix output):
   taken from `EchoTime` of the sibling `magnitude1` and of the phase
   difference image itself.
+* Misspelt keys (`MagneticFieldStrenth`, `ManufacturesModelName`) take
+  their BIDS name when it is absent (`KEY_TYPOS`); the abbreviations
+  `TE` and `TI` become `EchoTime` and `InversionTime` when absent and
+  their value is a number in seconds (below 1 s and 10 s: a larger one
+  may be in milliseconds, and is left as it is).
+* Sidecars of task data (`*_task-<label>_bold.json`, `cbv`, `phase`)
+  without `TaskName` (REQUIRED): the label of the task entity
+  (`task_name`). Only for a sidecar that is the one of its data file
+  (an archive's): never in a hosted tree, whose upper-level sidecars
+  may give another `TaskName` that a lower-level one would override.
+
+File names
+----------
+* `repair_name`: entities written with an underscore (`run_1`,
+  `acq_mp2rage`) take their dash, then the entities are put in the BIDS
+  order (`reorder_entities`).
 
 Field maps
 ----------
@@ -36,6 +52,7 @@ Field maps
 TSV files
 ---------
 * Windows line endings, header cells separated by spaces.
+* Cells quoted as in a CSV file (`"participant_id"`): unquoted.
 * Missing values (`N/A`, `NA`, `NaN`, empty) -> `n/a`.
 * `participants.tsv`: `sub-` prefix added to `participant_id`.
 * `*_sessions.tsv`: a `session`/`session_id` column is moved first, as
@@ -71,6 +88,26 @@ STRING_KEYS = frozenset({
     "Name", "BIDSVersion",
 })
 MISSING = frozenset({"", "N/A", "NA", "NaN", "nan", "NULL", "null", "None"})
+#: Misspelt keys -> their BIDS name (taken when the BIDS name is absent)
+KEY_TYPOS = {
+    "MagneticFieldStrenth": "MagneticFieldStrength",
+    "ManufacturesModelName": "ManufacturersModelName",
+}
+#: Abbreviated keys -> (BIDS name, largest value that is unambiguously in
+#: seconds): renamed when the BIDS name is absent
+KEY_ABBREVIATIONS = {
+    "TE": ("EchoTime", 1.0),
+    "TI": ("InversionTime", 10.0),
+}
+#: Suffixes of task data, whose sidecars REQUIRE `TaskName`
+TASK_SUFFIXES = frozenset({"bold", "cbv", "phase"})
+#: Order of the entities in BIDS file names
+ENTITY_ORDER = (
+    "sub", "ses", "sample", "task", "tracksys", "acq", "nuc", "voi", "ce",
+    "trc", "stain", "rec", "dir", "run", "mod", "echo", "flip", "inv", "mt",
+    "part", "proc", "hemi", "space", "split", "recording", "chunk", "seg",
+    "res", "den", "label", "desc",
+)
 MONTHS = {m: i + 1 for i, m in enumerate(
     "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 )}
@@ -177,8 +214,9 @@ def repair_sidecar(
     """
     Repair the content of a sidecar (or dataset description).
 
-    The pure part of `repair_json`: `fix_sidecar`, then the rules that
-    depend on the name of the file (`MTState`, `MP2RAGE`, `phasediff`).
+    The pure part of `repair_json`: `rename_keys`, `fix_sidecar`, then
+    the rules that depend on the name of the file (`MTState`, `MP2RAGE`,
+    `phasediff`). `TaskName` is not added here (`task_name`).
 
     Parameters
     ----------
@@ -195,7 +233,7 @@ def repair_sidecar(
     dict
         The repaired content (a new dictionary)
     """
-    fixed = fix_sidecar(meta, name)
+    fixed = fix_sidecar(rename_keys(meta), name)
     mt = re.search(r"_mt-(on|off)_", name)
     if mt and "MTState" not in fixed:
         fixed["MTState"] = mt.group(1) == "on"
@@ -206,6 +244,78 @@ def repair_sidecar(
     if name.endswith("_phasediff.json"):
         fixed = _phasediff(name, fixed, sibling)
     return fixed
+
+
+def task_name(meta: dict, name: str) -> dict:
+    """
+    Add the `TaskName` of a sidecar of task data from its task entity.
+
+    Not part of `repair_sidecar`: a sidecar of a hosted tree may inherit
+    a `TaskName` (another text than the label) that it would override.
+
+    Parameters
+    ----------
+    meta : dict
+        Content of a sidecar
+    name : str
+        Its file name (`*_task-<label>_[...]_<suffix>.json`, `suffix` in
+        `TASK_SUFFIXES`)
+
+    Returns
+    -------
+    dict
+        `meta`, or a copy with `TaskName` when it lacks one
+    """
+    match = re.search(r"(?:^|_)task-([A-Za-z0-9]+)_(?:[^_]+_)*?"
+                      r"([A-Za-z0-9]+)\.json$", name)
+    if match and match.group(2) in TASK_SUFFIXES and "TaskName" not in meta:
+        return {**meta, "TaskName": match.group(1)}
+    return meta
+
+
+def _plain_number(value) -> float | int | None:
+    """Read a number written as text (`"0.9"`; not a fraction), or None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        number = float(value.strip())
+    except ValueError:
+        return None
+    return int(number) if number.is_integer() else number
+
+
+def rename_keys(meta: dict) -> dict:
+    """
+    Give misspelt and abbreviated keys their BIDS name.
+
+    A key is renamed only when its BIDS name is absent (`KEY_TYPOS`);
+    `TE` and `TI` only when their value is a number in seconds
+    (`KEY_ABBREVIATIONS`: smaller than 1 s and 10 s), else they are kept.
+    The order of the keys is kept.
+
+    Parameters
+    ----------
+    meta : dict
+        Content of a sidecar
+
+    Returns
+    -------
+    dict
+        A new dictionary
+    """
+    out = {}
+    for key, value in meta.items():
+        name = KEY_TYPOS.get(key)
+        if key in KEY_ABBREVIATIONS:
+            bids, largest = KEY_ABBREVIATIONS[key]
+            number = value if isinstance(value, (int, float)) and \
+                not isinstance(value, bool) else _plain_number(value)
+            if number is not None and 0 < number < largest:
+                name, value = bids, number
+        if name is not None and name not in meta and name not in out:
+            key = name
+        out[key] = value
+    return out
 
 
 def dumps(meta: dict) -> str:
@@ -278,6 +388,79 @@ def _phasediff(name: str, meta: dict, sibling) -> dict:
 
 
 # ----------------------------------------------------------------------
+#   File names
+# ----------------------------------------------------------------------
+
+def reorder_entities(path: str) -> str:
+    """
+    Put the entities of a BIDS file name in the standard order.
+
+    Parameters
+    ----------
+    path : str
+        A POSIX path (only its file name changes)
+
+    Returns
+    -------
+    str
+        The path, its entities in the order of `ENTITY_ORDER`; as it is
+        if a part of the name is not a known entity
+    """
+    folder, _, name = path.rpartition("/")
+    stem, dot, ext = name.partition(".")
+    parts = stem.split("_")
+    if len(parts) < 2 or "-" in parts[-1]:
+        return path
+    pairs = [p.split("-", 1) for p in parts[:-1]]
+    if any(len(p) != 2 or p[0] not in ENTITY_ORDER for p in pairs):
+        return path
+    pairs.sort(key=lambda p: ENTITY_ORDER.index(p[0]))
+    name = "_".join(["-".join(p) for p in pairs] + [parts[-1]]) + dot + ext
+    return f"{folder}/{name}" if folder else name
+
+
+def repair_name(path: str) -> str:
+    """
+    Repair the entities of a BIDS file name.
+
+    An entity written with an underscore (`run_1`, `acq_mp2rage`: a
+    known entity name, then an alphanumeric label that is not the
+    suffix) takes its dash; then the entities are put in the BIDS order
+    (`reorder_entities`).
+
+    ```python
+    repair_name("sub-1/anat/sub-1_ses-1_run_1_ce-mion_T1w.nii.gz")
+    # "sub-1/anat/sub-1_ses-1_ce-mion_run-1_T1w.nii.gz"
+    ```
+
+    Parameters
+    ----------
+    path : str
+        A POSIX path (only its file name changes)
+
+    Returns
+    -------
+    str
+        The repaired path
+    """
+    folder, _, name = path.rpartition("/")
+    stem, dot, ext = name.partition(".")
+    tokens = stem.split("_")
+    out, i = [], 0
+    while i < len(tokens):
+        token = tokens[i]
+        if token in ENTITY_ORDER and i + 2 < len(tokens) and \
+                re.fullmatch(r"[A-Za-z0-9]+", tokens[i + 1]):
+            out.append(f"{token}-{tokens[i + 1]}")
+            i += 2
+            continue
+        out.append(token)
+        i += 1
+    name = "_".join(out) + dot + ext
+    return reorder_entities(f"{folder}/{name}" if folder else name)
+
+
+# ----------------------------------------------------------------------
 #   TSV
 # ----------------------------------------------------------------------
 
@@ -297,6 +480,29 @@ def read_rows(text: str) -> list[list[str]]:
     return rows
 
 
+def unquote(cell: str) -> str:
+    """
+    Unquote a cell quoted as in a CSV file (`"a"` -> `a`).
+
+    Inner quotes are doubled in such a cell (`""`), and undoubled.
+
+    Parameters
+    ----------
+    cell : str
+        A cell of a TSV table
+
+    Returns
+    -------
+    str
+        The cell without its quotes (others: as they are)
+    """
+    text = cell.strip()
+    if len(text) >= 2 and text[0] == text[-1] == '"' and \
+            '"' not in text[1:-1].replace('""', ""):
+        return text[1:-1].replace('""', '"')
+    return cell
+
+
 def repair_table(text: str, name: str = "") -> str | None:
     """
     Repair the text of a TSV table (the pure part of `repair_tsv`).
@@ -314,7 +520,7 @@ def repair_table(text: str, name: str = "") -> str | None:
     str | None
         The repaired text (None: empty table)
     """
-    rows = read_rows(text)
+    rows = [[unquote(c) for c in r] for r in read_rows(text)]
     if not rows:
         return None
     header = [c.strip() for c in rows[0]]

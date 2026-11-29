@@ -1,0 +1,420 @@
+"""
+A PRIME-DE collection: what one dataset `bx prime-<site>` is made of.
+
+A `Collection` is data only: where its archives are (keys of
+`s3://fcp-indi/data/Projects/INDI/PRIME/`), what it is (title, species,
+licence, investigators, citations), how its archive members map to
+BIDS paths (the wrapper folder, rename rules), and how its participants
+table is read (the column map of its INDI page table, `Phenotype`).
+Every collection is served by one dataset class (`dataset.PrimeDataset`)
+and one roaster (`roaster.roast_prime`); the declarations are in
+`collections.py`, the files a collection ships (fallback participants
+table, sidecar templates) in `templates/<site>/`.
+
+```python
+ECNU = Collection(
+    site="ecnu", title="East China Normal University (Kwok)",
+    page="ecnu.html", archives=("ecnu.tar.gz",), wrapper="site-ecnu",
+    species="Macaca mulatta", licence="CC-BY-NC-SA-4.0",
+    keys=("T1w", "T2w", "bold", "dwi"), ...)
+ECNU.remap(("site-ecnu", "sub-032209", "ses-001", "anat",
+            "sub-032209_ses-001_run-1_T1w.nii.gz"))
+# "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz"
+```
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Mapping
+
+from brainspresso.bids.keys import KeyAliases
+from brainspresso.bids.repair import repair_name
+
+__all__ = [
+    "BUCKET_PREFIX", "Citation", "Collection", "FILES", "INDI_PAGES",
+    "JUNK", "LICENCES", "PRIME_DE", "Phenotype", "SUFFIX_KEYS",
+    "TEMPLATES",
+]
+
+#: Folder of the collections in `s3://fcp-indi/data/Projects/`
+BUCKET_PREFIX = "INDI/PRIME"
+#: Pages of the collections on the INDI website
+INDI_PAGES = "https://fcon_1000.projects.nitrc.org/indi/PRIME"
+#: Tables of the INDI pages (`<INDI_PAGES>/files/<name>.csv`)
+FILES = f"{INDI_PAGES}/files"
+#: Templates of the collections (`templates/<site>/`)
+TEMPLATES = Path(__file__).parent / "templates"
+
+#: Members that are never data (macOS metadata)
+JUNK = frozenset({".DS_Store", "__MACOSX", "Thumbs.db"})
+
+#: BIDS keys of the roast -> their predicate (`bids.keys.KeyAliases`)
+SUFFIX_KEYS: Mapping[str, dict] = {
+    "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
+    "T2w": {"datatype": ["anat"], "suffix": ["T2w"]},
+    "bold": {"datatype": ["func"], "suffix": ["bold"]},
+    "dwi": {"datatype": ["dwi"], "suffix": ["dwi"]},
+    "fmap": {"datatype": ["fmap"]},
+}
+
+#: SPDX licence -> (short name, URL, terms of the INDI page)
+LICENCES: Mapping[str, tuple[str, str, str]] = {
+    "CC-BY-NC-SA-4.0": (
+        "CC BY-NC-SA 4.0",
+        "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "Creative Commons Attribution-NonCommercial-ShareAlike 4.0: the "
+        "standard INDI data sharing policy, which prohibits the use of "
+        "the data for commercial purposes",
+    ),
+    "CC-BY-4.0": (
+        "CC BY 4.0",
+        "https://creativecommons.org/licenses/by/4.0/",
+        "Creative Commons Attribution 4.0",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class Citation:
+    """
+    A publication to cite.
+
+    Parameters
+    ----------
+    text : str
+        The reference ("Authors. Title. Journal volume(issue):pages,
+        year.")
+    doi : str
+        Its DOI (without `https://doi.org/`)
+    """
+
+    text: str
+    doi: str = ""
+
+    @property
+    def url(self) -> str:
+        """`https://doi.org/<doi>` ("" without a DOI)."""
+        return f"https://doi.org/{self.doi}" if self.doi else ""
+
+
+#: The PRIME-DE data descriptor (asked for by every collection page)
+PRIME_DE = Citation(
+    "Milham MP, Ai L, Koo B, Xu T, Amiez C, Balezeau F, et al. An Open "
+    "Resource for Non-human Primate Imaging. Neuron 100(1):61-74.e2, 2018.",
+    "10.1016/j.neuron.2018.08.039",
+)
+
+
+@dataclass(frozen=True)
+class Phenotype:
+    """
+    The participants table of an INDI page (a CSV file) and its map.
+
+    Parameters
+    ----------
+    file : str
+        Its name in `FILES` (`ecnu-kwok.csv`)
+    sha256 : str
+        Digest of the file the map was written for (a changed file is
+        read if the map still reads it, with a warning)
+    id : str
+        Column of the subject identifiers (numbers: zero-padded to the
+        width of the collection)
+    columns : dict[str, str]
+        Standard column of `participants.tsv` (`species`, `sex`, `age`,
+        `weight`; see `phenotype.STANDARD`) -> its column in the file
+    extra : dict[str, tuple[str, str]]
+        Other columns: column of `participants.tsv` -> (its column in
+        the file, description), kept as they are
+    """
+
+    file: str
+    sha256: str
+    id: str
+    columns: Mapping[str, str] = field(default_factory=dict)
+    extra: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+
+    @property
+    def url(self) -> str:
+        """URL of the file."""
+        return f"{FILES}/{self.file}"
+
+
+@dataclass(frozen=True)
+class Collection:
+    """
+    A PRIME-DE collection (one dataset, `bx prime-<site>`).
+
+    Parameters
+    ----------
+    site : str
+        Name of the collection: its S3 archive name, lower case
+        (`ecnu`); the dataset is `prime-<site>`, its folder
+        `PRIME-DE/<site>/`, its templates `templates/<site>/`
+    title : str
+        Title of its INDI page ("East China Normal University (Kwok)")
+    page : str
+        Its INDI page, in `INDI_PAGES` (`ecnu.html`)
+    archives : tuple[str]
+        Its archives: keys under `s3://fcp-indi/data/Projects/INDI/PRIME/`
+        (several for a collection in parts), downloaded whole, saved in
+        `sourcedata/` under the same path
+    species : str
+        Species of its subjects (NCBI binomial), unless its table says
+    licence : str
+        SPDX identifier of its licence (`LICENCES`)
+    keys : tuple[str]
+        BIDS keys of its images (`SUFFIX_KEYS`)
+    summary : str
+        What it holds (from its INDI page)
+    wrapper : str | None
+        Folder that wraps the BIDS tree in its archives (`site-ecnu`);
+        None: the tree is at the root of the archives
+    width : int
+        Digits of its subject labels (`sub-032209`: 6)
+    sample : str
+        Its sample (size, ages, weights, sexes; from its INDI page)
+    scanner : str
+        Its scanner
+    investigators : tuple[str]
+        Investigators (the `Authors` of its description)
+    acknowledgements : str
+        Acknowledgements of its INDI page
+    funding : tuple[str]
+        Funding of its INDI page
+    ethics : tuple[str]
+        Ethics approvals of its INDI page
+    citations : tuple[Citation]
+        Its own publications (the PRIME-DE descriptor is always cited)
+    aliases : tuple[str]
+        Other names of the collection (its INDI page name, `ecnu2`)
+    renames : tuple[tuple[str, str]]
+        Rename rules: `(pattern, replacement)` regular expressions
+        applied in order to the BIDS path of each member (after the
+        wrapper is stripped, before the generic `bids.repair.repair_name`)
+    phenotype : Phenotype | None
+        Its INDI page table (None: the page has none; the bundled
+        `templates/<site>/participants.tsv` is used)
+    sidecars : tuple[str]
+        Sidecar templates of `templates/<site>/`, written as top-level
+        sidecars of the raw dataset (BIDS inheritance: the sidecars of
+        the archive win)
+    """
+
+    site: str
+    title: str
+    page: str
+    archives: tuple[str, ...]
+    species: str
+    licence: str
+    keys: tuple[str, ...]
+    summary: str = ""
+    wrapper: str | None = None
+    width: int = 6
+    sample: str = ""
+    scanner: str = ""
+    investigators: tuple[str, ...] = ()
+    acknowledgements: str = ""
+    funding: tuple[str, ...] = ()
+    ethics: tuple[str, ...] = ()
+    citations: tuple[Citation, ...] = ()
+    aliases: tuple[str, ...] = ()
+    renames: tuple[tuple[str, str], ...] = ()
+    phenotype: Phenotype | None = None
+    sidecars: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        """Check the declaration."""
+        unknown = set(self.keys) - set(SUFFIX_KEYS)
+        if unknown:
+            raise ValueError(f"{self.site}: unknown keys {sorted(unknown)}")
+        if self.licence not in LICENCES:
+            raise ValueError(f"{self.site}: unknown licence {self.licence}")
+        if not self.archives:
+            raise ValueError(f"{self.site}: no archive")
+
+    # ------------------------------------------------------------------
+    #   Names
+    # ------------------------------------------------------------------
+    @property
+    def name(self) -> str:
+        """Name of its dataset (`prime-<site>`)."""
+        return f"prime-{self.site}"
+
+    @property
+    def folder(self) -> str:
+        """Folder of its dataset (`PRIME-DE/<site>`)."""
+        return f"PRIME-DE/{self.site}"
+
+    @property
+    def url(self) -> str:
+        """Its INDI page."""
+        return f"{INDI_PAGES}/{self.page}"
+
+    @property
+    def templates(self) -> Path:
+        """Its templates (`templates/<site>/`)."""
+        return TEMPLATES / self.site
+
+    @property
+    def fallback(self) -> Path:
+        """Its bundled participants table (`templates/<site>/...`)."""
+        return self.templates / "participants.tsv"
+
+    def key_aliases(self) -> KeyAliases:
+        """Keys of its roast: `meta` and its BIDS keys."""
+        return KeyAliases({"meta", *self.keys},
+                          bids={k: SUFFIX_KEYS[k] for k in self.keys})
+
+    # ------------------------------------------------------------------
+    #   Archive members
+    # ------------------------------------------------------------------
+    def remap(self, parts: tuple[str, ...]) -> str | None:
+        """
+        BIDS path of an archive member.
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of its name (`utils.archive.member_parts`)
+
+        Returns
+        -------
+        str | None
+            Its path in the raw dataset: the wrapper stripped, the rename
+            rules then `bids.repair.repair_name` applied; None for junk
+            (`._*`, `JUNK`) and members outside the wrapper. Top-level
+            files are returned too (the roaster does not copy them).
+        """
+        if not parts or any(p in JUNK or p.startswith("._") for p in parts):
+            return None
+        if self.wrapper is not None:
+            if parts[0] != self.wrapper or len(parts) < 2:
+                return None
+            parts = parts[1:]
+        path = "/".join(parts)
+        for pattern, replacement in self.renames:
+            path = re.sub(pattern, replacement, path)
+        return repair_name(path)
+
+    def subject_of(self, parts: tuple[str, ...]) -> str | None:
+        """
+        Subject of an archive member (archive indexes, the roaster).
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of its name
+
+        Returns
+        -------
+        str | None
+            Its label (without `sub-`); None for a file of no subject
+        """
+        path = self.remap(parts)
+        if path is None or "/" not in path:
+            return None
+        first = path.split("/", 1)[0]
+        if not first.startswith("sub-") or len(first) == 4:
+            return None
+        return first[4:]
+
+    # ------------------------------------------------------------------
+    #   Top-level files
+    # ------------------------------------------------------------------
+    def references(self) -> list[Citation]:
+        """What to cite: the PRIME-DE descriptor, then its own."""
+        return [PRIME_DE, *self.citations]
+
+    def description(self) -> dict:
+        """
+        Its `dataset_description.json` (licence, authors, citations).
+
+        Returns
+        -------
+        dict
+            Empty fields left out
+        """
+        how = " ".join(
+            f"{c.text.rstrip('.')}{f' ({c.url})' if c.url else ''}."
+            for c in self.references())
+        how = (f"Cite the PRIME-DE data descriptor and the publications of "
+               f"the collection: {how} Acknowledge the contributing site "
+               f"as its INDI page asks ({self.url}).") if self.citations \
+            else (f"Cite the PRIME-DE data descriptor: {how} Acknowledge "
+                  f"the contributing site as its INDI page asks "
+                  f"({self.url}).")
+        out = {
+            "Name": f"PRIME-DE: {self.title}",
+            "BIDSVersion": "1.10.1",
+            "DatasetType": "raw",
+            "License": self.licence,
+            "Authors": list(self.investigators),
+            "Acknowledgements": self.acknowledgements,
+            "HowToAcknowledge": how,
+            "Funding": list(self.funding),
+            "EthicsApprovals": list(self.ethics),
+            "ReferencesAndLinks": [self.url, *(
+                c.url for c in self.references() if c.url)],
+            "GeneratedBy": [{
+                "Name": "brainspresso",
+                "Description": (
+                    f"Converted from the PRIME-DE archive"
+                    f"{'s' if len(self.archives) > 1 else ''} of "
+                    f"s3://fcp-indi/data/Projects/{BUCKET_PREFIX}/ (file "
+                    f"names and sidecars repaired, participants table "
+                    f"with species; see the README)"),
+                "CodeURL": "https://github.com/balbasty/brainspresso",
+            }],
+        }
+        return {k: v for k, v in out.items() if v}
+
+    def readme(self) -> str:
+        """Its `README` (what it is, terms of use, how to cite)."""
+        short, url, terms = LICENCES[self.licence]
+        lines = [f"# PRIME-DE: {self.title}", ""]
+        if self.summary:
+            lines += [self.summary, ""]
+        facts = [
+            ("Species", self.species),
+            ("Sample", self.sample),
+            ("Scanner", self.scanner),
+            ("Investigators", ", ".join(self.investigators)),
+            ("INDI page", self.url),
+            ("Source", ", ".join(
+                f"s3://fcp-indi/data/Projects/{BUCKET_PREFIX}/{a}"
+                for a in self.archives)),
+        ]
+        lines += [f"* {k}: {v}" for k, v in facts if v]
+        lines += [
+            "", "## Terms of use", "",
+            f"License: {short} ({url}). {terms}.",
+            "",
+            "INDI asks users to register with NITRC and with the 1000 "
+            "Functional Connectomes Project before using PRIME-DE data.",
+            "", "## How to cite", "",
+            "The INDI page asks users to read and cite the PRIME-DE data "
+            "descriptor:",
+            "",
+        ]
+        for c in self.references():
+            lines.append(f"* {c.text}" + (f" {c.url}" if c.url else ""))
+        if self.acknowledgements:
+            lines += ["", f"Acknowledgements: {self.acknowledgements}"]
+        if self.funding:
+            lines += ["", f"Funding: {'; '.join(self.funding)}"]
+        lines += [
+            "", "## Conversion", "",
+            "Converted by brainspresso (`bx " + self.name + " roast`) from "
+            "the archive of the collection: images and bval/bvec copied as "
+            "they are; file names repaired (entities written `run_1`, "
+            "entity order); sidecars repaired (misspelt keys, numbers "
+            "stored as text, `TaskName` from the task entity); "
+            "`participants.tsv` from the table of the INDI page (else the "
+            "curated copy shipped with brainspresso), with the species of "
+            "each subject. The description and README of the archive are "
+            "replaced by these.",
+        ]
+        return "\n".join(lines) + "\n"

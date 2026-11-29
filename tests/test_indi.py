@@ -25,7 +25,16 @@ from brainspresso.bids.harvest import (
     write_inline,
 )
 from brainspresso.bids.layout import Layout, SitesLayout
-from brainspresso.bids.repair import fix_intended_for, repair, to_number
+from brainspresso.bids.repair import (
+    fix_intended_for,
+    rename_keys,
+    repair,
+    repair_name,
+    repair_table,
+    task_name,
+    to_number,
+    unquote,
+)
 from brainspresso.bids.select import Selection
 from brainspresso.cli import app
 from brainspresso.datasets.base import Dataset
@@ -979,6 +988,61 @@ def test_fcon1000_site_lock_waits(tmp_path, monkeypatch, caplog, flag):
     deprecated = "--wait is deprecated: use --lock-wait"
     assert (deprecated in caplog.text) is (flag == "--wait")
     assert caplog.text.count(deprecated) <= 1
+
+
+def test_repair_quoted_cells():
+    """Cells quoted as in a CSV file (UW-Madison's participants.tsv)"""
+    assert unquote('"sub-1"') == "sub-1"
+    assert unquote('"a ""b"""') == 'a "b"'
+    for cell in ('"a" "b"', 'a"', '"', "plain"):
+        assert unquote(cell) == cell
+    assert repair_table('"participant_id"\t"age"\n"1"\t""\n',
+                        "participants.tsv") == \
+        "participant_id\tage\nsub-1\tn/a\n"
+
+
+def test_rename_keys():
+    """Misspelt keys and `TE`/`TI` in seconds take their BIDS names
+    (never over an existing key; the order is kept)"""
+    assert list(rename_keys({"TE": 0.03, "TI": "0.9", "Slice": 1,
+                             "MagneticFieldStrenth": 3})) == \
+        ["EchoTime", "InversionTime", "Slice", "MagneticFieldStrength"]
+    assert rename_keys({"TI": "0.9"}) == {"InversionTime": 0.9}
+    # milliseconds, text, booleans, an existing key: kept as they are
+    for meta in ({"TE": 30}, {"TI": "0.650/1.82"}, {"TI": "1.5*0.5*0.5"},
+                 {"TE": True}, {"TE": 0.03, "EchoTime": 0.03},
+                 {"ManufacturesModelName": "a",
+                  "ManufacturersModelName": "b"}):
+        assert rename_keys(meta) == meta
+
+
+def test_task_name():
+    assert task_name({}, "sub-1_task-rest_run-1_bold.json") == {
+        "TaskName": "rest"}
+    assert task_name({}, "task-movie_acq-x_cbv.json") == {
+        "TaskName": "movie"}
+    for name in ("sub-1_task-rest_sbref.json", "sub-1_dir-FH_bold.json",
+                 "sub-1_task-rest_events.json"):
+        assert task_name({}, name) == {}
+    assert task_name({"TaskName": "Rest"}, "x_task-rest_bold.json") == {
+        "TaskName": "Rest"}
+
+
+@pytest.mark.parametrize("path,repaired", [
+    ("sub-1/anat/sub-1_ses-1_run_1_ce-mion_T1w.nii.gz",
+     "sub-1/anat/sub-1_ses-1_ce-mion_run-1_T1w.nii.gz"),
+    ("sub-1_ses-1_acq_mp2rage_T1w.json", "sub-1_ses-1_acq-mp2rage_T1w.json"),
+    ("sub-1/fmap/sub-1_run_1_phasediff.json",
+     "sub-1/fmap/sub-1_run-1_phasediff.json"),
+    ("sub-1/func/sub-1_run-1_task-rest_bold.json",
+     "sub-1/func/sub-1_task-rest_run-1_bold.json"),
+    # an entity name before the suffix is not an entity
+    ("sub-1/anat/sub-1_run_T1w.nii.gz", "sub-1/anat/sub-1_run_T1w.nii.gz"),
+    ("sub-1/anat/sub-1_qcq-x_T1w.nii.gz", "sub-1/anat/sub-1_qcq-x_T1w.nii.gz"),
+    ("README", "README"),
+])
+def test_repair_name(path, repaired):
+    assert repair_name(path) == repaired
 
 
 def test_repair_of_sidecars_that_are_not_utf8(tmp_path, caplog):

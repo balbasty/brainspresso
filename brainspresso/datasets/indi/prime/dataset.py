@@ -1,0 +1,175 @@
+"""
+`bx prime-<site>`: one dataset per PRIME-DE collection.
+
+One class (`PrimeDataset`), one instance per collection
+(`collections.COLLECTIONS`): the catalog entry of every collection is
+`dataset(name)`, whose `catalog_names` lists them for
+`scripts/make_catalog.py`. A collection is single-site; its dataset is
+`PRIME-DE/<site>/`, listed in the "PRIME-DE collections" panel of
+`bx --help`.
+"""
+from brainspresso.datasets.base import Dataset, KeySpec
+from brainspresso.datasets.indi.prime.collection import LICENCES, Collection
+from brainspresso.datasets.indi.prime.collections import COLLECTIONS
+from brainspresso.datasets.indi.prime.harvest import DEFAULTS, sources
+from brainspresso.errors import UsageError
+
+__all__ = ["HELP_GROUP", "PrimeDataset", "dataset"]
+
+#: Panel of `bx --help` of the collections
+HELP_GROUP = "PRIME-DE collections"
+
+#: Keys of the harvest
+KEYS = ("raw", "meta")
+
+HELP = """
+PRIME-DE: {title}
+
+* **Project**       PRIMatE Data Exchange (PRIME-DE), INDI
+* **Species**       {species}
+* **Sample**        {sample}
+* **Modalities**    {keys}
+* **License**       {licence}
+* **URL**           {url}
+
+Harvest: the archive{s} of the collection from s3://fcp-indi (no
+login), downloaded whole to `sourcedata/`, and the participants table
+of its INDI page (`--keys meta`). Roast: BIDS, with repaired file names
+and sidecars, and a participants table with the species of each
+subject (see `datasets/indi/prime/roaster.py`).
+"""
+
+
+class PrimeDataset(Dataset):
+    """
+    A PRIME-DE collection.
+
+    Parameters
+    ----------
+    collection : Collection
+        Its declaration
+    """
+
+    help_group = HELP_GROUP
+    keys = KeySpec(None, KEYS, KEYS)
+    has_sessions = True
+    harvest_subjects = False
+    harvest_jobs = 2
+    defaults = DEFAULTS
+
+    def __init__(self, collection: Collection, **arguments):
+        super().__init__(**arguments)
+        self.collection = collection
+
+    @property
+    def name(self):
+        """`prime-<site>`."""
+        return self.collection.name
+
+    @property
+    def folder(self):
+        """`PRIME-DE/<site>`."""
+        return self.collection.folder
+
+    @property
+    def title(self):
+        """Title of the collection."""
+        return f"PRIME-DE {self.collection.title}"
+
+    @property
+    def help(self):
+        """Help of the collection."""
+        c = self.collection
+        return HELP.format(
+            title=c.title, species=c.species, sample=c.sample or "-",
+            keys=", ".join(c.keys), licence=LICENCES[c.licence][0],
+            url=c.url, s="s" if len(c.archives) > 1 else "")
+
+    @property
+    def subject_width(self):
+        """Digits of the subject labels of the collection."""
+        return self.collection.width
+
+    @property
+    def template_dir(self):
+        """`templates/<site>/`."""
+        return self.collection.templates
+
+    def keys_for(self, command):
+        """Roast keys: `meta` and the BIDS keys of the collection."""
+        if command == "roast":
+            keys = ("meta", *self.collection.keys)
+            return KeySpec(self.collection.key_aliases(), keys, keys)
+        return self.keys
+
+    def groups(self, command):
+        """Harvest: whole archives (no `--ses`)."""
+        groups = super().groups(command)
+        if command == "harvest":
+            groups = tuple(g for g in groups if g != "sessions")
+        return groups
+
+    def index_subject(self, parts, archive):
+        """Subject of an archive member (`Collection.subject_of`)."""
+        return self.collection.subject_of(parts)
+
+    def sources(self, args=None):
+        """The archives on s3://fcp-indi, the table of the INDI page."""
+        return sources(self.collection)
+
+    def roast_options(self, args):
+        """The collection that the roaster roasts."""
+        return {"collection": self.collection.site}
+
+    def describe(self, command):
+        """Help of roast."""
+        if command == "roast":
+            return (
+                f"Convert the archive of {self.title} to BIDS.\n\n"
+                "Images are copied as they are, their file names and "
+                "sidecars repaired (`run_1` and entity order; misspelt "
+                "keys, `TaskName`). `participants.tsv` (species, sex, age, "
+                "weight) comes from the table of the INDI page in "
+                "`sourcedata/phenotype/`, else from the copy shipped with "
+                "brainspresso; it lists the subjects whose folder is on "
+                "disk (all of them are in the pristine copy, "
+                "`.brainspresso/orig/`)."
+            )
+        return super().describe(command)
+
+    def info(self, layout=None, args=None):
+        """What the collection is (licence, species, archives), then keys."""
+        super().info(layout, args)
+        c = self.collection
+        print(f"  species: {c.species}")
+        if c.sample:
+            print(f"  sample: {c.sample}")
+        print(f"  license: {c.licence}")
+        print(f"  archives: {', '.join(c.archives)}")
+        print("  participants: "
+              + (c.phenotype.url if c.phenotype
+                 else "table shipped with brainspresso"))
+        print(f"  INDI page: {c.url}")
+
+
+def dataset(name: str) -> PrimeDataset:
+    """
+    The dataset of a collection (the catalog entry of every collection).
+
+    Parameters
+    ----------
+    name : str
+        `prime-<site>`
+
+    Returns
+    -------
+    PrimeDataset
+    """
+    site = name.removeprefix("prime-")
+    if site not in COLLECTIONS:
+        raise UsageError(f"Unknown PRIME-DE collection {name!r}")
+    return PrimeDataset(COLLECTIONS[site])
+
+
+#: Catalog names of the collections (`scripts/make_catalog.py`)
+dataset.catalog_names = tuple(c.name for c in COLLECTIONS.values())

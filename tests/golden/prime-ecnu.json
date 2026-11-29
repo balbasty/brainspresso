@@ -1,0 +1,3082 @@
+{
+ "flat/default": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz": "gz:70fa94f3cec685125d7c6f9fa58f48b001a9c50cfbb8c5471c86ca99b2a5817f"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 2
+     },
+     "bold": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
+     "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz",
+     "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz",
+     "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-all": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz": "gz:70fa94f3cec685125d7c6f9fa58f48b001a9c50cfbb8c5471c86ca99b2a5817f"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "T1w",
+     "T2w",
+     "bold",
+     "dwi",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 2
+     },
+     "bold": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
+     "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz",
+     "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz",
+     "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-images": {
+  "files": {
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c"
+  },
+  "manifest": {
+   "files": {
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "bold": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "bold"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "bold"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "bold": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "bold": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "bold"
+      ],
+      "mode": "keys",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-meta": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "meta": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "meta": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+    ]
+   }
+  ],
+  "tasks": {}
+ },
+ "flat/rerun": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz": "gz:70fa94f3cec685125d7c6f9fa58f48b001a9c50cfbb8c5471c86ca99b2a5817f"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    },
+    {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 2
+      },
+      "bold": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   },
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 2
+      },
+      "bold": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 2
+     },
+     "bold": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
+     "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz",
+     "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz",
+     "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/sidecars-only": {
+  "files": {
+   ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 1
+      },
+      "bold": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 3
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "json": "only",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--sidecars",
+     "only"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 1
+      },
+      "bold": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 3
+      },
+      "meta": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 2
+     },
+     "T2w": {
+      "done": 1
+     },
+     "bold": {
+      "done": 2
+     },
+     "dwi": {
+      "done": 3
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "only"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/default": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
+   "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
+   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz": "gz:70fa94f3cec685125d7c6f9fa58f48b001a9c50cfbb8c5471c86ca99b2a5817f"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 2
+     },
+     "bold": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
+     "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz",
+     "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz",
+     "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-all": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
+   "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
+   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz": "gz:70fa94f3cec685125d7c6f9fa58f48b001a9c50cfbb8c5471c86ca99b2a5817f"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "T1w",
+     "T2w",
+     "bold",
+     "dwi",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 2
+     },
+     "bold": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
+     "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz",
+     "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz",
+     "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-images": {
+  "files": {
+   "README": "fd47d79df8d6457e74a486fe0a763a2bb28a775699b4fddb749b39f8b826c909",
+   "dataset_description.json": "dfe4223c4102635d3be3f6ab4a755937bab1387ab8a177103264697954fec59e",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "fd47d79df8d6457e74a486fe0a763a2bb28a775699b4fddb749b39f8b826c909"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "bold": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "bold"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "bold"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "bold": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "bold": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "bold"
+      ],
+      "mode": "keys",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-meta": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
+   "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
+   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "rawbids/participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+    ]
+   }
+  ],
+  "tasks": {}
+ },
+ "study/rerun": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
+   "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
+   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz": "gz:7b52e5add054119b8892cc38746535e2792b95665ae8b1aeea8ac44ef5b6125c",
+   "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz": "gz:625140a9d77df09029612363b1ec6f4e3825afd2c652a939cd7ee343d222aa3e",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz": "gz:70fa94f3cec685125d7c6f9fa58f48b001a9c50cfbb8c5471c86ca99b2a5817f"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    },
+    {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 2
+      },
+      "bold": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 4
+      },
+      "study": {
+       "skipped": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 4
+      },
+      "T2w": {
+       "done": 2
+      },
+      "bold": {
+       "done": 4
+      },
+      "dwi": {
+       "done": 4
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   },
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "skipped": 4
+      },
+      "T2w": {
+       "skipped": 2
+      },
+      "bold": {
+       "skipped": 4
+      },
+      "dwi": {
+       "skipped": 4
+      },
+      "meta": {
+       "skipped": 4
+      },
+      "study": {
+       "skipped": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 4
+     },
+     "T2w": {
+      "done": 2
+     },
+     "bold": {
+      "done": 4
+     },
+     "dwi": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.nii.gz",
+     "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.nii.gz",
+     "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.nii.gz",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.nii.gz",
+     "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.nii.gz",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/sidecars-only": {
+  "files": {
+   ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
+   "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
+   "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
+   "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
+   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
+   "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
+   "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
+   "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565",
+   "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c",
+   "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval": "b8f322e7309f38a9e8decc7ad13d79576c16f1169d8d6f27ab903d23f55d99df",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec": "85f2940485f3303fdc117dafc8b2a5e26b30234aa7cbce6b81ea3a1059f027dd",
+   "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+    },
+    "rawbids/participants.json": {
+     "origin": "converted",
+     "sha256": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356"
+    },
+    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90"
+    },
+    "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json": {
+     "origin": "converted",
+     "sha256": "182d764ae46818f7d9b25d3d2dbee31a4d24d6a6d2b59b0b4b4d4ae2903ff7ae"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json": {
+     "origin": "converted",
+     "sha256": "b44bb863e2a1a03f00471e70784a6c0bb856226977cdf253f50ed8464f553565"
+    },
+    "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json": {
+     "origin": "converted",
+     "sha256": "9a49b045c163c9a06db01f27255eee6a0904f41ea74f39bbb9cfb3b9ac48c85c"
+    },
+    "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json": {
+     "origin": "converted",
+     "sha256": "bd14bf87a86a26148b35aa07ba623ce0c6ca5971cf018d98b61dcffb296b00e4"
+    },
+    "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json": {
+     "origin": "converted",
+     "sha256": "7fee4ed0662e34927d959b56fe50b05f7dff9185e2fa2d90f694cccd7af3d759"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 1
+      },
+      "bold": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 3
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "only",
+     "keys": [
+      "T1w",
+      "T2w",
+      "bold",
+      "dwi",
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--sidecars",
+     "only"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "T1w": {
+       "done": 2
+      },
+      "T2w": {
+       "done": 1
+      },
+      "bold": {
+       "done": 2
+      },
+      "dwi": {
+       "done": 3
+      },
+      "meta": {
+       "done": 4
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": [
+     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+    ]
+   }
+  ],
+  "tasks": {
+   "roast/raw/ecnu.tar.gz": {
+    "children": 0,
+    "counts": {
+     "T1w": {
+      "done": 2
+     },
+     "T2w": {
+      "done": 1
+     },
+     "bold": {
+      "done": 2
+     },
+     "dwi": {
+      "done": 3
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "T1w",
+      [
+       "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "T1w",
+      [
+       "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json"
+      ]
+     ],
+     [
+      "bold",
+      [
+       "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json"
+      ]
+     ],
+     [
+      "T2w",
+      [
+       "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec"
+      ]
+     ],
+     [
+      "dwi",
+      [
+       "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/anat/sub-032210_ses-001_run-1_T1w.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_run-1_bold.json",
+     "rawbids/sub-032210/ses-001/func/sub-032210_ses-001_task-resting_acq-motioncorrection_run-2_bold.json",
+     "rawbids/sub-032211/ses-001/anat/sub-032211_ses-001_run-1_T2w.json",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bval",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.bvec",
+     "rawbids/sub-032211/ses-001/dwi/sub-032211_ses-001_run-1_dwi.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "T1w",
+         "T2w",
+         "bold",
+         "dwi"
+        ],
+        "sub": "seen"
+       },
+       "json": "only"
+      },
+      "keys": [
+       "T1w",
+       "T2w",
+       "bold",
+       "dwi"
+      ],
+      "mode": "all",
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "032209",
+      "032210",
+      "032211"
+     ]
+    },
+    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/ecnu.tar.gz",
+    "unit": {}
+   }
+  }
+ }
+}

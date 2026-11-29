@@ -138,6 +138,10 @@ def test_package_data():
             / "dataset_description.json").exists()
     for path in ("abide/i", "abide/ii", "corr", "cobre"):
         assert any((indi / path / "templates").rglob("*.json")), path
+    # PRIME-DE: the bundled participants table of each collection
+    for site in ("ecnu", "ecnu-chen"):
+        assert (indi / "prime" / "templates" / site
+                / "participants.tsv").exists()
     for name in CATALOG:
         folder = load(name).template_dir
         if folder is not None and name != "natview":     # (none)

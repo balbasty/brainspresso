@@ -1,0 +1,83 @@
+# PRIME-DE
+
+The [PRIMatE Data Exchange](https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html)
+(PRIME-DE) is the INDI resource of non-human primate MRI: about thirty
+*collections*, each contributed by one laboratory, of anatomical,
+functional and diffusion MRI of macaques and other primates, most of them
+anaesthetised. INDI stores each collection as one archive (a few as several)
+on the public `fcp-indi` bucket, `s3://fcp-indi/data/Projects/INDI/PRIME/`.
+
+brainspresso makes **one dataset per collection**, `bx prime-<site>`, in
+`PRIME-DE/<site>/`: they are listed in their own panel of `bx --help`
+("PRIME-DE collections"). The collections supported so far:
+
+| Command | Collection | Species | Subjects | Modalities | License |
+|---------|------------|---------|----------|------------|---------|
+| [`prime-ecnu`](ecnu.md) | East China Normal University (Kwok) | *Macaca mulatta* | 4 | T1w, T2w, rest, DWI | CC BY-NC-SA 4.0 |
+| [`prime-ecnu-chen`](ecnu-chen.md) | East China Normal University (Chen) | *Macaca mulatta* | 10 | T1w | CC BY-NC-SA 4.0 |
+
+The other collections, and a `bx prime` command that organises them as one
+multi-site dataset, are planned.
+
+## Harvest
+
+`bx prime-<site> harvest` downloads, anonymously:
+
+* `raw`: the archive of the collection, whole, to `sourcedata/` (a
+  collection's archive cannot be split by subject). An interrupted download
+  resumes from the partial file; `--if-exists refresh` downloads an archive
+  again when its size or date on the bucket changed.
+* `meta`: the participants table of the collection's INDI page, if it has one,
+  to `sourcedata/phenotype/`.
+
+```shell
+bx prime-ecnu harvest /data
+bx prime-ecnu roast /data
+```
+
+## Conversion
+
+The archives are already close to BIDS (`site-<name>/sub-<label>/ses-<label>/
+<datatype>/...`). The roast:
+
+* copies the images (and `bval`/`bvec`) as they are, after repairing their
+  names: entities written with an underscore (`run_1` becomes `run-1`) and
+  entities out of order;
+* repairs the sidecars of the archive (numbers written as text, misspelt keys
+  such as `MagneticFieldStrenth`, `TE`/`TI` in seconds) and adds the
+  `TaskName` that BIDS requires to functional sidecars, from the task entity
+  of the file name; a functional image without `RepetitionTime` takes that of
+  its NIfTI header;
+* writes a curated `dataset_description.json` (license, investigators,
+  acknowledgements, funding, ethics approval, references) and `README`
+  instead of the minimal ones of the archive;
+* writes `participants.tsv` with the columns `species` (BIDS assumes humans
+  otherwise), `sex`, `age` (years) and `weight` (kg), from the table of the
+  INDI page. If that table was not harvested, or no longer reads as
+  expected, the curated copy shipped with brainspresso is used instead, with a
+  warning. Collections whose page has no table always use the shipped copy.
+
+`--keys` selects `meta` and the image keys of the collection (`T1w`, `T2w`,
+`bold`, `dwi`...); `--sub` and `--ses` select subjects and sessions, as for
+other datasets.
+
+## Terms of use
+
+Each collection has its own license, shown on its page and in its
+`dataset_description.json`: for most of them, the standard INDI policy,
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which
+prohibits commercial use. INDI asks users to register with NITRC and with the
+1000 Functional Connectomes Project (see [INDI](../index.md#access)).
+
+## How to cite
+
+The INDI page asks users to read and cite the PRIME-DE data descriptor, and to
+acknowledge the contributing laboratory as its collection page asks (each
+dataset's `README` quotes it):
+
+!!! references "References"
+
+    1. Milham MP, Ai L, Koo B, Xu T, Amiez C, Balezeau F, et al.
+       *An Open Resource for Non-human Primate Imaging.*
+       Neuron **100**(1):61-74.e2, 2018.
+       [doi:10.1016/j.neuron.2018.08.039](https://doi.org/10.1016/j.neuron.2018.08.039)

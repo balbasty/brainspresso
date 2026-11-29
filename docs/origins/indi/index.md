@@ -17,7 +17,9 @@ Sample has a category of its own. `bx <dataset> info` shows the category.
   [COBRE](cobre.md)) are distributed as archives and tables, and converted to
   BIDS by code specific to each dataset.
   [ADHD-200](adhd200.md) and [CoRR](corr.md) are in the same group, but are
-  only harvested for now.
+  only harvested for now. The collections of [PRIME-DE](prime/index.md), the
+  non-human primate resource of INDI, are archives too: one dataset per
+  collection (`bx prime-<site>`).
 * **Hosted projects** ([ACPI](acpi.md), [FCON1000](fcon1000.md),
   [HBN](hbn.md), [MPI-LEMON](mpi-lemon.md), [NATVIEW](natview.md),
   [NKI-RS](nki-rs.md), [SALD](sald.md), [SIMON](simon.md), [SLIM](slim.md))

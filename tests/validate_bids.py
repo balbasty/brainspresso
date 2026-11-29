@@ -52,6 +52,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "scripts")]
 # (the test modules, once their folder is on the path)
 import test_girder  # noqa: E402
 import test_hosted  # noqa: E402
+import test_prime  # noqa: E402
 import test_roast_abide1_nitrc  # noqa: E402
 import test_roast_abide1_xnat  # noqa: E402
 import test_roast_abide2  # noqa: E402
@@ -198,6 +199,8 @@ FIXTURES = {
                             test_roast_bullitt.make_source),
     "unc-wisconsin": unc_wisconsin,
     "sald": sald,
+    "prime-ecnu": roast_source("prime-ecnu", "PRIME-DE/ecnu",
+                               test_prime.make_source),
 }
 
 

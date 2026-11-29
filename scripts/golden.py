@@ -99,6 +99,7 @@ if __name__ == "__main__":
 import roast_utils  # noqa: E402
 import test_girder  # noqa: E402
 import test_ixi  # noqa: E402
+import test_prime  # noqa: E402
 import test_roast_abide1_nitrc  # noqa: E402
 import test_roast_abide1_xnat  # noqa: E402
 import test_roast_abide2  # noqa: E402
@@ -210,6 +211,12 @@ FIXTURES = {
         all=True),
     "unc-wisconsin": Fixture("unc-wisconsin", unc_wisconsin, uncwisc,
                              ("dwi",)),
+    # (one roaster serves every PRIME-DE collection: its keys are those
+    # of the collection)
+    "prime-ecnu": Fixture("prime-ecnu", source(
+        "PRIME-DE/ecnu", test_prime.make_source),
+        types.SimpleNamespace(KEYS=test_prime.ECNU.key_aliases()),
+        ("bold",)),
 }
 
 

@@ -31,6 +31,11 @@ nav = [
       {"MPI-LEMON" = "origins/indi/mpi-lemon.md"},
       {"NATVIEW" = "origins/indi/natview.md"},
       {"NKI-RS" = "origins/indi/nki-rs.md"},
+      {"PRIME-DE" = [
+        "origins/indi/prime/index.md",
+        {"ECNU (Kwok)" = "origins/indi/prime/ecnu.md"},
+        {"ECNU (Chen)" = "origins/indi/prime/ecnu-chen.md"},
+      ]},
       {"SALD" = "origins/indi/sald.md"},
       {"SIMON" = "origins/indi/simon.md"},
       {"SLIM" = "origins/indi/slim.md"},

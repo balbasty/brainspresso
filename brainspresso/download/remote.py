@@ -234,6 +234,29 @@ class RemoteFile:
                 return None
         return None
 
+    async def stat(self) -> dict:
+        """
+        Size, ETag and Last-Modified time of the remote file.
+
+        They are read from the GET response if one is open, else from
+        one HEAD request (None values if it fails).
+
+        Returns
+        -------
+        dict
+            `{"size": int | None, "etag": str | None,
+            "last_modified": datetime | None}`
+        """
+        r = self.response if self.response is not None else (
+            await self._head_once()
+        )
+        if not r:
+            return {"size": None, "etag": None, "last_modified": None}
+        offset = self.offset if r is self.response else 0
+        return {"size": self._size_from(r, offset),
+                "etag": r.headers.get("ETag") or None,
+                "last_modified": await self.mtime}
+
     @property
     def validator(self) -> str | None:
         """Strong ETag, or Last-Modified, usable in an `If-Range` header."""

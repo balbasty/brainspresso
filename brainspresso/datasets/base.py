@@ -35,6 +35,7 @@ import contextlib
 import copy
 import dataclasses
 import functools
+import importlib.resources
 import logging
 from pathlib import Path
 from types import MappingProxyType
@@ -64,6 +65,7 @@ from brainspresso.sources.base import (
     select_roaster,
     subject_labels,
 )
+from brainspresso.sources.index import ArchiveIndexes, info_lines
 from brainspresso.utils.keys import get_leaves, lower_keys
 from brainspresso.utils.path import get_tree_path
 
@@ -644,11 +646,70 @@ class Dataset:
         Returns
         -------
         dict[str, Source]
-            `Source.configure(**self.source_options(args))` of each
+            `Source.configure(**self.source_options(args))` of each,
+            with the bundled archive indexes (`archive_indexes`)
         """
         options = self.source_options(args) if args is not None else {}
-        return {name: src.configure(**options)
-                for name, src in self.sources(args).items()}
+        sources = {name: src.configure(**options)
+                   for name, src in self.sources(args).items()}
+        indexes = self.archive_indexes()
+        if indexes:
+            sources = {name: src.with_indexes(indexes)
+                       for name, src in sources.items()}
+        return sources
+
+    def index_folder(self):
+        """
+        Return the folder of the bundled archive indexes.
+
+        It is the `index/` folder of the dataset's package (next to its
+        `templates/`), filled by `scripts/make_archive_index.py`.
+
+        Returns
+        -------
+        importlib.resources.abc.Traversable | None
+            The folder (it may not exist: no index)
+        """
+        package = type(self).__module__.rpartition(".")[0]
+        if not package:
+            return None
+        try:
+            return importlib.resources.files(package) / "index"
+        except (ModuleNotFoundError, TypeError, ValueError):
+            return None
+
+    def archive_indexes(self) -> ArchiveIndexes:
+        """
+        Return the bundled archive indexes (`sources.index`).
+
+        Returns
+        -------
+        ArchiveIndexes
+            Indexes of `index_folder`, read on use, with
+            `index_subject`; empty (false) if there is none
+        """
+        return ArchiveIndexes(self.index_folder(), self.index_subject)
+
+    def index_subject(self, parts: tuple) -> str | None:
+        """
+        Return the subject of an archive member (archive indexes).
+
+        `info` counts the subjects of each indexed archive, `harvest
+        --dry-run` the members of the selected ones.
+
+        Parameters
+        ----------
+        parts : tuple[str]
+            Normalised parts of the member's path
+            (`utils.archive.member_parts`)
+
+        Returns
+        -------
+        str | None
+            Its BIDS subject label (without `sub-`); None for a file of
+            no subject, and by default (subjects unknown)
+        """
+        return None
 
     def source_names(self) -> list[str]:
         """Names of the sources (choices of `--source`)."""
@@ -1430,6 +1491,12 @@ class Dataset:
         if self.site_names:
             print(f"  sites ({len(self.site_names)}): "
                   f"{', '.join(self.site_names)}")
+        indexes = self.archive_indexes()
+        if indexes:
+            archives = [entry for src in sources.values()
+                        for entry in src.archives()]
+            for line in info_lines(indexes, archives):
+                print(line)
 
     def cli(self, app) -> None:
         """

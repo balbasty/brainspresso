@@ -75,7 +75,9 @@ class S3Object:
             size=self.size,
             mtime=self.mtime,
             digests={"md5": self.md5} if self.md5 else {},
-            meta={"key": self.key},
+            # (the ETag keys the archive indexes, `sources.index`)
+            meta={"key": self.key, **({"etag": self.etag} if self.etag
+                                      else {})},
         )
 
 

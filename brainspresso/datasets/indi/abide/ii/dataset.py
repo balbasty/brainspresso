@@ -1,8 +1,13 @@
 """`bx abide2`: ABIDE-II (autism spectrum disorders)."""
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.abide.ii.harvest import DEFAULTS, sources
-from brainspresso.datasets.indi.abide.ii.roaster import ROAST_SPEC
+from brainspresso.datasets.indi.abide.ii.roaster import (
+    ROAST_SPEC,
+    SCAN_FOLDER,
+    SESSION_FOLDER,
+)
 from brainspresso.datasets.indi.abide.ii.sites import SITES, TEMPLATES
+from brainspresso.datasets.indi.abide.tables import participant_label
 
 HELP = """
 ABIDE-II dataset (autism spectrum disorders)
@@ -45,6 +50,16 @@ class ABIDE2(Dataset):
     def defaults(self):
         """NITRC."""
         return DEFAULTS
+
+    def index_subject(self, parts):
+        """Subject of a tarball member (`<id>/session_<s>/<kind>_<n>/*`)."""
+        if len(parts) < 5:
+            return None
+        sub, ses, folder = parts[-4:-1]
+        if not (sub.isdigit() and SESSION_FOLDER.fullmatch(ses)
+                and SCAN_FOLDER.fullmatch(folder)):
+            return None
+        return participant_label(sub)
 
     def sources(self, args=None):
         """NITRC tarballs; s3://fcp-indi (raw data, BIDS-like copy)."""

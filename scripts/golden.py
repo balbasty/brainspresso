@@ -14,6 +14,9 @@ of the default). For each, the harness records:
 * `tasks`: the task records (`.brainspresso/tasks/`), with their input
   signature recomputed from normalised inputs (`signature`);
 * `manifest`: `.brainspresso/manifest.json`;
+* `manifests`: those of the datasets inside the fixture (the sites of a
+  sites layout, the collections of a merged umbrella), if it has some
+  (their task records are in `tasks`, under `<folder>/<task>`);
 * `runs`: per roast, its exit status, its report (`status`, `counts`,
   `errors`) and its warnings (log records of `brainspresso` at WARNING
   and above).
@@ -100,6 +103,7 @@ import roast_utils  # noqa: E402
 import test_girder  # noqa: E402
 import test_ixi  # noqa: E402
 import test_prime  # noqa: E402
+import test_prime_umbrella  # noqa: E402
 import test_roast_abide1_nitrc  # noqa: E402
 import test_roast_abide1_xnat  # noqa: E402
 import test_roast_abide2  # noqa: E402
@@ -122,6 +126,9 @@ from brainspresso.datasets.indi.abide.ii import (  # noqa: E402
     roaster as abide2,
 )
 from brainspresso.datasets.indi.cobre import roaster as cobre  # noqa: E402
+from brainspresso.datasets.indi.prime.umbrella.dataset import (  # noqa: E402
+    PrimeUmbrella,
+)
 from brainspresso.datasets.ixi import roaster as ixi  # noqa: E402
 from brainspresso.datasets.oasis.i import roaster as oasis1  # noqa: E402
 from brainspresso.datasets.oasis.ii import roaster as oasis2  # noqa: E402
@@ -163,6 +170,17 @@ def unc_wisconsin(parent, layout):
     return parent / "UNC-Wisconsin"
 
 
+def prime_umbrella(parent, layout):
+    """`bx prime`, merged: two collections whose labels collide"""
+    t = test_prime_umbrella
+    return t.merged_source(parent / "PRIME-DE", layout, chen=(t.S1, t.C1))
+
+
+def prime_sites(parent, layout):
+    """`bx prime`, one dataset per site (each of the layout)"""
+    return test_prime_umbrella.sites_source(parent / "PRIME-DE", layout)
+
+
 class Fixture(typing.NamedTuple):
     """A roasted fixture"""
 
@@ -179,6 +197,8 @@ class Fixture(typing.NamedTuple):
     #: `--keys all` is one of its choices (else the `keys-all` case
     #: names every leaf of `roaster.KEYS`)
     all: bool = False
+    #: One dataset per site: roasted with `--layout sites:<layout>`
+    sites: bool = False
 
 
 FIXTURES = {
@@ -217,6 +237,13 @@ FIXTURES = {
         "PRIME-DE/ecnu", test_prime.make_source),
         types.SimpleNamespace(KEYS=test_prime.ECNU.key_aliases()),
         ("bold",)),
+    # the umbrella: merged (`--layout study|flat`, labels that collide),
+    # and one dataset per site (`--layout sites:study|sites:flat`)
+    "prime": Fixture("prime", prime_umbrella, types.SimpleNamespace(
+        KEYS=PrimeUmbrella().keys_for("roast").tree), ("bold",)),
+    "prime-sites": Fixture("prime", prime_sites, types.SimpleNamespace(
+        KEYS=PrimeUmbrella().keys_for("roast").tree), ("bold",),
+        sites=True),
 }
 
 
@@ -423,10 +450,19 @@ VOLATILE = ("started", "finished", "run")
 
 def snapshot(root: Path, inputs: dict, norm: Normaliser,
              table: dict) -> dict:
-    """Files, task records and manifest of a roasted dataset"""
+    """
+    Files, task records and manifest of a roasted dataset
+
+    Datasets inside it (sites, the collections of a merged umbrella)
+    are recorded too: their task records under `<folder>/<task>`, their
+    manifests in `manifests` (only if there are some).
+    """
     layout = Layout.detect(root)
     state = (layout.state if layout else root / STATE_DIR).relative_to(root)
-    skip = (state / "locks", state / TASKS_DIR, state / "manifest.json")
+    nested = sorted(p.relative_to(root) for p in root.rglob(STATE_DIR)
+                    if p.is_dir() and p.relative_to(root) != state)
+    skip = tuple(s / x for s in (state, *nested)
+                 for x in ("locks", TASKS_DIR, "manifest.json"))
     files = {}
     for path, sha in tree(root).items():
         if inputs.get(path) == sha:
@@ -437,20 +473,29 @@ def snapshot(root: Path, inputs: dict, norm: Normaliser,
     for path in inputs:
         if not (root / path).exists():
             files[path] = None              # (an input removed)
-    tasks = {}
-    for path in sorted((root / state / TASKS_DIR).glob("*.json")):
-        record = json.loads(path.read_text())
-        for key in VOLATILE:
-            record.pop(key, None)
-        if "config_hash" in record:
-            sig = record.pop("config_hash")
-            record["signature"] = table.get(sig, sig and "<unknown>")
-        tasks[record.get("task", path.stem)] = norm.value(record)
-    manifest = root / state / "manifest.json"
-    manifest = json.loads(manifest.read_text()) if manifest.exists() else {}
-    for run in manifest.get("runs", []):
-        run.pop("date", None)
-    return {"files": files, "tasks": tasks, "manifest": norm.value(manifest)}
+    tasks, manifests = {}, {}
+    for folder in (state, *nested):
+        prefix = "" if folder == state else f"{folder.parent.as_posix()}/"
+        for path in sorted((root / folder / TASKS_DIR).glob("*.json")):
+            record = json.loads(path.read_text())
+            for key in VOLATILE:
+                record.pop(key, None)
+            if "config_hash" in record:
+                sig = record.pop("config_hash")
+                record["signature"] = table.get(sig, sig and "<unknown>")
+            tasks[prefix + record.get("task", path.stem)] = \
+                norm.value(record)
+        manifest = root / folder / "manifest.json"
+        manifest = json.loads(manifest.read_text()) if manifest.exists() \
+            else {}
+        for run in manifest.get("runs", []):
+            run.pop("date", None)
+        manifests[folder.parent.as_posix()] = norm.value(manifest)
+    out = {"files": files, "tasks": tasks,
+           "manifest": manifests.pop(state.parent.as_posix())}
+    if manifests:
+        out["manifests"] = manifests
+    return out
 
 
 # ----------------------------------------------------------------------
@@ -499,7 +544,8 @@ def roast_case(name: str, layout: str, case: str, parent: Path) -> dict:
             with signatures(norm, table), \
                     patched(base, run_roast=capture):
                 status = bx(command, "roast", "--out", root, "--layout",
-                            layout, *extra, *args)
+                            f"sites:{layout}" if FIXTURES[name].sites
+                            else layout, *extra, *args)
         finally:
             logger.removeHandler(handler)
         run = {"args": [*extra, *args], "exit": status}

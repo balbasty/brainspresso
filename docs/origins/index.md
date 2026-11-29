@@ -38,6 +38,7 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`mpi-lemon`](indi/mpi-lemon.md) | MPI-Leipzig Mind-Brain-Body: LEMON | Healthy, young and old | hosted | Open |
 | [`natview`](indi/natview.md) | Naturalistic viewing, simultaneous EEG-fMRI | Healthy | hosted | Open |
 | [`nki-rs`](indi/nki-rs.md) | NKI Rockland Sample | Community lifespan sample | hosted | Open |
+| [`prime`](indi/prime/index.md#all-collections-bx-prime) | PRIME-DE: every collection, as one multi-site dataset | Non-human primates | converted | Open |
 | [`prime-ecnu`](indi/prime/ecnu.md) | PRIME-DE: East China Normal University (Kwok) | Rhesus macaques | converted | Open |
 | [`prime-ecnu-chen`](indi/prime/ecnu-chen.md) | PRIME-DE: East China Normal University (Chen) | Rhesus macaques | converted | Open |
 | [`sald`](indi/sald.md) | Southwest University Adult Lifespan Dataset | Healthy, lifespan | hosted | Open |

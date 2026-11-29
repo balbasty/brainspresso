@@ -378,9 +378,16 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
                          f"{', '.join(absent)}")
         tables.sessions, _ = held_rows(tables.sessions,
                                        held | set(subjects))
+    rows = apply_defaults(complete(rows, subjects, collection), collection)
+    unknown = sum(r.get("species", "n/a") == "n/a" for r in rows)
+    if collection.mixed and unknown:
+        notes.append(
+            f"{collection.name}: species unknown for {unknown} subject"
+            f"{'s' if unknown > 1 else ''} of a mixed-species collection "
+            f"({', '.join(collection.species_names)}): `n/a` in "
+            f"participants.tsv")
     for note in notes:
         yield Note(note, name="participants.tsv")
-    rows = apply_defaults(complete(rows, subjects, collection), collection)
     yield WriteJSON(sidecar, raw / "participants.json", tag="meta")
     yield table_action(ctx, raw / "participants.tsv",
                        render(rows, columns), inputs, sidecar=sidecar)

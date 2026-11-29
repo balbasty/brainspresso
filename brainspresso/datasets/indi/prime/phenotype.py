@@ -45,12 +45,12 @@ from typing import Iterable
 
 from brainspresso.bids.repair import repair_table, unquote
 from brainspresso.datasets.indi.prime.collection import (
-    DATA_INSTALL,
     DATA_PACKAGE,
     LABEL,
     UNITS,
     Collection,
     Phenotype,
+    missing_table,
 )
 from brainspresso.roast.tables import TableError, read_csv
 
@@ -344,7 +344,7 @@ def read_page(path: str | Path, collection: Collection,
                                  f"twice")
             seen.add(key)
             if table.level == "participants" and "species" not in columns:
-                out["species"] = collection.species
+                out["species"] = collection.default_species
             for c, i in columns.items():
                 v = cell(row, c, i)
                 out[c] = species(v) if c == "species" else sex(v) \
@@ -410,7 +410,7 @@ def archive_participants(text: str, collection: Collection) -> list[dict]:
     for row in rows:
         value = row.get("species")
         if value is None:
-            row["species"] = collection.species
+            row["species"] = collection.default_species
         else:
             try:
                 row["species"] = species(value)
@@ -500,11 +500,11 @@ def _level(collection: Collection, source: Path, level: str,
     if bundled is None or not bundled.is_file():
         # (one note: why the page tables are not used, and what is done)
         if level == "participants":
-            what_now = (f"no participants table from {DATA_PACKAGE} "
-                        f"(install it with: {DATA_INSTALL}): the subjects "
+            what_now = (f"{missing_table(collection.site)}: the subjects "
                         f"on disk are listed with their species only")
         else:
-            what_now = f"no sessions table from {DATA_PACKAGE}: none written"
+            what_now = (f"{missing_table(collection.site, 'sessions')}: "
+                        f"none written")
         tables.notes.append(f"{collection.name}: " + "; ".join(
             [*why, what_now]))
         return []
@@ -561,10 +561,11 @@ def complete(rows: list[dict], subjects: Iterable[str],
     -------
     list[dict]
         The rows, then the added ones (the species of the collection,
-        `n/a` elsewhere), by label
+        `n/a` if it has several, `n/a` elsewhere), by label
     """
     listed = {r["participant_id"] for r in rows}
-    added = [{"participant_id": f"sub-{s}", "species": collection.species}
+    added = [{"participant_id": f"sub-{s}",
+              "species": collection.default_species}
              for s in sorted(subjects) if f"sub-{s}" not in listed]
     return [*rows, *added]
 

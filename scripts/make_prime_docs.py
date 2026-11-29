@@ -136,6 +136,18 @@ PAGES = {
     "ohsu": (9970004912, (
         "No repair of the file names was needed in the sampled members, "
         "which have no JSON sidecar.")),
+    "iscmj": (20187542359, (
+        "The sampled bold is named `rec-realigned_task-rest_run-1_bold`: "
+        "its entities are put in the BIDS order (`task-rest_rec-realigned`"
+        "). The INDI page of the collection is an unfilled template "
+        "(rhesus only, a sample of 5 while its introduction says 8, no "
+        "licence): the species, size, scanners and license here are those "
+        "of the table of collections of the PRIME-DE page.")),
+    "rockefeller": (9074444534, (
+        "The sampled T1w sidecar has the keys `TE`, `TI`, `Slice` and "
+        "`Resolution`: `TE` and `TI` become `EchoTime` and "
+        "`InversionTime`. The page says 5 rhesus and 1 cynomolgus "
+        "macaques, all male, without saying which is the cynomolgus.")),
 }
 
 #: Collections whose listing is the whole archive
@@ -154,7 +166,7 @@ def species_of(c) -> list[str]:
         if not table.curated:
             rows = read_page(TABLES / table.file, c, table)
             found += [r["species"] for r in rows if r["species"] != "n/a"]
-    return list(dict.fromkeys(sorted(found))) or [c.species]
+    return list(dict.fromkeys(sorted(found))) or list(c.species_names)
 
 
 def patterns(c) -> dict[str, list[str]]:
@@ -250,7 +262,11 @@ def page(site: str) -> str:
         lines.append(
             "The INDI page has no table: the participants table is the "
             "curated table of the data package, which lists the subjects "
-            "of the sampled members with the species of the page"
+            "of the sampled members with "
+            + ("the species `n/a` (the collection holds "
+               + " and ".join(f"*{s}*" for s in c.species_names)
+               + ", and no source says which subject is of which)"
+               if c.mixed else "the species of the page")
             + (" and what the page says of every subject ("
                + ", ".join(f"`{k}`" for k in c.defaults) + ")"
                if c.defaults else "")

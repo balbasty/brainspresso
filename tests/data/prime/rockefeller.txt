@@ -1,0 +1,3 @@
+site-rockefeller/sub-032116/ses-001/anat/sub-032116_ses-001_run-1_T1w.nii.gz
+site-rockefeller/sub-032116/ses-001/anat/sub-032116_ses-001_run-1_T1w.json
+site-rockefeller/sub-032116/ses-001/func/sub-032116_ses-001_task-resting_run-1_bold.nii.gz

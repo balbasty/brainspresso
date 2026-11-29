@@ -940,7 +940,8 @@ def test_every_collection_is_a_site(every_collection, capsys):
             "newcastle", "nin", "nki", "oxford-pm", "princeton", "sbri",
             "ucdavis", "uminn", "uwo",
             # batch B
-            "caltech", "lyon", "neurospin", "ohsu"} <= set(ds.site_names)
+            "caltech", "iscmj", "lyon", "neurospin", "ohsu",
+            "rockefeller"} <= set(ds.site_names)
     assert sorted(ds.select_sites(["mssm1", "MSSM2", "oxford2",
                                    "prime-nki", "crnl"])) == [
         "lyon", "mountsinai-p", "mountsinai-s", "nki", "oxford-pm"]
@@ -1011,3 +1012,28 @@ def test_sites_of_batch_b(every_collection, tmp_path):
     readme = (top / "README").read_text()
     assert "| lyon | Lyon Neuroscience Research Center | *Macaca mulatta* " \
         "| 2 |" in readme, readme
+
+
+@pytest.mark.requires_prime_data
+def test_sites_of_mixed_species(every_collection, tmp_path, capsys):
+    """`bx prime roast --site rockefeller`: the README row lists both
+    species, the merged participants keep `n/a`; `info` lists both"""
+    top = tmp_path / "PRIME-DE"
+    init_layout(top / "rockefeller", "flat")
+    collection_source(top / "rockefeller", "rockefeller", {
+        "sub-032116/ses-001/anat/sub-032116_ses-001_run-1_T1w.nii.gz":
+            nii_bytes()})
+    bx("prime", "roast", "--out", top, "--site", "rockefeller")
+    [row] = participants(top / "participants.tsv")
+    assert (row["participant_id"], row["species"], row["sex"]) == (
+        "sub-032116", "n/a", "M")
+    assert "| rockefeller | Rockefeller University | *Macaca " \
+        "fascicularis*, *Macaca mulatta* | 1 |" in \
+        (top / "README").read_text()
+    assert PrimeUmbrella().member_columns("rockefeller", {})["species"] \
+        == "n/a"
+    capsys.readouterr()
+    bx("prime", "info")
+    assert any(line.split()[:4] == ["rockefeller", "prime-rockefeller",
+                                    "Macaca", "mulatta,"]
+               for line in capsys.readouterr().out.splitlines())

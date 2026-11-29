@@ -1,0 +1,3 @@
+site-iscmj/sub-032312/ses-001/anat/sub-032312_ses-001_rec-mean_T1w.nii.gz
+site-iscmj/sub-032312/ses-001/anat/sub-032312_ses-001_rec-mean_T1w.json
+site-iscmj/sub-032312/ses-001/func/sub-032312_ses-001_rec-realigned_task-rest_run-1_bold.nii.gz

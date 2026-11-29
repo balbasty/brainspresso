@@ -4506,8 +4506,8 @@ up as an XPASS failure once fixed (then drop the marker).
   of nki (sessions table), mountsinai-s, ion; BIDS-validator fixture
   `prime-nki`.
 * r61: PRIME-DE plan P5, batch B: the public single-archive collections
-  whose INDI page has no table: `prime-caltech`, `-lyon` (alias `crnl`),
-  `-neurospin`, `-ohsu`; declarations only (no core change), facts from
+  whose INDI page has no table: `prime-caltech`, `-iscmj`, `-lyon` (alias
+  `crnl`), `-neurospin`, `-ohsu`, `-rockefeller`; facts from
   the INDI pages and the first 32 MB of each archive (owner constraint:
   no full-archive pass). Their bundled participants tables are written
   by `make_prime_phenotypes.py <site> --listing tests/data/prime/<site>.txt`
@@ -4517,11 +4517,23 @@ up as an XPASS failure once fixed (then drop the marker).
   Sex and age are filled only where the page gives them for every
   subject ("both male", "All female", "5 years": `defaults`, cited in
   `participants.json` through `column_notes`); ranges stay prose in the
-  `sample`. `prime-iscmj` and `prime-rockefeller` are left out: two
-  species each and no source says which subject is of which, while the
-  core gives every subject that the bundled table does not list the one
-  `Collection.species` (a later core option: `n/a` for such subjects).
-  `make_catalog.py` makes new entries loadable before computing the
-  other tables (the umbrella loads its members by name). Synthetic roasts
-  of caltech (no sidecars) and neurospin (misspelt keys); umbrella roast
-  of `--site crnl ohsu`.
+  `sample`. One core option, mixed-species collections:
+  `Collection.species` may be a tuple (`species_names`, `mixed`); a
+  subject that no table gives a species gets `n/a`
+  (`default_species`: `complete`, page tables without a species column,
+  archive tables), with one roast note ("species unknown for N subjects
+  of a mixed-species collection"); README, help, `info`, the umbrella's
+  README and `info` list every species, its merged participants keep
+  `n/a`. iscmj and rockefeller use it (curated tables: species only where
+  a source gives it per subject, so `n/a`); iscmj takes the species, size
+  and licence of the PRIME-DE table of collections over its own page (an
+  unfilled template). The data package is 0.2.0 (`__version__`,
+  `DATA_VERSION`, required by the `prime-data` extra); an installed
+  package without a collection's table says "brainspresso-prime-data
+  <version> has no participants table for <site>: upgrade it".
+  `make_catalog.py` patches the entries it writes into the live catalog
+  only while it computes the other tables (`patch.dict`: the umbrella
+  loads its members by name), then restores it. Synthetic roasts of
+  caltech (no sidecars), neurospin (misspelt keys), rockefeller (mixed
+  species); umbrella roasts of `--site crnl ohsu` and `--site
+  rockefeller`.

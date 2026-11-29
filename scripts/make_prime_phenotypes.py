@@ -72,8 +72,10 @@ def listed() -> list[str]:
 
 def from_listing(collection, listing: Path) -> str:
     """Text of a bundled table from a listing of the archive."""
+    names = [line.strip() for line in
+             listing.read_text(encoding="utf-8").splitlines()]
     subjects = {collection.subject_of(tuple(name.split("/")))
-                for name in listing.read_text(encoding="utf-8").split()}
+                for name in names if name}
     rows = apply_defaults(complete([], subjects - {None}, collection),
                           collection)
     return text_of(render(rows, header(collection)))
@@ -131,9 +133,10 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     collection = COLLECTIONS[args.site]
     if args.site in listed():
-        if args.listing is None or args.csv is not None or args.sessions:
+        if args.listing is None or args.csv is not None or args.sessions \
+                or args.force:
             p.error(f"{args.site}: its page has no table: give --listing "
-                    f"only")
+                    f"(no table, --sessions or --force)")
         return write(TABLES / args.site / "participants.tsv",
                      from_listing(collection, args.listing), args.check,
                      f"{args.site} --listing {args.listing}")

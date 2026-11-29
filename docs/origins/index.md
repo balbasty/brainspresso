@@ -44,6 +44,7 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`prime-ecnu`](indi/prime/ecnu.md) | PRIME-DE: East China Normal University (Kwok) | Rhesus macaques | converted | Open |
 | [`prime-ecnu-chen`](indi/prime/ecnu-chen.md) | PRIME-DE: East China Normal University (Chen) | Rhesus macaques | converted | Open |
 | [`prime-ion`](indi/prime/ion.md) | PRIME-DE: Institute of Neuroscience | Rhesus and cynomolgus macaques | converted | Open |
+| [`prime-iscmj`](indi/prime/iscmj.md) | PRIME-DE: Institut des Sciences Cognitives Marc Jeannerod | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-lyon`](indi/prime/lyon.md) | PRIME-DE: Lyon Neuroscience Research Center | Rhesus macaques | converted | Open |
 | [`prime-mcgill`](indi/prime/mcgill.md) | PRIME-DE: McGill University | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-mountsinai-p`](indi/prime/mountsinai-p.md) | PRIME-DE: Mount Sinai School of Medicine (Philips) | Rhesus and cynomolgus macaques | converted | Open |
@@ -55,6 +56,7 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`prime-ohsu`](indi/prime/ohsu.md) | PRIME-DE: Oregon National Primate Research Center, Oregon Health and Science University | Rhesus macaques | converted | Open |
 | [`prime-oxford-pm`](indi/prime/oxford-pm.md) | PRIME-DE: University of Oxford (post-mortem) | Rhesus macaques (post-mortem) | converted | Open |
 | [`prime-princeton`](indi/prime/princeton.md) | PRIME-DE: Princeton NA&P Lab | Rhesus macaques | converted | Open |
+| [`prime-rockefeller`](indi/prime/rockefeller.md) | PRIME-DE: Rockefeller University | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-sbri`](indi/prime/sbri.md) | PRIME-DE: Stem Cell and Brain Research Institute | Rhesus and cynomolgus macaques | converted | Open |
 | [`prime-ucdavis`](indi/prime/ucdavis.md) | PRIME-DE: University of California, Davis | Rhesus macaques | converted | Open |
 | [`prime-uminn`](indi/prime/uminn.md) | PRIME-DE: University of Minnesota | Rhesus macaques | converted | Open |

@@ -48,4 +48,4 @@ Cite the [PRIME-DE data descriptor](index.md#how-to-cite), and acknowledge the c
 > We appreciate assistance provided by Advanced Imaging Research Center
 > technicians Michael Reusz and Vincent Warren.
 
-Funding: Grant R01 MH107508R01 (ES) from the National Institute of Mental Health; Grant P51 OD011092 for the operation of ONPRC.
+Funding: Grant R01 MH107508 (ES) from the National Institute of Mental Health; Grant P51 OD011092 for the operation of ONPRC.

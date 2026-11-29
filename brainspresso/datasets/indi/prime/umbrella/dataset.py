@@ -96,7 +96,7 @@ class PrimeUmbrella(CompositeDataset):
     def member_columns(self, site, description):
         """`species` and `license` of the collection."""
         c = COLLECTIONS[site]
-        return {"species": c.species, "license": c.licence}
+        return {"species": c.default_species, "license": c.licence}
 
     def column_help(self):
         """`species` too."""
@@ -109,7 +109,8 @@ class PrimeUmbrella(CompositeDataset):
     def info_row(self, site):
         """Site, command, species, licence, access, title."""
         c = COLLECTIONS[site]
-        return (site, c.name, c.species, c.licence, c.access, c.title)
+        return (site, c.name, ", ".join(c.species_names), c.licence,
+                c.access, c.title)
 
     def description(self, members):
         """The merged description: what to cite, PRIME-DE first."""
@@ -150,8 +151,10 @@ class PrimeUmbrella(CompositeDataset):
             n = len([p for p in child.raw.glob("sub-*") if p.is_dir()]) \
                 if child.raw.is_dir() else 0
             licence = member_description(child).get("License", c.licence)
-            species = ", ".join(f"*{x}*" for x in species_of(child)
-                                or [c.species])
+            # (a mixed collection: its species, whatever its table knows)
+            found = sorted(set(species_of(child)) | set(
+                c.species_names if c.mixed else ()))
+            species = ", ".join(f"*{x}*" for x in found or c.species_names)
             lines.append(
                 f"| {site} | {c.title} | {species} | "
                 f"{n or c.sample or '-'} | {licence} | "

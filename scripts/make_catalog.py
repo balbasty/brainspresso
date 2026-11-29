@@ -25,6 +25,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
@@ -199,16 +200,16 @@ def main(check: bool = False) -> int:
     """Rewrite (or check) the catalog."""
     text = CATALOG.read_text(encoding="utf-8")
     table = entries()
-    # (the umbrella `prime` loads its members by name: new entries must
-    # be loadable before the catalog on disk lists them)
-    catalog.CATALOG.update({k: v for k, v in table.items()
-                            if k not in catalog.CATALOG})
-    new = _replace(text, "CATALOG", render(table))
-    new = _replace(new, "GROUPS", render_groups(groups()))
-    new = _replace(new, "ARGUMENTS", render_table(arguments()))
-    new = _replace(new, "KEYS", render_table(keys()))
-    new = _replace(new, "DEPRECATED", render_table(deprecated()))
-    new = _replace(new, "CHOICES", render_table(choices()))
+    # (the umbrella `prime` loads its members by name: the entries being
+    # written must be loadable while the other tables are computed, and
+    # only then: the catalog of the process is restored after)
+    with patch.dict(catalog.CATALOG, table):
+        new = _replace(text, "CATALOG", render(table))
+        new = _replace(new, "GROUPS", render_groups(groups()))
+        new = _replace(new, "ARGUMENTS", render_table(arguments()))
+        new = _replace(new, "KEYS", render_table(keys()))
+        new = _replace(new, "DEPRECATED", render_table(deprecated()))
+        new = _replace(new, "CHOICES", render_table(choices()))
     if check:
         if new != text:
             print(f"{CATALOG} is out of date: run {__file__}")

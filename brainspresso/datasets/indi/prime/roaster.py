@@ -38,10 +38,12 @@ copied: the curated ones replace them, except, with `participants =
 "archive"`, its `participants.tsv`/`.json` and `phenotype/` tables,
 which are staged (`sourcedata/archive-tables/<archive>/`) and win.
 Other members (outside the subject folders, labels that are not BIDS
-labels, unsafe names, links) are skipped, with one note per archive.
+labels, in its folders or its file name, unsafe names, links) are
+skipped, with one note per archive.
 
 Sidecars are the archive's own, repaired (`bids.repair.rename_keys`,
-`repair_sidecar`, `task_name`: `TaskName` from the task entity) and
+`repair_sidecar`, `task_name`: `TaskName` from the task entity; keys
+whose value is not finite, `NaN`/`Infinity`, dropped with a note) and
 written after their image (a sidecar stored before its image waits for
 it). Values that the roaster adds (`TaskName`; a bold `RepetitionTime`
 from the NIfTI header) are only added where the collection's sidecar
@@ -58,18 +60,29 @@ hook, once the images are on disk (`phenotype`: the archive's tables,
 the page tables, else the bundled ones; every subject on disk has a
 row). What the user should know (a table missing or changed, members
 skipped) is a `Note`: a row of the display, logged as a warning, and
-printed after the display by `bx` (`PrimeDataset.roast`).
+printed after the display by `bx` (`PrimeDataset.roast`, from
+`Report.notes`: those of the shards run in workers, and of the shards
+skipped as unchanged, kept in their task records, included).
+
+A `--sub` that no archive holds (nothing on disk, no shard saw it) is a
+`UsageError` after the roast (`check_subjects`), from `bx` and from the
+Python API (`python_roast`).
 """
 from __future__ import annotations
 
+import functools
 import json
+import math
 from logging import getLogger
 from pathlib import Path, PurePosixPath
 from typing import Iterator
 
 from brainspresso.actions import Action, CopyJSON, Fail, WriteJSON
 from brainspresso.actions.archive import ExtractMember
+from brainspresso.actions.state import read_task_states
 from brainspresso.actions.writers import WriteBytes, WriteText
+from brainspresso.bids.harvest import check_selected_subjects
+from brainspresso.bids.layout import resolve_layout
 from brainspresso.bids.repair import (
     TASK_SUFFIXES,
     loads,
@@ -79,7 +92,7 @@ from brainspresso.bids.repair import (
     task_name,
     unquote,
 )
-from brainspresso.bids.select import applies
+from brainspresso.bids.select import Selection, applies
 from brainspresso.convert.nifti import header_tr
 from brainspresso.datasets.indi.prime.collection import LABEL, Collection
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
@@ -96,20 +109,25 @@ from brainspresso.datasets.indi.prime.phenotype import (
     sessions_json,
 )
 from brainspresso.roast import RoastContext, archives
+from brainspresso.roast.context import as_list
 from brainspresso.roast.helpers import archive_shards, skipped_by_harvest
 from brainspresso.roast.run import python_api
 from brainspresso.roast.sidecars import repetition_time, template_config
 from brainspresso.roast.tables import TableError, table_action
+from brainspresso.sources.base import subject_labels
 from brainspresso.utils.archive import TarArchive, is_unsafe
 from brainspresso.utils.io import write_json
 
 lg = getLogger(__name__)
 
-__all__ = ["RULES", "MemberSidecar", "Note", "python_roast", "roast_prime"]
+__all__ = ["RULES", "MemberSidecar", "Note", "check_subjects",
+           "python_roast", "roast_prime", "roasted_subjects"]
 
 #: Version of the member rules of the roaster (renames, repairs): in the
 #: signature of the archive shards, so that a change re-reads them
-RULES = 2
+#: (3: file name labels checked, non-finite sidecar values dropped,
+#: notes kept in the task records)
+RULES = 3
 #: Extensions of images
 IMAGES = (".nii.gz", ".nii")
 #: Top-level tables of an archive that win with `participants="archive"`
@@ -277,6 +295,28 @@ def archive_tables(ctx: RoastContext, collection: Collection
     return rows, sidecar, phenotypes, inputs
 
 
+def unstaged_note(ctx: RoastContext, collection: Collection) -> str:
+    """
+    The note of a roast that found no staged `participants.tsv`.
+
+    An archive that harvest skipped (`harvest --sub` without `--keys
+    meta`: an archive of the tables only holds no selected subject) is
+    named, with how to get it; else its images were never roasted.
+    """
+    skipped = [Path(key).name for key in collection.archives
+               if not (Path(ctx.source) / key).exists()
+               and skipped_by_harvest(ctx, Path(key).name)]
+    if skipped:
+        return (f"{collection.name}: no participants.tsv staged from the "
+                f"archives: not harvested, {', '.join(skipped)} may hold "
+                f"the tables of the collection (`harvest --sub` without "
+                f"`--keys meta` skips an archive of no selected subject); "
+                f"harvest with `--keys meta` (and the same --sub), then "
+                f"roast again")
+    return (f"{collection.name}: no participants.tsv staged from the "
+            f"archive (roast its images once)")
+
+
 def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
     """
     Write the participants and sessions tables (after the images).
@@ -318,8 +358,7 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
             columns = ["participant_id", "species"]
             sidecar = {**{"species": STANDARD["species"]}, **extra}
         else:
-            notes.append(f"{collection.name}: no participants.tsv staged "
-                         f"from the archive (roast its images once)")
+            notes.append(unstaged_note(ctx, collection))
         yield from archive_phenotypes(ctx, phenotypes)
     for note in notes:
         yield Note(note, name="participants.tsv")
@@ -353,6 +392,24 @@ def sessions_tables(ctx: RoastContext, collection: Collection,
             yield WriteJSON(sidecar, dst.with_suffix(".json"), tag="meta")
 
 
+def participant_ids(rows: list[list[str]]) -> list[list[str]]:
+    """
+    Add `sub-` to the `participant_id` of the rows of a phenotype table.
+
+    The repair of `participants.tsv` (`bids.repair.repair_table`): a
+    row without it would be dropped from the visible table (which keeps
+    the subjects on disk), while its pristine copy keeps it.
+    """
+    if not rows or "participant_id" not in rows[0]:
+        return rows
+    i = rows[0].index("participant_id")
+    for row in rows[1:]:
+        if i < len(row) and row[i] != "n/a" and \
+                not row[i].startswith("sub-"):
+            row[i] = "sub-" + row[i]
+    return rows
+
+
 def archive_phenotypes(ctx: RoastContext,
                        phenotypes: dict) -> Iterator[Action]:
     """The `phenotype/` tables of the archive (pristine, repaired)."""
@@ -366,7 +423,8 @@ def archive_phenotypes(ctx: RoastContext,
             fixed = repair_table(text, dst.name)
             if fixed:
                 yield table_action(
-                    ctx, dst, [r.split("\t") for r in fixed.splitlines()],
+                    ctx, dst, participant_ids(
+                        [r.split("\t") for r in fixed.splitlines()]),
                     [path], sidecar=None)
         elif rel.endswith(".json"):
             content = loads(path.read_text(encoding="utf-8-sig",
@@ -516,7 +574,8 @@ def read_sidecar(member, dst: Path, tag: str, inherit: dict
         `task_name`)
     action : Action | None
         A `Fail` of the sidecar if it is not a JSON object; a `Note` if
-        it is empty (written as `{}`)
+        it is empty (written as `{}`), or if keys whose value is not
+        finite (`NaN`, `Infinity`: invalid JSON) are dropped
     """
     data = member.read()
     note = None
@@ -537,10 +596,27 @@ def read_sidecar(member, dst: Path, tag: str, inherit: dict
         if not isinstance(meta, dict):
             return None, Fail(f"{member.name}: not a JSON object",
                               name=dst.name, tag=tag)
+        dropped = [k for k, v in meta.items() if not finite(v)]
+        if dropped:
+            meta = {k: v for k, v in meta.items() if k not in dropped}
+            note = Note(f"{member.name}: {', '.join(dropped)} not a finite "
+                        f"number (NaN or Infinity, not JSON), dropped",
+                        name=dst.name)
     meta = repair_sidecar(rename_keys(meta), dst.name)
     if "TaskName" not in inherit:
         meta = task_name(meta, dst.name)
     return meta, note
+
+
+def finite(value) -> bool:
+    """Whether a JSON value holds no `NaN` or `Infinity` (at any depth)."""
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if isinstance(value, dict):
+        return all(finite(v) for v in value.values())
+    if isinstance(value, list):
+        return all(finite(v) for v in value)
+    return True
 
 
 def member_tr(member) -> float | None:
@@ -554,12 +630,28 @@ def member_tr(member) -> float | None:
 
 
 def bids_labels(rel: str) -> bool:
-    """Whether the `sub-`/`ses-` folders of a path have BIDS labels."""
+    """
+    Whether the `sub-`/`ses-` labels of a path are BIDS labels.
+
+    Those of its folders, and of its file name, which starts with
+    `sub-<label>` (`anat/ .nii.gz` has none).
+    """
     parts = rel.split("/")
     if not parts[0].startswith("sub-") or not LABEL.fullmatch(parts[0][4:]):
         return False
-    return len(parts) < 3 or not parts[1].startswith("ses-") or \
-        bool(LABEL.fullmatch(parts[1][4:]))
+    if len(parts) >= 3 and parts[1].startswith("ses-") and \
+            not LABEL.fullmatch(parts[1][4:]):
+        return False
+    name = parts[-1]
+    if not name.startswith("sub-"):
+        return False
+    entities = name.split(".", 1)[0].split("_")[:-1] or \
+        [name.split(".", 1)[0]]
+    for entity in entities:
+        key, _, value = entity.partition("-")
+        if key in ("sub", "ses") and not LABEL.fullmatch(value):
+            return False
+    return True
 
 
 def read_templates(ctx: RoastContext, collection: Collection) -> dict:
@@ -717,6 +809,44 @@ def archive_notes(collection: Collection, path: Path, pending: dict,
 
 
 # ----------------------------------------------------------------------
+#   Subjects
+# ----------------------------------------------------------------------
+
+def roasted_subjects(layout) -> set[str]:
+    """Subjects seen by the archive shards, or on disk."""
+    raw = Path(layout.raw)
+    found = {p.name[4:] for p in raw.glob("sub-*")} if raw.is_dir() \
+        else set()
+    for task, record in read_task_states(layout.state).items():
+        if task.startswith("roast/raw/"):
+            found |= set((record.get("seen") or {}).get("sub") or ())
+    return found
+
+
+def check_subjects(layout, sub, collection: Collection) -> None:
+    """
+    Check `--sub` after a roast (`bids.harvest.check_selected_subjects`).
+
+    Parameters
+    ----------
+    layout : Layout
+        The roasted dataset
+    sub : iterable of str
+        The selected labels (without `sub-`)
+    collection : Collection
+
+    Raises
+    ------
+    UsageError
+        If no archive holds any selected subject (nothing on disk, no
+        shard saw it); some of them: a warning
+    """
+    check_selected_subjects(
+        Selection(sub=list(sub)), (), found=roasted_subjects(layout),
+        place=f"the archives of {collection.name}")
+
+
+# ----------------------------------------------------------------------
 #   Python API
 # ----------------------------------------------------------------------
 
@@ -738,15 +868,28 @@ def python_roast(site: str):
     -------
     callable
         `roast(root, keys=..., sub=..., ...) -> RoastReport`
-        (`roast.run.python_api`)
+        (`roast.run.python_api`); a `sub` that no archive holds is a
+        `UsageError` after the roast (`check_subjects`), as on the
+        command line
     """
     collection = COLLECTIONS[site]
 
     def options(keys):
         return {"collection": site}
 
-    return python_api(roast_prime, collection.key_aliases(),
-                      folder=collection.folder,
-                      templates=collection.templates,
-                      width=collection.width, example=1,
-                      options=options, module=__name__)
+    api = python_api(roast_prime, collection.key_aliases(),
+                     folder=collection.folder,
+                     templates=collection.templates,
+                     width=collection.width, example=1,
+                     options=options, module=__name__)
+
+    @functools.wraps(api)
+    def roast(root, **kwargs):
+        report = api(root, **kwargs)
+        labels = subject_labels(as_list(kwargs.get("sub", ())),
+                                collection.width)
+        check_subjects(resolve_layout(root, kwargs.get("layout")), labels,
+                       collection)
+        return report
+
+    return roast

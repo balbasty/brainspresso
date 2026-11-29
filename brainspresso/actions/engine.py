@@ -509,6 +509,10 @@ class Report:
         `{tag: {outcome: n}}`
     errors : list[tuple[str, str, str]]
         `(tag, name, message)` of every error
+    notes : list[tuple[str, str, str]]
+        `(tag, name, message)` of every action done with a message (a
+        note of a roaster), those of shards run in workers and of
+        shards skipped as unchanged (their task record) included
     outputs : list[Path]
         Outputs written or found already there
     digests : dict[Path, str]
@@ -524,6 +528,7 @@ class Report:
         default_factory=lambda: defaultdict(Counter)
     )
     errors: list[tuple[str, str, str]] = field(default_factory=list)
+    notes: list[tuple[str, str, str]] = field(default_factory=list)
     outputs: list[Path] = field(default_factory=list)
     digests: dict[Path, str] = field(default_factory=dict)
     progress: dict[str, tuple[int, int | None]] = field(default_factory=dict)
@@ -567,7 +572,7 @@ class _Reporter:
 
     def outcome(self, tag, path, outcome, message="") -> None:
         if self.tasks:
-            self.tasks[-1].outcome(tag, outcome, message)
+            self.tasks[-1].outcome(tag, outcome, message, path)
         self._outcome(tag, path, outcome, message)
 
     def progress(self, tag, total=None, advance=0) -> None:
@@ -634,6 +639,8 @@ class _MainReporter(_Reporter):
             row.update({"message": message, "errors": counts["error"]})
         elif outcome == "skipped":
             row["skipped"] = counts["skipped"]
+        elif outcome == "done" and message:
+            self.report.notes.append((tag, path, message))
         self._show(row)
 
     def _progress(self, tag, total=None, advance=0):
@@ -697,6 +704,8 @@ class _MainReporter(_Reporter):
             self._progress(group, total, advance)
         outputs = (self.root / p for p in record.get("outputs") or [])
         self._outputs(p for p in outputs if expects is None or expects(p))
+        for tag_, path, message in record.get("notes") or []:
+            self.report.notes.append((tag_, path, message))
         self._show({"modality": tag, "path": name, "status": "skipped",
                     "message": "unchanged since the last run"})
 
@@ -758,11 +767,15 @@ class _TaskState:
         except OSError as e:          # progress is a convenience
             lg.warning(f"Could not write the state of {self.task}: {e}")
 
-    def outcome(self, tag, outcome, message="") -> None:
+    def outcome(self, tag, outcome, message="", path="") -> None:
         counts = self.record["counts"].setdefault(tag, {})
         counts[outcome] = counts.get(outcome, 0) + 1
         if outcome == "error" and not self.record["error"]:
             self.record["error"] = message
+        if outcome == "done" and message:
+            # (notes: replayed when the shard is skipped, `skipped_task`)
+            self.record.setdefault("notes", []).append(
+                [tag, str(path), message])
         if time.monotonic() - self.last > WRITE_INTERVAL:
             self.write()
 

@@ -39,6 +39,7 @@ from roast_utils import (
     read_tsv,
 )
 
+from brainspresso.actions.state import read_task_states
 from brainspresso.bids.layout import BIDS_VERSION
 from brainspresso.datasets import catalog
 from brainspresso.datasets.indi.prime import (
@@ -56,6 +57,7 @@ from brainspresso.datasets.indi.prime.dataset import (
     PrimeDataset,
     dataset,
 )
+from brainspresso.errors import UsageError
 from brainspresso.roast.tables import TableError
 from brainspresso.sources import fcp
 from brainspresso.sources.index import ArchiveIndex
@@ -69,6 +71,8 @@ DATA = Path(__file__).parent / "data" / "prime"
 roast = roaster.python_roast("ecnu")
 W = "site-ecnu"
 S1, S2, S3 = "032209", "032210", "032211"
+#: The curated tables, in messages
+PKG = "brainspresso-prime-data package (`prime-data` extra)"
 
 #: A synthetic page table (not the real one: its digest differs)
 CSV = ("Subject ID,Age (years),Weight (kg),Sex\r\n"
@@ -609,7 +613,7 @@ def test_participants_fallback(tmp_path, text, why):
     assert tables.participants == phenotype.read_bundled(
         ECNU.fallback, phenotype.header(ECNU))
     assert why in tables.notes[0]
-    assert "shipped with brainspresso is used" in tables.notes[1]
+    assert f"table of the {PKG} is used" in tables.notes[1]
 
 
 def test_participants_without_page_table(tmp_path, capsys):
@@ -624,7 +628,7 @@ def test_participants_without_page_table(tmp_path, capsys):
         out = capsys.readouterr().out
         assert "Notes (2):" in out
         assert "ecnu-kwok.csv not found in sourcedata/phenotype/" in out
-        assert "shipped with brainspresso is used" in out
+        assert f"{PKG} is used" in out
     original = layout_of(root).original(root / "participants.tsv")
     assert original.read_text() == ECNU.fallback.read_text()
     chen = COLLECTIONS["ecnu-chen"]
@@ -643,7 +647,12 @@ def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
     make_source(root, csv=None)
     bx("prime-ecnu", "roast", "--out", root, "--keys", "meta", "T1w")
     out = capsys.readouterr().out
-    assert "the prime-data extra" in out and "pip install" in out
+    # one note: why the page table is not used, and what is done (the
+    # other: the member outside the subject folders)
+    notes = out.split("Notes (2):\n", 1)[1].splitlines()
+    [note] = [n for n in notes if "participants" in n]
+    assert "ecnu-kwok.csv not found" in note
+    assert PKG in note and "pip install" in note
     assert read_tsv(root / "participants.tsv") == [
         ["participant_id", "species", "sex", "age", "weight"],
         [f"sub-{S1}", "Macaca mulatta", "n/a", "n/a", "n/a"],
@@ -982,7 +991,7 @@ def test_harvest_page_table_missing(tmp_path, host, caplog):
     bx("prime-ecnu", "roast", tmp_path, "--keys", "meta")
     assert read_tsv(layout_of(root).original(
         raw_file(root, "participants.tsv")))[1][0] == "sub-032209"
-    assert "shipped with brainspresso" in caplog.text
+    assert f"{PKG} is used" in caplog.text
 
 
 def test_harvest_archive_missing_from_bucket(tmp_path, host):
@@ -1010,7 +1019,7 @@ def test_info(capsys):
                  "archives: ecnu.tar.gz", "files/ecnu-kwok.csv"):
         assert text in out
     bx("prime-ecnu-chen", "info")
-    assert "table shipped with brainspresso" in capsys.readouterr().out
+    assert f"curated table of the {PKG}" in capsys.readouterr().out
 
 
 def index_of(name: str, data: bytes):
@@ -1022,7 +1031,7 @@ def index_of(name: str, data: bytes):
                         built={"date": "2026-11-29", "by": "test"})
 
 
-def test_harvest_sub_with_indexes(tmp_path, host, monkeypatch):
+def test_harvest_sub_with_indexes(tmp_path, host, monkeypatch, caplog):
     """With bundled indexes (#54): harvest takes `--sub`, skips the
     archives of a collection that hold no selected subject (recorded:
     the roast does not report them missing), and refuses a `--sub` that
@@ -1057,9 +1066,11 @@ def test_harvest_sub_with_indexes(tmp_path, host, monkeypatch):
     assert not report.errors, report.errors
     assert raw_tree(root) >= {ses("032212", "func",
                                   "task-rest_run-1_bold.nii.gz")}
-    # a roast of a subject of the skipped archive: it is missing
-    report = roaster.python_roast("ecnu")(root, sub=[int(S1)], display=False)
-    assert [e[1] for e in report.errors] == ["ecnu.tar.gz"]
+    # a roast of a subject of the skipped archive: it is missing (an
+    # error), and no archive on disk holds it (a `UsageError`)
+    with pytest.raises(UsageError, match="No selected subject"):
+        roaster.python_roast("ecnu")(root, sub=[int(S1)], display=False)
+    assert "ecnu.tar.gz not found" in caplog.text
 
 
 def test_roast_sub_that_no_archive_holds(tmp_path, capsys):
@@ -1071,3 +1082,160 @@ def test_roast_sub_that_no_archive_holds(tmp_path, capsys):
     assert "No selected subject is in the archives of prime-ecnu: 099999" \
         in capsys.readouterr().err
     bx("prime-ecnu", "roast", "--out", root, "--sub", S1, "99999")
+
+
+# ----------------------------------------------------------------------
+#   Review follow-ups of #55
+# ----------------------------------------------------------------------
+
+def test_help_of_a_licence_not_in_the_table():
+    """Any SPDX id (or `LicenseRef-`): the help names its licence_name"""
+    c = dataclasses.replace(ECNU, licence="LicenseRef-custom",
+                            licence_name="Custom", licence_url="u",
+                            licence_terms="t")
+    assert "* **License**       Custom" in PrimeDataset(c).help
+
+
+def two_archives(root):
+    """`ecnu.tar.gz` and `part2.tar.gz`, each with notes of its own"""
+    make_source(root)
+    make_tar(root / "sourcedata" / "part2.tar.gz", {
+        func("032212", "task-rest_run-1_bold.nii.gz"):
+            nii_bytes((2, 2, 2, 3), tr=2.0),
+        anat("032212", "run-1_T2w.json"): js({}),
+        f"{W}/sub-032212/ses-001/anat/ .nii.gz": nii_bytes(),
+    })
+
+
+@pytest.mark.parametrize("jobs", [1, 2])
+def test_notes_of_workers_and_of_skipped_shards(tmp_path, monkeypatch,
+                                                capsys, jobs):
+    """The notes of the archives: those of shards run in worker processes
+    (`--jobs 2`), and again those of shards skipped as unchanged"""
+    monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
+        ECNU, archives=("ecnu.tar.gz", "part2.tar.gz")))
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    two_archives(root)
+    opened = open_spy(monkeypatch, roaster)
+    outputs = []
+    for _ in range(2):
+        bx("prime-ecnu", "roast", "--out", root, "--jobs", str(jobs))
+        out = capsys.readouterr().out
+        outputs.append(out.split("Notes (", 1)[1])
+    if jobs == 1:       # (the second run skips both shards)
+        assert sorted(opened) == ["ecnu.tar.gz", "part2.tar.gz"]
+    # (kept in the records of the shards)
+    states = read_task_states(layout_of(root).state)
+    assert all(states[f"roast/raw/{name}"]["notes"]
+               for name in ("ecnu.tar.gz", "part2.tar.gz"))
+    assert outputs[0] == outputs[1]
+    notes = outputs[0]
+    for text in ("1 sidecar(s) of ecnu.tar.gz without an image",
+                 "1 member(s) of ecnu.tar.gz outside the subject folders",
+                 "1 sidecar(s) of part2.tar.gz without an image",
+                 "1 member(s) of part2.tar.gz outside the subject folders"):
+        assert text in notes, text
+    # (the Python API: `Report.notes`)
+    report = roast(root, display=False, jobs=jobs)
+    assert {m for _, _, m in report.notes if "part2.tar.gz" in m}
+
+
+def test_member_without_a_file_name_label(tmp_path):
+    """`anat/ .nii.gz` is not a BIDS name: skipped (a note)"""
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_tar(root / "sourcedata" / "ecnu.tar.gz", {
+        anat(S1, "run-1_T1w.nii.gz"): nii_bytes(),
+        f"{W}/sub-{S1}/ses-001/anat/ .nii.gz": nii_bytes(),
+        f"{W}/sub-{S1}/ses-001/anat/sub-_T1w.nii.gz": nii_bytes(),
+    })
+    report = roast(root, keys=["T1w"], display=False)
+    assert not report.errors, report.errors
+    assert raw_tree(root) == {ses(S1, "anat", "run-1_T1w.nii.gz")}
+    [note] = [m for _, _, m in report.notes if "member(s)" in m]
+    assert "2 member(s) of ecnu.tar.gz" in note
+    assert roaster.bids_labels(ses(S1, "anat", "run-1_T1w.nii.gz"))
+    assert roaster.bids_labels(f"sub-{S1}/sub-{S1}_sessions.tsv")
+    assert not roaster.bids_labels(f"sub-{S1}/anat/ .nii.gz")
+    assert not roaster.bids_labels(f"sub-{S1}/anat/sub-{S1}_ses-a b_T1w.nii")
+
+
+def test_sidecar_with_nan(tmp_path):
+    """NaN or Infinity in a sidecar (not JSON): the key dropped, a note"""
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_tar(root / "sourcedata" / "ecnu.tar.gz", {
+        anat(S1, "run-1_T1w.nii.gz"): nii_bytes(),
+        anat(S1, "run-1_T1w.json"):
+            b'{"EchoTime": NaN, "A": 1, "B": [1, -Infinity]}',
+    })
+    report = roast(root, keys=["T1w"], display=False)
+    assert not report.errors, report.errors
+    text = raw_file(root, ses(S1, "anat", "run-1_T1w.json")).read_text()
+
+    def strict(value):
+        raise ValueError(value)
+
+    assert json.loads(text, parse_constant=strict) == {"A": 1}
+    [note] = [m for _, _, m in report.notes if "finite" in m]
+    assert "EchoTime, B not a finite number" in note
+
+
+def test_python_roast_sub_that_no_archive_holds(tmp_path):
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    with pytest.raises(UsageError, match="No selected subject is in the "
+                                         "archives of prime-ecnu: 000999"):
+        roast(root, sub=["999"], display=False)
+    report = roast(root, sub=[int(S1), 999], display=False)
+    assert not report.errors, report.errors
+
+
+def archive_tables_collection(monkeypatch):
+    """`participants="archive"`, the tables in an archive of their own"""
+    monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
+        ECNU, participants="archive",
+        archives=("ecnu.tar.gz", "tables.tar.gz")))
+
+
+def test_tables_archive_skipped_by_harvest(tmp_path, monkeypatch, capsys):
+    """`harvest --keys raw --sub` skipped the archive of the tables: the
+    note names it, and how to get it (not "roast its images once")"""
+    archive_tables_collection(monkeypatch)
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    state = Path(layout_of(root).state)
+    state.mkdir(parents=True, exist_ok=True)
+    (state / "skipped_archives.json").write_text(json.dumps(
+        {"tables.tar.gz": {"source": "s3", "subjects": []}}))
+    bx("prime-ecnu", "roast", "--out", root, "--sub", S1)
+    out = capsys.readouterr().out
+    assert "not harvested, tables.tar.gz may hold the tables of the " \
+           "collection" in out
+    assert "--keys meta" in out and "roast its images once" not in out
+
+
+def test_phenotype_tables_of_the_archive_repaired(tmp_path, monkeypatch):
+    """A `phenotype/` row whose participant_id has no `sub-`: repaired as
+    in `participants.tsv`, kept in the visible table"""
+    monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
+        ECNU, participants="archive"))
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    make_tar(root / "sourcedata" / "ecnu.tar.gz", {
+        f"{W}/participants.tsv": b"participant_id\tsex\n032209\tM\n"
+                                 b"032210\tF\n",
+        f"{W}/phenotype/scores.tsv": b"participant_id\tscore\n"
+                                     b"sub-032209\t1\n032210\t2\n",
+        **{k: v for k, v in members().items()
+           if f"/sub-{S3}/" not in k and "/sub-" in k},
+    })
+    report = roaster.python_roast("ecnu")(root, display=False)
+    assert not report.errors, report.errors
+    assert read_tsv(root / "phenotype" / "scores.tsv") == [
+        ["participant_id", "score"], ["sub-032209", "1"],
+        ["sub-032210", "2"]]

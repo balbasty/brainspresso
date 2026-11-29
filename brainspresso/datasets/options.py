@@ -937,6 +937,9 @@ class LayoutOptions(OptionGroup):
         """
         value = self.layout
         if self.site_layout is not None:
+            default = getattr(dataset, "default_layout", None) or ""
+            if value is None and default.startswith("sites"):
+                value = "sites"     # (the dataset's default: sites)
             if value != "sites":
                 raise UsageError(
                     f"--site-layout requires --layout sites (use "

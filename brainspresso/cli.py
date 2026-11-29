@@ -131,11 +131,13 @@ def build_app(first: str | None = None, *, all: bool = False,
     app = root_app(loader)
     for name, (_, summary) in CATALOG.items():
         if all or name == first:
+            # (its own `help_group`; a broken stub: from the catalog)
             sub = dataset_app(name, loader)
         else:
             sub = cyclopts.App(name=name, help=summary)
-        # panel of `bx --help` (`Dataset.help_group`, from the catalog)
-        sub.group = GROUPS.get(name, DEFAULT_GROUP)
+        if not sub.group:
+            # panel of `bx --help` (`Dataset.help_group`, from the catalog)
+            sub.group = GROUPS.get(name, DEFAULT_GROUP)
         app.command(sub, name=name)
     return app
 
@@ -156,8 +158,15 @@ def _toml(value) -> str:
 EFFECTIVE = {"sidecars": "yes", "lock-wait": 0}
 
 
-def _line(key: str, value, origin) -> str:
-    """`key = value  # origin` (a comment if unset: TOML has no null)."""
+def _line(key: str, value, origin, dataset=None) -> str:
+    """
+    `key = value  # origin` (a comment if unset: TOML has no null).
+
+    An unset `layout` of a dataset with a `default_layout` shows it.
+    """
+    if value is None and key == "layout" and \
+            getattr(dataset, "default_layout", None) is not None:
+        return f"{key} = {_toml(dataset.default_layout)}  # dataset default"
     if value is None:
         value = EFFECTIVE.get(key)
     if value is None:
@@ -267,7 +276,7 @@ def show_options(loader: Loader, name: str, tokens=()) -> None:
                 elif group is not None and option.field == "lock_wait":
                     value = lock_wait(group)
             origin = origins.get(key, Origin("built-in"))
-            print(_line(key, value, origin))
+            print(_line(key, value, origin, dataset))
         print()
 
 
@@ -326,7 +335,7 @@ def show_unbound(loader: Loader, dataset, command: str, tokens=()) -> None:
         else:
             value, origin = found.get(key, (option.default,
                                             Origin("built-in")))
-        print(_line(key, value, origin))
+        print(_line(key, value, origin, dataset))
     print()
 
 

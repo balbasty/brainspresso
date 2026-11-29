@@ -586,6 +586,20 @@ class Dataset:
     commands: ClassVar[tuple] = ("harvest", "roast", "compost", "info")
     arguments: ClassVar[tuple] = ()
 
+    def __init_subclass__(cls, **kwargs):
+        """Check the declarations of a subclass (`default_layout`)."""
+        super().__init_subclass__(**kwargs)
+        cls.check_default_layout()
+
+    @classmethod
+    def check_default_layout(cls) -> None:
+        """Raise `TypeError` if `default_layout` is not one of `layouts`."""
+        default = cls.default_layout
+        if default is not None and default not in cls.layouts:
+            raise TypeError(
+                f"{cls.__name__}.default_layout {default!r} is not one of "
+                f"its layouts: {', '.join(cls.layouts)}")
+
     def __init__(self, **arguments):
         self.bound = dict(arguments)
 
@@ -918,6 +932,7 @@ class Dataset:
         if layout is not None and layout not in self.layouts:
             raise UsageError(f"Layout {layout!r} is not available for "
                              f"{self.name}: {', '.join(self.layouts)}")
+        type(self).check_default_layout()
         kind, child = parse_layout(layout)
         kwargs = {"child_kind": child} if kind == "sites" and child else {}
         return resolve_layout(root, kind, default=self.default_layout,

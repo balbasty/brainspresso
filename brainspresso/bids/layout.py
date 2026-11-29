@@ -904,6 +904,9 @@ def resolve_layout(
     per-dataset default, `Dataset.default_layout`), else
     DEFAULT_LAYOUT.
 
+    The child kind of a `sites:<kind>` default applies only if the
+    caller gives no `child_kind`; a default that is not `sites` drops it.
+
     Raises `LayoutError` if `layout` is given and differs from the
     detected one.
     """
@@ -918,8 +921,10 @@ def resolve_layout(
     if found is None:
         if not layout and default:
             layout, child = parse_layout(default)
-            if child:
-                kwargs = {**kwargs, "child_kind": child}
+            if layout != "sites":
+                kwargs.pop("child_kind", None)
+            elif child and kwargs.get("child_kind") is None:
+                kwargs["child_kind"] = child
         return make_layout(layout, root, **kwargs)
     if layout and found.kind != layout:
         raise LayoutError(

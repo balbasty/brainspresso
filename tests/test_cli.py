@@ -8,8 +8,10 @@ The command line built from `Dataset` classes (step 4).
   help is the full help; `python -m brainspresso[.cli]` works.
 """
 import importlib
+import io
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +20,9 @@ from typing import Annotated
 import pytest
 from cli_utils import bx
 from cyclopts import CycloptsError, Parameter
+from rich.box import ROUNDED
+from rich.console import Console
+from rich.panel import Panel
 
 from brainspresso import cli
 from brainspresso.bids.harvest import record_run
@@ -846,16 +851,49 @@ class _Collection(Dataset):
     help_group = "PRIME-DE collections"
 
 
+#: Top border of a help panel, whatever its box: rich draws "╭─ Title ─╮",
+#: "┌─ Title ─┐" on legacy Windows consoles (`rich.box.substitute`), or
+#: "+- Title -+" on ASCII-only ones
+_PANEL_TOP = re.compile(r"^(\S)(\S) (.+?) \2+\S$")
+
+
 def _panels(text: str) -> dict[str, str]:
     """`{title: body}` of the panels of a help."""
     out, title = {}, None
     for line in text.splitlines():
-        if line.startswith("╭─"):
-            title = line.strip("╭─╮ ")
+        top = _PANEL_TOP.match(line.rstrip())
+        if top:
+            title = top.group(3)
             out[title] = ""
         elif title is not None:
             out[title] += line + "\n"
     return out
+
+
+class _Encoded(io.StringIO):
+    """A text file of an encoding (rich draws ASCII boxes if not UTF)."""
+
+    def __init__(self, encoding):
+        super().__init__()
+        self._encoding = encoding
+
+    @property
+    def encoding(self):
+        return self._encoding
+
+
+@pytest.mark.parametrize("legacy_windows", [False, True])
+@pytest.mark.parametrize("encoding", ["utf-8", "cp1252"])
+def test_panels_of_any_box(legacy_windows, encoding):
+    """`_panels` reads the boxes of every platform (rich substitutes)."""
+    console = Console(file=_Encoded(encoding), width=40,
+                      legacy_windows=legacy_windows, force_terminal=False)
+    for title, body in (("Origins", "ixi"), ("PRIME-DE collections", "x")):
+        console.print(Panel(body, title=title, title_align="left",
+                            box=ROUNDED))
+    text = console.file.getvalue()
+    assert set(_panels(text)) == {"Origins", "PRIME-DE collections"}, text
+    assert "ixi" in _panels(text)["Origins"]
 
 
 def test_help_groups_of_the_catalog():
@@ -872,8 +910,10 @@ def test_root_help_panels(monkeypatch, capsys):
     monkeypatch.setitem(catalog.CATALOG, "prime-toy",
                         ("brainspresso.datasets.nowhere:X", "Toy PRIME"))
     monkeypatch.setitem(catalog.GROUPS, "prime-toy", _Collection.help_group)
-    with pytest.raises(SystemExit):
+    try:
         main(["--help"])
+    except SystemExit:          # (cyclopts >= 4 exits after the help)
+        pass
     panels = _panels(capsys.readouterr().out)
     assert "prime-toy" in panels["PRIME-DE collections"]
     assert "prime-toy" not in panels["Origins"]
@@ -954,8 +994,10 @@ def test_default_layout_of_sites(tmp_path):
 
 def test_default_layout_help_and_info(flat_ixi, capsys):
     app = register(IXI())
-    with pytest.raises(SystemExit):
+    try:
         app(["harvest", "--help"])
+    except SystemExit:          # (cyclopts >= 4 exits after the help)
+        pass
     out = " ".join(capsys.readouterr().out.split())
     assert 'else "flat"' in out.replace("│ ", "")
     bx("ixi", "info")
@@ -963,3 +1005,61 @@ def test_default_layout_help_and_info(flat_ixi, capsys):
     for name in CATALOG:
         dataset = load(name)
         assert dataset.default_layout in (None, *dataset.layouts), name
+
+
+def test_registered_dataset_uses_its_own_help_group(monkeypatch):
+    """A loaded dataset's own `help_group`, even if `GROUPS` lacks it."""
+    assert [getattr(g, "name", g) for g in register(_Collection()).group] \
+        == ["PRIME-DE collections"]
+    monkeypatch.setitem(catalog.CATALOG, "prime-toy",
+                        ("brainspresso.datasets.nowhere:X", "Toy PRIME"))
+    assert "prime-toy" not in catalog.GROUPS
+    monkeypatch.setattr(cli, "load", lambda name: _Collection())
+    app = cli.build_app("prime-toy")
+    assert [getattr(g, "name", g) for g in app["prime-toy"].group] == [
+        "PRIME-DE collections"]
+    # the unloaded placeholder: from the catalog (default panel)
+    app = cli.build_app("ixi")
+    assert [getattr(g, "name", g) for g in app["prime-toy"].group] == [
+        "Origins"]
+
+
+def test_site_layout_with_a_sites_default(monkeypatch):
+    """`--site-layout X` alone is `sites:X` if the default is sites."""
+    nki = load("nki-rs")
+    with pytest.raises(UsageError, match="requires --layout sites"):
+        opt.LayoutOptions(site_layout="flat").value(nki)
+    monkeypatch.setattr(type(nki), "default_layout", "sites")
+    assert opt.LayoutOptions(site_layout="flat").value(nki) == "sites:flat"
+    assert opt.LayoutOptions(layout="sites",
+                             site_layout="flat").value(nki) == "sites:flat"
+    with pytest.raises(UsageError, match="requires --layout sites"):
+        opt.LayoutOptions(layout="study", site_layout="flat").value(nki)
+
+
+def test_default_layout_must_be_a_layout(monkeypatch, tmp_path):
+    with pytest.raises(TypeError, match="not one of its layouts"):
+        class Bad(Dataset):
+            name = "bad"
+            default_layout = "sites"
+    # (set after the class body: checked when the layout is resolved)
+    monkeypatch.setattr(IXI, "default_layout", "sites")
+    with pytest.raises(TypeError, match="not one of its layouts"):
+        IXI().layout(tmp_path / "IXI")
+
+
+def test_default_layout_keeps_the_callers_child_kind(tmp_path):
+    layout = resolve_layout(tmp_path / "a", None, default="sites:flat",
+                            child_kind="study")
+    assert layout.kind == "sites" and layout.child_kind == "study"
+    layout = resolve_layout(tmp_path / "b", None, default="sites:flat",
+                            child_kind=None)
+    assert layout.child_kind == "flat"
+    # a default that is not sites: no child kind
+    assert resolve_layout(tmp_path / "c", None, default="flat",
+                          child_kind="study").kind == "flat"
+
+
+def test_config_show_reports_the_default_layout(flat_ixi, capsys):
+    bx("config", "show", "ixi", "harvest")
+    assert 'layout = "flat"  # dataset default' in capsys.readouterr().out

@@ -3988,5 +3988,11 @@ up as an XPASS failure once fixed (then drop the marker).
   under every value the user gives (command line, then
   `BRAINSPRESSO_OPT_*`, then config files) and under the detected layout
   of an existing dataset (`resolve_layout(default=)`; §6, "Layouts");
-  `info` prints it when set, the `--layout` help names it. No dataset
-  changes either attribute yet.
+  `info` and `bx config show` print it when set (`layout = "sites"  #
+  dataset default`), the `--layout` help names it. It must be one of
+  `layouts` (`TypeError` at class creation, `Dataset.check_default_layout`);
+  a caller's `child_kind` wins over that of a `sites:<kind>` default; with
+  a `sites` default the deprecated `--site-layout X` alone means
+  `sites:X`. `register` gives the app the dataset's own `help_group`
+  (datasets outside the catalog too); `GROUPS` serves the placeholders
+  and broken stubs. No dataset changes either attribute yet.

@@ -11,7 +11,7 @@ Anatomical, resting-state functional, field map and diffusion-weighted MRI of 19
 | Command | `bx prime-ucdavis` |
 | Folder | `PRIME-DE/ucdavis/` |
 | Species | *Macaca mulatta* |
-| Sample | 19 monkeys, 18.5-22.5 years, 7.28-14.95 kg, all female |
+| Sample | 19 monkeys, 18.6-22.5 years, 7.28-12.62 kg, 19 female |
 | Modalities | T1w, T2w, fMRI, field maps, DWI |
 | Scanner | Siemens Skyra 3 T, 4-channel clamshell coil |
 | Access | Open (S3) |
@@ -32,7 +32,7 @@ Anatomical, resting-state functional, field map and diffusion-weighted MRI of 19
 | `dwi` | listed on the INDI page (not in the sampled members) |
 | `meta` | `participants.tsv`: species, sex, age, weight, housing |
 
-Subject labels have 6 digits (`sub-032125`), session labels 3 (`ses-001`). Images come with their JSON sidecars.
+Subject labels have 6 digits (`sub-032125`), session labels 3 (`ses-001`). The sampled members have no JSON sidecar.
 
 These names are those of the first members of the archive (its first 32 MB, the first subject or subjects); keys that they do not show come from the modalities of the INDI page. The other members are expected to follow the same pattern, with the generic repairs (see [PRIME-DE](index.md#conversion)).
 

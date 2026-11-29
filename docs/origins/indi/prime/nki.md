@@ -37,7 +37,7 @@ These names are those of the first members of the archive (its first 32 MB, the 
 
 See [PRIME-DE](index.md#conversion). `run_1_ce-mion` becomes `ce-mion_run-1` (dash and entity order). The page's table of sessions (`nki_mion.csv`) gives `sub-<label>/sub-<label>_sessions.tsv`, with a `mion` column (whether the session used the contrast agent MION). The first subject, `sub-032144`, has the label of the first subject of [`prime-princeton`](princeton.md).
 
-The participants and sessions tables are the tables of the INDI page ([`nki.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/nki.csv), [`nki_mion.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/nki_mion.csv)), with the column `mion` besides `species`, `sex`, `age`, `weight`.
+The participants and sessions tables are the tables of the INDI page ([`nki.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/nki.csv), [`nki_mion.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/nki_mion.csv)); the sessions tables have the column `mion`.
 
 ## How to cite
 

@@ -11,7 +11,7 @@ Anatomical (T1w, T2w) and diffusion-weighted MRI of 4 anaesthetised rhesus macaq
 | Command | `bx prime-amu` |
 | Folder | `PRIME-DE/amu/` |
 | Species | *Macaca mulatta* |
-| Sample | 4 monkeys, 7-8 years, 7.5-12.5 kg, 3 male, 1 female |
+| Sample | 4 monkeys, 7.5-12.5 kg, 3 male, 1 female; from the INDI page: 7-8 years |
 | Modalities | T1w, T2w, DWI |
 | Scanner | Siemens Prisma 3 T, 11 cm loop receive coil |
 | Access | Open (S3) |

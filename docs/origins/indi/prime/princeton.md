@@ -11,7 +11,7 @@ Anatomical and diffusion-weighted MRI (and, in the table of collections, T2w, re
 | Command | `bx prime-princeton` |
 | Folder | `PRIME-DE/princeton/` |
 | Species | *Macaca mulatta* |
-| Sample | 2 monkeys, 3 years, 4.7-5.5 kg, both male |
+| Sample | 2 monkeys, 4.7-5.5 kg, 2 male; from the INDI page: 3 years |
 | Modalities | T1w, T2w, fMRI, field maps, DWI |
 | Scanner | Siemens Prisma VE11C 3 T, Siemens 11 cm loop coil |
 | Access | Open (S3) |

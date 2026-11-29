@@ -11,7 +11,7 @@ Anatomical MRI (T1w, from an MP2RAGE sequence, and T2w) of 3 anaesthetised macaq
 | Command | `bx prime-mcgill` |
 | Folder | `PRIME-DE/mcgill/` |
 | Species | *Macaca fascicularis*, *Macaca mulatta* |
-| Sample | 3 monkeys (1 rhesus, 2 cynomolgus), 10-12 years, 4.5-5 kg, all female |
+| Sample | 3 monkeys (1 rhesus, 2 cynomolgus), 10-12 years, 4.5-5 kg, 3 female |
 | Modalities | T1w, T2w |
 | Scanner | Siemens Trio 3 T, custom 8-channel phased-array receive coil |
 | Access | Open (S3) |

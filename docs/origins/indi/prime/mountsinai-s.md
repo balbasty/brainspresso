@@ -12,7 +12,7 @@ Anatomical (MP2RAGE inversions, T2w) and diffusion-weighted MRI of anaesthetised
 | INDI page name | `mssm2` |
 | Folder | `PRIME-DE/mountsinai-s/` |
 | Species | *Macaca mulatta* |
-| Sample | 6 monkeys (5 in the table), 5.3-6.3 years, 7.70-11.00 kg, all male |
+| Sample | 5 monkeys, 5.3-6.3 years, 7.7-11 kg, 5 male; from the INDI page: 6 monkeys |
 | Modalities | T1w, T2w, DWI |
 | Scanner | Siemens Skyra 3 T, 4-channel clamshell coil |
 | Access | Open (S3) |

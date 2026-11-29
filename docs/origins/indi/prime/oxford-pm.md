@@ -12,7 +12,7 @@ Post-mortem diffusion-weighted MRI of the brains of 6 rhesus macaques, scanned a
 | INDI page name | `oxford2` |
 | Folder | `PRIME-DE/oxford-pm/` |
 | Species | *Macaca mulatta* |
-| Sample | 6 brains, 4.03-15.81 years at death, 4 male, 2 female |
+| Sample | 6 monkeys, 4 male, 2 female; from the INDI page: brains scanned post-mortem, 4.03-15.81 years at death |
 | Modalities | DWI |
 | Scanner | Agilent 7 T, 72 mm quadrature birdcage coil |
 | Access | Open (S3) |
@@ -29,7 +29,7 @@ Post-mortem diffusion-weighted MRI of the brains of 6 rhesus macaques, scanned a
 | `dwi` | `sub-<label>/ses-<label>/dwi/sub-<label>_ses-<label>_run-<n>_dwi.nii.gz` |
 | `meta` | `participants.tsv`: species, sex, age, weight, age_at_death |
 
-Subject labels have 6 digits (`sub-032317`), session labels 3 (`ses-001`). Images come with their JSON sidecars.
+Subject labels have 6 digits (`sub-032317`), session labels 3 (`ses-001`). The sampled members have no JSON sidecar.
 
 These names are those of the first members of the archive (its first 32 MB, the first subject or subjects); keys that they do not show come from the modalities of the INDI page. The other members are expected to follow the same pattern, with the generic repairs (see [PRIME-DE](index.md#conversion)).
 

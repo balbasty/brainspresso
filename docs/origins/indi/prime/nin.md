@@ -11,7 +11,7 @@ Anatomical (T1w, T2w), field map and resting-state functional MRI of 2 anaesthet
 | Command | `bx prime-nin` |
 | Folder | `PRIME-DE/nin/` |
 | Species | *Macaca mulatta* |
-| Sample | 2 monkeys, 5-6 years, 7.5-10.5 kg, both male |
+| Sample | 2 monkeys, 5 years, 2 male; from the INDI page: 5-6 years, 7.5-10.5 kg |
 | Modalities | T1w, T2w, fMRI, field maps |
 | Scanner | Philips Ingenia 3 T, custom 8-channel phased-array receive coil (KU Leuven) |
 | Access | Open (S3) |

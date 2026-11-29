@@ -11,7 +11,7 @@ Anatomical, resting-state functional, field map and diffusion-weighted MRI of 2 
 | Command | `bx prime-uminn` |
 | Folder | `PRIME-DE/uminn/` |
 | Species | *Macaca mulatta* |
-| Sample | 2 monkeys, over 10 years, both female |
+| Sample | 2 monkeys, 2 female; from the INDI page: over 10 years |
 | Modalities | T1w, T2w, fMRI, field maps, DWI |
 | Scanner | Siemens 7 T, 4-channel clamshell coil |
 | Access | Open (S3) |

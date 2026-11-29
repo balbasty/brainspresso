@@ -152,7 +152,10 @@ AMU = Collection(
         "Neurosciences de la Timone (Marseille). The page also lists a "
         "QSM sequence (3D GRE), not seen in the sampled members."
     ),
-    sample="4 monkeys, 7-8 years, 7.5-12.5 kg, 3 male, 1 female",
+    sample=(
+        "4 monkeys, 7.5-12.5 kg, 3 male, 1 female; from the INDI page: "
+        "7-8 years"
+    ),
     scanner="Siemens Prisma 3 T, 11 cm loop receive coil",
     investigators=(
         "Thomas Brochier", "Pascal Belin", "Frédéric Chavanne",
@@ -197,8 +200,10 @@ ION = Collection(
         "Institute of Neuroscience of the Chinese Academy of Sciences "
         "(Shanghai), with or without a head-only gradient insert (AC88)."
     ),
-    sample="8 monkeys (rhesus and cynomolgus), 3.80-5.99 years, "
-           "5.0-10.2 kg, 7 male, 1 female",
+    sample=(
+        "8 monkeys (4 rhesus, 4 cynomolgus), 3.8-5.81 years, 5-10 kg, 7 "
+        "male, 1 female"
+    ),
     scanner="Siemens Tim Trio 3 T, with or without the head-only gradient "
             "insert AC88; 8-channel phased-array transceiver coils",
     investigators=("Zheng Wang",),
@@ -259,8 +264,10 @@ MCGILL = Collection(
         "McConnell Brain Imaging Centre of the Montreal Neurological "
         "Institute."
     ),
-    sample="3 monkeys (1 rhesus, 2 cynomolgus), 10-12 years, 4.5-5 kg, "
-           "all female",
+    sample=(
+        "3 monkeys (1 rhesus, 2 cynomolgus), 10-12 years, 4.5-5 kg, 3 "
+        "female"
+    ),
     scanner="Siemens Trio 3 T, custom 8-channel phased-array receive coil",
     investigators=("Kelvin Mok", "David Rudko", "Amir Shmuel"),
     funding=("Brain Canada Foundation and Natural Sciences and Engineering "
@@ -297,8 +304,10 @@ MOUNTSINAI_P = Collection(
         "macaques, scanned at the Icahn School of Medicine at Mount Sinai "
         "on a Philips scanner."
     ),
-    sample="9 monkeys (8 rhesus, 1 cynomolgus), 3.4-8.0 years, "
-           "4.70-7.42 kg, 8 male, 1 female",
+    sample=(
+        "9 monkeys (8 rhesus, 1 cynomolgus), 3.4-8 years, 4.7-7.42 kg, "
+        "8 male, 1 female"
+    ),
     scanner="Philips Achieva 3 T, 4-channel phased-array coil",
     investigators=("Paula L. Croxson", "Lazar Fleysher",
                    "Sean Froudist-Walsh"),
@@ -342,8 +351,10 @@ MOUNTSINAI_S = Collection(
         "Medicine at Mount Sinai on a Siemens scanner. The page says 6 "
         "monkeys; its table lists 5."
     ),
-    sample="6 monkeys (5 in the table), 5.3-6.3 years, 7.70-11.00 kg, "
-           "all male",
+    sample=(
+        "5 monkeys, 5.3-6.3 years, 7.7-11 kg, 5 male; from the INDI "
+        "page: 6 monkeys"
+    ),
     scanner="Siemens Skyra 3 T, 4-channel clamshell coil",
     investigators=("Paula L. Croxson", "Lazar Fleysher",
                    "Sean Froudist-Walsh", "Christienne G. Damatac",
@@ -471,7 +482,10 @@ NIN = Collection(
         "of 2 anaesthetised rhesus macaques, scanned at the Netherlands "
         "Institute for Neuroscience (Amsterdam)."
     ),
-    sample="2 monkeys, 5-6 years, 7.5-10.5 kg, both male",
+    sample=(
+        "2 monkeys, 5 years, 2 male; from the INDI page: 5-6 years, "
+        "7.5-10.5 kg"
+    ),
     scanner="Philips Ingenia 3 T, custom 8-channel phased-array receive "
             "coil (KU Leuven)",
     investigators=("P. Christiaan Klink", "Pieter R. Roelfsema"),
@@ -591,7 +605,7 @@ PRINCETON = Collection(
         "anaesthetised rhesus macaques, scanned at the Princeton "
         "Neuroscience Institute."
     ),
-    sample="2 monkeys, 3 years, 4.7-5.5 kg, both male",
+    sample="2 monkeys, 4.7-5.5 kg, 2 male; from the INDI page: 3 years",
     scanner="Siemens Prisma VE11C 3 T, Siemens 11 cm loop coil",
     investigators=("Mark Pinsk", "Sabine Kastner"),
     acknowledgements=(
@@ -634,8 +648,10 @@ SBRI = Collection(
         "rhesus and cynomolgus macaques, scanned at the CERMEP imaging "
         "centre (Lyon) for the Stem Cell and Brain Research Institute."
     ),
-    sample="22 monkeys (16 rhesus, 6 cynomolgus), 3.6-14 years, "
-           "2.4-11.4 kg, 9 male, 13 female",
+    sample=(
+        "22 monkeys (16 rhesus, 6 cynomolgus), 3.6-13.9 years, "
+        "3.35-11.35 kg, 9 male, 13 female"
+    ),
     scanner="Siemens Sonata 1.5 T and Siemens Prisma 3 T",
     investigators=("Emmanuel Procyk", "Charles R.E. Wilson",
                    "Céline Amiez"),
@@ -702,7 +718,7 @@ UCDAVIS = Collection(
         "macaques, scanned at the California National Primate Research "
         "Center (Davis)."
     ),
-    sample="19 monkeys, 18.5-22.5 years, 7.28-14.95 kg, all female",
+    sample="19 monkeys, 18.6-22.5 years, 7.28-12.62 kg, 19 female",
     scanner="Siemens Skyra 3 T, 4-channel clamshell coil",
     investigators=("Mark G. Baxter", "Paula L. Croxson",
                    "John H. Morrison"),
@@ -741,7 +757,7 @@ UMINN = Collection(
         "scanned at the Center for Magnetic Resonance Research of the "
         "University of Minnesota."
     ),
-    sample="2 monkeys, over 10 years, both female",
+    sample="2 monkeys, 2 female; from the INDI page: over 10 years",
     scanner="Siemens 7 T, 4-channel clamshell coil",
     investigators=("Essa Yacoub", "Noam Harel"),
     acknowledgements="We thank Gregor Adriany and Lynn Utecht for their "
@@ -779,7 +795,7 @@ UWO = Collection(
         "Centre for Functional and Metabolic Mapping of the Robarts "
         "Research Institute (University of Western Ontario)."
     ),
-    sample="12 monkeys, 4-8 years, 6.1-11.8 kg, all male",
+    sample="12 monkeys, 4-8 years, 6.1-11.8 kg, 12 male",
     scanner="Siemens Magnetom 7 T, custom 24-channel receive and 8-channel "
             "transmit coil",
     investigators=("Stefan Everling", "Ravi Menon"),
@@ -828,7 +844,10 @@ OXFORD_PM = Collection(
         "macaques, scanned at 7 T at the Wellcome Centre for Integrative "
         "Neuroimaging (WIN), University of Oxford."
     ),
-    sample="6 brains, 4.03-15.81 years at death, 4 male, 2 female",
+    sample=(
+        "6 monkeys, 4 male, 2 female; from the INDI page: brains "
+        "scanned post-mortem, 4.03-15.81 years at death"
+    ),
     scanner="Agilent 7 T, 72 mm quadrature birdcage coil",
     investigators=("Rogier B. Mars", "Jerome Sallet"),
     acknowledgements="Alexandre A. Khrapitchev, Davide Folloni",

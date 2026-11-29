@@ -11,7 +11,7 @@ Anatomical (T1w from MP2RAGE, T2w) and resting-state functional MRI of 12 anaest
 | Command | `bx prime-uwo` |
 | Folder | `PRIME-DE/uwo/` |
 | Species | *Macaca mulatta* |
-| Sample | 12 monkeys, 4-8 years, 6.1-11.8 kg, all male |
+| Sample | 12 monkeys, 4-8 years, 6.1-11.8 kg, 12 male |
 | Modalities | T1w, T2w, fMRI |
 | Scanner | Siemens Magnetom 7 T, custom 24-channel receive and 8-channel transmit coil |
 | Access | Open (S3) |

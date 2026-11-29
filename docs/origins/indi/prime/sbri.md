@@ -11,7 +11,7 @@ Anatomical and resting-state functional MRI of 22 anaesthetised rhesus and cynom
 | Command | `bx prime-sbri` |
 | Folder | `PRIME-DE/sbri/` |
 | Species | *Macaca fascicularis*, *Macaca mulatta* |
-| Sample | 22 monkeys (16 rhesus, 6 cynomolgus), 3.6-14 years, 2.4-11.4 kg, 9 male, 13 female |
+| Sample | 22 monkeys (16 rhesus, 6 cynomolgus), 3.6-13.9 years, 3.35-11.35 kg, 9 male, 13 female |
 | Modalities | T1w, T2w, fMRI |
 | Scanner | Siemens Sonata 1.5 T and Siemens Prisma 3 T |
 | Access | Open (S3) |

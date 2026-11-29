@@ -12,7 +12,7 @@ Anatomical, resting-state functional, field map and diffusion-weighted MRI of 9 
 | INDI page name | `mssm1` |
 | Folder | `PRIME-DE/mountsinai-p/` |
 | Species | *Macaca fascicularis*, *Macaca mulatta* |
-| Sample | 9 monkeys (8 rhesus, 1 cynomolgus), 3.4-8.0 years, 4.70-7.42 kg, 8 male, 1 female |
+| Sample | 9 monkeys (8 rhesus, 1 cynomolgus), 3.4-8 years, 4.7-7.42 kg, 8 male, 1 female |
 | Modalities | T1w, T2w, fMRI, field maps, DWI |
 | Scanner | Philips Achieva 3 T, 4-channel phased-array coil |
 | Access | Open (S3) |

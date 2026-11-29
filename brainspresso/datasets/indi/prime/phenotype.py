@@ -58,7 +58,8 @@ __all__ = [
     "archive_participants",
     "complete", "header", "page_path", "page_tables", "participant_label",
     "participants_json", "read_bundled", "read_page", "render",
-    "session_header", "session_label", "sessions_json", "sex", "species",
+    "sample_summary", "session_header", "session_label", "sessions_json",
+    "sex", "species",
 ]
 
 #: Folder of the page tables in `sourcedata/`
@@ -572,6 +573,46 @@ def apply_defaults(rows: list[dict], collection: Collection) -> list[dict]:
             if row.get(column, NA) == NA:
                 row[column] = value
     return rows
+
+
+#: Common names of species (in summaries)
+COMMON = {"Macaca mulatta": "rhesus", "Macaca fascicularis": "cynomolgus"}
+
+
+def sample_summary(rows: list[dict]) -> str:
+    """
+    The sample of a participants table, in words.
+
+    ```python
+    sample_summary(rows)
+    # "8 monkeys (4 rhesus, 4 cynomolgus), 3.8-5.81 years, 5-10 kg,
+    #  7 male, 1 female"
+    ```
+
+    Species (if several), age and weight ranges (of the rows that give
+    them) and sexes (counts) are left out where no row gives them.
+    """
+    species: dict[str, int] = {}
+    for row in rows:
+        if row.get("species", NA) != NA:
+            species[row["species"]] = species.get(row["species"], 0) + 1
+    out = f"{len(rows)} monkey{'s' if len(rows) != 1 else ''}"
+    if len(species) > 1:
+        out += " (" + ", ".join(f"{n} {COMMON.get(k, k)}"
+                                for k, n in species.items()) + ")"
+    parts = [out]
+    for column, unit in (("age", "years"), ("weight", "kg")):
+        values = sorted(float(r[column]) for r in rows
+                        if r.get(column, NA) != NA)
+        if values:
+            low, high = _format(values[0]), _format(values[-1])
+            parts.append(f"{low} {unit}" if low == high else
+                         f"{low}-{high} {unit}")
+    for level, word in (("M", "male"), ("F", "female")):
+        n = sum(r.get("sex") == level for r in rows)
+        if n:
+            parts.append(f"{n} {word}")
+    return ", ".join(parts)
 
 
 def render(rows: list[dict], columns: list[str]) -> list[list[str]]:

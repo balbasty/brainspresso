@@ -11,7 +11,7 @@ Anatomical (T1w), field map and resting-state functional MRI of 8 anaesthetised 
 | Command | `bx prime-ion` |
 | Folder | `PRIME-DE/ion/` |
 | Species | *Macaca fascicularis*, *Macaca mulatta* |
-| Sample | 8 monkeys (rhesus and cynomolgus), 3.80-5.99 years, 5.0-10.2 kg, 7 male, 1 female |
+| Sample | 8 monkeys (4 rhesus, 4 cynomolgus), 3.8-5.81 years, 5-10 kg, 7 male, 1 female |
 | Modalities | T1w, fMRI, field maps |
 | Scanner | Siemens Tim Trio 3 T, with or without the head-only gradient insert AC88; 8-channel phased-array transceiver coils |
 | Access | Open (S3) |
@@ -36,7 +36,7 @@ These names are those of the first members of the archive (its first 32 MB, the 
 
 ## Conversion
 
-See [PRIME-DE](index.md#conversion). The names of the archive carry a pseudo-entity, `qcq-SiemensTimTrioAC88`, which is dropped: the `scanner` column of the participants table gives the scanner of each subject (Trio, or AC88 with the head-only gradient insert). Its species are those of the page table (rhesus and cynomolgus).
+See [PRIME-DE](index.md#conversion). The names of the archive carry a pseudo-entity, `qcq-SiemensTimTrioAC88`, which is dropped: the `scanner` column of the participants table gives the scanner of each subject (Trio, or AC88 with the head-only gradient insert). Should a session hold two images that differ only by it, the roast fails for the second one, naming both members (no name is guessed). Its species are those of the page table (rhesus and cynomolgus).
 
 The participants table is the table of the INDI page ([`ion.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/ion.csv)), with the column `scanner` besides `species`, `sex`, `age`, `weight`.
 

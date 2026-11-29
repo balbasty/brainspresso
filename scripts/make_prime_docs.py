@@ -55,8 +55,10 @@ PAGES = {
         "The names of the archive carry a pseudo-entity, "
         "`qcq-SiemensTimTrioAC88`, which is dropped: the `scanner` column "
         "of the participants table gives the scanner of each subject (Trio, "
-        "or AC88 with the head-only gradient insert). Its species are those "
-        "of the page table (rhesus and cynomolgus).")),
+        "or AC88 with the head-only gradient insert). Should a session hold "
+        "two images that differ only by it, the roast fails for the second "
+        "one, naming both members (no name is guessed). Its species are "
+        "those of the page table (rhesus and cynomolgus).")),
     "mcgill": (653862026, (
         "Entities written with an underscore (`run_1`) take their dash. "
         "The species of the page table (`Macaca mulatta (Rhesus)`) are "
@@ -196,7 +198,7 @@ def page(site: str) -> str:
         cell = "<br>".join(f"`{p}`" for p in paths) if paths else \
             "listed on the INDI page (not in the sampled members)"
         lines.append(f"| `{key}` | {cell} |")
-    columns = [col for col in header(c)[1:]]
+    columns = header(c)[1:]
     meta = f"`participants.tsv`: {', '.join(columns)}"
     sessions = session_header(c)[1:]
     if sessions:
@@ -205,10 +207,13 @@ def page(site: str) -> str:
     lines += [f"| `meta` | {meta} |", ""]
     first = (LISTINGS / f"{c.site}.txt").read_text().split()[0]
     label = c.subject_of(tuple(first.split("/")))
+    sidecars = any(n.endswith(".json") for n in
+                   (LISTINGS / f"{c.site}.txt").read_text().split())
     lines.append(
         f"Subject labels have {c.width} digits (`sub-{label}`), session "
-        f"labels {c.session_width} (`ses-001`). Images come with their "
-        "JSON sidecars.")
+        f"labels {c.session_width} (`ses-001`)."
+        + (" Images come with their JSON sidecars." if sidecars else
+           " The sampled members have no JSON sidecar."))
     if site not in FULL:
         lines += ["", (
             "These names are those of the first members of the archive "
@@ -220,7 +225,10 @@ def page(site: str) -> str:
     lines += ["", "## Conversion", "", "See [PRIME-DE](index.md#conversion). "
               + notes, ""]
     tables = [p for p in c.phenotypes if not p.curated]
-    extras = {col: text for p in tables for col, (_, text) in p.extra.items()}
+    extras = {col: text for p in c.page_tables("participants")
+              if not p.curated for col, (_, text) in p.extra.items()}
+    session_extras = [col for p in c.page_tables("sessions")
+                      if not p.curated for col in p.extra]
     lines.append(
         ("The participants and sessions tables are the tables of the INDI "
          "page (" if len(tables) > 1 else
@@ -229,7 +237,11 @@ def page(site: str) -> str:
         + (f", with the column{'s' if len(extras) > 1 else ''} "
            f"{', '.join(f'`{k}`' for k in extras)} "
            "besides " + ", ".join(f"`{k}`" for k in STANDARD) if extras
-           else "") + ".")
+           else "")
+        + (f"; the sessions tables have the column"
+           f"{'s' if len(session_extras) > 1 else ''} "
+           + ", ".join(f"`{k}`" for k in session_extras)
+           if session_extras else "") + ".")
     lines += ["", "## How to cite", "",
               "Cite the [PRIME-DE data descriptor](index.md#how-to-cite)"
               + (" and the publications of the collection" if c.citations

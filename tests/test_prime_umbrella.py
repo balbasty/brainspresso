@@ -13,6 +13,7 @@ import dataclasses
 import gzip
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -262,8 +263,11 @@ def test_delegation_equals_the_collection(tmp_path):
     writes, in the same folder"""
     one = make_ecnu(tmp_path / "a" / "PRIME-DE" / "ecnu")
     init_layout(one, "study")
+    # the same harvested folder for both (an archive built twice holds
+    # the times it was built at, in its members' headers)
+    two = tmp_path / "b" / "PRIME-DE"
+    shutil.copytree(one, two / "ecnu")
     bx("prime-ecnu", "roast", "--out", one)
-    two = sites_source(tmp_path / "b" / "PRIME-DE", "study", chen=())
     bx("prime", "roast", "--out", two, "--site", "ecnu")
     assert digests(one) == digests(two / "ecnu")
 

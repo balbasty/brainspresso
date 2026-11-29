@@ -11,6 +11,28 @@ bx oasis1 harvest /data --discs 1 2
 `--dry-run` prints the files that would be downloaded and exits. `--list`
 prints them before downloading.
 
+## Archive indexes
+
+Some datasets are served as large archives (NITRC tarballs, OASIS discs,
+GSP parts). When brainspresso ships an *index* of an archive (the list of its
+files, built by the maintainers), `--dry-run` also says what the archive holds
+for your selection, before anything is downloaded:
+
+```console
+$ bx abide2 harvest /data --site KUL --dry-run
+...
+Indexed archives (members for this selection):
+  ABIDEII-KUL_3.tar.gz (3.8 GB): 120 of 120 members, 4.1 GB uncompressed, 28 of 28 subjects; index of 2026-11-29
+```
+
+and `bx <dataset> info` lists the indexed archives, per key, with their
+number of files, subjects and uncompressed size. An index is used only if the
+archive on the host is still the one that was indexed (same name and size,
+and the same ETag or modification time): if the host copy was replaced, a
+warning says so, and the archive is handled as if it had no index. If the
+host cannot be asked, the line says "not checked against the host". Without
+an index, nothing changes.
+
 ## Sources
 
 Most datasets can be downloaded from more than one host. Each host is a

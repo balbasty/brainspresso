@@ -20,7 +20,14 @@ dataset instantiates, or subclasses, for its own host. It declares
   resolved when the harvest starts, never when the source is declared);
 * `title` and `reads(option)`: the help panel of the per-run options of
   the command line that it reads (`--user`, `--token`...), titled
-  "<title> (--source <name>)" (`datasets.options.source_panels`).
+  "<title> (--source <name>)" (`datasets.options.source_panels`);
+* `archives()`: the archives that it can download, if it knows them
+  without a listing (static URLs), for `info` and the index script.
+
+The dataset gives its sources the bundled indexes of its archives
+(`with_indexes`, `sources.index`): `harvest` attaches the index of each
+listed archive that it matches to its entry (`meta["index"]`), and
+`--dry-run` says what the indexed archives hold.
 
 A dataset declares its sources and, per key, an ordered list of default
 sources (`{"raw": ["s3", "nitrc"], "meta": ["nitrc"]}`); `plan_sources`
@@ -63,6 +70,12 @@ from brainspresso.actions.locks import FileLock, LockError
 from brainspresso.bids.select import Selection
 from brainspresso.download import CHUNK_SIZE, Downloader, DownloadManager
 from brainspresso.errors import UsageError
+from brainspresso.sources.index import (
+    ArchiveIndexes,
+    attach_indexes,
+    dry_run_lines,
+    is_archive,
+)
 from brainspresso.utils.keys import compat_keys, lower_keys
 
 lg = getLogger(__name__)
@@ -702,6 +715,8 @@ class Source:
     folder: str = ""
     insecure: bool = False
     jobs: int | None = None
+    # bundled archive indexes (`with_indexes`; not a per-run option)
+    _indexes: ArchiveIndexes | None = None
 
     def __init__(self, *, provides: Iterable[str] | None = None,
                  roaster: Callable | None = None,
@@ -799,6 +814,24 @@ class Source:
             if not self._is_option(key):
                 raise TypeError(f"{self.name}: unknown option {key!r}")
             setattr(out, key, value)
+        return out
+
+    def with_indexes(self, indexes: ArchiveIndexes | None) -> "Source":
+        """
+        Return a copy of the source with the archive indexes of a dataset.
+
+        Parameters
+        ----------
+        indexes : ArchiveIndexes | None
+            Bundled indexes (`Dataset.archive_indexes`)
+
+        Returns
+        -------
+        Source
+            A copy that attaches them in `harvest`.
+        """
+        out = copy.copy(self)
+        out._indexes = indexes
         return out
 
     def __repr__(self):
@@ -927,6 +960,53 @@ class Source:
     #   Protocol
     # ------------------------------------------------------------------
 
+    def archives(self) -> list[RemoteEntry]:
+        """
+        List the archives that this source downloads, without a listing.
+
+        Sources whose files are known in advance (static URLs) return
+        their archives, whatever the selection; the others none. `info`
+        and `scripts/make_archive_index.py` read it.
+
+        Returns
+        -------
+        list[RemoteEntry]
+            Copies of the entries, with `meta["keys"]`: the keys they
+            are listed under
+        """
+        return []
+
+    def attach_indexes(self, entries: Iterable[RemoteEntry],
+                       options: DownloadOptions | Mapping | None = None
+                       ) -> Iterable[RemoteEntry]:
+        """
+        Attach their bundled index to the entries of indexed archives.
+
+        See `sources.index.attach_indexes`. In a dry run, the host is
+        asked (one HEAD, no credentials) for the size and validators of
+        the indexed archives that the listing gives no size for.
+
+        Parameters
+        ----------
+        entries : iterable[RemoteEntry]
+            Entries of `list`
+        options : DownloadOptions | Mapping | None
+            Options of the harvest
+
+        Returns
+        -------
+        iterable[RemoteEntry]
+            The entries (unchanged, and as lazy, without indexes)
+        """
+        if not self._indexes:
+            return entries
+        options = DownloadOptions.from_any(options)
+        insecure = self.insecure if options.insecure is None \
+            else options.insecure
+        return attach_indexes(entries, self._indexes,
+                              probe=options.dry_run, insecure=insecure,
+                              source=self.name)
+
     def list(self, selection=None, keys=None) -> Iterable[RemoteEntry]:
         """
         List the files to fetch for a selection and the wanted keys.
@@ -1033,6 +1113,10 @@ class Source:
         """
         List and fetch: `fetch(list(selection, keys))`.
 
+        The bundled indexes are attached between the two
+        (`attach_indexes`); a dry run then says what the indexed
+        archives hold for the selection.
+
         Parameters
         ----------
         layout : Layout | path
@@ -1049,7 +1133,17 @@ class Source:
         list
             The result of `fetch`.
         """
-        return self.fetch(self.list(selection, keys), layout, options)
+        entries = self.list(selection, keys)
+        if not self._indexes:
+            return self.fetch(entries, layout, options)
+        options = DownloadOptions.from_any(options)
+        entries = self.attach_indexes(entries, options)
+        out = self.fetch(entries, layout, options)
+        if options.dry_run:
+            for line in dry_run_lines(entries, selection,
+                                      self._indexes.subject):
+                print(line)
+        return out
 
 
 class StaticURLs(Source):
@@ -1090,6 +1184,24 @@ class StaticURLs(Source):
         """Whether to fetch an entry (filter that subclasses override)."""
         return True
 
+    def archives(self) -> list[RemoteEntry]:
+        """List the archives of `urls`, of every key (see `Source`)."""
+        out: dict[str, RemoteEntry] = {}
+        for key, urls in self.urls.items():
+            for url in urls:
+                entry = self.entry(url)
+                if not is_archive(entry.name):
+                    continue
+                if entry.name in out:
+                    keys = out[entry.name].meta["keys"]
+                    if key not in keys:
+                        out[entry.name].meta["keys"] = (*keys, key)
+                    continue
+                entry = copy.copy(entry)
+                entry.meta = {**entry.meta, "keys": (key,)}
+                out[entry.name] = entry
+        return list(out.values())
+
     def list(self, selection=None, keys=None) -> list[RemoteEntry]:
         """List the entries of `urls` for the wanted keys."""
         wants = as_wants(keys)
@@ -1129,6 +1241,14 @@ class CompositeSource(Source):
     def reads(self, option: str) -> bool:
         """Whether one of the parts reads a per-run option."""
         return any(part.reads(option) for part in self.parts)
+
+    def archives(self) -> list[RemoteEntry]:
+        """List the archives of the parts (the first of each name)."""
+        out: dict[str, RemoteEntry] = {}
+        for part in self.parts:
+            for entry in part.archives():
+                out.setdefault(entry.name, entry)
+        return list(out.values())
 
     def with_options(self, **options) -> "CompositeSource":
         """Options are passed to the parts that have them."""

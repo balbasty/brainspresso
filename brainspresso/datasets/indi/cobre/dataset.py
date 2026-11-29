@@ -4,6 +4,7 @@ from pathlib import Path
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.cobre.harvest import sources
 from brainspresso.datasets.indi.cobre.roaster import KEYS as ROAST_ALIASES
+from brainspresso.datasets.indi.cobre.roaster import participant_label
 
 HELP = """
 COBRE dataset (schizophrenia)
@@ -40,6 +41,12 @@ class COBRE(Dataset):
         if command == "roast":
             return KeySpec(ROAST_ALIASES, ROAST_KEYS, ROAST_KEYS)
         return self.keys
+
+    def index_subject(self, parts, archive):
+        """Subject of a tarball member (`COBRE/<id>/session_1/...`)."""
+        if len(parts) < 3 or not parts[1].isdigit():
+            return None
+        return participant_label(parts[1])
 
     def sources(self, args=None):
         """NITRC files (roasted by `roaster.roast_cobre`)."""

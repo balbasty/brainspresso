@@ -4718,10 +4718,27 @@ up as an XPASS failure once fixed (then drop the marker).
   `sub-032224` (`--sub 32224` works), its shard stages the map of labels
   and species (`sourcedata/archive-tables/<archive>/labels.tsv`, `meta`
   wanted; `roaster.Labels`), which `finalize` reads into the `species`
-  column (positive, per-subject evidence; the bundled table from the
-  listing, `make_prime_phenotypes.py --listing`, too); a second label of
-  one BIDS label keeps the archive's label (unique; a note), a species
-  that the page does not list is kept (a note). Shard configs gain
+  column (per-subject evidence, over the bundled table, made from the
+  labels of the listing by `make_prime_phenotypes.py --listing`). Labels
+  are decided once from the whole listing (`Collection.labels`, review
+  of #62): labels without a species keep themselves (a bare `sub-032224`
+  wins its number), then, in sorted order, a species label takes its
+  number unless it is taken, else keeps the archive's label (unique:
+  every label of the archive is reserved; a note); the roaster takes the
+  listing from the bundled index when it matches the file, else from a
+  listing pass before the extraction, and `index_subject` (per archive,
+  from its index), `make_prime_phenotypes.py` and `make_prime_docs.py`
+  use the same mapping. `bids:` URIs and `IntendedFor` follow the BIDS
+  labels; `bids::` in a derivative's sidecar takes that derivative's
+  renames. A species that the page does not list is kept (a note, for
+  the subjects on disk). The members of a derivative are of their
+  subject in archive indexes (`subject_of` through `remap_derivative`),
+  and its files of no subject are needed by a harvest of `raw`
+  (`index_needs`), so that `--sub` keeps their archive. A derivative's
+  names (folder, output, link) are its own (`__post_init__`; `raw`
+  refused). MADI@700 has `width=None` (labels `m01`): a number given to
+  `--sub` is a `UsageError` naming a label of the collection
+  (`roaster.check_labels`, from `bx` and the Python API). Shard configs gain
   `label_species`, `derivatives`, `spaces` only where set (other
   collections' signatures unchanged). Data package 0.4.0 (tables of
   madi700, utrecht; `MADI@700.csv` in `pages/`). Tests

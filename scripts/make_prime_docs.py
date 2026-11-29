@@ -199,9 +199,13 @@ PAGES.update({
         "the archive hold the species (`sub-032224PanTroglodytesTroglodytes`"
         "): each subject is written with its INDI label (`sub-032224`), "
         "and its species, read from the label (*Pan troglodytes "
-        "troglodytes*), is in `participants.tsv`. Should two labels of the "
-        "archive give one INDI label, the second keeps the archive's label "
-        "(a note), so that labels stay unique. The bucket also holds "
+        "troglodytes*), is in `participants.tsv`. Labels are decided once "
+        "from the whole listing of the archive (its bundled index, else a "
+        "listing pass before the extraction): a label without a species "
+        "keeps its number, and a label whose INDI label another subject "
+        "has keeps the archive's label (a note), so that labels stay "
+        "unique; the archive indexes, the curated table and the roast use "
+        "the same labels. The bucket also holds "
         "`NINPBBUtrecht.tar.gz` (2018, 600 kB larger), an older copy of "
         "the same archive (their first 8 MB are the same but for folder "
         "dates; their full listings were not compared): `utrecht.tar.gz` "
@@ -256,9 +260,10 @@ def patterns(c) -> dict[str, list[str]]:
     """BIDS paths of each key in the listing, labels generalised."""
     selection = c.key_aliases().selection()
     out: dict[str, list[str]] = {}
-    listing = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8")
-    for name in listing.split():
-        rel = c.remap(tuple(name.split("/")))
+    names = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8").split()
+    labels = c.labels(names) if c.label_species else None
+    for name in names:
+        rel = c.remap(tuple(name.split("/")), labels=labels)
         if rel is None or "/" not in rel or not rel.endswith(".nii.gz"):
             continue
         key = selection.key_of(rel)
@@ -381,7 +386,8 @@ def page(site: str) -> str:
                  f"{', '.join(sessions)}")
     lines += [f"| `meta` | {meta} |", ""]
     names = (LISTINGS / f"{c.site}.txt").read_text(encoding="utf-8").split()
-    label = next(filter(None, (c.subject_of(tuple(n.split("/")))
+    labels = c.labels(names) if c.label_species else None
+    label = next(filter(None, (c.subject_of(tuple(n.split("/")), labels)
                                for n in names)), None)
     if label is None:
         raise SystemExit(f"{LISTINGS / f'{c.site}.txt'}: no member of a "

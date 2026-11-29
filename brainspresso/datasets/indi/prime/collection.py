@@ -28,7 +28,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Mapping
+from typing import Iterable, Mapping
 
 from brainspresso.bids.keys import KeyAliases
 from brainspresso.bids.layout import BIDS_VERSION
@@ -433,8 +433,10 @@ class Collection:
     wrapper : str | None
         Folder that wraps the BIDS tree in its archives (`site-ecnu`);
         None: the tree is at the root of the archives
-    width : int
-        Digits of its subject labels (`sub-032209`: 6)
+    width : int | None
+        Digits of its subject labels (`sub-032209`: 6); None: labels
+        that are not numbers (`sub-m01`), taken verbatim (a number given
+        to `--sub` is an error)
     session_width : int
         Digits of its session labels (`ses-001`: 3)
     sample : str
@@ -522,7 +524,7 @@ class Collection:
     kind: str = "raw"
     summary: str = ""
     wrapper: str | None = None
-    width: int = 6
+    width: int | None = 6
     session_width: int = 3
     sample: str = ""
     scanner: str = ""
@@ -584,10 +586,15 @@ class Collection:
             groups = re.compile(self.label_species).groupindex
             check({"label", "species"} <= set(groups),
                   "label_species has no `label` or `species` group")
-        outputs = [d.output for d in self.derivatives]
-        check(len(set(outputs)) == len(outputs) and
-              len({d.folder for d in self.derivatives}) == len(outputs),
-              "two derivatives of one folder")
+        # (each name of a derivative, its folder in the archive, its
+        # output folder, its name in the archive's links, names it alone;
+        # `raw` is the raw dataset)
+        owners: dict[str, int] = {}
+        for i, d in enumerate(self.derivatives):
+            for value in {d.folder, d.output, d.dataset_link}:
+                check(owners.setdefault(value, i) == i and value != "raw",
+                      f"two derivatives of one name ({value!r}), or a "
+                      f"derivative named `raw`")
         check(all(LABEL.fullmatch(s) for s in self.spaces),
               "spaces: a label that is not a BIDS label")
 
@@ -689,8 +696,9 @@ class Collection:
     # ------------------------------------------------------------------
     #   Archive members
     # ------------------------------------------------------------------
-    def remap(self, parts: tuple[str, ...],
-              relabel: bool = True) -> str | None:
+    def remap(self, parts: tuple[str, ...], relabel: bool = True,
+              labels: Mapping[str, tuple[str, str | None]] | None = None
+              ) -> str | None:
         """
         BIDS path of an archive member.
 
@@ -701,6 +709,11 @@ class Collection:
         relabel : bool
             Subject labels that hold a species (`label_species`) take
             their BIDS label (False: kept as they are)
+        labels : dict[str, (str, str | None)], optional
+            The labels of the whole archive (`labels`: collisions
+            resolved); without it, each label is split alone
+            (`split_label`), which is right only where no two subjects
+            of the archive have one BIDS label
 
         Returns
         -------
@@ -715,9 +728,8 @@ class Collection:
         if parts is None:
             return None
         path = "/".join(parts)
-        if relabel and self.label_species:
-            path = _SUBJECT.sub(
-                lambda m: f"sub-{self.split_label(m[1])[0]}", path)
+        if relabel:
+            path = self.relabel(path, labels)
         for pattern, replacement in self.renames:
             path = re.sub(pattern, replacement, path)
         return self.rename(repair_name(path))
@@ -781,21 +793,30 @@ class Collection:
             + ext
         return reorder_entities(f"{folder}/{name}" if folder else name)
 
-    def subject_of(self, parts: tuple[str, ...]) -> str | None:
+    def subject_of(self, parts: tuple[str, ...],
+                   labels: Mapping[str, tuple[str, str | None]] | None
+                   = None) -> str | None:
         """
         Subject of an archive member (archive indexes, the roaster).
+
+        Members of its derivatives (`derivatives/<folder>/sub-<label>/`)
+        are of that subject.
 
         Parameters
         ----------
         parts : tuple[str]
             Normalised parts of its name
+        labels : dict, optional
+            The labels of its archive (`labels`)
 
         Returns
         -------
         str | None
             Its label (without `sub-`); None for a file of no subject
         """
-        path = self.remap(parts)
+        found = self.remap_derivative(parts)
+        path = self.relabel(found[1], labels) if found is not None else \
+            self.remap(parts, labels=labels)
         if path is None or "/" not in path:
             return None
         first = path.split("/", 1)[0]
@@ -818,6 +839,80 @@ class Collection:
             return None
         label = parts[0][4:]
         return label if LABEL.fullmatch(label) else None
+
+    def labels(self, names: Iterable) -> dict[str, tuple[str, str | None]]:
+        """
+        The BIDS labels of the subjects of an archive, unique.
+
+        Computed once from the whole listing of the archive, so that the
+        roaster, the archive indexes, the bundled table and the docs
+        agree. A label that holds no species (`split_label`) keeps
+        itself; then, in sorted order, a label that holds one takes its
+        BIDS label unless that label is taken (by a label of the archive,
+        or by an earlier one): it then keeps the archive's label, which
+        no other subject can have (each folder of the archive is one).
+
+        ```python
+        UTRECHT.labels(["site-utrecht/sub-032224PanPaniscus/x.nii",
+                        "site-utrecht/sub-032224/x.nii"])
+        # {"032224": ("032224", None),
+        #  "032224PanPaniscus": ("032224PanPaniscus", "Pan paniscus")}
+        ```
+
+        Parameters
+        ----------
+        names : iterable of str | tuple[str]
+            Names of the members of the archive (or their parts)
+
+        Returns
+        -------
+        dict[str, (str, str | None)]
+            Archive label -> (BIDS label, species or None)
+        """
+        found: dict[str, tuple[str, str | None]] = {}
+        for name in names:
+            parts = tuple(name.split("/")) if isinstance(name, str) \
+                else tuple(name or ())
+            label = self.archive_label(parts)
+            if label is None:
+                found_drv = self.remap_derivative(parts)
+                first = found_drv[1].split("/", 1)[0] if found_drv else ""
+                label = first[4:] if first.startswith("sub-") and \
+                    LABEL.fullmatch(first[4:]) and "/" in found_drv[1] \
+                    else None
+            if label is not None and label not in found:
+                found[label] = self.split_label(label)
+        taken = set(found)          # (every label of the archive)
+        out = {label: split for label, split in found.items()
+               if split[0] == label}
+        for label in sorted(found):
+            bids, species = found[label]
+            if label in out:
+                continue
+            if bids in taken:
+                bids = label        # (unique: no other folder has it)
+            taken.add(bids)
+            out[label] = (bids, species)
+        return out
+
+    def relabel(self, path: str | None,
+                labels: Mapping[str, tuple[str, str | None]] | None = None
+                ) -> str | None:
+        """
+        A path (or a text) with the BIDS labels of its subjects.
+
+        Each `sub-<label>` takes its BIDS label (`labels`, else
+        `split_label`); as it is without `label_species`.
+        """
+        if path is None or not self.label_species:
+            return path
+
+        def bids(found):
+            label = found[1]
+            if labels is not None and label in labels:
+                return f"sub-{labels[label][0]}"
+            return f"sub-{self.split_label(label)[0]}"
+        return _SUBJECT.sub(bids, path)
 
     def split_label(self, label: str) -> tuple[str, str | None]:
         """
@@ -897,26 +992,44 @@ class Collection:
                 return derivative
         return None
 
-    def rewrite_uri(self, value):
+    def rewrite_uri(self, value, here: Derivative | None = None,
+                    labels: Mapping[str, tuple[str, str | None]] | None
+                    = None):
         """
         A `bids:` URI of the archive, pointed at the renamed files.
 
         `bids:<link>:<path>` of a derivative of the collection (its name
         in the archive's `DatasetLinks`) becomes `bids:<name>:<renamed
-        path>`; other values (other datasets, `raw`, lists, objects: each
-        value) as they are.
+        path>`; `bids::<path>` (the dataset of the sidecar) takes the
+        renames of `here`, the derivative that holds it; the subject
+        labels of every path take their BIDS label (`relabel`); other
+        values (other datasets, lists, objects: each value) as they are.
+
+        Parameters
+        ----------
+        value : str | list | dict
+        here : Derivative, optional
+            The derivative of the sidecar (None: the raw dataset)
+        labels : dict, optional
+            The labels of the archive (`labels`)
         """
         if isinstance(value, list):
-            return [self.rewrite_uri(v) for v in value]
+            return [self.rewrite_uri(v, here, labels) for v in value]
         if isinstance(value, dict):
-            return {k: self.rewrite_uri(v) for k, v in value.items()}
+            return {k: self.rewrite_uri(v, here, labels)
+                    for k, v in value.items()}
         if not isinstance(value, str):
             return value
         found = _URI.fullmatch(value)
-        derivative = found and self.derivative(found[1])
-        if not derivative:
-            return value
-        return f"bids:{derivative.output}:{derivative.rename(found[2])}"
+        if not found:
+            # (a path relative to the subject: `IntendedFor` of BIDS < 1.7)
+            return self.relabel(value, labels)
+        link, path = found[1], self.relabel(found[2], labels)
+        derivative = here if link == "" else self.derivative(link)
+        if derivative is None:
+            return f"bids:{link}:{path}"
+        name = "" if link == "" else derivative.output
+        return f"bids:{name}:{derivative.rename(path)}"
 
     def spatial_reference(self, rel: str) -> str | None:
         """

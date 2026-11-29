@@ -68,9 +68,11 @@ Subject labels that hold a species (`Collection.label_species`,
 Utrecht's `sub-032224PanTroglodytesTroglodytes`) are written with their
 BIDS label (`sub-032224`); the shard stages the map of the labels of
 its archive and their species (`sourcedata/archive-tables/<archive>/
-labels.tsv`), which `finalize` reads into the `species` column. A label
-whose BIDS label another subject of the archive already took keeps the
-archive's label (BIDS labels stay unique; a note).
+labels.tsv`), which `finalize` reads into the `species` column. The
+labels are decided once from the whole listing of the archive
+(`Collection.labels`: its bundled index, else a listing pass before the
+extraction): a label whose BIDS label another subject of the archive has
+keeps the archive's label (BIDS labels stay unique; a note).
 
 Derivatives (`Collection.derivatives`, the key `derivatives`, off by
 default): the members below `derivatives/<folder>/` of the archive are
@@ -133,6 +135,7 @@ from brainspresso.datasets.indi.prime.phenotype import (
     session_header,
     sessions_json,
 )
+from brainspresso.errors import UsageError
 from brainspresso.roast import RoastContext, archives
 from brainspresso.roast.context import as_list
 from brainspresso.roast.helpers import archive_shards, skipped_by_harvest
@@ -512,8 +515,9 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
         found, staged_maps = staged_labels(ctx, collection)
         inputs += staged_maps
         rows = label_species(rows, found)
-        odd = sorted({s for s in found.values() if s != "n/a"} -
-                     set(collection.species_names))
+        # (of the subjects of this roast: on disk)
+        odd = sorted({found.get(f"sub-{s}", "n/a") for s in subjects} -
+                     {"n/a", *collection.species_names})
         if odd:
             notes.append(f"{collection.name}: species of subject labels "
                          f"that the collection does not list, kept as "
@@ -564,11 +568,17 @@ def staged_labels(ctx: RoastContext, collection: Collection
 
 
 def label_species(rows: list[dict], found: dict[str, str]) -> list[dict]:
-    """The species of the subject labels, where a row has none."""
+    """
+    The species of the subject labels of the archive.
+
+    A subject of the map (`n/a`: its label holds none) takes its species
+    from it: the labels of the archive are the evidence of each subject,
+    over a table (the bundled one is made from the same labels, of a
+    listing that may be older); the others keep theirs.
+    """
     for row in rows:
-        species = found.get(row["participant_id"], "n/a")
-        if row.get("species", "n/a") == "n/a" and species != "n/a":
-            row["species"] = species
+        if row["participant_id"] in found:
+            row["species"] = found[row["participant_id"]]
     return rows
 
 
@@ -972,8 +982,15 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
         return
     staging = collection.participants == "archive" and ctx.wants("meta")
     staged = staged_folder(ctx, path.name)
-    derivatives = Derivatives(ctx, collection, path)
-    labels = Labels(collection)
+    labels = None
+    if collection.label_species:
+        try:
+            labels = Labels(collection, archive_labels(collection, path))
+        except archives.ArchiveError as e:
+            yield e.fail(tag="raw")
+            return
+    derivatives = Derivatives(ctx, collection, path,
+                              labels.map if labels else None)
     # stem -> (image, member name, TR of the member if no image is written)
     images: dict[Path, tuple[Path, str, float | None]] = {}
     pending: dict[Path, dict] = {}              # stem -> sidecar
@@ -993,7 +1010,8 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                     yield from derivatives.member(tar, member, *found,
                                                   sources)
                     continue
-                rel = labels.remap(member.parts)
+                rel = labels.remap(member.parts) if labels else \
+                    collection.remap(member.parts)
                 if rel is None:
                     continue            # junk, outside the wrapper
                 if "/" not in rel or rel.startswith("phenotype/"):
@@ -1030,6 +1048,9 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                         yield extra
                     if meta is None:
                         continue
+                    if labels and "IntendedFor" in meta:
+                        meta["IntendedFor"] = collection.rewrite_uri(
+                            meta["IntendedFor"], labels=labels.map)
                     if stem in images:
                         described.add(stem)
                         image, name, tr = images[stem]
@@ -1071,10 +1092,10 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                                     tr, src=path,
                                     tag=ctx.selection.key_of(rel) or "raw")
     yield from derivatives.finish()
-    if collection.label_species and stages_tables(ctx, collection):
+    if labels and stages_tables(ctx, collection):
         yield WriteBytes(labels.table().encode("utf-8"), staged / LABELS,
                          src=path, staging=True, tag="meta")
-    if labels.kept:
+    if labels and labels.kept:
         yield Note(f"{collection.name}: {len(labels.kept)} subject(s) of "
                    f"{path.name} whose BIDS label another subject of the "
                    f"archive has keep the archive's label, e.g. "
@@ -1083,45 +1104,59 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                              reader)
 
 
+def archive_labels(collection: Collection, path: Path
+                   ) -> dict[str, tuple[str, str | None]]:
+    """
+    The labels of the subjects of an archive (`Collection.labels`).
+
+    From the whole listing of the archive, so that labels are unique
+    whatever the order of its members: that of its bundled index if one
+    matches the file (name and size), else a listing pass (one more read
+    of the archive, before the shard extracts its members).
+
+    Raises
+    ------
+    ArchiveError
+        If the archive cannot be listed
+    """
+    # (imported here: the dataset imports this module)
+    from brainspresso.datasets.indi.prime.dataset import (  # noqa: PLC0415
+        dataset,
+    )
+    index = dataset(collection.name).archive_indexes().for_file(path)
+    if index is not None:
+        names = [m.parts for m in index.members if m.parts]
+    else:
+        names = archives.names(path, opener=TarArchive)
+    return collection.labels(names)
+
+
 class Labels:
     """
     The subject labels of an archive (`Collection.label_species`).
 
-    Each subject takes its BIDS label (`Collection.split_label`), unless
-    another subject of the archive took it first: it then keeps the
-    archive's label (unique, since its folder is), and is listed in
-    `kept`. Without `label_species`, `remap` is `Collection.remap`.
+    `map` (`Collection.labels`, from the whole listing): each subject
+    takes its BIDS label unless another subject of the archive has it,
+    and then keeps the archive's label (listed in `kept`).
     """
 
-    def __init__(self, collection: Collection):
+    def __init__(self, collection: Collection,
+                 labels: dict[str, tuple[str, str | None]]):
         self.collection = collection
-        self.owners: dict[str, str] = {}        # BIDS label -> archive's
-        self.species: dict[str, tuple[str, str | None]] = {}
-        self.kept: list[str] = []
+        self.map = labels
+        self.kept = sorted(
+            label for label, (bids, _) in labels.items()
+            if bids == label and collection.split_label(label)[0] != label)
 
     def remap(self, parts: tuple[str, ...]) -> str | None:
         """The BIDS path of a member (`Collection.remap`)."""
-        c = self.collection
-        if not c.label_species:
-            return c.remap(parts)
-        label = c.archive_label(parts)
-        if label is None:
-            return c.remap(parts)
-        if label not in self.species:
-            bids, species = c.split_label(label)
-            if self.owners.setdefault(bids, label) != label:
-                bids = label
-                self.kept.append(label)
-                self.owners.setdefault(bids, label)
-            self.species[label] = (bids, species)
-        bids, _ = self.species[label]
-        return c.remap(parts, relabel=bids != label)
+        return self.collection.remap(parts, labels=self.map)
 
     def table(self) -> str:
         """The staged map: archive's label, `participant_id`, species."""
         lines = ["label\tparticipant_id\tspecies"]
         lines += [f"{label}\tsub-{bids}\t{species or 'n/a'}"
-                  for label, (bids, species) in self.species.items()]
+                  for label, (bids, species) in self.map.items()]
         return "\n".join(lines) + "\n"
 
 
@@ -1135,10 +1170,11 @@ class Derivatives:
     """
 
     def __init__(self, ctx: RoastContext, collection: Collection,
-                 path: Path):
+                 path: Path, labels: dict | None = None):
         self.ctx = ctx
         self.collection = collection
         self.path = path
+        self.labels = labels
         self.wanted = wants_derivatives(ctx, collection)
         self.images: dict[Path, tuple[Derivative, str]] = {}
         self.described: set[Path] = set()
@@ -1158,6 +1194,7 @@ class Derivatives:
         if not self.wanted or not rel or rel in DERIVATIVE_TOP:
             return
         ctx = self.ctx
+        rel = self.collection.relabel(rel, self.labels)
         first = rel.split("/", 1)[0]
         root = derivative_root(ctx, derivative)
         dst = root / rel
@@ -1183,8 +1220,10 @@ class Derivatives:
             if meta is None:
                 return
             self.described.add(stem)
-            meta = {k: self.collection.rewrite_uri(v)
-                    if k in ("Sources", "RawSources", "SpatialReference")
+            meta = {k: self.collection.rewrite_uri(v, derivative,
+                                                   self.labels)
+                    if k in ("Sources", "RawSources", "SpatialReference",
+                             "IntendedFor")
                     else v for k, v in meta.items()}
             meta.update(self.extra(derivative, rel, meta))
             yield WriteJSON(meta, dst, src=self.path, tag=DERIVATIVES)
@@ -1292,6 +1331,36 @@ def unreadable_archives(layout) -> list[str]:
         archives.UNREADABLE in (record.get("marks") or ()))
 
 
+def check_labels(collection: Collection, labels) -> None:
+    """
+    Refuse numbers as subject labels of a collection whose labels are not
+    numbers (`Collection.width` None).
+
+    Raises
+    ------
+    UsageError
+        Naming a label of the collection (its bundled table) as example
+    """
+    if collection.width is not None:
+        return
+    numbers = sorted(label for label in labels if label.isdigit())
+    if not numbers:
+        return
+    example = ""
+    fallback = collection.fallback
+    try:
+        if fallback is not None and fallback.is_file():
+            lines = fallback.read_text(encoding="utf-8").splitlines()
+            example = lines[1].split("\t", 1)[0] if len(lines) > 1 else ""
+    except OSError:
+        pass
+    raise UsageError(
+        f"--sub {' '.join(numbers)}: the subject labels of "
+        f"{collection.name} are not numbers"
+        + (f" (they are like {example})" if example else "")
+        + ": give them as the archive writes them")
+
+
 def check_subjects(layout, sub, collection: Collection) -> None:
     """
     Check `--sub` after a roast (`bids.harvest.check_selected_subjects`).
@@ -1388,9 +1457,10 @@ def python_roast(site: str):
 
     @functools.wraps(api)
     def roast(root, **kwargs):
-        report = api(root, **kwargs)
         labels = subject_labels(as_list(kwargs.get("sub", ())),
                                 collection.width)
+        check_labels(collection, labels)
+        report = api(root, **kwargs)
         check_subjects(resolve_layout(root, kwargs.get("layout")), labels,
                        collection)
         return report

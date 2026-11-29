@@ -78,18 +78,17 @@ def from_listing(collection, listing: Path) -> str:
     """Text of a bundled table from a listing of the archive."""
     names = [line.strip() for line in
              listing.read_text(encoding="utf-8").splitlines()]
-    subjects = {collection.subject_of(tuple(name.split("/")))
-                for name in names if name}
+    names = [name for name in names if name]
+    # (labels that hold a species, Utrecht's: decided once for the
+    # listing, as the roaster and the archive indexes do)
+    labels = collection.labels(names) if collection.label_species \
+        else None
+    subjects = {collection.subject_of(tuple(name.split("/")), labels)
+                for name in names}
     rows = apply_defaults(complete([], subjects - {None}, collection),
                           collection)
-    # (labels that hold a species: Utrecht's)
-    found = {}
-    for name in filter(None, names):
-        label = collection.archive_label(tuple(name.split("/")))
-        if label is not None:
-            bids, species = collection.split_label(label)
-            if species:
-                found.setdefault(f"sub-{bids}", species)
+    found = {f"sub-{bids}": species
+             for bids, species in (labels or {}).values() if species}
     return text_of(render(label_species(rows, found), header(collection)))
 
 

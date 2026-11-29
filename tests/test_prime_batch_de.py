@@ -11,7 +11,9 @@ MADI@700's derivatives, the names of the `BORDEAUX24/` pre-release folder
 """
 import dataclasses
 import fnmatch
+import io
 import json
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -24,8 +26,11 @@ from roast_utils import (
     raw_tree,
     read_tsv,
 )
-from test_prime import DATA, PAGES, js
 
+# (the scripts, imported by `test_prime` once their folder is on the path)
+from test_prime import DATA, PAGES, docs_script, js, script
+
+from brainspresso.bids.select import Selection
 from brainspresso.datasets import catalog
 from brainspresso.datasets.indi.prime import phenotype, roaster
 from brainspresso.datasets.indi.prime.collection import (
@@ -34,7 +39,11 @@ from brainspresso.datasets.indi.prime.collection import (
     Derivative,
 )
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
+from brainspresso.datasets.indi.prime.dataset import PrimeDataset
 from brainspresso.datasets.indi.prime.umbrella.dataset import PrimeUmbrella
+from brainspresso.errors import UsageError
+from brainspresso.sources.base import Wants
+from brainspresso.sources.index import ArchiveIndex
 
 MADI = COLLECTIONS["madi700"]
 UTRECHT = COLLECTIONS["utrecht"]
@@ -480,12 +489,12 @@ def test_umbrella_madi700_derivatives(tmp_path):
 
 #: Archive labels -> (BIDS label, species of the table)
 UTRECHT_LABELS = {
-    "032224PanTroglodytesTroglodytes": ("032224",
+    # (its INDI label taken by the first in sorted order, Gorilla: it
+    # keeps the archive's label)
+    "032224PanTroglodytesTroglodytes": ("032224PanTroglodytesTroglodytes",
                                         "Pan troglodytes troglodytes"),
     "032230MacacaMulatta": ("032230", "Macaca mulatta"),
-    # (its INDI label taken by the first: it keeps the archive's label)
-    "032224GorillaGorillaGorilla": ("032224GorillaGorillaGorilla",
-                                    "Gorilla gorilla gorilla"),
+    "032224GorillaGorillaGorilla": ("032224", "Gorilla gorilla gorilla"),
     # (no species in its label)
     "032240": ("032240", "n/a"),
     # (a species the page does not list: kept, with a note)
@@ -558,11 +567,12 @@ def test_roast_utrecht(tmp_path):
         (f"sub-{b}", s) for b, s in UTRECHT_LABELS.values())
     staged = (root / "sourcedata" / roaster.STAGED / "utrecht.tar.gz" /
               roaster.LABELS).read_text(encoding="utf-8")
-    assert "032224GorillaGorillaGorilla\tsub-032224GorillaGorillaGorilla\t" \
-        "Gorilla gorilla gorilla\n" in staged
+    assert "032224PanTroglodytesTroglodytes\tsub-032224PanTroglodytes" \
+        "Troglodytes\tPan troglodytes troglodytes\n" in staged
     notes = sorted(m for _, _, m in report.notes)
     assert any("keep the archive's label, e.g. "
-               "sub-032224GorillaGorillaGorilla" in m for m in notes), notes
+               "sub-032224PanTroglodytesTroglodytes" in m
+               for m in notes), notes
     assert any("does not list" in m and "Homo sapiens" in m for m in notes)
     assert any("species unknown for 1 subject" in m for m in notes)
     sidecar = load(root / "participants.json")
@@ -612,3 +622,207 @@ def test_utrecht_without_label_species(tmp_path, monkeypatch):
     assert "sub-032224PanTroglodytesTroglodytes" in {
         p.split("/")[0] for p in raw_tree(root)}
     assert not (root / "sourcedata" / roaster.STAGED).exists()
+
+
+# ----------------------------------------------------------------------
+#   Review of #62
+# ----------------------------------------------------------------------
+
+def index_of(name: str, data: bytes) -> ArchiveIndex:
+    """The archive index of a tarball (its members, sizes, offsets)"""
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        members = [(m.name, m.size, m.offset) for m in tar if m.isfile()]
+    return ArchiveIndex(name, len(data), members,
+                        built={"date": "2026-11-29", "by": "test"})
+
+
+def bundle(tmp_path, monkeypatch, path: Path) -> None:
+    """A bundled index of a local archive (its name and size match)"""
+    folder = tmp_path / "index"
+    index_of(path.name, path.read_bytes()).dump(folder)
+    monkeypatch.setattr(PrimeDataset, "index_folder", lambda self: folder)
+
+
+#: A species label listed before the bare label of its number
+CLASH = {
+    "032224PanTroglodytesTroglodytes": ("032224PanTroglodytesTroglodytes",
+                                        "Pan troglodytes troglodytes"),
+    "032224": ("032224", "n/a"),
+    "032230MacacaMulatta": ("032230", "Macaca mulatta"),
+}
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_labels_unique_whatever_the_order(tmp_path, order):
+    """A bare label wins its own number, whatever the order of the
+    archive: the species label of that number keeps the archive's label
+    (two animals are never merged in one folder)"""
+    labels = dict(list(CLASH.items())[::order])
+    names = [f"site-utrecht/sub-{label}/ses-001/anat/x.nii.gz"
+             for label in labels]
+    mapping = UTRECHT.labels(names)
+    assert {k: v[0] for k, v in mapping.items()} == {
+        k: v[0] for k, v in CLASH.items()}
+    assert len({v[0] for v in mapping.values()}) == len(mapping)
+    root, report = roast(tmp_path, "utrecht",
+                         lambda r: make_utrecht_source(r, labels))
+    assert {p.split("/")[0] for p in raw_tree(root) if "/" in p} == {
+        f"sub-{b}" for b, _ in CLASH.values()}
+    rows = {r[0]: r[1] for r in read_tsv(root / "participants.tsv")[1:]}
+    assert rows == {f"sub-{b}": s for b, s in CLASH.values()}
+    assert any("sub-032224PanTroglodytesTroglodytes" in m
+               for _, _, m in report.notes)
+
+
+def test_labels_two_species_of_one_number():
+    """Two species labels of one number: the first in sorted order takes
+    it, the other keeps the archive's label"""
+    mapping = UTRECHT.labels(["site-utrecht/sub-032224PanPaniscus/a",
+                              "site-utrecht/sub-032224GorillaGorillaGorilla/"
+                              "a"])
+    assert mapping == {"032224GorillaGorillaGorilla": ("032224",
+                                                       "Gorilla gorilla "
+                                                       "gorilla"),
+                       "032224PanPaniscus": ("032224PanPaniscus",
+                                             "Pan paniscus")}
+
+
+def test_labels_agree_index_roast_table_docs(tmp_path, monkeypatch):
+    """One mapping (`Collection.labels`) for the archive index
+    (`index_subject`), the roaster (its listing: the index here), the
+    bundled table (`make_prime_phenotypes --listing`) and the docs"""
+    root = make_utrecht_source(tmp_path / "utrecht", CLASH)
+    archive = root / "sourcedata" / UTRECHT.archives[0]
+    bundle(tmp_path, monkeypatch, archive)
+    ds = catalog.load("prime-utrecht")
+    index = ds.archive_indexes().get(archive.name)
+    seen = set(ds.archive_indexes().subjects_of(index)) - {None}
+    assert seen == {b for b, _ in CLASH.values()}
+    listing = tmp_path / "utrecht.txt"
+    listing.write_text("\n".join(m.path for m in index.members),
+                       encoding="utf-8")
+    table = script.from_listing(UTRECHT, listing)
+    assert sorted(line.split("\t")[:2] for line in
+                  table.splitlines()[1:]) == sorted(
+        [f"sub-{b}", s] for b, s in CLASH.values())
+    monkeypatch.setattr(docs_script, "LISTINGS", tmp_path)
+    found = docs_script.patterns(UTRECHT)
+    assert found == {"T1w": [
+        "sub-<label>/ses-<label>/anat/sub-<label>_ses-<label>_acq-TR30_"
+        "T1w.nii.gz"]}
+    init_layout(root, "flat")
+    report = roaster.python_roast("utrecht")(root, display=False)
+    assert not report.errors
+    assert {p.split("/")[0] for p in raw_tree(root) if "/" in p} == {
+        f"sub-{b}" for b in seen}
+
+
+def test_index_of_derivatives(tmp_path, monkeypatch):
+    """The members of the derivatives are of their subject in an archive
+    index; those of no subject (templates, descriptions) are needed by a
+    harvest of `raw` (the archives of a roast of `derivatives`), so that
+    `--sub` keeps them"""
+    root = make_madi_source(tmp_path / "madi700")
+    archive = root / "sourcedata" / MADI.archives[0]
+    bundle(tmp_path, monkeypatch, archive)
+    ds = catalog.load("prime-madi700")
+    indexes = ds.archive_indexes()
+    index = indexes.get(archive.name)
+    by_subject = indexes.subjects_of(index)
+    m01 = {m.path for m in by_subject["m01"]}
+    assert "MADI@700/derivatives/versaflow/sub-m01/dti/sub-m01_fa.nii.gz" \
+        in m01
+    assert "MADI@700/derivatives/brain_extraction/sub-m01/anat/sub-m01_" \
+        "T1w_space-orig_desc-brain_mask.nii.gz" in m01
+    none = {m.path for m in by_subject[None]}
+    template = "MADI@700/derivatives/madi@700-template/anat/madi@700_T1w." \
+        "nii.gz"
+    assert template in none
+    parts = tuple(template.split("/"))
+    assert ds.index_needs(parts, archive.name, Wants(["raw"]))
+    assert ds.index_needs(parts, archive.name, Wants(["derivatives"]))
+    assert not ds.index_needs(parts, archive.name, Wants(["meta"]))
+    assert not ds.index_needs(("MADI@700", "README"), archive.name,
+                              Wants(["raw"]))
+    kept = {m.path for m in index.select(ds.index_subject,
+                                         Selection(sub=["m02"]))}
+    assert template in kept and not kept & m01
+
+
+def test_uris_of_the_sidecar_dataset_and_labels():
+    """`bids::` is the dataset of the sidecar (its renames); subject
+    labels that hold a species take their BIDS label in every URI (and
+    `IntendedFor` paths)"""
+    tpl = MADI.derivative("madi@700-template")
+    assert MADI.rewrite_uri("bids::anat/madi@700_T1w.nii.gz", tpl) == \
+        "bids::tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz"
+    assert MADI.rewrite_uri("bids::sub-m01/anat/sub-m01_T1w.nii.gz") == \
+        "bids::sub-m01/anat/sub-m01_T1w.nii.gz"
+    labels = UTRECHT.labels([f"site-utrecht/sub-{x}/a" for x in (
+        "032224PanPaniscus", "032224", "032230MacacaMulatta")])
+    assert UTRECHT.rewrite_uri(
+        ["bids:raw:sub-032230MacacaMulatta/anat/sub-032230MacacaMulatta_"
+         "T1w.nii.gz", "bids::sub-032224PanPaniscus/anat/x.nii.gz",
+         "ses-001/anat/sub-032230MacacaMulatta_ses-001_T1w.nii.gz"],
+        labels=labels) == [
+        "bids:raw:sub-032230/anat/sub-032230_T1w.nii.gz",
+        "bids::sub-032224PanPaniscus/anat/x.nii.gz",
+        "ses-001/anat/sub-032230_ses-001_T1w.nii.gz"]
+
+
+def test_intended_for_relabelled(tmp_path):
+    """`IntendedFor` of a raw sidecar follows the BIDS labels"""
+    label = "032230MacacaMulatta"
+    a = f"site-utrecht/sub-{label}/ses-001"
+    members = {
+        f"{a}/anat/sub-{label}_ses-001_acq-TR30_T1w.nii.gz": nii_bytes(),
+        f"{a}/fmap/sub-{label}_ses-001_epi.nii.gz": nii_bytes(),
+        f"{a}/fmap/sub-{label}_ses-001_epi.json": js({
+            "IntendedFor": f"bids::sub-{label}/ses-001/anat/sub-{label}_"
+                           f"ses-001_acq-TR30_T1w.nii.gz"}),
+    }
+    monkey = dataclasses.replace(UTRECHT, keys=("T1w", "fmap"))
+    COLLECTIONS["utrecht"] = monkey
+    try:
+        def make(r):
+            make_tar(r / "sourcedata" / UTRECHT.archives[0], members)
+        root, _ = roast(tmp_path, "utrecht", make)
+    finally:
+        COLLECTIONS["utrecht"] = UTRECHT
+    assert load(root / "sub-032230/ses-001/fmap/sub-032230_ses-001_epi."
+                "json")["IntendedFor"] == \
+        "bids::sub-032230/ses-001/anat/sub-032230_ses-001_acq-TR30_T1w." \
+        "nii.gz"
+
+
+def test_derivative_names_unique():
+    """A name (folder, output, link) of two derivatives, or `raw`, is
+    refused"""
+    base = dict(site="x", title="X", page="x.html", archives=("x.tar.gz",),
+                species="Macaca mulatta", licence="CC-BY-NC-SA-4.0",
+                keys=("T1w",))
+    with pytest.raises(ValueError, match="two derivatives of one name"):
+        Collection(**base, derivatives=(Derivative("a", "A", link="b"),
+                                        Derivative("b", "B", name="c")))
+    with pytest.raises(ValueError, match="named `raw`"):
+        Collection(**base, derivatives=(Derivative("a", "A", link="raw"),))
+
+
+def test_unlisted_species_note_of_this_roast(tmp_path):
+    """The note of species that the page does not list names only those
+    of subjects on disk (not of a subject that `--sub` leaves out)"""
+    root, report = roast(tmp_path, "utrecht", make_utrecht_source,
+                         sub=[32230])
+    assert not [m for _, _, m in report.notes if "does not list" in m]
+
+
+def test_madi700_numbers_as_labels(tmp_path, capsys):
+    """MADI@700's labels are not numbers: no width, a number given to
+    `--sub` is an error that names a label of the collection"""
+    assert MADI.width is None
+    assert catalog.load("prime-madi700").labels(["sub-m01", "m02"]) == {
+        "m01", "m02"}
+    with pytest.raises(UsageError, match="like sub-m01"):
+        catalog.load("prime-madi700").labels(["1"])
+    with pytest.raises(UsageError, match="not numbers"):
+        roaster.python_roast("madi700")(tmp_path, sub=[1])

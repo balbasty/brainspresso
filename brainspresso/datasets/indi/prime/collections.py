@@ -1433,7 +1433,8 @@ MADI700 = Collection(
         "is given here)"),
     keys=("T1w", "T2w", "dwi", "fmap"),
     participants="archive",
-    width=3,
+    # (labels `m01`...`m09`: not numbers)
+    width=None,
     summary=(
         "The MADI@700 dataset: anatomical (T1w, T2w) and submillimeter "
         "(0.7 mm) diffusion-weighted MRI, with reversed phase-encoding "

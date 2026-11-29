@@ -49,14 +49,14 @@ ECNU = Collection(
         "2013CB329501",
     ),
     ethics=_ECNU_ETHICS,
-    phenotype=Phenotype(
+    phenotypes=(Phenotype(
         file="ecnu-kwok.csv",
         sha256="67e415cc647e2c2b7494c0b3b79e3157"
                "622c664870e4ec60b314e9472f682d94",
         id="Subject ID",
         columns={"age": "Age (years)", "weight": "Weight (kg)",
                  "sex": "Sex"},
-    ),
+    ),),
 )
 
 ECNU_CHEN = Collection(

@@ -24,16 +24,23 @@ JSON files
 * `*_phasediff.json` without `EchoTime1`/`EchoTime2` (dcm2niix output):
   taken from `EchoTime` of the sibling `magnitude1` and of the phase
   difference image itself.
-* Misspelt keys (`MagneticFieldStrenth`, `ManufacturesModelName`) take
-  their BIDS name when it is absent (`KEY_TYPOS`); the abbreviations
-  `TE` and `TI` become `EchoTime` and `InversionTime` when absent and
-  their value is a number in seconds (below 1 s and 10 s: a larger one
-  may be in milliseconds, and is left as it is).
-* Sidecars of task data (`*_task-<label>_bold.json`, `cbv`, `phase`)
-  without `TaskName` (REQUIRED): the label of the task entity
-  (`task_name`). Only for a sidecar that is the one of its data file
-  (an archive's): never in a hosted tree, whose upper-level sidecars
-  may give another `TaskName` that a lower-level one would override.
+
+Archive repairs
+---------------
+Not applied by `repair_json`/`repair_tsv` (hosted trees are unchanged):
+the roasters of archives (PRIME-DE) call them on the files they read.
+
+* `rename_keys`: misspelt keys (`MagneticFieldStrenth`,
+  `ManufacturesModelName`) take their BIDS name when it is absent
+  (`KEY_TYPOS`); the abbreviations `TE` and `TI` become `EchoTime` and
+  `InversionTime` when absent and their value is a number in seconds
+  (below 1 s and 10 s: a larger one may be in milliseconds, and is left
+  as it is).
+* `task_name`: sidecars of task data (`*_task-<label>_bold.json`,
+  `cbv`, `phase`) without `TaskName` (REQUIRED) take the label of the
+  task entity (an upper-level sidecar of a hosted tree may give another
+  `TaskName`, which a lower-level one would override).
+* `unquote`: cells quoted as in a CSV file (`"participant_id"`).
 
 File names
 ----------
@@ -52,7 +59,6 @@ Field maps
 TSV files
 ---------
 * Windows line endings, header cells separated by spaces.
-* Cells quoted as in a CSV file (`"participant_id"`): unquoted.
 * Missing values (`N/A`, `NA`, `NaN`, empty) -> `n/a`.
 * `participants.tsv`: `sub-` prefix added to `participant_id`.
 * `*_sessions.tsv`: a `session`/`session_id` column is moved first, as
@@ -214,9 +220,9 @@ def repair_sidecar(
     """
     Repair the content of a sidecar (or dataset description).
 
-    The pure part of `repair_json`: `rename_keys`, `fix_sidecar`, then
-    the rules that depend on the name of the file (`MTState`, `MP2RAGE`,
-    `phasediff`). `TaskName` is not added here (`task_name`).
+    The pure part of `repair_json`: `fix_sidecar`, then the rules that
+    depend on the name of the file (`MTState`, `MP2RAGE`, `phasediff`).
+    Neither `rename_keys` nor `task_name` (archive repairs) is applied.
 
     Parameters
     ----------
@@ -233,7 +239,7 @@ def repair_sidecar(
     dict
         The repaired content (a new dictionary)
     """
-    fixed = fix_sidecar(rename_keys(meta), name)
+    fixed = fix_sidecar(meta, name)
     mt = re.search(r"_mt-(on|off)_", name)
     if mt and "MTState" not in fixed:
         fixed["MTState"] = mt.group(1) == "on"
@@ -520,7 +526,7 @@ def repair_table(text: str, name: str = "") -> str | None:
     str | None
         The repaired text (None: empty table)
     """
-    rows = [[unquote(c) for c in r] for r in read_rows(text)]
+    rows = read_rows(text)
     if not rows:
         return None
     header = [c.strip() for c in rows[0]]

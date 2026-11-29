@@ -10,6 +10,7 @@ Synthetic archives only: `ecnu` is the fixture of `test_prime`, and
 collide with those of `ecnu`, or not.
 """
 import dataclasses
+import gzip
 import hashlib
 import json
 import subprocess
@@ -31,6 +32,7 @@ from brainspresso.datasets.base import Args
 from brainspresso.datasets.composite import (
     CODES,
     CompositeDataset,
+    CompositeError,
     licence_expression,
     relabel_path,
 )
@@ -39,7 +41,7 @@ from brainspresso.datasets.indi.prime.collections import COLLECTIONS
 from brainspresso.datasets.indi.prime.dataset import PrimeDataset
 from brainspresso.datasets.indi.prime.umbrella.dataset import PrimeUmbrella
 from brainspresso.datasets.options import SiteOptions
-from brainspresso.errors import UsageError
+from brainspresso.errors import SubjectsNotFound, UsageError
 from brainspresso.sources import fcp
 from brainspresso.sources.base import prefix_labels
 from brainspresso.sources.s3 import S3Bucket
@@ -51,12 +53,27 @@ C1, C2 = "032279", "032280"
 
 
 def chen_members(labels=(C1, C2)) -> dict:
-    """Members of a synthetic `ecnu-chen.tar.gz` (T1w images)."""
+    """
+    Members of a synthetic `ecnu-chen.tar.gz`: T1w images, a field map
+    whose `IntendedFor` names them, and a scans table (both relabelled
+    with a site code in a merged layout)
+    """
     out = {}
     for label in labels:
-        stem = f"{W}/sub-{label}/ses-001/anat/sub-{label}_ses-001_run-1_T1w"
+        ses = f"{W}/sub-{label}/ses-001"
+        stem = f"{ses}/anat/sub-{label}_ses-001_run-1_T1w"
+        fmap = f"{ses}/fmap/sub-{label}_ses-001_"
         out[f"{stem}.nii.gz"] = nii_bytes()
         out[f"{stem}.json"] = js({"EchoTime": 0.003, "RepetitionTime": 2})
+        out[f"{fmap}magnitude1.nii.gz"] = nii_bytes()
+        out[f"{fmap}magnitude1.json"] = js({"EchoTime": 0.004})
+        out[f"{fmap}phasediff.nii.gz"] = nii_bytes()
+        out[f"{fmap}phasediff.json"] = js({
+            "EchoTime1": 0.004, "EchoTime2": 0.006, "IntendedFor": [
+                f"ses-001/anat/sub-{label}_ses-001_run-1_T1w.nii.gz"]})
+        out[f"{ses}/sub-{label}_ses-001_scans.tsv"] = (
+            f"filename\tacq_time\nanat/sub-{label}_ses-001_run-1_T1w"
+            f".nii.gz\tn/a\n").encode()
     out[f"{W}/dataset_description.json"] = js({"Name": "ecnu-chen"})
     return out
 
@@ -69,8 +86,16 @@ def make_chen(root, labels=(C1, C2)):
 
 
 def chen_tree(labels=(C1, C2)) -> set:
-    return {f"sub-{x}/ses-001/anat/sub-{x}_ses-001_run-1_T1w.{e}"
-            for x in labels for e in ("nii.gz", "json")}
+    out = set()
+    for x in labels:
+        ses = f"sub-{x}/ses-001"
+        out |= {f"{ses}/anat/sub-{x}_ses-001_run-1_T1w.{e}"
+                for e in ("nii.gz", "json")}
+        out |= {f"{ses}/fmap/sub-{x}_ses-001_{s}.{e}"
+                for s in ("magnitude1", "phasediff")
+                for e in ("nii.gz", "json")}
+        out.add(f"{ses}/sub-{x}_ses-001_scans.tsv")
+    return out
 
 
 def sites_source(top: Path, kind: str = "flat", chen=(C1, C2),
@@ -98,10 +123,18 @@ def merged_source(top: Path, kind: str = "flat", chen=(C1, C2),
     return top
 
 
+def digest(path: Path) -> str:
+    """SHA-256 of a file (of its content if it is gzipped: the header of
+    a stream that the tests write holds the time it was written)"""
+    data = path.read_bytes()
+    if data[:2] == b"\x1f\x8b":
+        data = gzip.decompress(data)
+    return hashlib.sha256(data).hexdigest()
+
+
 def digests(root: Path) -> dict:
     """Files of a dataset (no state folder) -> SHA-256."""
-    return {p.relative_to(root).as_posix():
-            hashlib.sha256(p.read_bytes()).hexdigest()
+    return {p.relative_to(root).as_posix(): digest(p)
             for p in sorted(root.rglob("*")) if p.is_file()
             and ".brainspresso" not in p.relative_to(root).parts}
 
@@ -184,7 +217,7 @@ def test_info(capsys):
     bx("prime", "info", "--site", "ecnu2")
     out = capsys.readouterr().out
     assert "--- ecnu-chen" in out
-    assert "table shipped with brainspresso" in out
+    assert "participants: curated table of" in out
     assert "--- ecnu\n" not in out
 
 
@@ -258,11 +291,20 @@ def test_keys_and_subjects_of_each_collection(tmp_path, capsys):
     assert raw_tree(top / "ecnu-chen") == set()
     assert {r for r in raw_tree(top / "ecnu") if r.startswith("sub-")} \
         == {r for r in RAW if "_bold" in r}
-    # a subject of ecnu-chen: ecnu (whose subjects are known) is skipped
+    # a subject of ecnu-chen: ecnu, whose subjects no complete listing
+    # gives (no participants table roasted), checks it itself
     bx("prime", "roast", "--out", top, "--sub", int(C1))
     out = capsys.readouterr().out
-    assert "--- ecnu: none of the selected subjects" in out
+    assert "--- ecnu\n" in out and "none of the selected subjects (No " \
+        "selected subject is in the archives of prime-ecnu" in out
     assert raw_tree(top / "ecnu-chen") == chen_tree([C1]) | ECNU_META
+    # with its participants table (every subject it lists): skipped
+    bx("prime", "roast", "--out", top, "--site", "ecnu", "--keys", "meta")
+    capsys.readouterr()
+    bx("prime", "roast", "--out", top, "--sub", int(C2))
+    assert "--- ecnu: none of the selected subjects" in \
+        capsys.readouterr().out
+    assert raw_tree(top / "ecnu-chen") == chen_tree() | ECNU_META
     # a subject that no collection holds
     with pytest.raises(AssertionError):
         bx("prime", "roast", "--out", top, "--sub", "99999")
@@ -291,6 +333,24 @@ def test_failures_are_reported_after_the_others(tmp_path, capsys):
     assert "roast failed for 1 site of prime" in err
     assert "ecnu-chen: Dataset folder not found" in err
     assert raw_tree(top / "ecnu") == RAW | ECNU_META
+    # with `--sub`: only the members' check of `--sub` means "none of
+    # the selected subjects", not another error
+    with pytest.raises(AssertionError):
+        bx("prime", "roast", "--out", top, "--site", "ecnu-chen", "ecnu",
+           "--sub", S1)
+    assert "ecnu-chen: Dataset folder not found" in capsys.readouterr().err
+
+
+def test_every_failure_is_reported():
+    ds = PrimeUmbrella()
+    boom = RuntimeError("boom")
+    with pytest.raises(CompositeError) as e:
+        ds.raise_failures("roast", [("ecnu", UsageError("bad")),
+                                    ("ecnu-chen", boom)])
+    assert "roast failed for 2 sites of prime" in str(e.value)
+    assert "  ecnu: bad" in str(e.value)
+    assert "  ecnu-chen: RuntimeError: boom" in str(e.value)
+    assert e.value.__cause__ is boom
 
 
 def test_compost_sites(tmp_path):
@@ -649,3 +709,179 @@ def test_python_api(tmp_path):
     assert set(results) == {"ecnu", "*"}
     assert results["*"].status == "complete"
     assert raw_tree(top) == RAW | ECNU_META
+
+
+# ----------------------------------------------------------------------
+#   Review of #57
+# ----------------------------------------------------------------------
+
+def test_route_needs_a_complete_listing(tmp_path):
+    """Subjects on disk or seen by roasted parts are not all of them: a
+    member is skipped only when a complete listing (its pristine
+    participants table, or archive indexes) says it lacks the subject"""
+    ds = PrimeUmbrella()
+    top = sites_source(tmp_path / "PRIME-DE", chen=())
+    bx("prime-ecnu", "roast", "--out", top / "ecnu", "--keys", "T1w")
+    layout = ds.layout(top)
+    child, member = layout.child("ecnu"), ds.member("ecnu")
+    labels = prefix_labels("")
+    assert ds.member_subjects(child) >= {S1, S2, S3}
+    assert ds.complete_subjects(member, child) is None
+    # (a subject of another part of the collection, say)
+    assert ds.route(member, child, ["032299"], labels) == ("032299",)
+    bx("prime-ecnu", "roast", "--out", top / "ecnu", "--keys", "meta")
+    assert ds.complete_subjects(member, child) == {S1, S2, S3, "032299"}
+    assert ds.route(member, child, ["32299"], labels) == ("032299",)
+    assert ds.route(member, child, ["032400"], labels) is None
+    assert ds.route(member, child, [S1, "032400"], labels) == (S1,)
+
+
+def test_merged_first_roast_with_sub_and_collisions(tmp_path):
+    """A first merged roast with `--sub` and colliding labels: the codes
+    decided by this roast select the subjects (with or without them)"""
+    top = merged_source(tmp_path / "PRIME-DE", "flat", chen=(S1, C1))
+    bx("prime", "roast", "--out", top, "--sub", S2, C1)
+    assert {r.split("/")[0] for r in raw_tree(top) if r.startswith("sub-")
+            } == {f"sub-ecnu{S2}", f"sub-ecnuchen{C1}"}
+    # the merged labels, the labels of the sites
+    bx("prime", "roast", "--out", top, "--sub", f"ecnuchen{S1}")
+    assert f"sub-ecnuchen{S1}" in {r.split("/")[0] for r in raw_tree(top)}
+    assert f"sub-ecnu{S1}" not in {r.split("/")[0] for r in raw_tree(top)}
+    bx("prime", "roast", "--out", top, "--sub", S1)
+    assert f"sub-ecnu{S1}" in {r.split("/")[0] for r in raw_tree(top)}
+
+
+def test_merged_relabels_intended_for_and_scans(tmp_path):
+    top = merged_source(tmp_path / "PRIME-DE", "flat", chen=(S1, C1))
+    bx("prime", "roast", "--out", top)
+    sub = f"sub-ecnuchen{S1}"
+    fmap = json.loads((top / sub / "ses-001" / "fmap" /
+                       f"{sub}_ses-001_phasediff.json").read_text())
+    assert fmap["IntendedFor"] == [
+        f"ses-001/anat/{sub}_ses-001_run-1_T1w.nii.gz"]
+    assert (top / fmap["IntendedFor"][0].replace("ses-001", f"{sub}/"
+                                                 "ses-001", 1)).is_file()
+    scans = (top / sub / "ses-001" / f"{sub}_ses-001_scans.tsv").read_text()
+    assert f"anat/{sub}_ses-001_run-1_T1w.nii.gz" in scans
+
+
+def test_merged_layout_locks_its_members(tmp_path, holder, monkeypatch,
+                                         capsys):
+    """The members' datasets of a merged layout are under the umbrella's
+    locks: shared for the merge, exclusive for its compost"""
+    top = merged_source(tmp_path / "PRIME-DE", "flat")
+    seen = []
+    real = CompositeDataset.roast_merged
+
+    def spy(self, layout, args, sites):
+        seen.append(held_states())
+        return real(self, layout, args, sites)
+
+    monkeypatch.setattr(CompositeDataset, "roast_merged", spy)
+    bx("prime", "roast", "--out", top)
+    members = [str(top / "sourcedata" / s / ".brainspresso")
+               for s in ("ecnu", "ecnu-chen")]
+    assert set(members) <= set(seen[0])
+    ds = PrimeUmbrella()
+    assert ds.lock_states(ds.layout(top))[1] == [
+        top / ".brainspresso", *map(Path, members)]
+    # a member that runs alone: the umbrella's compost fails
+    alone = holder([top / "sourcedata" / "ecnu" / ".brainspresso"],
+                   command="roast")
+    with pytest.raises(AssertionError):
+        bx("prime", "compost", "--out", top, "--sourcedata", "--yes")
+    assert "the dataset is in use" in capsys.readouterr().err
+    assert (top / "sourcedata" / "ecnu" / "sourcedata" / "ecnu.tar.gz"
+            ).exists()
+    alone.kill()
+    alone.wait()
+    # (the lock files that the compost holds stay)
+    bx("prime", "compost", "--out", top, "--sourcedata", "--yes")
+    assert not list((top / "sourcedata").rglob("*.tar.gz"))
+    assert raw_tree(top) == RAW | chen_tree() | ECNU_META
+
+
+def test_late_collision_is_refused_before_any_work(tmp_path, capsys):
+    """Sites merged without a code that come to share a label: an error
+    before anything is roasted or merged, that says what to do"""
+    top = merged_source(tmp_path / "PRIME-DE", "flat")
+    bx("prime", "roast", "--out", top)
+    # a subject of ecnu that ecnu-chen's complete table now lists
+    chen = top / "sourcedata" / "ecnu-chen"
+    table = chen / ".brainspresso" / "orig" / "participants.tsv"
+    table.write_text(table.read_text() + f"sub-{S1}\tMacaca mulatta"
+                     "\tM\tn/a\tn/a\n")
+    files = digests(top)
+    with pytest.raises(AssertionError):
+        bx("prime", "roast", "--out", top, "--if-exists", "overwrite")
+    err = capsys.readouterr().err
+    assert f"sub-{S1} (ecnu, ecnu-chen)" in err
+    assert "ecnu-chen needs its code 'ecnuchen'" in err
+    assert f"sub-{C1} -> sub-ecnuchen{C1}" in err
+    assert '"ecnu-chen": "ecnuchen"' in err
+    assert "Nothing was roasted or merged" in err
+    assert digests(top) == files
+    # once recoded as it says: the umbrella merges it again
+    for label in (C1, C2):
+        for path in sorted((top / f"sub-{label}").rglob("*"), reverse=True):
+            path.unlink() if path.is_file() else path.rmdir()
+        (top / f"sub-{label}").rmdir()
+    record = json.loads((top / ".brainspresso" / CODES).read_text())
+    record["codes"]["ecnu-chen"] = "ecnuchen"
+    (top / ".brainspresso" / CODES).write_text(json.dumps(record))
+    bx("prime", "roast", "--out", top)
+    assert {r.split("/")[0] for r in raw_tree(top) if r.startswith("sub-")
+            } == {f"sub-{x}" for x in (S1, S2, S3)} | {
+        f"sub-ecnuchen{x}" for x in (C1, C2)}
+
+
+def test_late_collision_found_by_the_roast(tmp_path, capsys):
+    """A subject that only the archive tells: the members are roasted,
+    the merge is refused"""
+    top = merged_source(tmp_path / "PRIME-DE", "flat")
+    bx("prime", "roast", "--out", top)
+    make_chen(top / "sourcedata" / "ecnu-chen", (S1, C1, C2))
+    with pytest.raises(AssertionError):
+        bx("prime", "roast", "--out", top)
+    err = capsys.readouterr().err
+    assert "ecnu-chen needs its code" in err
+    assert "The sites were roasted, nothing was merged." in err
+    assert (top / "sourcedata" / "ecnu-chen" / f"sub-{S1}").is_dir()
+    assert not (top / f"sub-ecnuchen{S1}").exists()
+    assert json.loads((top / ".brainspresso" / CODES).read_text())[
+        "codes"] == {"ecnu": "", "ecnu-chen": ""}
+
+
+def test_site_codes_are_unique(monkeypatch):
+    class Toy(CompositeDataset):
+        name = "toy"
+
+        def member_names(self):
+            return {"a-b": "x", "ab": "y", "AB": "z", "c": "w"}
+
+    toy = Toy()
+    assert [toy.site_code(s) for s in toy.site_names] == [
+        "ab", "ab2", "AB3", "c"]
+
+
+def test_top_level_metadata_and_unmerged_folders(tmp_path, capsys):
+    """bval/bvec and tsv metadata at the top of a member go to its
+    subjects as its JSON sidecars do; folders that are not merged are
+    named"""
+    top = merged_source(tmp_path / "PRIME-DE", "flat")
+    bx("prime", "roast", "--out", top, "--site", "ecnu")
+    member = top / "sourcedata" / "ecnu"
+    (member / "dwi.bval").write_text("0 1000\n")
+    (member / "task-resting_events.tsv").write_text("onset\tduration\n")
+    (member / "derivatives" / "x").mkdir(parents=True)
+    capsys.readouterr()
+    bx("prime", "roast", "--out", top)
+    assert "ecnu: not merged: derivatives/" in capsys.readouterr().out
+    for name in ("dwi.bval", "task-resting_events.tsv"):
+        assert not (top / name).exists()
+        assert (top / f"sub-{S1}" / f"sub-{S1}_{name}").is_file()
+        assert not (top / f"sub-{C1}" / f"sub-{C1}_{name}").exists()
+
+
+def test_subjects_not_found_is_a_usage_error():
+    assert issubclass(SubjectsNotFound, UsageError)

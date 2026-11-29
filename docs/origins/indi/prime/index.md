@@ -106,10 +106,12 @@ bx prime compost /data --sourcedata --yes
   harvests every public collection (encrypted ones only when named), and the
   other commands run on the collections on disk.
 * `--keys` and `--source` go to the collections that have them. For harvest
-  and roast, `--sub` goes to the collections that hold the subjects (a
-  collection that holds none is skipped; a subject that no collection holds is
-  an error); for compost, the filters say what is kept in every collection
-  selected, as for other datasets with one dataset per site (use `--site`).
+  and roast, `--sub` goes to every collection, except those that are known to
+  hold none of the subjects (their participants table, or their archive
+  indexes, list every subject); a collection that holds none of them is
+  skipped, and a subject that no collection holds is an error. For compost,
+  the filters say what is kept in every collection selected, as for other
+  datasets with one dataset per site (use `--site`).
 * A collection that fails does not stop the others; the command then fails,
   naming each one.
 * `bx prime info --site <site>` shows what a collection provides.
@@ -121,7 +123,8 @@ collection (study or flat, `--layout sites:study|sites:flat`). `PRIME-DE/`
 itself is not a BIDS dataset: its `README` lists the collections (species,
 subjects, license, page) and its `participants.tsv` every subject on disk,
 with the columns `site`, `species` and `license`. Both are rewritten after
-every `bx prime` command.
+every `bx prime` command (a command of one collection alone, `bx
+prime-<site>`, leaves them as they are until then).
 
 With `--layout study` or `--layout flat`, `PRIME-DE/` is one BIDS dataset of
 the collections. Each collection is then a dataset of its own in
@@ -132,16 +135,20 @@ the umbrella's roast copies it into the merged raw dataset:
   label: those collections are given a site code, their name without hyphens
   (`sub-ecnuchen032209`). Codes are decided when a collection is first merged
   and recorded (`.brainspresso/sites.json`): a collection added later is coded
-  if it collides, and the subjects merged before keep their labels. `--sub`
-  takes the merged labels;
+  if it collides, and the subjects merged before keep their labels. If two
+  collections merged without a code come to share a label (a new subject),
+  the roast stops before anything is done, and says which collection needs
+  its code and which subject folders would be relabelled. `--sub` takes the
+  merged labels, or the labels of the collections;
 * `participants.tsv` (and phenotype tables) concatenate those of the
   collections, with `site`, `species` and `license`;
 * `dataset_description.json` has the license of each collection merged, as an
   SPDX expression (`CC-BY-NC-SA-4.0 AND CC-BY-4.0`), and the authors,
   funding and references of all of them;
-* a top-level sidecar of a collection (BIDS inheritance) is written at the
-  subject level of each of its subjects, so that it does not apply to the
-  other collections.
+* top-level metadata of a collection (BIDS inheritance: sidecars, `bval`,
+  `bvec`, `events.tsv`) is written at the subject level of each of its
+  subjects, so that it does not apply to the other collections; its
+  `derivatives/` and other folders are not merged (the roast names them).
 
 `compost` of a merged layout composts the merged dataset (merged labels);
 `--sourcedata` deletes the collections' archives and their datasets in

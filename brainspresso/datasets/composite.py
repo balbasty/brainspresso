@@ -40,7 +40,8 @@ it is created). A compost holds the parent and every existing site
 exclusively, and calls the members' compost bodies (a nested writer
 would fail). So a member run alone (`bx prime-<site>`, shared on the
 parent) and the composite exclude each other exactly as a site command
-and its parent do.
+and its parent do. In a merged layout the members' datasets are lock
+targets of the composite too (`lock_states`).
 
 Failures of a member are reported and the other members run; the
 command then fails (one error naming each member that failed). A
@@ -60,7 +61,7 @@ from pathlib import Path, PurePosixPath
 from typing import ClassVar, Iterable, Mapping
 
 from brainspresso.actions import CopyBytes, WriteJSON, WriteText
-from brainspresso.actions.locks import FileLock
+from brainspresso.actions.locks import LOCKS_DIR, FileLock, is_state_folder
 from brainspresso.actions.state import read_task_states
 from brainspresso.bids.harvest import record_run, update_files
 from brainspresso.bids.hosted import relabel_intended, relabel_scans
@@ -69,6 +70,8 @@ from brainspresso.bids.layout import (
     ALL_LAYOUTS,
     BIDS_VERSION,
     DESCRIPTION,
+    SOURCE_DIR,
+    STATE_DIR,
     Layout,
     SitesLayout,
     resolve_layout,
@@ -80,11 +83,16 @@ from brainspresso.datasets import options as opt
 from brainspresso.datasets.base import Args, Dataset, KeySpec
 from brainspresso.datasets.catalog import load
 from brainspresso.datasets.compost import run_compost
-from brainspresso.errors import DatasetNotFound, UsageError
+from brainspresso.errors import (
+    DatasetNotFound,
+    SubjectsNotFound,
+    UsageError,
+)
 from brainspresso.roast import make_context
 from brainspresso.roast.run import with_study_readme
 from brainspresso.roast.tables import table_action
 from brainspresso.sources.base import LabelMap, prefix_labels
+from brainspresso.sources.index import ASSUMED, MATCH
 
 lg = logging.getLogger(__name__)
 
@@ -93,10 +101,6 @@ __all__ = ["CODES", "CompositeDataset", "CompositeError",
 
 #: Site codes of a merged layout (in its state folder)
 CODES = "sites.json"
-#: Standard groups, in the order of the help (`Dataset.groups`)
-ORDER = ("keys", "subjects", "sessions", "sites", "filters", "source",
-         "login", "token", "harvest", "hosted", "roast", "compost",
-         "layout", "log")
 #: Columns of the merged tables that the composite writes first
 SITE_COLUMN = "site"
 #: A subject entity in a path or a file name (`indi.engine.relabel`)
@@ -349,14 +353,20 @@ class CompositeDataset(Dataset):
         """Standard groups of a command: those of its members, `--site`."""
         if command == "info":
             return ("sites", "log")
-        have = {"sites", "layout", "log"}
-        for member in self.members():
-            have.update(member.groups(command))
-        if self.keys_for(command) is None:
-            have.discard("keys")
-        if not self.source_names():
-            have.discard("source")
-        return tuple(name for name in ORDER if name in have)
+        out = _union_order(m.groups(command) for m in self.members())
+        if "sites" not in out:
+            # (where `Dataset.groups` puts it: after the subjects)
+            before = [i for i, g in enumerate(out)
+                      if g in ("keys", "subjects", "sessions")]
+            out.insert(before[-1] + 1 if before else 0, "sites")
+        for name in ("layout", "log"):
+            if name not in out:
+                out.append(name)
+        if self.keys_for(command) is None and "keys" in out:
+            out.remove("keys")
+        if not self.source_names() and "source" in out:
+            out.remove("source")
+        return tuple(out)
 
     def source_names(self) -> list[str]:
         """Sources of the members (`--source`: those of each member)."""
@@ -384,6 +394,23 @@ class CompositeDataset(Dataset):
                         Layout.detect(Path(found.root) / site) is not None:
                     found.child(site)
         return found
+
+    def lock_states(self, layout) -> tuple[list, list]:
+        """
+        State folders of the run lock (`Dataset.lock_states`).
+
+        A merged layout also locks the datasets of its members
+        (`<DS>/sourcedata/<site>/`, those that exist, in the order of the
+        sites) in the mode of the command: a member run there alone
+        excludes a compost of the composite, and the merge reads the
+        members' trees under their locks.
+        """
+        parents, targets = Dataset.lock_states(layout)
+        if not isinstance(layout, SitesLayout):
+            targets += [self.member_root(layout, s) / STATE_DIR
+                        for s in self.site_names
+                        if is_state_folder(self.member_root(layout, s))]
+        return parents, targets
 
     def member_root(self, layout, site: str) -> Path:
         """
@@ -517,6 +544,42 @@ class CompositeDataset(Dataset):
         return found
 
     @staticmethod
+    def complete_subjects(member: Dataset, layout) -> set[str] | None:
+        """
+        Every subject of a member, if a complete listing says.
+
+        Its bundled archive indexes, if they know subjects and index
+        every archive of its sources (local copies that match them), else
+        the pristine copy of its participants table (written by a roast
+        of its tables: every subject they list); None if neither.
+        """
+        indexes = member.archive_indexes()
+        if indexes and indexes.knows_subjects:
+            entries = [e for src in member.sources().values()
+                       for e in src.archives()]
+            found, ok = set(), bool(entries)
+            for entry in entries:
+                index = indexes.get(entry.name)
+                local = [Path(layout.source) / x
+                         for x in (entry.path, entry.name)]
+                local = [x for x in local if x.is_file()]
+                if index is None or (local and index.match_file(local[0])
+                                     not in (MATCH, ASSUMED)):
+                    ok = False
+                    break
+                found |= indexes.labels_of(index)
+            if ok:
+                return found
+        table = Path(layout.original(Path(layout.raw) / "participants.tsv"))
+        if not table.is_file():
+            return None
+        try:
+            _, rows = read_tsv(table.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return {_strip(r.get("participant_id") or "") for r in rows} - {""}
+
+    @staticmethod
     def labels_of(member: Dataset, values) -> set[str]:
         """A member's labels of `--sub` values (none if it refuses them)."""
         try:
@@ -528,6 +591,9 @@ class CompositeDataset(Dataset):
               ) -> tuple | None:
         """
         `--sub` values of a member.
+
+        A value is the member's label, with or without the site code of
+        the member (merged layouts).
 
         Parameters
         ----------
@@ -543,21 +609,22 @@ class CompositeDataset(Dataset):
         -------
         tuple[str] | None
             Empty: every subject; None: the member holds none of them
-            (known from its dataset); else its labels of the values
-            (all of them while it is not known what it holds)
+            (its subjects on disk, seen by its shards and listed
+            completely, `complete_subjects`); else its labels of the
+            values (all of them, unless a complete listing tells which it
+            holds: the member decides)
         """
         if not values:
             return ()
         own = []
         for value in values:
-            host = labels.to_host(_strip(value))
-            if host is not None:
-                own.append(host)
-        if not own:
-            return None
-        known = self.member_subjects(layout)
-        if not known:
-            return tuple(own)
+            value = _strip(value)
+            host = labels.to_host(value)
+            own.append(value if host is None else host)
+        complete = self.complete_subjects(member, layout)
+        if complete is None:
+            return tuple(dict.fromkeys(own))
+        known = complete | self.member_subjects(layout)
         held = sorted(self.labels_of(member, own) & known)
         return tuple(held) or None
 
@@ -565,8 +632,22 @@ class CompositeDataset(Dataset):
     #   Site codes (merged layouts)
     # ------------------------------------------------------------------
     def site_code(self, site: str) -> str:
-        """Code of a site: its name without non-alphanumerics."""
-        return re.sub(r"[^A-Za-z0-9]", "", site)
+        """
+        Code of a site: its name without non-alphanumerics.
+
+        Unique among the sites: a code that an earlier site (in the order
+        of the sites) has is followed by a number (`ab`, `ab2`).
+        """
+        codes, taken = {}, set()
+        for name in self.site_names:
+            base = re.sub(r"[^A-Za-z0-9]", "", name) or "site"
+            code, n = base, 1
+            while code.lower() in taken:
+                n += 1
+                code = f"{base}{n}"
+            taken.add(code.lower())
+            codes[name] = code
+        return codes[site]
 
     def read_codes(self, layout) -> dict:
         """
@@ -597,16 +678,101 @@ class CompositeDataset(Dataset):
             if not isinstance(layout, SitesLayout) else {}
         return {s: prefix_labels(codes.get(s, "")) for s in self.site_names}
 
-    def site_codes(self, layout, subjects: Mapping[str, set],
-                   merged: Iterable[str] = ()) -> dict[str, str]:
+    def plan_codes(self, layout, subjects: Mapping[str, set],
+                   record: dict | None = None, *,
+                   done: str = "Nothing was roasted or merged."
+                   ) -> dict[str, str]:
         """
         Site codes of a merged layout: decided once, then kept.
 
         A site gets its code only if a label of its subjects is a label
-        of another site: of a site whose code is recorded (as it is
-        merged), or of another new site (then both get theirs). The
-        codes are recorded the first time a site has subjects, and never
-        change (a merged subject keeps its label when sites are added).
+        of another site: of a site whose code is recorded (that one keeps
+        its labels), or of another new site (then both get theirs). The
+        codes are recorded the first time a site has subjects
+        (`site_codes`), and never change (a merged subject keeps its
+        label when sites are added).
+
+        Parameters
+        ----------
+        layout : Layout
+            The merged layout
+        subjects : dict[str, set[str]]
+            Subjects of every site whose dataset exists (as complete as
+            they are known: `known_subjects`)
+        record : dict, optional
+            The record (default: `read_codes`)
+        done : str
+            What was done before (in the error message)
+
+        Returns
+        -------
+        dict[str, str]
+            Site -> code ("" for none), for the sites with subjects
+
+        Raises
+        ------
+        UsageError
+            If two sites would still give one label (sites recorded
+            without a code that now share a label): before anything is
+            roasted or merged, with what to do
+        """
+        record = record if record is not None else self.read_codes(layout)
+        recorded = record["codes"]
+        subjects = {s: set(v) for s, v in subjects.items() if v}
+        codes = {s: recorded[s] for s in subjects if s in recorded}
+        taken = {c + label for s, c in codes.items() for label in subjects[s]}
+        new = [s for s in self.site_names
+               if s in subjects and s not in recorded]
+        for site in new:
+            clash = bool(subjects[site] & taken) or any(
+                subjects[site] & subjects[other]
+                for other in new if other != site)
+            codes[site] = self.site_code(site) if clash else ""
+        owner, clashes = {}, {}
+        for site in self.site_names:
+            for label in sorted(subjects.get(site, ())):
+                full = codes[site] + label
+                first = owner.setdefault(full, site)
+                if first != site:
+                    clashes.setdefault((first, site), []).append(full)
+        if clashes:
+            raise UsageError(self.clash_message(layout, clashes, codes,
+                                                record, subjects) + done)
+        return codes
+
+    def clash_message(self, layout, clashes: dict, codes: dict,
+                      record: dict, subjects: dict) -> str:
+        """What to do when sites recorded without a code share labels."""
+        path = Path(layout.state) / CODES
+        raw = Path(layout.raw)
+        order = {s: i for i, s in enumerate(record["merged"])}
+        lines = [f"Subjects of two sites would have one label in {raw}:"]
+        for (first, second), labels in sorted(clashes.items()):
+            # (the site merged last is given its code)
+            later = max((first, second),
+                        key=lambda x: order.get(x, len(order)))
+            other = first if later == second else second
+            code = self.site_code(later)
+            here = [label for label in sorted(subjects[later])
+                    if label not in subjects[other] and
+                    (raw / f"sub-{codes[later]}{label}").is_dir()]
+            lines.append(
+                f"  {', '.join(f'sub-{x}' for x in labels)} ({first}, "
+                f"{second}). {later} needs its code {code!r}: "
+                + (f"its subjects already merged would be relabelled "
+                   f"({', '.join(f'sub-{x} -> sub-{code}{x}' for x in here)})"
+                   if here else "none of its subjects is merged yet")
+                + ". To merge it: "
+                + (f"delete these subject folders of {raw}, " if here
+                   else "")
+                + f"set \"{later}\": \"{code}\" in the \"codes\" of "
+                f"{path}, then roast again (the tables follow).")
+        return "\n".join(lines) + "\n"
+
+    def site_codes(self, layout, subjects: Mapping[str, set],
+                   merged: Iterable[str] = ()) -> dict[str, str]:
+        """
+        Decide the site codes (`plan_codes`) and record them.
 
         Parameters
         ----------
@@ -620,70 +786,64 @@ class CompositeDataset(Dataset):
         Returns
         -------
         dict[str, str]
-            Site -> code ("" for none), for the sites of `subjects`
-
-        Raises
-        ------
-        UsageError
-            If two sites still give one label (a recorded site that
-            gained a subject another site has)
+            Site -> code ("" for none), for the sites with subjects
         """
         path = Path(layout.state) / CODES
         layout.ensure_state()
         with FileLock(path, exclusive=True):
             record = self.read_codes(layout)
-            recorded = record["codes"]
-            subjects = {s: set(v) for s, v in subjects.items() if v}
-            codes = {s: recorded[s] for s in subjects if s in recorded}
-            taken = {c + label for s, c in codes.items()
-                     for label in subjects[s]}
-            new = [s for s in self.site_names
-                   if s in subjects and s not in recorded]
-            for site in new:
-                clash = bool(subjects[site] & taken) or any(
-                    subjects[site] & subjects[other]
-                    for other in new if other != site)
-                codes[site] = self.site_code(site) if clash else ""
-            owner, clashes = {}, set()
-            for site in self.site_names:
-                for label in subjects.get(site, ()):
-                    full = codes[site] + label
-                    if owner.setdefault(full, site) != site:
-                        clashes.add(f"sub-{full} ({owner[full]}, {site})")
-            if clashes:
-                raise UsageError(
-                    f"Subjects of two sites would have one label in "
-                    f"{layout.root}: {', '.join(sorted(clashes))}. The "
-                    f"site codes are recorded in {path}: delete it (and "
-                    f"the merged raw dataset) to choose them again")
-            out = {"codes": {**recorded, **codes},
+            codes = self.plan_codes(
+                layout, subjects, record,
+                done="The sites were roasted, nothing was merged.")
+            out = {"codes": {**record["codes"], **codes},
                    "merged": list(dict.fromkeys(
                        [*record["merged"], *merged]))}
             if out != record:
                 tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-                tmp.write_text(json.dumps(out, indent=2, sort_keys=True)
-                               + "\n", encoding="utf-8")
+                # (bytes: the same file on every platform)
+                tmp.write_bytes((json.dumps(out, indent=2, sort_keys=True)
+                                 + "\n").encode("utf-8"))
                 os.replace(tmp, path)
         return codes
 
-    def merged_labels(self, layout, values) -> list[str]:
+    def present_subjects(self, layout) -> dict[str, set[str]]:
+        """Known subjects of each site whose dataset exists."""
+        return {s: self.known_subjects(self.member(s),
+                                       self.member_layout_of(layout, s))
+                for s in self.present_sites(layout)}
+
+    def known_subjects(self, member: Dataset, layout) -> set[str]:
+        """Subjects of a member: on disk, seen, and listed completely."""
+        return self.member_subjects(layout) | (
+            self.complete_subjects(member, layout) or set())
+
+    def merged_labels(self, layout, values,
+                      codes: Mapping[str, str] | None = None) -> list[str]:
         """
         Labels of the merged dataset of `--sub` values.
 
-        A value is the merged label, with the code of its site if it
-        has one; numbers are formatted as the site's labels are.
+        A value is the merged label, or the label of its site without
+        its code (then the subjects of every site with this label);
+        numbers are formatted as the site's labels are.
+
+        Parameters
+        ----------
+        layout : Layout
+        values : list[str]
+        codes : dict[str, str], optional
+            Site codes (default: those recorded)
         """
         out = set()
-        maps = self.codes_of(layout)
+        if codes is None:
+            codes = self.read_codes(layout)["codes"]
         for value in values or ():
             value = _strip(value)
             out.add(value)
             for site in self.present_sites(layout):
-                host = maps[site].to_host(value)
-                if host is None:
-                    continue
-                for label in self.labels_of(self.member(site), [host]):
-                    out.add(maps[site].to_bids(label))
+                labels = prefix_labels(codes.get(site, ""))
+                hosts = {value, labels.to_host(value)} - {None}
+                for label in self.labels_of(self.member(site), hosts):
+                    out.add(labels.to_bids(label))
         return sorted(out)
 
     # ------------------------------------------------------------------
@@ -784,16 +944,14 @@ class CompositeDataset(Dataset):
                     results[site] = member.compost(child, margs)
                 else:
                     results[site] = member.run(command, child, margs)
-            except UsageError as e:
-                if wanted and command != "compost" and \
-                        not isinstance(e, DatasetNotFound) and not (
-                            self.labels_of(member, sub) &
-                            self.member_subjects(child)):
-                    print(f"    none of the selected subjects ({e})")
-                    absent.append(site)
+            except SubjectsNotFound as e:
+                # (the member's check of `--sub`: it holds none of them)
+                if not wanted or command == "compost":
+                    failures.append((site, e))
+                    print(f"Error ({site}): {e}", file=sys.stderr)
                     continue
-                failures.append((site, e))
-                print(f"Error ({site}): {e}", file=sys.stderr)
+                print(f"    none of the selected subjects ({e})")
+                absent.append(site)
             except USER_ERRORS as e:
                 failures.append((site, e))
                 print(f"Error ({site}): {e}", file=sys.stderr)
@@ -801,23 +959,30 @@ class CompositeDataset(Dataset):
                 failures.append((site, e))
                 lg.error(f"{site}: {e}\n{traceback.format_exc()}")
         if wanted and absent and not results and not failures:
-            raise UsageError(f"No selected subject is in the sites of "
+            raise SubjectsNotFound(f"No selected subject is in the sites of "
                              f"{self.name} ({', '.join(absent)}): "
                              f"{', '.join(map(str, wanted))}")
         return results, failures
 
     def raise_failures(self, command: str, failures: list) -> None:
-        """Fail if a member failed (an unexpected error: itself)."""
+        """
+        Fail if members failed: one error that names each of them.
+
+        Unexpected errors (not user errors: their tracebacks are in the
+        log) are named with their type, and the first one is the cause.
+        """
         if not failures:
             return
-        for _, error in failures:
-            if not isinstance(error, UsageError) and \
-                    not _user_error(error):
-                raise error
-        lines = "\n".join(f"  {site}: {error}" for site, error in failures)
-        raise CompositeError(f"{command} failed for {len(failures)} "
-                             f"site{'s' if len(failures) > 1 else ''} of "
-                             f"{self.name}:\n{lines}")
+        unexpected = [e for _, e in failures if not _user_error(e)]
+        lines = "\n".join(
+            f"  {site}: {error}" if _user_error(error) else
+            f"  {site}: {type(error).__name__}: {error} (traceback in "
+            f"the log)" for site, error in failures)
+        error = CompositeError(
+            f"{command} failed for {len(failures)} "
+            f"site{'s' if len(failures) > 1 else ''} of {self.name}:\n"
+            f"{lines}")
+        raise error from (unexpected[0] if unexpected else None)
 
     # ------------------------------------------------------------------
     #   Command bodies
@@ -858,6 +1023,9 @@ class CompositeDataset(Dataset):
         if not args.dry_run and isinstance(layout, SitesLayout):
             record_run(layout, "roast", {"dataset": self.name,
                                          "sites": sites})
+        if not isinstance(layout, SitesLayout):
+            # (labels that the merge cannot give: before any member works)
+            self.plan_codes(layout, self.present_subjects(layout))
         results, failures = self.delegate("roast", layout, args, sites)
         if not isinstance(layout, SitesLayout):
             merged = [s for s in sites
@@ -893,8 +1061,11 @@ class CompositeDataset(Dataset):
             raise UsageError(
                 f"--site/--exclude-site of compost only apply to the "
                 f"sites layout; {layout.root} has layout {layout.kind!r}")
+        # (the lock files of the members, which this command holds,
+        # stay: an open file cannot be deleted on Windows)
+        keep = (*c.keep, f"{SOURCE_DIR}/*/{STATE_DIR}/{LOCKS_DIR}/*")
         return run_compost(
-            layout, sourcedata=c.sourcedata, nested=c.nested, keep=c.keep,
+            layout, sourcedata=c.sourcedata, nested=c.nested, keep=keep,
             sub=self.merged_labels(layout, args.subjects.sub),
             exclude_sub=self.merged_labels(layout,
                                            args.subjects.exclude_sub),
@@ -1207,8 +1378,8 @@ class CompositeDataset(Dataset):
         """
         present = self.present_sites(layout)
         children = {s: self.member_layout_of(layout, s) for s in present}
-        subjects = {s: self.member_subjects(c) for s, c in children.items()}
-        codes = self.site_codes(layout, subjects, merged=sites)
+        codes = self.site_codes(layout, self.present_subjects(layout),
+                                merged=sites)
         recorded = self.read_codes(layout)["merged"]
         members = {s: children[s] for s in self.site_names
                    if s in children and (s in recorded or s in sites)}
@@ -1240,14 +1411,20 @@ class CompositeDataset(Dataset):
                                 if (Path(c.raw) / name).is_file()],
                 }
         print("--- (merged)")
+        for site in sites:
+            raw = Path(children[site].raw)
+            folders = unmerged(raw, source=raw == Path(children[site].root))
+            if folders:
+                print(f"  * {site}: not merged: {', '.join(folders)} (see "
+                      f"{raw})")
         ctx = make_context(
             layout, aliases, select_keys=keys if aliases else (),
             exclude_keys=exclude if aliases else (),
             json=args.roast.sidecar_policy, ifexists=args.roast.if_exists,
             options={"composite": plan},
-            sub=self.merged_labels(layout, args.subjects.sub),
-            exclude_sub=self.merged_labels(layout,
-                                           args.subjects.exclude_sub),
+            sub=self.merged_labels(layout, args.subjects.sub, codes),
+            exclude_sub=self.merged_labels(
+                layout, args.subjects.exclude_sub, codes),
             ses=sorted(s[4:] if s.startswith("ses-") else s
                        for s in args.sessions.ses),
         )
@@ -1299,10 +1476,29 @@ def _merge_aliases(specs: list[KeySpec]) -> KeyAliases | None:
     return KeyAliases(leaves, bids=bids)
 
 
+#: Top-level metadata of a raw dataset that BIDS inheritance applies to
+#: the files below it (`task-rest_bold.json`, `dwi.bval`, `events.tsv`)
+_INHERITED = (".json", ".bval", ".bvec", ".tsv")
+
+
 def _is_sidecar(name: str) -> bool:
-    """A top-level sidecar of a raw dataset (`task-rest_bold.json`)."""
-    return name.endswith(".json") and name not in TOP_LEVEL_FILES and \
+    """A top-level sidecar of a raw dataset (inherited by its files)."""
+    return name.endswith(_INHERITED) and name not in TOP_LEVEL_FILES and \
         not name.startswith(".") and bool(BidsName.parse(name).suffix)
+
+
+def unmerged(raw: Path, source: bool = False) -> list[str]:
+    """
+    Top-level folders of a member that a merge leaves out.
+
+    Its `derivatives/`, `code/`, `stimuli/`... (not `sub-*`,
+    `phenotype/`, nor, for a flat member, `sourcedata/` and its state).
+    """
+    if not Path(raw).is_dir():
+        return []
+    skip = {"phenotype", SOURCE_DIR, STATE_DIR} if source else {"phenotype"}
+    return sorted(p.name + "/" for p in Path(raw).iterdir() if p.is_dir()
+                  and not p.name.startswith("sub-") and p.name not in skip)
 
 
 def _member_files(raw: Path) -> tuple[list, list]:
@@ -1390,3 +1586,21 @@ def roast_merged(ctx):
         yield WriteText("\n".join(dict.fromkeys(ignore)) + "\n",
                         raw / ".bidsignore", tag="meta")
 
+
+
+def _union_order(sequences: Iterable[Iterable[str]]) -> list[str]:
+    """
+    Union of sequences, each item after those that precede it somewhere.
+
+    The standard groups of the members (`Dataset.groups`), in one order
+    that keeps the order of each.
+    """
+    out: list[str] = []
+    for sequence in sequences:
+        previous = None
+        for item in sequence:
+            if item not in out:
+                out.insert(out.index(previous) + 1 if previous in out
+                           else 0, item)
+            previous = item
+    return out

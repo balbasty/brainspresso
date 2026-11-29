@@ -2200,15 +2200,20 @@ defaults; the union of flat `KeyAliases` as the hierarchy),
   filtered to those of the member (none of the given ones: the member
   is skipped), `--site` and `--layout` the composite's. Compost filters
   say what is kept in every member (as `run_compost` with the sites of
-  a sites layout). Harvest and roast `--sub` go to
-  the members that may hold the subjects (`route`: those known from the
-  dataset, on disk and in the `seen` subjects of its task states; all
-  of them while nothing is known); a member that fails with a
-  `UsageError` and holds none of them is skipped, and only a selection
-  that no member holds is an error. A member that fails does not stop
-  the others: the command then raises `CompositeError` (a `UsageError`)
-  naming each one (an unexpected exception is raised as it is, after
-  the others ran).
+  a sites layout). Harvest and roast `--sub` (a member's label, with
+  or without its site code) go to every member, except one that a
+  complete listing says holds none of them (`route`,
+  `complete_subjects`: its bundled archive indexes when they index
+  every archive and match the local copies, else the pristine copy of
+  its participants table; subjects on disk or seen by roasted archives
+  alone are not all of them, e.g. a collection in parts): the member
+  decides. A member whose own check of `--sub` fails
+  (`SubjectsNotFound`, the `UsageError` of `check_selected_subjects`)
+  is skipped; any other error is a failure; only a selection that no
+  member holds is an error. A member that fails does not stop the
+  others: the command then raises `CompositeError` (a `UsageError`)
+  naming each one (an unexpected exception with its type, the first
+  one as the cause; tracebacks in the log).
 * **Run locks** (no new protocol: `Dataset.run`, `lock_states`,
   `actions.runlock`): the composite takes the lock of its folder in the
   mode of the command, in the sites layout also on every existing site.
@@ -2223,10 +2228,14 @@ defaults; the union of flat `KeyAliases` as the hierarchy),
   composite compost runs, and harvests and roasts run together. The
   composite writes its manifest (`record_run`, layout `sites`) before
   any member runs, so that members find the parent. In a merged layout
-  the members' datasets (`<DS>/sourcedata/<site>/`) belong to the
-  composite: its lock covers them (a member run there alone, `--out`,
-  would take only its own lock, as its parent `sourcedata/` is not a
-  sites parent).
+  the members' datasets (`<DS>/sourcedata/<site>/`) are lock targets
+  too (`CompositeDataset.lock_states`: the composite first, then the
+  existing members in the order of the sites, in the mode of the
+  command): a member run there alone (`--out`: its own lock only, as
+  `sourcedata/` is not a sites parent) and a compost of the composite
+  exclude each other, and the merge reads the members' trees under
+  their shared locks. That compost keeps the members' lock files,
+  which it holds (an open file cannot be deleted on Windows).
 * **Sites layout**: `layout()` adds the member folders on disk that the
   manifest does not list (a member harvested alone); after each
   command, `update_parent` rewrites the manifest's sites, the README
@@ -2236,17 +2245,26 @@ defaults; the union of flat `KeyAliases` as the hierarchy),
   then merged by one engine roast of the composite (`with_study_readme`,
   the members' trees copied, `--if-exists`, `--sidecars`, `--keys` of
   the merged `KeyAliases`, `--sub` of merged labels). Site codes
-  (`site_codes`, `<state>/sites.json`: `{"codes": {site: code},
-  "merged": [...]}`, under an exclusive `FileLock`): a member gets its
-  code (its name without non-alphanumerics) only if one of its labels
-  (on disk or seen) is a label of another member: of a member already
-  recorded (that one keeps its labels) or of another new member (both
-  are coded); codes are recorded the first time a member has subjects
-  and never change, and a clash that remains is a `UsageError`. Paths
+  (`plan_codes`, `site_codes`, `<state>/sites.json`: `{"codes":
+  {site: code}, "merged": [...]}`, under an exclusive `FileLock`): a
+  member gets its code (its name without non-alphanumerics, made unique
+  among the sites: `ab`, `ab2`) only if one of its labels is a label of
+  another member: of a member already recorded (that one keeps its
+  labels) or of another new member (both are coded). Labels are those
+  on disk, seen by its shards and listed completely
+  (`known_subjects`). Codes are recorded the first time a member has
+  subjects and never change. Members recorded without a code that come
+  to share a label cannot be merged: the codes are checked before any
+  member runs (and again after the members' roasts, before the merge),
+  and the error names the site that needs its code, the merged subject
+  folders that would be relabelled, and how to recode it by hand (an
+  explicit `--recode` that relabels the merged tree is not
+  implemented). Paths
   are relabelled (`relabel_path`, `prefix_labels`), and with them
   `IntendedFor` (`relabel_intended`) and the `filename` of scans tables
-  (`relabel_scans`). Top-level sidecars of a member go to the subject
-  level of each of its subjects. Tables (`participants.tsv`,
+  (`relabel_scans`). Top-level metadata of a member (JSON sidecars,
+  `bval`/`bvec`, `tsv`: BIDS inheritance) goes to the subject level of
+  each of its subjects. Tables (`participants.tsv`,
   `phenotype/*.tsv`): the members' pristine copies concatenated, with
   `site` and `member_columns`, written as pristine copies (trimmed by
   the common step); dictionaries merged (first description, levels
@@ -2255,7 +2273,9 @@ defaults; the union of flat `KeyAliases` as the hierarchy),
   an `OR` parenthesised), lists united; `README` from `readme`. Compost
   of a merged layout is the generic one, with merged labels (`--site`
   refused); members' derivatives and other top-level folders are not
-  merged.
+  merged (the roast names them). A member run alone (`bx prime-<site>`)
+  leaves the parent's README and tables as they were until the next
+  command of the composite.
 
 ### CLI compatibility
 
@@ -4450,5 +4470,7 @@ up as an XPASS failure once fixed (then drop the marker).
   tables (`site`, `species`, `license`), the SPDX expression of the
   licences merged. Failures of a collection are reported after the
   others ran. Golden and validator fixtures `prime`, `prime-sites`.
-  (Written beside r57's review fixes, which may take a number of their
-  own: this entry is r58.)
+  Review: `--sub` routed only by complete listings, merged `--sub` with
+  the codes decided by the roast, members' locks in merged layouts,
+  late collisions refused before any work, unique site codes,
+  `SubjectsNotFound`, inherited bval/bvec/tsv pushed down.

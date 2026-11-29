@@ -97,6 +97,10 @@ CATALOG: dict[str, tuple[str, str]] = {
         "brainspresso.datasets.openneuro.dataset:OpenNeuroDataset",
         "Any OpenNeuro dataset (BIDS)",
     ),
+    "prime": (
+        "brainspresso.datasets.indi.prime.umbrella.dataset:PrimeUmbrella",
+        "PRIME-DE: every collection, as one multi-site dataset",
+    ),
     "prime-ecnu": (
         "brainspresso.datasets.indi.prime.dataset:dataset",
         "PRIME-DE: East China Normal University (Kwok)",

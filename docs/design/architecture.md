@@ -87,6 +87,19 @@ target can itself be a derivative, e.g. `derivatives/niak`), with one state
 directory per child and a parent holding the README and a merged
 participants table.
 
+**Composite datasets** (r58, `datasets/composite.py`): a dataset whose
+sites are other datasets of the catalog (`bx prime` over the PRIME-DE
+collections `bx prime-<site>`). In its `sites` layout (its default) the
+site folder `<DS>/<site>/` *is* the folder of the member dataset (one
+tree: a member harvested alone is a site of the composite); the parent
+holds a README and a merged `participants.tsv`, never a
+`dataset_description.json` (the tree detection would read the parent as
+a study or flat dataset). In its merged layouts (`study`, `flat`) each
+member is a flat dataset of its own in `<DS>/sourcedata/<site>/`, and
+the composite's roast copies the members' trees into the merged raw
+dataset, with site codes only where labels collide
+(`<state>/sites.json`, §6 "Composite datasets").
+
 The historical `<DS>/rawdata/` layout is invalid BIDS and is **removed**,
 without migration (pre-release project).
 
@@ -1971,7 +1984,7 @@ absence of the key.
   `BRAINSPRESSO_OPT_*` variable or the Python API (`resolve_layout(...,
   default=)`, below the detected layout of an existing dataset and above
   `DEFAULT_LAYOUT`); `sites:<kind>` included. The PRIME-DE umbrella uses
-  `sites`. Shown by `info` and in the `--layout` help.
+  `sites` (`CompositeDataset.default_layout`, r58). Shown by `info` and in the `--layout` help.
 * `--site-layout X`: hidden, deprecated (warning) until the end of step
   5; with `--layout sites` it means `sites:X`, alone it is an error.
 * Every INDI project keeps `--site` and the `sites*` layouts (single-site
@@ -2058,12 +2071,14 @@ units take the run lock (§7, "What the ports must and must not assume").
 | INDI projects | override (`harvest_sites`/`collect`), hosted groups, jobs 8 | hosted metadata roast (2b-iii) | `INDIDataset` wraps a `Project` (composition: no clash with `Project.sites`/`templates()`); `info` override; `INDI/command.py` became `INDI/harvest.py` |
 | OpenNeuro | override; `arguments=(dataset,)`; `--tag`, `--source` (field `route`) | hosted metadata roast (2b-iii) | default compost (re-roasts after composting BIDS data); `info` override |
 | PRIME-DE collections | declared (`s3` archives, `nitrc` page tables; `--sub` with indexes, no `--ses`) | declared (one roaster, `roast_prime`, for every collection) | one `PrimeDataset` per `Collection` (r57); width 6; `roast_options` (the collection); `info` override |
+| PRIME-DE umbrella (`prime`) | composite: each collection's harvest | composite: each collection's roast, then the merge (merged layouts) | `PrimeUmbrella(CompositeDataset)` (r58); default layout `sites`; `info` override |
 
 ### PRIME-DE collections (`datasets/indi/prime/`)
 
 PRIME-DE (INDI's non-human primate resource) is one dataset per
-collection, `bx prime-<site>` in `PRIME-DE/<site>/` (owner decision; an
-umbrella `bx prime` over them is a later step). The pattern every
+collection, `bx prime-<site>` in `PRIME-DE/<site>/` (owner decision;
+the umbrella `bx prime` over them is a composite dataset, r58: see
+"Composite datasets" below). The pattern every
 collection follows (r57):
 
 * **Declaration** (`collection.py`, `collections.py`): a frozen
@@ -2152,6 +2167,115 @@ collection follows (r57):
   listings of the real archives, names only); golden fixture
   `prime-ecnu`; BIDS-validator fixture `prime-ecnu` (warnings only;
   `GZIP_HEADER_MTIME` ignored as for the other copying roasters).
+  The umbrella (`tests/test_prime_umbrella.py`, r58): delegation, site
+  selection and aliases, keys and subjects per collection, failures,
+  locks against a collection run alone (a holder process), merged
+  layouts with and without collisions, kept codes, combined licence;
+  golden and validator fixtures `prime` (merged) and `prime-sites`
+  (`--layout sites:<kind>`; `scripts/golden.py` records the datasets
+  nested in a fixture, `validate_bids.targets` the sites).
+
+### Composite datasets (`datasets/composite.py`)
+
+A `CompositeDataset` (r58, PRIME-DE plan P3) is a dataset whose sites
+are other datasets of the catalog, its *members*: `member_names()`
+(site -> catalog name, loaded once with `catalog.load`), `site_aliases()`
+(`--site` also takes them, case-insensitive: the catalog names, and for
+PRIME-DE the INDI page names), `in_all_sites(site)` (a harvest without
+`--site`: PRIME-DE leaves encrypted collections out), `member_columns`
+(columns of the merged tables: `license`; PRIME-DE adds `species`),
+`readme`, `description`, `info_row`. Everything else is computed from
+the members: `site_names`, `keys_for` (union of the choices and
+defaults; the union of flat `KeyAliases` as the hierarchy),
+`groups` (union of the members' groups, with `--site`), `source_names`,
+`harvest_takes_subjects`. `layouts` are `ALL_LAYOUTS`, the default
+`sites`.
+
+* **Delegation** (`delegate`): every command of a site runs the member's
+  command on its dataset (`member_layout_of`: `<DS>/<site>/`, or
+  `<DS>/sourcedata/<site>/` in a merged layout, flat). `member_args`
+  hands each standard group over as the member's own group (the
+  member's defaults, with the values that differ from the composite's
+  defaults: `--jobs` stays the member's), `--keys` and `--source`
+  filtered to those of the member (none of the given ones: the member
+  is skipped), `--site` and `--layout` the composite's. Compost filters
+  say what is kept in every member (as `run_compost` with the sites of
+  a sites layout). Harvest and roast `--sub` (a member's label, with
+  or without its site code) go to every member, except one that a
+  complete listing says holds none of them (`route`,
+  `complete_subjects`: its bundled archive indexes when they index
+  every archive and match the local copies, else the pristine copy of
+  its participants table; subjects on disk or seen by roasted archives
+  alone are not all of them, e.g. a collection in parts): the member
+  decides. A member whose own check of `--sub` fails
+  (`SubjectsNotFound`, the `UsageError` of `check_selected_subjects`)
+  is skipped; any other error is a failure; only a selection that no
+  member holds is an error. A member that fails does not stop the
+  others: the command then raises `CompositeError` (a `UsageError`)
+  naming each one (an unexpected exception with its type, the first
+  one as the cause; tracebacks in the log).
+* **Run locks** (no new protocol: `Dataset.run`, `lock_states`,
+  `actions.runlock`): the composite takes the lock of its folder in the
+  mode of the command, in the sites layout also on every existing site.
+  Harvest and roast of a site go through the member's `Dataset.run`,
+  which takes the parent lock shared (a nested reader of this process)
+  and its own (a new site when it is created). Compost holds the parent
+  and the existing sites exclusively and calls the members' compost
+  bodies (a nested writer of one lock file raises `LockError`). So a
+  member run alone (shared on the parent, `lock_states`) and the
+  composite exclude each other as a site and its parent do: a
+  composite compost fails while a member runs, a member fails while a
+  composite compost runs, and harvests and roasts run together. The
+  composite writes its manifest (`record_run`, layout `sites`) before
+  any member runs, so that members find the parent. In a merged layout
+  the members' datasets (`<DS>/sourcedata/<site>/`) are lock targets
+  too (`CompositeDataset.lock_states`: the composite first, then the
+  existing members in the order of the sites, in the mode of the
+  command): a member run there alone (`--out`: its own lock only, as
+  `sourcedata/` is not a sites parent) and a compost of the composite
+  exclude each other, and the merge reads the members' trees under
+  their shared locks. That compost keeps the members' lock files,
+  which it holds (an open file cannot be deleted on Windows).
+* **Sites layout**: `layout()` adds the member folders on disk that the
+  manifest does not list (a member harvested alone); after each
+  command, `update_parent` rewrites the manifest's sites, the README
+  and the merged `participants.tsv`/`.json` (member labels, `site`,
+  `member_columns`), each under an exclusive `FileLock`.
+* **Merged layouts** (`roast_merged`): the members are roasted first,
+  then merged by one engine roast of the composite (`with_study_readme`,
+  the members' trees copied, `--if-exists`, `--sidecars`, `--keys` of
+  the merged `KeyAliases`, `--sub` of merged labels). Site codes
+  (`plan_codes`, `site_codes`, `<state>/sites.json`: `{"codes":
+  {site: code}, "merged": [...]}`, under an exclusive `FileLock`): a
+  member gets its code (its name without non-alphanumerics, made unique
+  among the sites: `ab`, `ab2`) only if one of its labels is a label of
+  another member: of a member already recorded (that one keeps its
+  labels) or of another new member (both are coded). Labels are those
+  on disk, seen by its shards and listed completely
+  (`known_subjects`). Codes are recorded the first time a member has
+  subjects and never change. Members recorded without a code that come
+  to share a label cannot be merged: the codes are checked before any
+  member runs (and again after the members' roasts, before the merge),
+  and the error names the site that needs its code, the merged subject
+  folders that would be relabelled, and how to recode it by hand (an
+  explicit `--recode` that relabels the merged tree is not
+  implemented). Paths
+  are relabelled (`relabel_path`, `prefix_labels`), and with them
+  `IntendedFor` (`relabel_intended`) and the `filename` of scans tables
+  (`relabel_scans`). Top-level metadata of a member (JSON sidecars,
+  `bval`/`bvec`, `tsv`: BIDS inheritance) goes to the subject level of
+  each of its subjects. Tables (`participants.tsv`,
+  `phenotype/*.tsv`): the members' pristine copies concatenated, with
+  `site` and `member_columns`, written as pristine copies (trimmed by
+  the common step); dictionaries merged (first description, levels
+  united). Description: the members' merged, `License` the SPDX
+  expression of the merged members (`licence_expression`, `A AND B`,
+  an `OR` parenthesised), lists united; `README` from `readme`. Compost
+  of a merged layout is the generic one, with merged labels (`--site`
+  refused); members' derivatives and other top-level folders are not
+  merged (the roast names them). A member run alone (`bx prime-<site>`)
+  leaves the parent's README and tables as they were until the next
+  command of the composite.
 
 ### CLI compatibility
 
@@ -4332,3 +4456,21 @@ up as an XPASS failure once fixed (then drop the marker).
   `Reader.links`. Golden and validator fixture `prime-ecnu`. Not in this
   step: the umbrella `bx prime` (P3), the other collections, encrypted
   archives, bundled indexes (maintainer).
+* r58: PRIME-DE plan P3, the umbrella `bx prime` on a generic
+  `CompositeDataset` (`datasets/composite.py`; §2, §6 "Composite
+  datasets"). Its sites are the collections (`--site` with aliases); in
+  the default `sites` layout every command runs the collection's own on
+  `PRIME-DE/<site>/` (one tree with `bx prime-<site>`), under the
+  existing run locks (the parent and its sites, the collections' own
+  `Dataset.run` nested; compost: their bodies under the exclusive
+  locks), and the parent gets a README and a merged participants table
+  (no description). Merged layouts (`study`, `flat`): collections in
+  `sourcedata/<site>/`, copied into one raw dataset, site codes only
+  where labels collide (decided once, `<state>/sites.json`), merged
+  tables (`site`, `species`, `license`), the SPDX expression of the
+  licences merged. Failures of a collection are reported after the
+  others ran. Golden and validator fixtures `prime`, `prime-sites`.
+  Review: `--sub` routed only by complete listings, merged `--sub` with
+  the codes decided by the roast, members' locks in merged layouts,
+  late collisions refused before any work, unique site codes,
+  `SubjectsNotFound`, inherited bval/bvec/tsv pushed down.

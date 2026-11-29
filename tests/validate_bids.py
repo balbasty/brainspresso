@@ -53,6 +53,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "scripts")]
 import test_girder  # noqa: E402
 import test_hosted  # noqa: E402
 import test_prime  # noqa: E402
+import test_prime_umbrella  # noqa: E402
 import test_roast_abide1_nitrc  # noqa: E402
 import test_roast_abide1_xnat  # noqa: E402
 import test_roast_abide2  # noqa: E402
@@ -178,6 +179,21 @@ def patched(module, **values):
             setattr(module, k, v)
 
 
+def prime(parent, layout):
+    """`bx prime`, merged: two collections whose labels collide"""
+    t = test_prime_umbrella
+    root = t.merged_source(parent / "PRIME-DE", layout, chen=(t.S1, t.C1))
+    bx("prime", "roast", "--out", root, "--layout", layout)
+    return root
+
+
+def prime_sites(parent, layout):
+    """`bx prime`, one dataset per site (each of the layout)"""
+    root = test_prime_umbrella.sites_source(parent / "PRIME-DE", layout)
+    bx("prime", "roast", "--out", root, "--layout", f"sites:{layout}")
+    return root
+
+
 #: Fixtures: name -> build(parent, layout) -> roasted dataset folder
 FIXTURES = {
     "ixi": ixi,
@@ -201,6 +217,8 @@ FIXTURES = {
     "sald": sald,
     "prime-ecnu": roast_source("prime-ecnu", "PRIME-DE/ecnu",
                                test_prime.make_source),
+    "prime": prime,
+    "prime-sites": prime_sites,
 }
 
 
@@ -209,9 +227,18 @@ FIXTURES = {
 # ----------------------------------------------------------------------
 
 def targets(root: Path) -> dict[str, Path]:
-    """BIDS datasets of a roasted dataset: name -> folder"""
+    """
+    BIDS datasets of a roasted dataset: name -> folder
+
+    One dataset per site: those of each site (`<site>/raw`...; the
+    parent is not a BIDS dataset).
+    """
     layout = Layout.detect(root)
     assert layout is not None, f"no layout detected in {root}"
+    if layout.kind == "sites":
+        return {f"{name}/{target}": folder
+                for name, child in sorted(layout.children.items())
+                for target, folder in targets(child.root).items()}
     out = {"raw": layout.raw}
     if layout.kind == "study":
         out["study"] = layout.root
@@ -339,7 +366,8 @@ def run(names, layouts, validator, work: Path) -> tuple[list, dict]:
             print(f"== {name} ({layout})", flush=True)
             root = fixtures[name](parent, layout)
             for target, folder in targets(root).items():
-                report = validate(validator, folder, target == "study")
+                report = validate(validator, folder,
+                                  target.rsplit("/", 1)[-1] == "study")
                 summary = report.get("summary", {})
                 versions.setdefault("schema", summary.get("schemaVersion"))
                 got = findings(report, dataset=name, layout=layout,

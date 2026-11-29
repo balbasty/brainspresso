@@ -26,6 +26,7 @@ from brainspresso.convert.afni import (
     sources,
     statistics,
     volume_labels,
+    xform_code,
 )
 
 #: A 32-volume stats map like those of PRIME-DE georgetown (3dREMLfit)
@@ -100,13 +101,50 @@ def test_single_brick_is_3d_and_dtypes(tmp_path):
 
 
 def test_scaled_sub_bricks(tmp_path):
-    """`BRICK_FLOAT_FACS`: each sub-brick scaled (nibabel's proxy)"""
+    """`BRICK_FLOAT_FACS`: one factor for every sub-brick, the stored
+    data type and the NIfTI scale; factors that differ, float32 (NIfTI
+    has one scale); `afni_image` reads the data as stored"""
     data = np.ones((2, 2, 2, 2), np.int16)
-    head = write_dataset(tmp_path, "x", data,
+    head = write_dataset(tmp_path / "a", "x", data,
                          extra={"BRICK_FLOAT_FACS": [0.5, 2.0]})
-    img = afni_to_nifti(head, tmp_path / "x.nii.gz")
+    afni_to_nifti(head, tmp_path / "x.nii.gz")
+    img = nib.load(tmp_path / "x.nii.gz")
+    assert img.get_data_dtype() == np.float32
     values = np.asarray(img.dataobj)
     assert values[..., 0].max() == 0.5 and values[..., 1].max() == 2.0
+    image = afni_image(head, head.with_name("x+orig.BRIK"), "x")
+    assert np.asarray(image.dataobj).dtype == np.int16
+    same = write_dataset(tmp_path / "b", "x", data,
+                         extra={"BRICK_FLOAT_FACS": [0.25, 0.25]})
+    afni_to_nifti(same, tmp_path / "y.nii.gz")
+    img = nib.load(tmp_path / "y.nii.gz")
+    assert img.get_data_dtype() == np.int16
+    assert img.dataobj.slope == 0.25
+    assert np.allclose(np.asarray(img.dataobj), 0.25)
+    plain = write_dataset(tmp_path / "c", "x", data)
+    afni_to_nifti(plain, tmp_path / "z.nii.gz")
+    img = nib.load(tmp_path / "z.nii.gz")
+    assert img.get_data_dtype() == np.int16
+    assert np.isnan(img.header["scl_slope"]) or \
+        img.header["scl_slope"] in (0, 1)
+
+
+@pytest.mark.parametrize("scene,space,code", [
+    (0, "ORIG", 1), (1, "ACPC", 2), (2, "TLRC", 3), (2, "MNI", 4),
+    (2, "MNI_ANAT", 4), (2, "NMT2", 5), (None, "ORIG", 1), (None, "D99", 5),
+    (None, "", 1),
+])
+def test_xform_code_of_the_view(tmp_path, scene, space, code):
+    """sform/qform code from the view (`SCENE_DATA[0]`, else
+    `TEMPLATE_SPACE`): +orig scanner, +acpc aligned, +tlrc Talairach,
+    MNI, or another template"""
+    extra = {"TEMPLATE_SPACE": space}
+    if scene is not None:
+        extra["SCENE_DATA"] = [scene, 2, 0, -999, -999, -999, -999, -999]
+    head = write_dataset(tmp_path, "x", stats_data(), extra=extra)
+    assert xform_code(parse_head(head.read_bytes())) == code
+    img = afni_to_nifti(head, tmp_path / "x.nii")
+    assert img.header["sform_code"] == img.header["qform_code"] == code
 
 
 def test_matrix_from_orientation(tmp_path):
@@ -205,3 +243,35 @@ def test_bad_tables():
     assert label_table({}) == []
     assert volume_labels({"DATASET_RANK": [3, 3],
                           "BRICK_LABS": "a~~c"}) == ["a", "#1", "c"]
+
+
+@pytest.mark.parametrize("call", [
+    lambda: statistics({"DATASET_RANK": [3, 2],
+                        "BRICK_STATAUX": [0, 3, 1e400, 1]}, "f.HEAD"),
+    lambda: statistics({"DATASET_RANK": [3, "x"]}, "f.HEAD"),
+    lambda: statistics({"DATASET_RANK": [3, 2],
+                        "BRICK_STATAUX": [0, 3, -1]}, "f.HEAD"),
+    lambda: volume_labels({"DATASET_RANK": ["x", "y"]}, "f.HEAD"),
+    lambda: volume_labels({"DATASET_RANK": [3, 0]}, "f.HEAD"),
+    lambda: label_table({"ATLAS_LABEL_TABLE": label_table_niml({1: "a"})
+                         * 2}, "f.HEAD"),
+    lambda: ijk_to_dicom({"ORIENT_SPECIFIC": "abc", "DELTA": [1, 1, 1],
+                          "ORIGIN": [0, 0, 0]}, "f.HEAD"),
+    lambda: ijk_to_dicom({"DELTA": [1, 1, 1], "ORIGIN": [0, 0, 0]},
+                         "f.HEAD"),
+])
+def test_malformed_headers_name_the_file(call):
+    """Malformed attributes: a `ConvertError` that names the file (the
+    contract of `convert.base`), never another error"""
+    with pytest.raises(ConvertError) as e:
+        call()
+    assert str(e.value).startswith("f.HEAD: ")
+
+
+def test_malformed_orientation_in_a_dataset(tmp_path):
+    """A header without a matrix whose orientation is text: an error of
+    the dataset, naming it"""
+    head = write_dataset(tmp_path, "x", stats_data(), matrix=False,
+                         extra={"ORIENT_SPECIFIC": "RAI"})
+    with pytest.raises(ConvertError, match="^x[+]orig.HEAD: "):
+        afni_to_nifti(head, tmp_path / "x.nii")

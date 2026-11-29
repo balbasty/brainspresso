@@ -25,9 +25,10 @@ ECNU.remap(("site-ecnu", "sub-032209", "ses-001", "anat",
 """
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Mapping
 
 from brainspresso.bids.keys import KeyAliases
@@ -39,12 +40,13 @@ from brainspresso.bids.repair import (
 )
 
 __all__ = [
-    "ACCESS", "ANY", "AfniOutput", "BUCKET_PREFIX", "Citation",
+    "ACCESS", "ANY", "AfniOutput", "BIDS_FOLDERS", "BUCKET_PREFIX",
+    "Citation",
     "Collection", "DECRYPT", "FILES",
     "INDI_PAGES", "JUNK", "KINDS", "LABEL", "LEVELS", "LICENCES",
     "PARTICIPANTS", "PRIME_DE", "Phenotype", "SUFFIX_KEYS", "TEMPLATES",
     "UNITS", "DATA_EXTRA", "DATA_INSTALL", "DATA_PACKAGE", "DATA_VERSION",
-    "data_tables", "data_version", "missing_table",
+    "data_tables", "data_version", "missing_table", "shell_quote",
 ]
 
 #: Folder of the collections in `s3://fcp-indi/data/Projects/`
@@ -98,17 +100,30 @@ UNITS = {
 _SPDX = re.compile(r"(LicenseRef-)?[A-Za-z0-9][A-Za-z0-9.+-]*")
 #: A BIDS label
 LABEL = re.compile(r"[A-Za-z0-9]+")
+#: Top-level folders of a BIDS dataset (never the wrapper of `ANY`)
+BIDS_FOLDERS = frozenset({"derivatives", "sourcedata", "code", "phenotype",
+                          "stimuli", "docs", "logs", "rawbids"})
 #: A member of an AFNI dataset of a subject (`Do_Stats+orig.HEAD`)
 AFNI_MEMBER = re.compile(
     r"(?P<label>[A-Za-z0-9]+)_(?P<dataset>[A-Za-z0-9]+)"
     r"\+(?P<view>orig|acpc|tlrc)(?P<ext>\.HEAD|\.BRIK(?:\.gz)?)")
 
 
-def _quoted(path: Path) -> str:
-    """A path in a shell command (quoted if it must be)."""
+def shell_quote(path: str | Path, windows: bool | None = None) -> str:
+    """
+    A path in a shell command, quoted only where it must be.
+
+    POSIX: `shlex.quote` (single quotes, none for a safe path); Windows
+    (`windows`, default: this platform): `subprocess.list2cmdline`
+    (double quotes around a path with spaces), as `cmd` and PowerShell
+    read it. The path is written with the separators of the platform.
+    """
+    import shlex  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    windows = os.name == "nt" if windows is None else windows
     text = str(path)
-    return f'"{text}"' if re.search(r"[^A-Za-z0-9_./@:+=-]", text) \
-        else text
+    return subprocess.list2cmdline([text]) if windows else shlex.quote(text)
+
 
 #: SPDX licence -> (short name, URL, terms of the INDI page)
 LICENCES: Mapping[str, tuple[str, str, str]] = {
@@ -702,7 +717,8 @@ class Collection:
             return name[:-len(f"{ENCRYPTED}.tar.gz")] + ".tar.gz"
         return name
 
-    def decrypt_command(self, archive: str, source: str | Path = ".") -> str:
+    def decrypt_command(self, archive: str, source: str | Path = ".",
+                        windows: bool | None = None) -> str:
         """
         The INDI command that decrypts an archive (`DECRYPT`).
 
@@ -712,12 +728,20 @@ class Collection:
             The encrypted archive (a key of `archives`)
         source : path
             The folder it is in (`sourcedata/`)
+        windows : bool, optional
+            Paths and quotes of Windows, else of POSIX (default: those of
+            this platform; `shell_quote`)
         """
-        src = Path(source) / archive
+        windows = os.name == "nt" if windows is None else windows
+        flavour = PureWindowsPath if windows else PurePosixPath
+        src = flavour(str(source)) / PurePosixPath(archive)
         dst = src.with_name(self.decrypted_name(archive))
-        return DECRYPT.format(src=_quoted(src), dst=_quoted(dst))
+        return DECRYPT.format(src=shell_quote(src, windows),
+                              dst=shell_quote(dst, windows))
 
-    def access_guidance(self, source: str | Path = ".") -> list[str]:
+    def access_guidance(self, source: str | Path = ".",
+                        archives: tuple[str, ...] | None = None
+                        ) -> list[str]:
         """
         How to obtain the password and decrypt the archives (lines).
 
@@ -725,6 +749,8 @@ class Collection:
         ----------
         source : path
             The `sourcedata/` folder of the dataset
+        archives : tuple[str], optional
+            The archives to decrypt (default: all of them)
 
         Returns
         -------
@@ -736,6 +762,7 @@ class Collection:
         """
         if not self.encrypted:
             return []
+        archives = self.archives if archives is None else tuple(archives)
         lines = [
             f"{self.name}: the archive of the collection is encrypted. "
             f"{self.password}"
@@ -744,14 +771,13 @@ class Collection:
             "Then decrypt it (the command of the PRIME-DE download page; "
             "openssl asks for the password):",
         ]
-        lines += [f"  {self.decrypt_command(a, source)}"
-                  for a in self.archives]
+        lines += [f"  {self.decrypt_command(a, source)}" for a in archives]
         lines += [
             "(if the result is not a gzip archive, OpenSSL 1.1 or later "
             "may need `-md md5` too: archives encrypted by older versions "
             "derive the key with MD5)",
             f"`bx {self.name} roast` reads the decrypted copy "
-            f"({', '.join(self.decrypted_name(a) for a in self.archives)} "
+            f"({', '.join(self.decrypted_name(a) for a in archives)} "
             f"next to the encrypted one, or `--decrypted PATH`); "
             f"brainspresso never asks for, stores or sends the password.",
         ]
@@ -770,7 +796,33 @@ class Collection:
     # ------------------------------------------------------------------
     #   Archive members
     # ------------------------------------------------------------------
-    def remap(self, parts: tuple[str, ...]) -> str | None:
+    @staticmethod
+    def detect_wrapper(parts: tuple[str, ...]) -> str | None:
+        """
+        The wrapper folder that a member shows (`wrapper=ANY`).
+
+        A top folder that is not a BIDS folder (`sub-<label>`,
+        `derivatives`, `sourcedata`, `code`, `phenotype`, `stimuli`...;
+        `BIDS_FOLDERS`) and that holds a subject folder or a
+        `dataset_description.json`: `X/sub-01/...`,
+        `X/dataset_description.json`. The roaster keeps the first one of
+        an archive (`remap(wrapper=)`).
+
+        Returns
+        -------
+        str | None
+            The folder; None if the member shows none
+        """
+        if len(parts) < 2 or parts[0].startswith("sub-") or \
+                parts[0] in BIDS_FOLDERS:
+            return None
+        if parts[1].startswith("sub-") and len(parts) >= 3 or \
+                parts[1] == "dataset_description.json":
+            return parts[0]
+        return None
+
+    def remap(self, parts: tuple[str, ...],
+              wrapper: str | None = None) -> str | None:
         """
         BIDS path of an archive member.
 
@@ -778,6 +830,13 @@ class Collection:
         ----------
         parts : tuple[str]
             Normalised parts of its name (`utils.archive.member_parts`)
+        wrapper : str, optional
+            With `wrapper=ANY`: the wrapper of the archive
+            (`detect_wrapper` of an earlier member); else the member's
+            own `detect_wrapper`. Members outside it are paths of the
+            archive's root: a BIDS folder other than the subjects'
+            (`derivatives/`, `code/`...) stays out of raw (the roaster
+            skips it, with a note)
 
         Returns
         -------
@@ -794,7 +853,10 @@ class Collection:
             return None if found is None else \
                 found[1].bids_path(found[0], "")
         if self.wrapper == ANY:
-            if len(parts) >= 2 and not parts[0].startswith("sub-"):
+            # (the wrapper found in the archive, else the member's own:
+            # never a BIDS folder, whose files then stay out of raw)
+            found = wrapper or self.detect_wrapper(parts)
+            if found is not None and len(parts) >= 2 and parts[0] == found:
                 parts = parts[1:]
         elif self.wrapper is not None:
             if parts[0] != self.wrapper or len(parts) < 2:
@@ -864,6 +926,8 @@ class Collection:
             if not parts or parts[0] != self.wrapper:
                 return None
             parts = parts[1:]
+        elif self.wrapper == ANY and len(parts) == 3:
+            parts = parts[1:]           # (any one leading folder)
         if len(parts) != 2:
             return None
         match = AFNI_MEMBER.fullmatch(parts[1])
@@ -1115,7 +1179,10 @@ class Collection:
             "", "## Conversion", "",
             f"Converted by brainspresso (`bx {self.name} roast`, "
             "`brainspresso.convert.afni`) from the AFNI datasets of the "
-            "archive, data as they are (data type, sub-bricks), the affine "
-            "of the AFNI header as sform and qform (scanner).",
+            "archive: the sub-bricks in AFNI order, in the data type they "
+            "are stored in (a scale factor of all of them as the NIfTI "
+            "scale; factors that differ between sub-bricks: the scaled "
+            "data, as float32); the affine of the AFNI header as sform and "
+            "qform, with the code of its view (`+orig`: scanner).",
         ]
         return "\n".join(lines) + "\n"

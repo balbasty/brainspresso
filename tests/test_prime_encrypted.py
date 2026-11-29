@@ -8,8 +8,13 @@ brainspresso never asks for a password.
 """
 import base64
 import builtins
+import dataclasses
 import getpass
+import gzip
 import json
+import os
+import shlex
+import types
 from pathlib import Path
 
 import pytest
@@ -21,8 +26,13 @@ from brainspresso.actions.state import read_task_states
 from brainspresso.datasets.base import Args
 from brainspresso.datasets.indi.prime import collection as collection_module
 from brainspresso.datasets.indi.prime import roaster
-from brainspresso.datasets.indi.prime.collection import ANY, DECRYPT
+from brainspresso.datasets.indi.prime.collection import (
+    ANY,
+    DECRYPT,
+    shell_quote,
+)
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
+from brainspresso.datasets.indi.prime.dataset import dataset
 from brainspresso.datasets.indi.prime.umbrella.dataset import PrimeUmbrella
 from brainspresso.datasets.options import SiteOptions
 from brainspresso.sources import fcp
@@ -115,8 +125,10 @@ def test_declarations(site):
     assert c.password and c.password in c.readme()
     assert "decrypted" in c.readme() and \
         "decrypted copy" in c.description()["GeneratedBy"][0]["Description"]
+    # (the path rule of the platform: `shell_quote`)
     assert c.decrypt_command(archive, "src") == DECRYPT.format(
-        src=f"src/{archive}", dst=f"src/{c.decrypted_name(archive)}")
+        src=shell_quote(Path("src") / archive),
+        dst=shell_quote(Path("src") / c.decrypted_name(archive)))
     assert c.decrypt_command(archive).startswith(
         "openssl aes-256-cbc -d -a -in ")
     lines = c.access_guidance("/data/x")
@@ -141,10 +153,51 @@ def test_no_test_archive_and_aliases():
     assert COLLECTIONS["carmen-lyon"].licence.startswith("LicenseRef-")
 
 
-def test_paths_with_spaces_are_quoted():
-    assert NIMH.decrypt_command("NIMH_encrypted.tar.gz", "/my data") == (
-        'openssl aes-256-cbc -d -a -in "/my data/NIMH_encrypted.tar.gz" '
-        '-out "/my data/NIMH.tar.gz"')
+@pytest.mark.parametrize("windows", [False, True])
+def test_shell_quote(windows):
+    """POSIX: `shlex.quote` (none for a safe path); Windows:
+    `subprocess.list2cmdline` (double quotes for spaces); the parsed
+    command gives the paths back"""
+    if windows:
+        assert shell_quote(r"C:\data\x.tar.gz", windows=True) == \
+            r"C:\data\x.tar.gz"
+        assert shell_quote(r"C:\my data\x.tar.gz", windows=True) == \
+            r'"C:\my data\x.tar.gz"'
+    else:
+        for path in ("/data/x.tar.gz", "/my data/x.tar.gz", "/it's/x",
+                     "/a;rm -rf/x", "/$HOME/x"):
+            quoted = shell_quote(path, windows=False)
+            assert shlex.split(quoted) == [path]
+        assert shell_quote("/data/x.tar.gz", windows=False) == \
+            "/data/x.tar.gz"
+        assert shell_quote("/my data/x", windows=False) == "'/my data/x'"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell syntax")
+def test_decrypt_command_parses_back():
+    """The printed command is one a POSIX shell reads as the paths"""
+    command = NIMH.decrypt_command("NIMH_encrypted.tar.gz", "/my data's")
+    assert shlex.split(command) == [
+        "openssl", "aes-256-cbc", "-d", "-a",
+        "-in", "/my data's/NIMH_encrypted.tar.gz",
+        "-out", "/my data's/NIMH.tar.gz"]
+
+
+def test_decrypt_command_on_windows():
+    """On Windows the printed command has Windows paths, quoted for cmd
+    (the default of this platform: `windows=None`)"""
+    command = NIMH.decrypt_command("NIMH_encrypted.tar.gz", r"C:\my data",
+                                   windows=True)
+    if os.name == "nt":
+        assert NIMH.decrypt_command("NIMH_encrypted.tar.gz",
+                                    r"C:\my data") == command
+    else:
+        assert NIMH.decrypt_command("NIMH_encrypted.tar.gz", "/d") == \
+            NIMH.decrypt_command("NIMH_encrypted.tar.gz", "/d",
+                                 windows=False)
+    assert command == ('openssl aes-256-cbc -d -a -in '
+                       r'"C:\my data\NIMH_encrypted.tar.gz" -out '
+                       r'"C:\my data\NIMH.tar.gz"')
 
 
 # ----------------------------------------------------------------------
@@ -167,8 +220,8 @@ def test_harvest_downloads_ciphertext_and_says_how_to_decrypt(
     assert (src / "phenotype" / "NIMH-L.csv").is_file()
     out = capsys.readouterr().out
     assert "CMIDataUsage@childmind.org" in out
-    assert f"openssl aes-256-cbc -d -a -in {src}/NIMH_encrypted.tar.gz " \
-        f"-out {src}/NIMH.tar.gz" in out
+    assert NIMH.decrypt_command("NIMH_encrypted.tar.gz", src) in out
+    assert "failed" not in out
     assert "never asks for, stores or sends the password" in out
     # `--keys meta`: no ciphertext, no guidance
     bx("prime-nimh", "harvest", tmp_path, "--keys", "meta")
@@ -177,6 +230,26 @@ def test_harvest_downloads_ciphertext_and_says_how_to_decrypt(
     report = roaster.python_roast("nimh")(src.parent, display=False)
     [error] = [str(e) for e in report.errors]
     assert "NIMH.tar.gz not found" in error and "openssl" in error
+
+
+def test_harvest_failed_download_says_so(tmp_path, host, capsys):
+    """The ciphertext not on the bucket: the harvest fails, and says
+    which download failed, with no decryption command"""
+    with pytest.raises(AssertionError):
+        bx("prime-nimh", "harvest", tmp_path, "--keys", "raw")
+    out = capsys.readouterr().out
+    assert "the download of NIMH_encrypted.tar.gz failed" in out
+    assert "openssl" not in out
+
+
+def test_info_with_a_layout(tmp_path, capsys):
+    """`info` of a dataset on disk: the command with its `sourcedata/`"""
+    root = flat(tmp_path)
+    layout = layout_of(root)
+    dataset("prime-nimh").info(layout)
+    out = capsys.readouterr().out
+    assert NIMH.decrypt_command("NIMH_encrypted.tar.gz",
+                                Path(layout.source)) in out
 
 
 # ----------------------------------------------------------------------
@@ -302,8 +375,12 @@ def test_info_and_help(capsys):
     bx("prime-oxford", "info")
     out = capsys.readouterr().out
     assert "access: encrypted (Accept the agreement" in out
-    assert "decrypt: openssl aes-256-cbc -d -a -in sourcedata/" \
-        "oxford_encrypted.tar.gz -out sourcedata/oxford.tar.gz" in out
+    command = COLLECTIONS["oxford"].decrypt_command(
+        "oxford_encrypted.tar.gz", Path("sourcedata"))
+    assert f"decrypt: {command}" in out
+    assert shlex.split(command, posix=os.name != "nt")[-3:] == [
+        str(Path("sourcedata") / "oxford_encrypted.tar.gz"), "-out",
+        str(Path("sourcedata") / "oxford.tar.gz")]
     assert "unverified" in out
     bx("prime-oxford", "roast", "--help")
     out = capsys.readouterr().out
@@ -340,3 +417,70 @@ def test_umbrella_roast_of_a_decrypted_site(tmp_path, no_prompt):
     rows = (top / "participants.tsv").read_text(
         encoding="utf-8").splitlines()
     assert rows[1].split("\t")[:2] == ["sub-032111", "nimh"]
+
+
+def test_decrypted_option_with_several_archives(tmp_path):
+    """`--decrypted` names one archive: refused for a collection of
+    several, each decrypted copy goes next to its encrypted archive"""
+    parts = dataclasses.replace(NIMH, archives=(
+        "a_encrypted.tar.gz", "b_encrypted.tar.gz"))
+    ctx = types.SimpleNamespace(options={"decrypted": str(tmp_path / "x")},
+                                source=tmp_path)
+    path, fail = roaster.decrypted_archive(ctx, parts, "a_encrypted.tar.gz")
+    assert path is None
+    assert "--decrypted names one archive, and the collection has 2" in \
+        fail.message
+    ctx.options = {}
+    make_tar(tmp_path / "a.tar.gz", {"x": b"x"})
+    path, fail = roaster.decrypted_archive(ctx, parts, "a_encrypted.tar.gz")
+    assert fail is None and path == tmp_path / "a.tar.gz"
+
+
+#: A tree at the root of a "decrypted" archive, with BIDS folders that are
+#: not raw (they must stay out of raw: never taken for a wrapper)
+ROOT_TREE = {
+    "derivatives/nmt/sub-01/ses-01/anat/sub-01_ses-01_T1w.nii.gz":
+        nii_bytes(value=2),
+    "code/sub-01/run.sh": b"echo\n",
+    "sub-01/ses-01/anat/sub-01_ses-01_T1w.nii.gz": nii_bytes(),
+    "dataset_description.json": js({"Name": "x"}),
+}
+
+
+def test_any_wrapper_keeps_bids_folders_out_of_raw(tmp_path):
+    """A tree at the root: `derivatives/`, `code/` are not stripped into
+    raw (skipped, with a note); in a wrapper (shown by a member below it,
+    `X/sub-...`), only that folder is stripped, and a folder before it
+    (`NMT/`) is not"""
+    c = COLLECTIONS["carmen-lyon"]
+    assert c.remap(("derivatives", "nmt", "sub-01", "anat",
+                    "sub-01_T1w.nii.gz")).startswith("derivatives/")
+    assert c.detect_wrapper(("derivatives", "sub-01", "x")) is None
+    assert c.detect_wrapper(("site-x", "sub-01", "anat")) == "site-x"
+    assert c.detect_wrapper(("site-x", "dataset_description.json")) == \
+        "site-x"
+    assert c.detect_wrapper(("NMT", "NMT.nii.gz")) is None
+    assert c.remap(("site-x", "derivatives", "a", "sub-01", "x.nii.gz"),
+                   wrapper="site-x") == "derivatives/a/sub-01/x.nii.gz"
+    assert c.subject_of(("site-x", "sub-01", "anat",
+                         "sub-01_T1w.nii.gz")) == "01"
+    root = source(flat(tmp_path / "a", "carmen-lyon"), site="carmen-lyon",
+                  members=ROOT_TREE)
+    report = roaster.python_roast("carmen-lyon")(root, display=False)
+    assert not report.errors, report.errors
+    t1 = root / "sub-01/ses-01/anat/sub-01_ses-01_T1w.nii.gz"
+    assert gzip.decompress(t1.read_bytes()) == gzip.decompress(nii_bytes())
+    assert not (root / "code").exists()
+    assert any("outside the subject folders" in m and "derivatives/nmt" in m
+               for _, _, m in report.notes), report.notes
+    wrapped = {"NMT/NMT.nii.gz": nii_bytes(value=3),
+               **{f"site-x/{k}": v for k, v in ROOT_TREE.items()}}
+    other = source(flat(tmp_path / "b", "carmen-lyon"), site="carmen-lyon",
+                   members=wrapped)
+    report = roaster.python_roast("carmen-lyon")(other, display=False)
+    assert not report.errors, report.errors
+    assert gzip.decompress((other / "sub-01/ses-01/anat/sub-01_ses-01_"
+                            "T1w.nii.gz").read_bytes()) == \
+        gzip.decompress(nii_bytes())
+    assert not (other / "NMT.nii.gz").exists()
+    assert not list(other.glob("sub-01/**/*nmt*"))

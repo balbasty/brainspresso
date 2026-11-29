@@ -509,8 +509,9 @@ def encrypted_notes(c) -> list[str]:
         "decrypts it (that of the PRIME-DE download page; openssl asks "
         "for the password):", "",
         "```shell",
-        *(c.decrypt_command(a, f"PRIME-DE/{c.site}/sourcedata")
-          for a in c.archives),
+        # (POSIX paths: the page is the same on every platform)
+        *(c.decrypt_command(a, f"PRIME-DE/{c.site}/sourcedata",
+                            windows=False) for a in c.archives),
         "```", "",
         f"`bx {c.name} roast` then reads the decrypted copy ("
         + ", ".join(f"`{c.decrypted_name(a)}`" for a in c.archives)

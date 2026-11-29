@@ -4727,4 +4727,19 @@ up as an XPASS failure once fixed (then drop the marker).
   `test_prime_encrypted.py` (no prompt, ciphertext never opened);
   golden and validator fixtures `prime-georgetown` (0 errors) and
   validator fixture `prime-nimh`; the umbrella's golden key lists gain
-  `underlay`, `atlas`, `stats`.
+  `underlay`, `atlas`, `stats`. Review of #63: `wrapper=ANY` strips only
+  the wrapper an archive shows (`Collection.detect_wrapper`: a top
+  folder holding `sub-*` or `dataset_description.json`, never a BIDS
+  folder, `BIDS_FOLDERS`; the first one of the archive, `remap(wrapper=)`),
+  so `derivatives/`, `code/`... of a tree at the root stay out of raw (a
+  note); `afni_member` takes one leading folder with `ANY`; malformed
+  AFNI attributes are `ConvertError`s naming the HEAD (`statistics`,
+  `volume_labels`, `label_table`, `ijk_to_dicom` take `name`); `to_nifti`
+  keeps the stored data type (one factor: the NIfTI scale; several:
+  float32) and codes sform/qform by the view (`xform_code`: +orig 1,
+  +acpc 2, +tlrc 3 Talairach, 4 MNI, else 5 template); the decrypt
+  command quotes paths per platform (`shell_quote`: `shlex.quote` on
+  POSIX, `list2cmdline` on Windows; docs pages POSIX); `info` uses the
+  layout's `sourcedata/`; harvest guides for the ciphertexts on disk and
+  names a failed download; `--decrypted` is refused for a collection of
+  several archives.

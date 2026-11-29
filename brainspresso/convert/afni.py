@@ -50,9 +50,9 @@ from brainspresso.convert.base import (
 )
 from brainspresso.utils.log import LoggingOutputSuppressor
 
-__all__ = ["STATCODES", "afni_image", "afni_to_nifti", "ijk_to_dicom",
-           "label_table", "pair", "parse_head", "sources", "statistics",
-           "to_nifti", "volume_labels"]
+__all__ = ["STATCODES", "VIEWS", "afni_image", "afni_to_nifti",
+           "ijk_to_dicom", "label_table", "pair", "parse_head", "sources",
+           "statistics", "to_nifti", "volume_labels", "xform_code"]
 
 #: An attribute of a HEAD file (its values follow)
 _ATTRIBUTE = re.compile(
@@ -173,7 +173,22 @@ def parse_head(src: str | os.PathLike | bytes | IO[bytes],
     return out
 
 
-def volume_labels(info: Mapping) -> list[str]:
+#: What a malformed header raises in the functions that read its
+#: attributes (`ConvertError` naming the file instead)
+_HEADER_ERRORS = (ValueError, TypeError, KeyError, IndexError,
+                  OverflowError)
+
+
+def _bricks(info: Mapping, name: str) -> int:
+    """Count the sub-bricks (`DATASET_RANK[1]`)."""
+    rank = _as_list(info.get("DATASET_RANK", [3, 1]))
+    n = int(rank[1]) if len(rank) > 1 else 1
+    if n < 1:
+        raise ConvertError(f"{name}: DATASET_RANK gives {n} sub-bricks")
+    return n
+
+
+def volume_labels(info: Mapping, name: str = "<AFNI>") -> list[str]:
     """
     Labels of the sub-bricks of a dataset (`BRICK_LABS`).
 
@@ -181,21 +196,28 @@ def volume_labels(info: Mapping) -> list[str]:
     ----------
     info : dict
         Its attributes (`parse_head`)
+    name : str
+        Its name in messages
 
     Returns
     -------
     list[str]
         One per sub-brick (`#<n>` where the header gives none)
+
+    Raises
+    ------
+    ConvertError
+        If `DATASET_RANK` is malformed (`<name>: ...`)
     """
-    n = _as_list(info.get("DATASET_RANK", [3, 1]))
-    n = n[1] if len(n) > 1 else 1
-    labels = str(info.get("BRICK_LABS", "")).split("~") \
-        if info.get("BRICK_LABS") else []
-    labels += [""] * (n - len(labels))
-    return [label or f"#{i}" for i, label in enumerate(labels[:n])]
+    with input_errors(name, "malformed header", errors=_HEADER_ERRORS):
+        n = _bricks(info, name)
+        labels = str(info.get("BRICK_LABS", "")).split("~") \
+            if info.get("BRICK_LABS") else []
+        labels += [""] * (n - len(labels))
+        return [label or f"#{i}" for i, label in enumerate(labels[:n])]
 
 
-def statistics(info: Mapping) -> list[dict | None]:
+def statistics(info: Mapping, name: str = "<AFNI>") -> list[dict | None]:
     """
     Give the statistic of each sub-brick of a dataset (`BRICK_STATAUX`).
 
@@ -207,6 +229,8 @@ def statistics(info: Mapping) -> list[dict | None]:
     ----------
     info : dict
         Its attributes (`parse_head`)
+    name : str
+        Its name in messages
 
     Returns
     -------
@@ -218,32 +242,34 @@ def statistics(info: Mapping) -> list[dict | None]:
     Raises
     ------
     ConvertError
-        If the attribute is truncated or names a sub-brick that the
-        dataset does not have
+        If the attribute is truncated or malformed, or names a sub-brick
+        that the dataset does not have (`<name>: ...`)
     """
-    n = _as_list(info.get("DATASET_RANK", [3, 1]))
-    n = n[1] if len(n) > 1 else 1
-    out: list[dict | None] = [None] * n
-    values = _as_list(info.get("BRICK_STATAUX", []))
-    i = 0
-    while i < len(values):
-        if i + 3 > len(values):
-            raise ConvertError("BRICK_STATAUX is truncated")
-        index, code, count = (int(v) for v in values[i:i + 3])
-        params = [float(v) for v in values[i + 3:i + 3 + count]]
-        if len(params) != count or not 0 <= index < n:
-            raise ConvertError(f"BRICK_STATAUX: invalid entry for "
-                               f"sub-brick {index}")
-        name, names = STATCODES.get(code, (f"code {code}", ()))
-        entry = {"code": code, "statistic": name, "parameters": params}
-        if len(names) == len(params) and names:
-            entry["parameter_names"] = list(names)
-        out[index] = entry
-        i += 3 + count
-    return out
+    with input_errors(name, "malformed BRICK_STATAUX",
+                      errors=_HEADER_ERRORS):
+        n = _bricks(info, name)
+        out: list[dict | None] = [None] * n
+        values = _as_list(info.get("BRICK_STATAUX", []))
+        i = 0
+        while i < len(values):
+            if i + 3 > len(values):
+                raise ConvertError(f"{name}: BRICK_STATAUX is truncated")
+            index, code, count = (int(v) for v in values[i:i + 3])
+            params = [float(v) for v in values[i + 3:i + 3 + count]]
+            if count < 0 or len(params) != count or not 0 <= index < n:
+                raise ConvertError(f"{name}: BRICK_STATAUX: invalid entry "
+                                   f"for sub-brick {index}")
+            stat, names = STATCODES.get(code, (f"code {code}", ()))
+            entry = {"code": code, "statistic": stat, "parameters": params}
+            if len(names) == len(params) and names:
+                entry["parameter_names"] = list(names)
+            out[index] = entry
+            i += 3 + count
+        return out
 
 
-def label_table(info: Mapping) -> list[tuple[int, str]]:
+def label_table(info: Mapping, name: str = "<AFNI>"
+                ) -> list[tuple[int, str]]:
     """
     Values and structures of an atlas (`ATLAS_LABEL_TABLE`).
 
@@ -251,6 +277,8 @@ def label_table(info: Mapping) -> list[tuple[int, str]]:
     ----------
     info : dict
         Its attributes (`parse_head`)
+    name : str
+        Its name in messages
 
     Returns
     -------
@@ -271,16 +299,16 @@ def label_table(info: Mapping) -> list[tuple[int, str]]:
     for point in _POINT.finditer(str(table)):
         fields = {m["key"]: m["value"] for m in _FIELD.finditer(point["body"])}
         if "VAL" not in fields or "STRUCT" not in fields:
-            raise ConvertError("ATLAS_LABEL_TABLE: an ATLAS_POINT without "
-                               "VAL or STRUCT")
+            raise ConvertError(f"{name}: ATLAS_LABEL_TABLE: an ATLAS_POINT "
+                               f"without VAL or STRUCT")
         try:
             value = int(fields["VAL"])
         except ValueError as e:
-            raise ConvertError(f"ATLAS_LABEL_TABLE: VAL {fields['VAL']!r} "
-                               f"is not an integer") from e
+            raise ConvertError(f"{name}: ATLAS_LABEL_TABLE: VAL "
+                               f"{fields['VAL']!r} is not an integer") from e
         if value in out:
-            raise ConvertError(f"ATLAS_LABEL_TABLE: value {value} given "
-                               f"twice")
+            raise ConvertError(f"{name}: ATLAS_LABEL_TABLE: value {value} "
+                               f"given twice")
         out[value] = fields["STRUCT"]
     return sorted(out.items())
 
@@ -322,9 +350,11 @@ def ijk_to_dicom(info: Mapping, name: str = "<AFNI>") -> list[float]:
     ConvertError
         If the orientation is not a permutation of the three axes
     """
-    orient = [int(v) for v in _as_list(info["ORIENT_SPECIFIC"])][:3]
-    delta = [float(v) for v in _as_list(info["DELTA"])][:3]
-    origin = [float(v) for v in _as_list(info["ORIGIN"])][:3]
+    with input_errors(name, "malformed ORIENT_SPECIFIC, DELTA or ORIGIN",
+                      errors=_HEADER_ERRORS):
+        orient = [int(v) for v in _as_list(info["ORIENT_SPECIFIC"])][:3]
+        delta = [float(v) for v in _as_list(info["DELTA"])][:3]
+        origin = [float(v) for v in _as_list(info["ORIGIN"])][:3]
     axes = [code // 2 for code in orient]
     if len(axes) != 3 or sorted(axes) != [0, 1, 2] or \
             not all(0 <= c <= 5 for c in orient) or len(delta) != 3 or \
@@ -356,7 +386,8 @@ def afni_image(head: str | os.PathLike | bytes | IO[bytes] | Mapping,
     Returns
     -------
     nibabel.brikhead.AFNIImage
-        Its data read in memory
+        Its data read in memory, as stored (unscaled: the factors of its
+        sub-bricks are `image.header.get_data_scaling()`, None if none)
 
     Raises
     ------
@@ -371,14 +402,14 @@ def afni_image(head: str | os.PathLike | bytes | IO[bytes] | Mapping,
         raise ConvertError(f"{name}: not an AFNI dataset header (no "
                            f"{', '.join(missing)})")
     info.setdefault("BYTEORDER_STRING", "")
-    if "IJK_TO_DICOM_REAL" not in info:
-        info["IJK_TO_DICOM_REAL"] = info.get("IJK_TO_DICOM") or \
-            ijk_to_dicom(info, name)
     with input_errors(name, errors=(OSError, EOFError, ValueError,
                                     KeyError, IndexError, TypeError,
-                                    zlib.error, nib.spatialimages
-                                    .HeaderDataError, nib.spatialimages
-                                    .ImageDataError)):
+                                    OverflowError, zlib.error,
+                                    nib.spatialimages.HeaderDataError,
+                                    nib.spatialimages.ImageDataError)):
+        if "IJK_TO_DICOM_REAL" not in info:
+            info["IJK_TO_DICOM_REAL"] = info.get("IJK_TO_DICOM") or \
+                ijk_to_dicom(info, name)
         header = AFNIHeader({k: v for k, v in info.items() if k in _NIBABEL})
         header.info = info
         data = _data(brik)
@@ -386,33 +417,99 @@ def afni_image(head: str | os.PathLike | bytes | IO[bytes] | Mapping,
                    header.get_data_dtype().itemsize, len(data),
                    field="DATASET_DIMENSIONS")
         proxy = AFNIArrayProxy(io.BytesIO(data), header.copy(), mmap=False)
-        image = AFNIImage(np.asarray(proxy), header.get_affine(),
+        # (as stored: the factors of its sub-bricks are those of the
+        # header, `get_data_scaling`, applied by `to_nifti`)
+        image = AFNIImage(proxy.get_unscaled(), header.get_affine(),
                           header=header)
     return image
+
+
+#: AFNI view (`SCENE_DATA[0]`) -> its name
+VIEWS = {0: "orig", 1: "acpc", 2: "tlrc"}
+
+
+def xform_code(info: Mapping) -> int:
+    """
+    Give the NIfTI sform/qform code of the view of a dataset.
+
+    The view is `SCENE_DATA[0]` (0 `+orig`, 1 `+acpc`, 2 `+tlrc`), else
+    that of `TEMPLATE_SPACE` (`ORIG`, `ACPC`, else a template):
+
+    * `+orig`: 1, scanner (the coordinates of the acquisition);
+    * `+acpc`: 2, aligned (aligned to the AC-PC line: an anatomical
+      frame of the subject, not a template);
+    * `+tlrc`: by `TEMPLATE_SPACE`, 3 (Talairach) for `TLRC`, 4 (MNI
+      152) for `MNI*`, else 5 (another template: NIfTI's
+      `NIFTI_XFORM_TEMPLATE_OTHER`), which a macaque template (`D99`,
+      `NMT`) is, as is a `+tlrc` view whose template is not said.
+
+    Parameters
+    ----------
+    info : dict
+        Its attributes (`parse_head`)
+
+    Returns
+    -------
+    int
+    """
+    space = str(info.get("TEMPLATE_SPACE") or "").strip().upper()
+    scene = _as_list(info.get("SCENE_DATA", []))
+    try:
+        view = VIEWS.get(int(scene[0])) if scene else None
+    except (TypeError, ValueError):
+        view = None
+    if view is None:
+        view = {"ORIG": "orig", "ACPC": "acpc", "": "orig"}.get(space,
+                                                                "tlrc")
+    if view == "orig":
+        return 1
+    if view == "acpc":
+        return 2
+    if space in ("TLRC", "TT_N27", "TALAIRACH"):
+        return 3
+    return 4 if space.startswith("MNI") else 5
 
 
 def to_nifti(image: AFNIImage) -> nib.Nifti1Image:
     """
     Convert an AFNI image to NIfTI.
 
-    Its data (a single sub-brick: 3D), its RAS affine as sform and qform
-    (code 1, scanner: the view of the dataset), units mm.
+    Its data (a single sub-brick: 3D) in the data type it is stored in;
+    the factors of its sub-bricks (`BRICK_FLOAT_FACS`): one for all of
+    them, the NIfTI scale (`scl_slope`) of the stored data; several,
+    the data scaled, as float32 (NIfTI has one scale per image). Its RAS
+    affine as sform and qform, with the code of its view
+    (`xform_code`); units mm.
 
     Parameters
     ----------
     image : AFNIImage
+        As `afni_image` reads it (unscaled)
 
     Returns
     -------
     nib.Nifti1Image
     """
     data = np.asarray(image.dataobj)
+    scaling = image.header.get_data_scaling()
+    slope = None
+    if scaling is not None:
+        factors = np.unique(scaling)
+        if len(factors) == 1:
+            slope = float(factors[0])
+        else:
+            data = (data * np.asarray(scaling, np.float64)).astype(
+                np.float32)
     if data.ndim == 4 and data.shape[3] == 1:
         data = data[..., 0]
     out = nib.Nifti1Image(data, image.affine)
+    out.header.set_data_dtype(data.dtype)
+    if slope is not None:
+        out.header.set_slope_inter(slope, 0.0)
     out.header.set_xyzt_units("mm")
-    out.set_sform(image.affine, code=1)
-    out.set_qform(image.affine, code=1)
+    code = xform_code(image.header.info)
+    out.set_sform(image.affine, code=code)
+    out.set_qform(image.affine, code=code)
     return out
 
 

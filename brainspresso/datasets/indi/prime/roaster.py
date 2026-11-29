@@ -107,7 +107,11 @@ from brainspresso.bids.repair import (
 from brainspresso.bids.select import Selection, applies
 from brainspresso.convert.nifti import header_tr
 from brainspresso.datasets.indi.prime import derivatives
-from brainspresso.datasets.indi.prime.collection import LABEL, Collection
+from brainspresso.datasets.indi.prime.collection import (
+    ANY,
+    LABEL,
+    Collection,
+)
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
 from brainspresso.datasets.indi.prime.phenotype import (
     STANDARD,
@@ -285,6 +289,13 @@ def decrypted_archive(ctx: RoastContext, collection: Collection, key: str
     """
     given = ctx.options.get("decrypted")
     source = Path(ctx.source)
+    if given and len(collection.archives) > 1:
+        return None, Fail(
+            f"{collection.name}: --decrypted names one archive, and the "
+            f"collection has {len(collection.archives)}: put the decrypted "
+            f"copy of each next to its encrypted archive in {source} "
+            f"(its name without `_encrypted`) instead",
+            name=PurePosixPath(key).name, tag="raw")
     path = Path(given) if given else \
         source / PurePosixPath(key).with_name(collection.decrypted_name(key))
     guidance = "\n".join(collection.access_guidance(source))
@@ -923,6 +934,8 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     sources: dict[str, str] = {}                # output -> member
     skipped, unsafe = [], []
     reader = None
+    # (`wrapper=ANY`: the first wrapper folder that a member shows)
+    wrapper = None
     try:
         with archives.reading(path, opener=TarArchive) as tar:
             reader = tar
@@ -930,7 +943,9 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 if is_unsafe(member.name):
                     unsafe.append(member.name)
                     continue
-                rel = collection.remap(member.parts)
+                if collection.wrapper == ANY and wrapper is None:
+                    wrapper = collection.detect_wrapper(member.parts)
+                rel = collection.remap(member.parts, wrapper=wrapper)
                 if rel is None:
                     continue            # junk, outside the wrapper
                 if "/" not in rel or rel.startswith("phenotype/"):

@@ -244,11 +244,14 @@ class PrimeDataset(Dataset):
         which archive holds them is not known: a warning says to harvest
         `raw` too.
         """
-        out = super().harvest(layout, args)
         c = self.collection
         wants = self.wants("harvest", args.keys.keys, args.keys.exclude_keys)
-        if c.encrypted and wants("raw") and not args.dry_run:
-            self.print_access(layout)
+        try:
+            out = super().harvest(layout, args)
+        finally:
+            # (also after a failed download: says which one failed)
+            if c.encrypted and wants("raw") and not args.dry_run:
+                self.print_access(layout)
         override = list(args.source.source)
         if c.participants != "archive" or not wants("meta") or \
                 wants("raw") or (override and "s3" not in override):
@@ -285,14 +288,21 @@ class PrimeDataset(Dataset):
         """
         Print how to get the password and decrypt the archives.
 
-        After a harvest of an encrypted collection (the ciphertext is
-        downloaded; `Collection.access_guidance`). Never asks for a
-        password.
+        After a harvest of an encrypted collection: for each encrypted
+        archive on disk (`Collection.access_guidance`); one that is not
+        there is named as a failed download. Never asks for a password.
         """
+        c = self.collection
         source = Path(layout.source) if layout is not None else \
             Path("sourcedata")
-        for line in self.collection.access_guidance(source):
-            print(line)
+        found = tuple(a for a in c.archives if (source / a).is_file())
+        for archive in c.archives:
+            if archive not in found:
+                print(f"{c.name}: the download of {archive} failed (it is "
+                      f"not in {source}): harvest again")
+        if found:
+            for line in c.access_guidance(source, found):
+                print(line)
 
     def roast_options(self, args):
         """
@@ -386,8 +396,10 @@ class PrimeDataset(Dataset):
         print(f"  access: {c.access}" + (f" ({c.password})"
                                          if c.encrypted else ""))
         if c.encrypted:
+            source = Path(layout.source) if layout is not None else \
+                Path("sourcedata")
             for name in c.archives:
-                print(f"  decrypt: {c.decrypt_command(name, 'sourcedata')}")
+                print(f"  decrypt: {c.decrypt_command(name, source)}")
             print("  contents: never seen (the archive is encrypted): "
                   "keys from the table of collections of the PRIME-DE "
                   "page, unverified")

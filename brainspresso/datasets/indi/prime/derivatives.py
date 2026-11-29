@@ -53,6 +53,7 @@ from brainspresso.convert.afni import (
 )
 from brainspresso.convert.base import ConvertError
 from brainspresso.datasets.indi.prime.collection import (
+    AFNI_MEMBER,
     JUNK,
     AfniOutput,
     Collection,
@@ -69,6 +70,12 @@ __all__ = ["BIDSIGNORE", "afni_sidecar", "derivative_root", "dseg_table",
 #: `.bidsignore` of a derivative dataset (`_stats` is not a BIDS suffix)
 BIDSIGNORE = ("# Statistical maps: not a BIDS suffix yet (BEP041)\n"
               "*_stats.nii.gz\n*_stats.json\n")
+
+
+def view_of(member: str) -> str:
+    """The AFNI view of a member (`orig` of `Do_Stats+orig.BRIK`)."""
+    found = AFNI_MEMBER.fullmatch(member.rsplit("/", 1)[-1])
+    return found["view"] if found else "orig"
 
 
 def junk(parts: tuple[str, ...]) -> bool:
@@ -105,7 +112,7 @@ def underlay_of(collection: Collection, label: str) -> str:
 
 
 def afni_sidecar(collection: Collection, output: AfniOutput, label: str,
-                 info: dict) -> dict:
+                 info: dict, name: str = "<AFNI>") -> dict:
     """
     The sidecar of the NIfTI image of an AFNI dataset.
 
@@ -118,11 +125,18 @@ def afni_sidecar(collection: Collection, output: AfniOutput, label: str,
         Its subject
     info : dict
         Its HEAD (`convert.afni.parse_head`)
+    name : str
+        The HEAD in messages
 
     Returns
     -------
     dict
         See the module
+
+    Raises
+    ------
+    ConvertError
+        If the header is malformed (`<name>: ...`)
     """
     out: dict = {"Description": output.description}
     reference = underlay_of(collection, label)
@@ -131,10 +145,10 @@ def afni_sidecar(collection: Collection, output: AfniOutput, label: str,
     out.update(output.sidecar)
     if output.atlas:
         out["Atlas"] = output.atlas
-    labels = volume_labels(info)
+    labels = volume_labels(info, name)
     if len(labels) > 1:
         out["VolumeLabels"] = labels
-        stats = statistics(info)
+        stats = statistics(info, name)
         if any(stats):
             out["Statistics"] = [
                 None if s is None else {
@@ -148,10 +162,10 @@ def afni_sidecar(collection: Collection, output: AfniOutput, label: str,
     return out
 
 
-def dseg_table(info: dict) -> str:
+def dseg_table(info: dict, name: str = "<AFNI>") -> str:
     """The `.tsv` of the labels of a segmentation (`index`, `name`)."""
-    rows = ["index\tname"] + [f"{value}\t{name}"
-                              for value, name in label_table(info)]
+    rows = ["index\tname"] + [f"{value}\t{struct}" for value, struct in
+                              label_table(info, name)]
     return "\n".join(rows) + "\n"
 
 
@@ -269,11 +283,12 @@ def afni_actions(ctx: RoastContext, collection: Collection,
     dst = root / output.bids_path(label)
     tag = output.key
     try:
-        info = parse_head(parts["head"], f"{label}_{output.dataset}.HEAD")
-        sidecar = afni_sidecar(collection, output, label, info)
-        table = dseg_table(info) if output.atlas else None
+        head = f"{label}_{output.dataset}+{view_of(member)}.HEAD"
+        info = parse_head(parts["head"], head)
+        sidecar = afni_sidecar(collection, output, label, info, head)
+        table = dseg_table(info, head) if output.atlas else None
     except ConvertError as e:
-        yield Fail(f"{member}: {e}", name=dst.name, tag=tag)
+        yield Fail(f"{src.name}: {e}", name=dst.name, tag=tag)
         return
     if ctx.accepts("data"):
         yield AfniConvert(parts["head"], parts["brik"],

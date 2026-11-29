@@ -134,6 +134,7 @@ def test_declaration():
     assert GEO.description()["DatasetType"] == "raw"
     assert "derivatives/archakov2020/" in GEO.readme()
     assert "Fig. 2" in GEO.derivative_readme()
+    assert "in the data type they are stored in" in GEO.derivative_readme()
 
 
 def test_listing_maps_every_dataset():
@@ -346,3 +347,42 @@ def test_umbrella_sites_and_merged(tmp_path, capsys):
     assert "georgetown: not merged: derivatives/" in out
     assert (member / DERIV / "participants.tsv").is_file()
     assert "georgetown" in PrimeUmbrella().site_names
+
+
+def test_malformed_header_is_an_error_of_its_outputs(tmp_path):
+    """A `BRICK_STATAUX` that names a sub-brick the dataset does not
+    have: an error of that dataset's outputs (naming the archive and the
+    HEAD), the shard goes on"""
+    root = tmp_path / "PRIME-DE" / "georgetown"
+    init_layout(root, "flat")
+    files = members()
+    rng = np.random.default_rng(0)
+    bad = afni_dataset("Do_Stats", rng.normal(size=(3, 3, 2, 5)).astype(
+        np.float32), labels=LABELS, stataux=[9, 3, 1, 1027.0])
+    files[f"{W}/Do/Do_Stats+orig.HEAD"] = bad["Do_Stats+orig.HEAD"]
+    make_tar(root / "sourcedata" / "georgetown.tar.gz", files)
+    report = roast(root, keys=["stats"], display=False)
+    [error] = [str(e) for e in report.errors]
+    assert "georgetown.tar.gz: Do_Stats+orig.HEAD: BRICK_STATAUX" in error
+    folder = deriv(root)
+    assert not (folder / "sub-Do" / "func").exists()
+    assert (folder / "sub-Ra/func/sub-Ra_task-piano_space-orig_desc-"
+            "trained_stats.nii.gz").is_file()
+
+
+def test_afni_members_in_any_folder():
+    """`wrapper=ANY`: an AFNI member at `<label>/...` or below one
+    leading folder"""
+    import dataclasses  # noqa: PLC0415
+
+    from brainspresso.datasets.indi.prime.collection import (  # noqa: PLC0415
+        ANY,
+    )
+    anywhere = dataclasses.replace(GEO, wrapper=ANY)
+    for parts in (("Do", "Do_Stats+orig.HEAD"),
+                  ("x", "Do", "Do_Stats+orig.HEAD")):
+        found = anywhere.afni_member(parts)
+        assert found is not None and found[0] == "Do", parts
+    assert anywhere.afni_member(("x", "y", "Do", "Do_Stats+orig.HEAD")) \
+        is None
+    assert GEO.afni_member(("Do", "Do_Stats+orig.HEAD")) is None

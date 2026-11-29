@@ -55,6 +55,9 @@ jobs:
         # tracer on Python < 3.12.
         env:
           COVERAGE_CORE: sysmon
+          # (the tests that need the curated PRIME-DE tables run, never
+          # skip: `tests/conftest.py`)
+          BRAINSPRESSO_REQUIRE_PRIME_DATA: "1"
         run: |
           pytest -n auto --cov=brainspresso --cov-report=term \
             --cov-report=xml

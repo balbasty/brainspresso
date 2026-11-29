@@ -73,6 +73,7 @@ from __future__ import annotations
 import functools
 import json
 import math
+import re
 from logging import getLogger
 from pathlib import Path, PurePosixPath
 from typing import Iterator
@@ -136,6 +137,8 @@ ARCHIVE_TABLES = ("participants.tsv", "participants.json")
 STAGED = "archive-tables"
 #: Progress group of the notes
 NOTES = "notes"
+#: Extension of a file name (BIDS: `.nii.gz`, `.json`; not `.5mm`)
+EXTENSION = re.compile(r"(\.[A-Za-z][A-Za-z0-9]*)+$")
 
 
 class Note(Fail):
@@ -303,9 +306,15 @@ def unstaged_note(ctx: RoastContext, collection: Collection) -> str:
     meta`: an archive of the tables only holds no selected subject) is
     named, with how to get it; else its images were never roasted.
     """
-    skipped = [Path(key).name for key in collection.archives
-               if not (Path(ctx.source) / key).exists()
-               and skipped_by_harvest(ctx, Path(key).name)]
+    missing = [Path(key).name for key in collection.archives
+               if not (Path(ctx.source) / key).exists()]
+    skipped = [name for name in missing if skipped_by_harvest(ctx, name)]
+    missing = [name for name in missing if name not in skipped]
+    if missing:
+        return (f"{collection.name}: no participants.tsv staged from the "
+                f"archives: {', '.join(missing)} not found in sourcedata/, "
+                f"and may hold the tables of the collection; harvest it "
+                f"(with `--keys meta`), then roast again")
     if skipped:
         return (f"{collection.name}: no participants.tsv staged from the "
                 f"archives: not harvested, {', '.join(skipped)} may hold "
@@ -404,9 +413,15 @@ def participant_ids(rows: list[list[str]]) -> list[list[str]]:
         return rows
     i = rows[0].index("participant_id")
     for row in rows[1:]:
-        if i < len(row) and row[i] != "n/a" and \
-                not row[i].startswith("sub-"):
-            row[i] = "sub-" + row[i]
+        if i >= len(row):
+            continue
+        value = row[i].strip()
+        if not value or value == "n/a":
+            row[i] = "n/a"
+        elif not value.startswith("sub-"):
+            row[i] = "sub-" + value
+        else:
+            row[i] = value
     return rows
 
 
@@ -596,22 +611,33 @@ def read_sidecar(member, dst: Path, tag: str, inherit: dict
         if not isinstance(meta, dict):
             return None, Fail(f"{member.name}: not a JSON object",
                               name=dst.name, tag=tag)
-        dropped = [k for k, v in meta.items() if not finite(v)]
-        if dropped:
-            meta = {k: v for k, v in meta.items() if k not in dropped}
-            note = Note(f"{member.name}: {', '.join(dropped)} not a finite "
-                        f"number (NaN or Infinity, not JSON), dropped",
-                        name=dst.name)
     meta = repair_sidecar(rename_keys(meta), dst.name)
+    # (after the repairs, which turn numbers stored as text to numbers)
+    dropped = [k for k, v in meta.items() if not finite(v)]
+    if dropped:
+        meta = {k: v for k, v in meta.items() if k not in dropped}
+        note = Note(f"{member.name}: {', '.join(dropped)} not a finite "
+                    f"number (NaN or Infinity, not JSON), dropped",
+                    name=dst.name)
     if "TaskName" not in inherit:
         meta = task_name(meta, dst.name)
     return meta, note
 
 
 def finite(value) -> bool:
-    """Whether a JSON value holds no `NaN` or `Infinity` (at any depth)."""
+    """
+    Whether a JSON value holds no `NaN` or `Infinity` (at any depth).
+
+    Numbers, and text that only holds one (`"NaN"`, `"inf"`: what
+    `bids.repair.to_number` leaves as text).
+    """
     if isinstance(value, float):
         return math.isfinite(value)
+    if isinstance(value, str):
+        try:
+            return math.isfinite(float(value.strip()))
+        except ValueError:
+            return True
     if isinstance(value, dict):
         return all(finite(v) for v in value.values())
     if isinstance(value, list):
@@ -631,10 +657,13 @@ def member_tr(member) -> float | None:
 
 def bids_labels(rel: str) -> bool:
     """
-    Whether the `sub-`/`ses-` labels of a path are BIDS labels.
+    Whether the labels of a path are BIDS labels.
 
-    Those of its folders, and of its file name, which starts with
-    `sub-<label>` (`anat/ .nii.gz` has none).
+    Those of its `sub-`/`ses-` folders, and every `key-value` entity of
+    its file name, which starts with `sub-<label>` (`anat/ .nii.gz` has
+    none); only a last part without `-` (the suffix) is not one. The
+    extension is that of BIDS: from the left-most period that precedes
+    only letters-first parts (`a.5mm_T1w.nii.gz`: `.nii.gz`).
     """
     parts = rel.split("/")
     if not parts[0].startswith("sub-") or not LABEL.fullmatch(parts[0][4:]):
@@ -645,11 +674,14 @@ def bids_labels(rel: str) -> bool:
     name = parts[-1]
     if not name.startswith("sub-"):
         return False
-    entities = name.split(".", 1)[0].split("_")[:-1] or \
-        [name.split(".", 1)[0]]
+    stem = EXTENSION.sub("", name)
+    entities = stem.split("_")
+    if len(entities) > 1 and "-" not in entities[-1]:
+        entities = entities[:-1]            # (the suffix)
     for entity in entities:
-        key, _, value = entity.partition("-")
-        if key in ("sub", "ses") and not LABEL.fullmatch(value):
+        key, dash, value = entity.partition("-")
+        if not dash or not LABEL.fullmatch(key) or \
+                not LABEL.fullmatch(value):
             return False
     return True
 
@@ -812,20 +844,32 @@ def archive_notes(collection: Collection, path: Path, pending: dict,
 #   Subjects
 # ----------------------------------------------------------------------
 
-def roasted_subjects(layout) -> set[str]:
-    """Subjects seen by the archive shards, or on disk."""
+def roasted_subjects(layout) -> set[str] | None:
+    """
+    Subjects seen by the archive shards, or on disk.
+
+    None: no archive shard ever ran (no task record of one) and no
+    subject is on disk, e.g. a first `--keys meta` roast: nothing tells
+    which subjects the archives hold.
+    """
     raw = Path(layout.raw)
     found = {p.name[4:] for p in raw.glob("sub-*")} if raw.is_dir() \
         else set()
+    shards = False
     for task, record in read_task_states(layout.state).items():
         if task.startswith("roast/raw/"):
+            shards = True
             found |= set((record.get("seen") or {}).get("sub") or ())
-    return found
+    return found if found or shards else None
 
 
 def check_subjects(layout, sub, collection: Collection) -> None:
     """
     Check `--sub` after a roast (`bids.harvest.check_selected_subjects`).
+
+    Only once an archive shard has run (this roast or an earlier one: a
+    task record), or subjects are on disk (`roasted_subjects`): a first
+    roast of the metadata only reads no archive.
 
     Parameters
     ----------
@@ -841,8 +885,11 @@ def check_subjects(layout, sub, collection: Collection) -> None:
         If no archive holds any selected subject (nothing on disk, no
         shard saw it); some of them: a warning
     """
+    found = roasted_subjects(layout)
+    if found is None:
+        return
     check_selected_subjects(
-        Selection(sub=list(sub)), (), found=roasted_subjects(layout),
+        Selection(sub=list(sub)), (), found=found,
         place=f"the archives of {collection.name}")
 
 

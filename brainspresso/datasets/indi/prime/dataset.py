@@ -193,8 +193,8 @@ class PrimeDataset(Dataset):
                        self.collection)
         return report
 
-    def roasted_subjects(self, layout) -> set[str]:
-        """Subjects seen by the archive shards, or on disk."""
+    def roasted_subjects(self, layout) -> set[str] | None:
+        """Subjects seen by the archive shards, or on disk (or None)."""
         return roasted_subjects(layout)
 
     def info(self, layout=None, args=None):

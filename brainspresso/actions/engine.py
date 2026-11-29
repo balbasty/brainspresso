@@ -685,7 +685,8 @@ class _MainReporter(_Reporter):
         Count a shard skipped as unchanged: what it did last time.
 
         `expects(path)`: which of its recorded outputs are outputs of
-        this run (default: all). With it, a record with `groups` (the
+        this run (default: all); its notes (`Report.notes`) are replayed
+        only if they all are. With it, a record with `groups` (the
         outputs of each action, scoped shards) counts the actions with
         an expected output, else those of the last run. (Progress is
         that of the last run.)
@@ -702,10 +703,14 @@ class _MainReporter(_Reporter):
                 self.report.counts[group]["skipped"] += done
         for group, (total, advance) in (record.get("progress") or {}).items():
             self._progress(group, total, advance)
-        outputs = (self.root / p for p in record.get("outputs") or [])
-        self._outputs(p for p in outputs if expects is None or expects(p))
-        for tag_, path, message in record.get("notes") or []:
-            self.report.notes.append((tag_, path, message))
+        outputs = [self.root / p for p in record.get("outputs") or []]
+        kept = [p for p in outputs if expects is None or expects(p)]
+        self._outputs(kept)
+        if len(kept) == len(outputs):
+            # (not when this run wants less than that one did: its notes
+            # may be about what it does not want, e.g. other subjects)
+            for tag_, path, message in record.get("notes") or []:
+                self.report.notes.append((tag_, path, message))
         self._show({"modality": tag, "path": name, "status": "skipped",
                     "message": "unchanged since the last run"})
 

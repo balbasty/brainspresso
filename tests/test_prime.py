@@ -41,6 +41,7 @@ from roast_utils import (
 
 from brainspresso.actions.state import read_task_states
 from brainspresso.bids.layout import BIDS_VERSION
+from brainspresso.bids.repair import to_number
 from brainspresso.datasets import catalog
 from brainspresso.datasets.indi.prime import (
     collection as collection_module,
@@ -184,6 +185,7 @@ def sidecar(root, rel):
 #   Declarations
 # ----------------------------------------------------------------------
 
+@pytest.mark.requires_prime_data
 @pytest.mark.parametrize("site", sorted(COLLECTIONS))
 def test_declarations(site):
     """Every collection: a dataset of the catalog, in the PRIME-DE panel,
@@ -594,6 +596,7 @@ def test_participants_page_table_of_the_map(tmp_path, monkeypatch):
     assert tables.notes == [] and tables.sessions == []
 
 
+@pytest.mark.requires_prime_data
 @pytest.mark.parametrize("text,why", [
     ("Subject,Age (years),Weight (kg),Sex\n1,2,3,M\n", "no column"),
     ("Subject ID,Age (years),Weight (kg),Sex\n1,two,3,M\n",
@@ -616,6 +619,7 @@ def test_participants_fallback(tmp_path, text, why):
     assert f"table of the {PKG} is used" in tables.notes[1]
 
 
+@pytest.mark.requires_prime_data
 def test_participants_without_page_table(tmp_path, capsys):
     """Not harvested: the bundled table, with a note at every roast (on
     the console after the display); a collection whose page has no
@@ -980,6 +984,7 @@ def test_harvest_resumes_and_refreshes(tmp_path, host):
     assert archive.read_bytes() == data + b"\0" * 1024
 
 
+@pytest.mark.requires_prime_data
 def test_harvest_page_table_missing(tmp_path, host, caplog):
     """A page table that cannot be fetched: a failed download, the
     archive is harvested; the roast uses the bundled table"""
@@ -1239,3 +1244,97 @@ def test_phenotype_tables_of_the_archive_repaired(tmp_path, monkeypatch):
     assert read_tsv(root / "phenotype" / "scores.tsv") == [
         ["participant_id", "score"], ["sub-032209", "1"],
         ["sub-032210", "2"]]
+
+
+# ----------------------------------------------------------------------
+#   Review of #56
+# ----------------------------------------------------------------------
+
+def test_sidecar_with_nan_as_text(tmp_path):
+    """"NaN"/"inf" stored as text: not turned into non-finite numbers by
+    the repairs (`to_number`), dropped with a note"""
+    assert to_number("NaN") is None and to_number(" -inf ") is None
+    assert to_number("2.5") == 2.5
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_tar(root / "sourcedata" / "ecnu.tar.gz", {
+        anat(S1, "run-1_T1w.nii.gz"): nii_bytes(),
+        anat(S1, "run-1_T1w.json"):
+            js({"EchoTime": "NaN", "RepetitionTime": "2.2",
+                "FlipAngle": " inf ",
+                "Description": "Infinity scan"}),
+    })
+    report = roast(root, keys=["T1w"], display=False)
+    assert not report.errors, report.errors
+    text = raw_file(root, ses(S1, "anat", "run-1_T1w.json")).read_text()
+
+    def strict(value):
+        raise ValueError(value)
+
+    assert json.loads(text, parse_constant=strict) == {
+        "RepetitionTime": 2.2, "Description": "Infinity scan"}
+    [note] = [m for _, _, m in report.notes if "finite" in m]
+    # (text of numeric keys is kept as `<key>Text` by the repairs)
+    assert "EchoTimeText, FlipAngleText not a finite number" in note
+
+
+def test_meta_roast_of_a_fresh_dataset_with_sub(tmp_path, capsys):
+    """`--keys meta --sub` reads no archive: no "No selected subject"
+    error on a fresh dataset (bx and the Python API); once an archive
+    shard has run, a `--sub` that none holds is one"""
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    report = roast(root, keys=["meta"], sub=[999], display=False)
+    assert not report.errors, report.errors
+    bx("prime-ecnu", "roast", "--out", root, "--keys", "meta", "--sub",
+       "999")
+    assert "No selected subject" not in capsys.readouterr().err
+    roast(root, keys=["T1w"], display=False)
+    with pytest.raises(UsageError, match="No selected subject"):
+        roast(root, keys=["meta"], sub=[999], display=False)
+
+
+def test_notes_of_skipped_shards_not_replayed_when_narrower(root, capsys):
+    """A re-roast of fewer subjects skips the shard: the notes of the
+    first run (about other subjects) are not printed again"""
+    bx("prime-ecnu", "roast", "--out", root)
+    assert f"sub-{S3}_ses-001_run-1_FLAIR.json" in capsys.readouterr().out
+    bx("prime-ecnu", "roast", "--out", root, "--sub", S1)
+    assert f"sub-{S3}" not in capsys.readouterr().out.split("Summary")[-1]
+
+
+def test_participant_ids_of_phenotype_tables():
+    rows = roaster.participant_ids([
+        ["x", "participant_id"], ["1", "  "], ["2", " 01 "], ["3", "n/a"],
+        ["4", "sub-02"], ["5"]])
+    assert [r[1:] for r in rows[1:]] == [
+        ["n/a"], ["sub-01"], ["n/a"], ["sub-02"], []]
+
+
+@pytest.mark.parametrize("name,ok", [
+    ("sub-01_ses-01_run-1_T1w.nii.gz", True),
+    ("sub-01_task-rest_bold.json", True),
+    ("sub-01_acq-1_dwi.bval", True),
+    ("sub-01_sessions.tsv", True),
+    ("sub-01_acq-a.5mm_T1w.nii.gz", False),     # (a value with a dot)
+    ("sub-01_acq-a_T1w_defaced.nii.gz", False),  # (a part without `-`)
+    ("sub-01_acq-_T1w.nii.gz", False),
+    ("sub-01_a b-1_T1w.nii.gz", False),
+    (" .nii.gz", False),
+])
+def test_bids_labels_of_file_names(name, ok):
+    assert roaster.bids_labels(f"sub-01/anat/{name}") is ok
+
+
+def test_tables_archive_missing(tmp_path, monkeypatch, capsys):
+    """The archive of the tables missing (not skipped by harvest): the
+    note says so, and to harvest it"""
+    archive_tables_collection(monkeypatch)
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    bx("prime-ecnu", "roast", "--out", root)
+    out = capsys.readouterr().out
+    assert "tables.tar.gz not found in sourcedata/" in out
+    assert "roast its images once" not in out

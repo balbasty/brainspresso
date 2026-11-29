@@ -1,0 +1,5 @@
+Subject,Species,Sex,Session,Weight at Rest Scan (kg),Age at Rest Scan (months),Age at Rest Scan (years),Age at Anat Scan (months),Age at Anat Scan (years)
+32160,Macaca mulatta,M,session_1,9.9,107,8,66,5
+32161,Macaca mulatta,F,session_1,5.1,105,8,74,6
+32161,Macaca mulatta,F,session_2,5.1,106,8,74,6
+32162,Macaca mulatta,M,session_1,5.35,73,6,43,3

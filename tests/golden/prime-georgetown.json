@@ -1,0 +1,3312 @@
+{
+ "flat/default": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 6
+     },
+     "stats": {
+      "done": 6
+     },
+     "underlay": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-all": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "atlas",
+     "meta",
+     "stats",
+     "underlay"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 6
+     },
+     "stats": {
+      "done": 6
+     },
+     "underlay": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-images": {
+  "files": {
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697"
+  },
+  "manifest": {
+   "files": {
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "stats": {
+       "done": 6
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "stats"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "stats"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "stats": {
+       "done": 6
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "stats": {
+      "done": 6
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "stats"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/keys-meta": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "meta": {
+       "done": 7
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "meta": {
+       "done": 7
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {}
+ },
+ "flat/rerun": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    },
+    {
+     "counts": {
+      "atlas": {
+       "skipped": 6
+      },
+      "meta": {
+       "skipped": 7
+      },
+      "stats": {
+       "skipped": 6
+      },
+      "underlay": {
+       "skipped": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   },
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "skipped": 6
+      },
+      "meta": {
+       "skipped": 7
+      },
+      "stats": {
+       "skipped": 6
+      },
+      "underlay": {
+       "skipped": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 6
+     },
+     "stats": {
+      "done": 6
+     },
+     "underlay": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "flat/sidecars-only": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "c3463c90f93d4a2eb374c136d5f32efb8be16db93d50619d88118813526c22dd"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    }
+   },
+   "layout": "flat",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 4
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 3
+      },
+      "underlay": {
+       "done": 2
+      }
+     },
+     "json": "only",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--sidecars",
+     "only"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 4
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 3
+      },
+      "underlay": {
+       "done": 2
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 4
+     },
+     "stats": {
+      "done": 3
+     },
+     "underlay": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "only"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/default": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8",
+   "dataset_description.json": "30785e7ad8d78653c03a3e40a05a44f597adb7fca13f6d6f4283a8ab76be9d23",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "rawbids/README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "rawbids/dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 6
+     },
+     "stats": {
+      "done": 6
+     },
+     "underlay": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-all": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8",
+   "dataset_description.json": "30785e7ad8d78653c03a3e40a05a44f597adb7fca13f6d6f4283a8ab76be9d23",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "rawbids/README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "rawbids/dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "atlas",
+     "meta",
+     "stats",
+     "underlay"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 6
+     },
+     "stats": {
+      "done": 6
+     },
+     "underlay": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-images": {
+  "files": {
+   "README": "6ea94835afaea0e60f859f3f13a4d63e52e606b77efd23c53f40982467aaeaad",
+   "dataset_description.json": "673bfc1beb267a60b01e88cb9693b6aecdf32477f6fc2cc7a91d8600bdece855",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "6ea94835afaea0e60f859f3f13a4d63e52e606b77efd23c53f40982467aaeaad"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "stats"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "stats"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "stats": {
+      "done": 6
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "stats"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/keys-meta": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8",
+   "dataset_description.json": "30785e7ad8d78653c03a3e40a05a44f597adb7fca13f6d6f4283a8ab76be9d23",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4",
+   "rawbids/README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "rawbids/dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "meta": {
+       "done": 7
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "meta"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--keys",
+     "meta"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "meta": {
+       "done": 7
+      },
+      "study": {
+       "done": 1
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {}
+ },
+ "study/rerun": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8",
+   "dataset_description.json": "30785e7ad8d78653c03a3e40a05a44f597adb7fca13f6d6f4283a8ab76be9d23",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz": "gz:393cb8340139fe181e23aa85de6f73db57743b78f2f335129190174081b995da",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz": "gz:b376bf5ffaf6bd59ff57e97da0a2b8cecfaa1d8d067cabf1aa36e00cce95ab51",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz": "gz:fb63eece73ee80d9039a240157f5d69326c26349a254ff28e795e2ccbf8a51b2",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz": "gz:8d981c1d00b723e38a38ee8c1e187e5fc96c718d55a11f2301067b5e05a54697",
+   "rawbids/README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "rawbids/dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    },
+    {
+     "counts": {
+      "atlas": {
+       "skipped": 6
+      },
+      "meta": {
+       "skipped": 7
+      },
+      "stats": {
+       "skipped": 6
+      },
+      "study": {
+       "skipped": 1
+      },
+      "underlay": {
+       "skipped": 4
+      }
+     },
+     "json": "yes",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 6
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 6
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   },
+   {
+    "args": [],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "skipped": 6
+      },
+      "meta": {
+       "skipped": 7
+      },
+      "stats": {
+       "skipped": 6
+      },
+      "study": {
+       "skipped": 1
+      },
+      "underlay": {
+       "skipped": 4
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 6
+     },
+     "stats": {
+      "done": 6
+     },
+     "underlay": {
+      "done": 4
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "yes"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ },
+ "study/sidecars-only": {
+  "files": {
+   ".brainspresso/orig/derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "README": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8",
+   "dataset_description.json": "30785e7ad8d78653c03a3e40a05a44f597adb7fca13f6d6f4283a8ab76be9d23",
+   "derivatives/archakov2020/.bidsignore": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c",
+   "derivatives/archakov2020/README": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16",
+   "derivatives/archakov2020/dataset_description.json": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7",
+   "derivatives/archakov2020/participants.json": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4",
+   "derivatives/archakov2020/participants.tsv": "ef18ae5eb2d109f6862f6013bb487ebb3fcb3a7cdb17358c6c2e6d9303668dff",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c",
+   "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4",
+   "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287",
+   "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0",
+   "rawbids/README": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2",
+   "rawbids/dataset_description.json": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+  },
+  "manifest": {
+   "files": {
+    "README": {
+     "origin": "converted",
+     "sha256": "d8d628c9983e69a90750f5e3b339b4e37f81df54a30a268e0ca9694a942564d8"
+    },
+    "derivatives/archakov2020/.bidsignore": {
+     "origin": "converted",
+     "sha256": "1ccdbc2125472fa21f7c076b1298521c6a5562e5916959693e09f97f5e920e4c"
+    },
+    "derivatives/archakov2020/README": {
+     "origin": "converted",
+     "sha256": "ea463f98fe0e93f9ec339de3c74eb571698dd5e5e09e62236ea5561bd5e61c16"
+    },
+    "derivatives/archakov2020/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "5e7f86c7a7a3e6f11d2d18cbf05eb80b3ffa7c76877a08fa17b22e2c5de09ab7"
+    },
+    "derivatives/archakov2020/participants.json": {
+     "origin": "converted",
+     "sha256": "dab6db7df70649aa52d7eb4070908d4cfc661a85d4126d825dd269990aafa7f4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "3a4d72d2ac1ccbce985258eeda711e3a662ef9036e4dfacfefb9621e378e7e48"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "be14940d81cf9c54bed0c126ff1aa56f2c9d772518dcb60ce3ae661560eac68c"
+    },
+    "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "fa3bdc43283076581ab2766a1e6410aed3797dadf5c263cef0f1f9769110965f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json": {
+     "origin": "converted",
+     "sha256": "299a23e3aa8efbc874216e37ecf643a9f3571c93194c92997a78dd668a60957f"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv": {
+     "origin": "converted",
+     "sha256": "44d59af21724aded02161ee425bce9c4b1dc970b9a45aa019b22552dae0b8ae4"
+    },
+    "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json": {
+     "origin": "converted",
+     "sha256": "54e64cbf9499474a47f663c1eeef36db2a26d015f70822d78450e51e586b8c23"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json": {
+     "origin": "converted",
+     "sha256": "8efd6a4454c706366e9a28cb7180fc8d3320fb9cc8bc8f347e0cba0111e32287"
+    },
+    "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json": {
+     "origin": "converted",
+     "sha256": "6ccd1ba6792ce08805f2062111171f711bbcecfb4cba2b28f75d122b832847b0"
+    },
+    "rawbids/README": {
+     "origin": "converted",
+     "sha256": "8fc9fd349b7b5ba58b1ab4020c63bbd637f1728709d44521f93e00401a4235d2"
+    },
+    "rawbids/dataset_description.json": {
+     "origin": "converted",
+     "sha256": "334a4911b86d1961ff1f3c6218c70a212684274739c75293488d7f7b93196e51"
+    }
+   },
+   "layout": "study",
+   "runs": [
+    {
+     "counts": {
+      "atlas": {
+       "done": 4
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 3
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 2
+      }
+     },
+     "json": "only",
+     "keys": [
+      "atlas",
+      "meta",
+      "stats",
+      "underlay"
+     ],
+     "stage": "roast",
+     "status": "complete"
+    }
+   ],
+   "schema": 1
+  },
+  "runs": [
+   {
+    "args": [
+     "--sidecars",
+     "only"
+    ],
+    "exit": 0,
+    "report": {
+     "counts": {
+      "atlas": {
+       "done": 4
+      },
+      "meta": {
+       "done": 7
+      },
+      "stats": {
+       "done": 3
+      },
+      "study": {
+       "done": 1
+      },
+      "underlay": {
+       "done": 2
+      }
+     },
+     "errors": [],
+     "status": "complete"
+    },
+    "warnings": []
+   }
+  ],
+  "tasks": {
+   "roast/raw/georgetown.tar.gz": {
+    "children": 0,
+    "counts": {
+     "atlas": {
+      "done": 4
+     },
+     "stats": {
+      "done": 3
+     },
+     "underlay": {
+      "done": 2
+     }
+    },
+    "error": null,
+    "groups": [
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json"
+      ]
+     ],
+     [
+      "atlas",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv"
+      ]
+     ],
+     [
+      "underlay",
+      [
+       "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json"
+      ]
+     ],
+     [
+      "stats",
+      [
+       "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+      ]
+     ]
+    ],
+    "outputs": [
+     "derivatives/archakov2020/sub-Do/func/sub-Do_task-piano_space-orig_desc-trained_stats.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.json",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_atlas-D99_dseg.tsv",
+     "derivatives/archakov2020/sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.json",
+     "derivatives/archakov2020/sub-Ra/func/sub-Ra_task-piano_space-orig_desc-trained_stats.json"
+    ],
+    "pipeline": null,
+    "progress": {
+     "raw": [
+      null,
+      1
+     ]
+    },
+    "schema": 1,
+    "scopes": [
+     {
+      "fixed": {
+       "base": {
+        "datatype": [],
+        "entities": {},
+        "exclude": [],
+        "folders": [
+         "code",
+         "derivatives",
+         "docs",
+         "logs",
+         "sourcedata",
+         "stimuli"
+        ],
+        "include": [],
+        "ses": [],
+        "suffix": [],
+        "task": []
+       },
+       "declared": {
+        "keys": [
+         "atlas",
+         "stats",
+         "underlay"
+        ],
+        "sub": "seen"
+       },
+       "json": "only"
+      },
+      "keys": [
+       "atlas",
+       "stats",
+       "underlay"
+      ],
+      "mode": null,
+      "sub": {
+       "exclude_sub": [],
+       "sub": []
+      }
+     }
+    ],
+    "seen": {
+     "sub": [
+      "Do",
+      "Ra"
+     ]
+    },
+    "signature": "8bc340d8ded7d2ecd3e8205e7a477aa7e5d8154c6074c499edbb1259db477d4a",
+    "stage": "roast",
+    "status": "done",
+    "task": "roast/raw/georgetown.tar.gz",
+    "unit": {}
+   }
+  }
+ }
+}

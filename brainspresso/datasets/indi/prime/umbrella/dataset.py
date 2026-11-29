@@ -8,7 +8,11 @@ alias of the INDI page, `--site ecnu2`); every command runs the
 collection's own command. Layouts: `sites` (the default), whose
 `PRIME-DE/<site>/` is exactly the folder of `bx prime-<site>`, and the
 merged `study` and `flat` (`composite` module docstring). Encrypted
-collections are left out of a harvest without `--site`.
+collections are left out of a harvest without `--site`. A collection of
+derivatives only (`prime-georgetown`) is a site like the others: its
+subjects are in its derivative dataset (counted in the README; not in the
+merged participants table, which lists raw subjects, and not merged in
+the merged layouts, whose roast names its `derivatives/`).
 """
 from pathlib import Path
 
@@ -148,8 +152,12 @@ class PrimeUmbrella(CompositeDataset):
         ]
         for site, child in members.items():
             c = COLLECTIONS[site]
-            n = len([p for p in child.raw.glob("sub-*") if p.is_dir()]) \
-                if child.raw.is_dir() else 0
+            # (a derivatives collection: the subjects of its derivative
+            # dataset, its raw dataset has none)
+            folder = Path(child.derivative(c.derivative).root) \
+                if c.kind == "derivative" else Path(child.raw)
+            n = len([p for p in folder.glob("sub-*") if p.is_dir()]) \
+                if folder.is_dir() else 0
             licence = member_description(child).get("License", c.licence)
             # (a mixed collection: its species, whatever its table knows)
             found = sorted(set(species_of(child)) | set(

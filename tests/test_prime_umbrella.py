@@ -229,8 +229,9 @@ def test_licence_expression_and_relabel():
 
 
 def test_encrypted_collections_left_out_of_all_sites(tmp_path, monkeypatch):
-    monkeypatch.setitem(COLLECTIONS, "ecnu-chen",
-                        dataclasses.replace(CHEN, access="encrypted"))
+    monkeypatch.setitem(COLLECTIONS, "ecnu-chen", dataclasses.replace(
+        CHEN, access="encrypted", password="Ask INDI",
+        archives=("ecnu-chen_encrypted.tar.gz",)))
     ds = PrimeUmbrella()
     layout = ds.layout(tmp_path / "PRIME-DE")
     args = Args.of(ds, "harvest")

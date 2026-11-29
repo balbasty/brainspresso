@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainspresso-prime-data"
-version = "0.3.0"
+version = "0.4.0"
 description = "Curated participants tables of the PRIME-DE collections, for brainspresso"
 readme = "README.md"
 license = {text = "CC-BY-NC-SA-4.0"}

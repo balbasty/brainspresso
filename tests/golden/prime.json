@@ -167,10 +167,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -908,10 +911,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -1086,10 +1092,13 @@
      "--keys",
      "T1w",
      "T2w",
+     "atlas",
      "bold",
      "dwi",
      "fmap",
-     "meta"
+     "meta",
+     "stats",
+     "underlay"
     ],
     "exit": 0,
     "report": {
@@ -2045,10 +2054,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -2069,10 +2081,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -2865,10 +2880,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -3534,10 +3552,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -4287,10 +4308,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -4465,10 +4489,13 @@
      "--keys",
      "T1w",
      "T2w",
+     "atlas",
      "bold",
      "dwi",
      "fmap",
-     "meta"
+     "meta",
+     "stats",
+     "underlay"
     ],
     "exit": 0,
     "report": {
@@ -5460,10 +5487,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -5487,10 +5517,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"
@@ -6298,10 +6331,13 @@
      "keys": [
       "T1w",
       "T2w",
+      "atlas",
       "bold",
       "dwi",
       "fmap",
-      "meta"
+      "meta",
+      "stats",
+      "underlay"
      ],
      "stage": "roast",
      "status": "complete"

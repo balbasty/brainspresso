@@ -9,12 +9,16 @@ Sources:
   partial file, and `--if-exists refresh` compares sizes and dates
   (the ETags of these multipart uploads are no checksums). This is what
   `roast` reads (`roaster.roast_prime`).
-* **nitrc** (`meta`): the participants table of the collection's INDI
-  page (`<INDI_PAGES>/files/<name>.csv`, no login), saved in
+* **nitrc** (`meta`): the tables of the collection's INDI page
+  (`<INDI_PAGES>/files/<name>.csv`, no login), saved in
   `sourcedata/phenotype/`. A collection whose page has none lists
   nothing; a table that cannot be fetched is a failed download of the
   harvest, and `roast` uses the copy shipped with brainspresso
-  (`phenotype.participant_rows`).
+  (`phenotype.page_tables`, a note).
+
+With bundled archive indexes (`index/<name>/`), `--sub` skips the
+archives that hold no selected subject, and refuses subjects that none
+holds (`Source.select_archives`; `subjects_in_archives`).
 """
 from brainspresso.datasets.indi.prime.collection import (
     BUCKET_PREFIX,
@@ -48,6 +52,10 @@ class PrimeS3(FCP):
     def __init__(self, collection: Collection, **kwargs):
         super().__init__(BUCKET_PREFIX, **kwargs)
         self._collection = collection
+
+    def subjects_in_archives(self) -> bool:
+        """Return True: every subject of a collection is in its archives."""
+        return True
 
     def archives(self) -> list[RemoteEntry]:
         """The archives of the collection, without a listing (`info`)."""
@@ -90,7 +98,7 @@ def sources(collection: Collection) -> dict:
         `s3` (archives, roasted by `roast_prime`) and `nitrc` (the table
         of the INDI page, no login)
     """
-    urls = [collection.phenotype.url] if collection.phenotype else []
+    urls = [p.url for p in collection.phenotypes]
     return {
         "s3": PrimeS3(collection, roaster=roast_prime),
         "nitrc": NITRC({"meta": [NITRC.entry(url, f"{PHENOTYPE_DIR}/"

@@ -3,7 +3,7 @@
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -29,7 +29,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "participants.json": {
      "origin": "converted",
@@ -78,6 +78,9 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "json": "yes",
@@ -114,15 +117,18 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "errors": [],
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -141,6 +147,9 @@
      },
      "dwi": {
       "done": 4
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -305,7 +314,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -317,7 +326,7 @@
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -343,7 +352,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "participants.json": {
      "origin": "converted",
@@ -392,6 +401,9 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "json": "yes",
@@ -435,15 +447,18 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "errors": [],
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -462,6 +477,9 @@
      },
      "dwi": {
       "done": 4
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -626,7 +644,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -658,6 +676,9 @@
      "counts": {
       "bold": {
        "done": 4
+      },
+      "notes": {
+       "done": 1
       }
      },
      "json": "yes",
@@ -681,13 +702,16 @@
      "counts": {
       "bold": {
        "done": 4
+      },
+      "notes": {
+       "done": 1
       }
      },
      "errors": [],
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
     ]
    }
   ],
@@ -697,6 +721,9 @@
     "counts": {
      "bold": {
       "done": 4
+     },
+     "notes": {
+      "done": 1
      }
     },
     "error": null,
@@ -788,7 +815,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -800,7 +827,7 @@
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
   },
@@ -812,7 +839,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "participants.json": {
      "origin": "converted",
@@ -825,6 +852,9 @@
      "counts": {
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 1
       }
      },
      "json": "yes",
@@ -848,13 +878,16 @@
      "counts": {
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 1
       }
      },
      "errors": [],
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -864,7 +897,7 @@
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -890,7 +923,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "participants.json": {
      "origin": "converted",
@@ -939,6 +972,9 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "json": "yes",
@@ -968,6 +1004,9 @@
       },
       "meta": {
        "skipped": 4
+      },
+      "notes": {
+       "done": 1
       }
      },
      "json": "yes",
@@ -1004,15 +1043,18 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "errors": [],
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    },
    {
@@ -1034,13 +1076,16 @@
       },
       "meta": {
        "skipped": 4
+      },
+      "notes": {
+       "done": 1
       }
      },
      "errors": [],
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -1059,6 +1104,9 @@
      },
      "dwi": {
       "done": 4
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -1223,7 +1271,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -1235,7 +1283,7 @@
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -1255,7 +1303,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "participants.json": {
      "origin": "converted",
@@ -1304,6 +1352,9 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "json": "only",
@@ -1343,15 +1394,18 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       }
      },
      "errors": [],
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -1370,6 +1424,9 @@
      },
      "dwi": {
       "done": 3
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -1492,7 +1549,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -1506,7 +1563,7 @@
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
    "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -1536,7 +1593,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -1586,6 +1643,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 3
+      },
       "study": {
        "done": 1
       }
@@ -1625,6 +1685,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 3
+      },
       "study": {
        "done": 1
       }
@@ -1633,9 +1696,9 @@
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -1654,6 +1717,9 @@
      },
      "dwi": {
       "done": 4
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -1818,7 +1884,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -1832,7 +1898,7 @@
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
    "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -1862,7 +1928,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -1911,6 +1977,9 @@
       },
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 3
       },
       "study": {
        "done": 1
@@ -1958,6 +2027,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 3
+      },
       "study": {
        "done": 1
       }
@@ -1966,9 +2038,9 @@
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -1987,6 +2059,9 @@
      },
      "dwi": {
       "done": 4
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -2151,7 +2226,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -2190,6 +2265,9 @@
       "bold": {
        "done": 4
       },
+      "notes": {
+       "done": 1
+      },
       "study": {
        "done": 1
       }
@@ -2216,6 +2294,9 @@
       "bold": {
        "done": 4
       },
+      "notes": {
+       "done": 1
+      },
       "study": {
        "done": 1
       }
@@ -2224,7 +2305,7 @@
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt"
     ]
    }
   ],
@@ -2234,6 +2315,9 @@
     "counts": {
      "bold": {
       "done": 4
+     },
+     "notes": {
+      "done": 1
      }
     },
     "error": null,
@@ -2325,7 +2409,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -2339,7 +2423,7 @@
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
    "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
   },
@@ -2355,7 +2439,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -2368,6 +2452,9 @@
      "counts": {
       "meta": {
        "done": 4
+      },
+      "notes": {
+       "done": 1
       },
       "study": {
        "done": 1
@@ -2395,6 +2482,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 1
+      },
       "study": {
        "done": 1
       }
@@ -2403,7 +2493,7 @@
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -2415,7 +2505,7 @@
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
    "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -2445,7 +2535,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -2495,6 +2585,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 3
+      },
       "study": {
        "done": 1
       }
@@ -2526,6 +2619,9 @@
       },
       "meta": {
        "skipped": 4
+      },
+      "notes": {
+       "done": 1
       },
       "study": {
        "skipped": 1
@@ -2566,6 +2662,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 3
+      },
       "study": {
        "done": 1
       }
@@ -2574,9 +2673,9 @@
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    },
    {
@@ -2599,6 +2698,9 @@
       "meta": {
        "skipped": 4
       },
+      "notes": {
+       "done": 1
+      },
       "study": {
        "skipped": 1
       }
@@ -2607,7 +2709,7 @@
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -2626,6 +2728,9 @@
      },
      "dwi": {
       "done": 4
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -2790,7 +2895,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",
@@ -2804,7 +2909,7 @@
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
    "rawbids/README": "92d70af2b8d5b3f6ec6059c031f7490ee7a90f191ef566a15b15cf6cddef15b6",
-   "rawbids/dataset_description.json": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a",
+   "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "rawbids/sub-032209/ses-001/anat/sub-032209_ses-001_run-1_T1w.json": "aa9b47a8c97bd5bbf0ecd109204bf652616a77d6305cf3028bdf774af410ed90",
@@ -2828,7 +2933,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "5f61a8596febc3e7cc184872b5316315803f9608a757a0ad91c75cc21e382d3a"
+     "sha256": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -2878,6 +2983,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 3
+      },
       "study": {
        "done": 1
       }
@@ -2920,6 +3028,9 @@
       "meta": {
        "done": 4
       },
+      "notes": {
+       "done": 3
+      },
       "study": {
        "done": 1
       }
@@ -2928,9 +3039,9 @@
      "status": "complete"
     },
     "warnings": [
-     "WARNING: brainspresso.datasets.indi.prime.phenotype: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check participants.tsv)",
      "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 sidecar(s) of ecnu.tar.gz without an image, not written, e.g. sub-032211_ses-001_run-1_FLAIR.json",
-     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders, skipped, e.g. site-ecnu/extra/notes.txt"
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: 1 member(s) of ecnu.tar.gz outside the subject folders (or without BIDS labels), skipped, e.g. site-ecnu/extra/notes.txt",
+     "WARNING: brainspresso.datasets.indi.prime.roaster: prime-ecnu: ecnu-kwok.csv changed since its column map was written (read with it; check the participants table)"
     ]
    }
   ],
@@ -2949,6 +3060,9 @@
      },
      "dwi": {
       "done": 3
+     },
+     "notes": {
+      "done": 2
      }
     },
     "error": null,
@@ -3071,7 +3185,7 @@
       "032211"
      ]
     },
-    "signature": "e53bc76ce96b56e925699e9657bae38aadc7be1483f130ba2d98456c81178e09",
+    "signature": "cf8e7107cab7ad581998fc41d3a93eeae7fa3192026e6389f5306ed3012d8555",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ecnu.tar.gz",

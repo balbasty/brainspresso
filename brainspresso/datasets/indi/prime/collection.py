@@ -41,7 +41,7 @@ __all__ = [
     "ACCESS", "BUCKET_PREFIX", "Citation", "Collection", "FILES",
     "INDI_PAGES", "JUNK", "KINDS", "LABEL", "LEVELS", "LICENCES",
     "PARTICIPANTS", "PRIME_DE", "Phenotype", "SUFFIX_KEYS", "TEMPLATES",
-    "UNITS",
+    "UNITS", "DATA_EXTRA", "DATA_INSTALL", "data_tables",
 ]
 
 #: Folder of the collections in `s3://fcp-indi/data/Projects/`
@@ -103,6 +103,33 @@ LICENCES: Mapping[str, tuple[str, str, str]] = {
         "Creative Commons Attribution 4.0",
     ),
 }
+
+
+#: pip extra that installs the bundled tables (`brainspresso_prime_data`)
+DATA_EXTRA = "prime-data"
+#: How to install them
+DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
+                'pip install ./packages/brainspresso-prime-data)')
+
+
+def data_tables() -> Path | None:
+    """
+    Folder of the bundled tables (the `brainspresso_prime_data` package).
+
+    The curated tables are under the licence of their collections
+    (CC BY-NC-SA 4.0), not under that of brainspresso: they are a
+    package of their own, the `prime-data` extra.
+
+    Returns
+    -------
+    Path | None
+        `brainspresso_prime_data/tables/`; None if it is not installed
+    """
+    try:
+        import brainspresso_prime_data  # noqa: PLC0415 (optional data)
+    except ImportError:
+        return None
+    return Path(str(brainspresso_prime_data.TABLES))
 
 
 @dataclass(frozen=True)
@@ -304,8 +331,16 @@ class Collection:
         or the header's `RepetitionTime`, are not added where a template
         gives them)
     harvest_subjects : bool
-        Harvest takes `--sub` (a collection in parts, whose archive
-        indexes tell which parts hold the selected subjects)
+        Harvest takes `--sub` even without bundled archive indexes (it
+        does with them: `Dataset.harvest_takes_subjects`, and skips the
+        archives that hold no selected subject)
+    defaults : dict[str, str]
+        Values of standard columns (`sex`, `age`, `weight`) for every
+        subject whose table gives none ("all male" on the page: `{"sex":
+        "M"}`)
+    column_notes : dict[str, str]
+        Notes appended to the descriptions of columns in
+        `participants.json` (where a value comes from)
     """
 
     site: str
@@ -341,6 +376,8 @@ class Collection:
     participants: str = "page"
     sidecars: tuple[str, ...] = ()
     harvest_subjects: bool = False
+    defaults: Mapping[str, str] = field(default_factory=dict)
+    column_notes: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self):
         """Check the declaration."""
@@ -372,8 +409,8 @@ class Collection:
         for name in self.sidecars:
             check((self.templates / name).is_file(),
                   f"sidecar template {self.templates / name} not found")
-        check(self.fallback.is_file(),
-              f"bundled table {self.fallback} not found")
+        unknown = set(self.defaults) - {"sex", "age", "weight"}
+        check(not unknown, f"defaults of unknown columns {sorted(unknown)}")
 
     # ------------------------------------------------------------------
     #   Names
@@ -399,14 +436,17 @@ class Collection:
         return TEMPLATES / self.site
 
     @property
-    def fallback(self) -> Path:
-        """Its bundled participants table (`templates/<site>/...`)."""
-        return self.templates / "participants.tsv"
+    def fallback(self) -> Path | None:
+        """Its bundled participants table (None: no data package)."""
+        tables = data_tables()
+        return None if tables is None else \
+            tables / self.site / "participants.tsv"
 
     @property
-    def sessions_fallback(self) -> Path:
-        """Its bundled sessions table (one row per session, if any)."""
-        return self.templates / "sessions.tsv"
+    def sessions_fallback(self) -> Path | None:
+        """Its bundled sessions table (None: no data package)."""
+        tables = data_tables()
+        return None if tables is None else tables / self.site / "sessions.tsv"
 
     @property
     def predicates(self) -> dict[str, dict]:

@@ -54,12 +54,34 @@ The archives are already close to BIDS (`site-<name>/sub-<label>/ses-<label>/
 * writes `participants.tsv` with the columns `species` (BIDS assumes humans
   otherwise), `sex`, `age` (years) and `weight` (kg), from the table of the
   INDI page. If that table was not harvested, or no longer reads as
-  expected, the curated copy shipped with brainspresso is used instead, with a
-  warning. Collections whose page has no table always use the shipped copy.
+  expected, a curated copy is used instead (see below). Collections whose
+  page has no table always use the curated copy. Subjects on disk that no
+  table lists get a row with their species;
+* says what you should know (a table missing or changed, members of the
+  archive that were skipped) in a "notes" row of the progress table, and
+  again in a list printed after it.
+
+### Curated tables
+
+The curated participants tables are under the license of their collections
+(CC BY-NC-SA 4.0), not under that of brainspresso, so they are a package of
+their own, `brainspresso-prime-data` (the `prime-data` extra):
+
+```shell
+pip install ./packages/brainspresso-prime-data     # from a checkout
+pip install "brainspresso[prime-data]"              # once it is published
+```
+
+Without it, a collection whose page table cannot be read lists the subjects
+on disk with their species only (and the facts its page gives for all of
+them, such as "all male"), with a note that names the extra.
 
 `--keys` selects `meta` and the image keys of the collection (`T1w`, `T2w`,
 `bold`, `dwi`...); `--sub` and `--ses` select subjects and sessions, as for
-other datasets.
+other datasets. A `--sub` that no archive holds is an error. With bundled
+archive indexes, harvest also takes `--sub`, and skips the archives (parts)
+that hold no selected subject (see
+[archive indexes](../../../guide/harvest.md#archive-indexes)).
 
 ## Terms of use
 

@@ -8,10 +8,17 @@ One class (`PrimeDataset`), one instance per collection
 `PRIME-DE/<site>/`, listed in the "PRIME-DE collections" panel of
 `bx --help`.
 """
+import logging
+from pathlib import Path
+
+from brainspresso.actions.state import read_task_states
+from brainspresso.bids.harvest import check_selected_subjects
+from brainspresso.bids.select import Selection
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.prime.collection import LICENCES, Collection
 from brainspresso.datasets.indi.prime.collections import COLLECTIONS
 from brainspresso.datasets.indi.prime.harvest import DEFAULTS, sources
+from brainspresso.datasets.indi.prime.roaster import ARCHIVE_TABLES
 from brainspresso.errors import UsageError
 
 __all__ = ["HELP_GROUP", "PrimeDataset", "dataset"]
@@ -40,6 +47,20 @@ subject (see `datasets/indi/prime/roaster.py`).
 """
 
 
+class _Notes(logging.Handler):
+    """The notes of a roast (`roaster.Note`: warnings of the roaster)."""
+
+    def __init__(self):
+        super().__init__(logging.WARNING)
+        self.messages: list[str] = []
+
+    def emit(self, record):
+        message = record.getMessage()
+        if record.name.endswith(".roaster") and \
+                message not in self.messages:
+            self.messages.append(message)
+
+
 class PrimeDataset(Dataset):
     """
     A PRIME-DE collection.
@@ -53,7 +74,6 @@ class PrimeDataset(Dataset):
     help_group = HELP_GROUP
     keys = KeySpec(None, KEYS, KEYS)
     has_sessions = True
-    harvest_subjects = False
     harvest_jobs = 2
     defaults = DEFAULTS
 
@@ -86,14 +106,26 @@ class PrimeDataset(Dataset):
             url=c.url, s="s" if len(c.archives) > 1 else "")
 
     @property
+    def harvest_subjects(self):
+        """
+        Whether harvest takes `--sub` without archive indexes.
+
+        `Collection.harvest_subjects` (default False); with bundled
+        indexes it does anyway (`Dataset.harvest_takes_subjects`), and
+        the archives that hold no selected subject are skipped.
+        """
+        return self.collection.harvest_subjects
+
+    @property
     def subject_width(self):
         """Digits of the subject labels of the collection."""
         return self.collection.width
 
     @property
     def template_dir(self):
-        """`templates/<site>/`."""
-        return self.collection.templates
+        """`templates/<site>/` (None: the collection has no templates)."""
+        folder = self.collection.templates
+        return folder if folder.is_dir() else None
 
     def keys_for(self, command):
         """Roast keys: `meta` and the BIDS keys of the collection."""
@@ -112,6 +144,20 @@ class PrimeDataset(Dataset):
     def index_subject(self, parts, archive):
         """Subject of an archive member (`Collection.subject_of`)."""
         return self.collection.subject_of(parts)
+
+    def index_needs(self, parts, archive, wants):
+        """
+        Whether the roaster reads a member of no subject.
+
+        Only the archive's top-level tables, with `participants =
+        "archive"` and `meta` wanted (the other top-level files, junk
+        and members outside the subject folders are never read).
+        """
+        if self.collection.participants != "archive" or not wants("meta"):
+            return False
+        rel = self.collection.remap(tuple(parts))
+        return rel is not None and (rel in ARCHIVE_TABLES or
+                                    rel.startswith("phenotype/"))
 
     def sources(self, args=None):
         """The archives on s3://fcp-indi, the table of the INDI page."""
@@ -137,6 +183,42 @@ class PrimeDataset(Dataset):
             )
         return super().describe(command)
 
+    def roast(self, layout, args):
+        """
+        Roast, then print the notes of the roast and check `--sub`.
+
+        The notes (`roaster.Note`: tables missing or changed, members
+        skipped) are logged while the display hides the console log:
+        they are printed again once it is closed. A `--sub` that no
+        archive holds (nothing on disk, no shard saw it) is an error.
+        """
+        notes = _Notes()
+        logger = logging.getLogger("brainspresso.datasets.indi.prime")
+        logger.addHandler(notes)
+        try:
+            report = super().roast(layout, args)
+        finally:
+            logger.removeHandler(notes)
+        if notes.messages:
+            print(f"Notes ({len(notes.messages)}):")
+            for message in notes.messages:
+                print(f"  * {message}")
+        check_selected_subjects(
+            Selection(sub=self.labels(args.subjects.sub)), (),
+            found=self.roasted_subjects(layout),
+            place=f"the archives of {self.name}")
+        return report
+
+    def roasted_subjects(self, layout) -> set[str]:
+        """Subjects seen by the archive shards, or on disk."""
+        raw = Path(layout.raw)
+        found = {p.name[4:] for p in raw.glob("sub-*")} if raw.is_dir() \
+            else set()
+        for task, record in read_task_states(layout.state).items():
+            if task.startswith("roast/raw/"):
+                found |= set((record.get("seen") or {}).get("sub") or ())
+        return found
+
     def info(self, layout=None, args=None):
         """What the collection is (licence, species, archives), then keys."""
         super().info(layout, args)
@@ -145,10 +227,16 @@ class PrimeDataset(Dataset):
         if c.sample:
             print(f"  sample: {c.sample}")
         print(f"  license: {c.licence}")
+        print(f"  access: {c.access}" + (" (a password from INDI, after a "
+                                         "data use agreement)"
+                                         if c.access == "encrypted" else ""))
+        if c.kind != "raw":
+            print(f"  kind: {c.kind}")
         print(f"  archives: {', '.join(c.archives)}")
-        print("  participants: "
-              + (c.phenotype.url if c.phenotype
-                 else "table shipped with brainspresso"))
+        print("  participants: " + (
+            "the archive's own table" if c.participants == "archive"
+            else ", ".join(p.url for p in c.phenotypes)
+            or "table shipped with brainspresso (the prime-data extra)"))
         print(f"  INDI page: {c.url}")
 
 

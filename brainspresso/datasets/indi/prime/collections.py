@@ -92,6 +92,11 @@ ECNU_CHEN = Collection(
     ),
     ethics=_ECNU_ETHICS,
     aliases=("ecnu2",),
+    defaults={"sex": "M"},
+    column_notes={"sex": (
+        'Every subject: the INDI page of the collection says "Sex '
+        'distribution: All male" '
+        "(https://fcon_1000.projects.nitrc.org/indi/PRIME/ecnu2.html)")},
 )
 
 #: site -> collection

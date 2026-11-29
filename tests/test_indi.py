@@ -30,6 +30,7 @@ from brainspresso.bids.repair import (
     rename_keys,
     repair,
     repair_name,
+    repair_sidecar,
     repair_table,
     task_name,
     to_number,
@@ -991,14 +992,15 @@ def test_fcon1000_site_lock_waits(tmp_path, monkeypatch, caplog, flag):
 
 
 def test_repair_quoted_cells():
-    """Cells quoted as in a CSV file (UW-Madison's participants.tsv)"""
+    """Cells quoted as in a CSV file (UW-Madison's participants.tsv): an
+    archive repair (`unquote`), not one of the hosted tables"""
     assert unquote('"sub-1"') == "sub-1"
     assert unquote('"a ""b"""') == 'a "b"'
     for cell in ('"a" "b"', 'a"', '"', "plain"):
         assert unquote(cell) == cell
-    assert repair_table('"participant_id"\t"age"\n"1"\t""\n',
-                        "participants.tsv") == \
-        "participant_id\tage\nsub-1\tn/a\n"
+    text = '"participant_id"\t"age"\n"1"\t""\n'
+    assert repair_table(text, "participants.tsv") == \
+        '"participant_id"\t"age"\n"1"\t""\n'
 
 
 def test_rename_keys():
@@ -1014,6 +1016,13 @@ def test_rename_keys():
                  {"ManufacturesModelName": "a",
                   "ManufacturersModelName": "b"}):
         assert rename_keys(meta) == meta
+
+
+def test_archive_repairs_not_applied_to_hosted_sidecars():
+    """`rename_keys` and `task_name` are archive repairs: hosted
+    sidecars (`repair_sidecar`) keep `TE` and get no `TaskName`"""
+    assert repair_sidecar({"TE": 0.03}, "sub-1_task-rest_bold.json") == {
+        "TE": 0.03}
 
 
 def test_task_name():

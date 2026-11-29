@@ -41,6 +41,8 @@ from typing import Iterable
 
 from brainspresso.bids.repair import repair_table, unquote
 from brainspresso.datasets.indi.prime.collection import (
+    DATA_EXTRA,
+    DATA_INSTALL,
     LABEL,
     UNITS,
     Collection,
@@ -51,7 +53,8 @@ from brainspresso.roast.tables import TableError, read_csv
 lg = getLogger(__name__)
 
 __all__ = [
-    "PHENOTYPE_DIR", "STANDARD", "Tables", "archive_participants",
+    "PHENOTYPE_DIR", "STANDARD", "Tables", "apply_defaults",
+    "archive_participants",
     "complete", "header", "page_path", "page_tables", "participant_label",
     "participants_json", "read_bundled", "read_page", "render",
     "session_header", "session_label", "sessions_json", "sex", "species",
@@ -258,9 +261,15 @@ def _dictionary(columns: Iterable[str], tables: list[Phenotype]) -> dict:
 
 
 def participants_json(collection: Collection) -> dict:
-    """The data dictionary of its participants table."""
-    return _dictionary(header(collection)[1:],
-                       collection.page_tables("participants"))
+    """The data dictionary of its participants table (with its notes)."""
+    out = _dictionary(header(collection)[1:],
+                      collection.page_tables("participants"))
+    for column, note in collection.column_notes.items():
+        if column in out:
+            entry = dict(out[column])
+            entry["Description"] = f"{entry['Description']}. {note}"
+            out[column] = entry
+    return out
 
 
 def sessions_json(collection: Collection) -> dict:
@@ -329,13 +338,18 @@ def read_page(path: str | Path, collection: Collection,
                 raise TableError(f"{' '.join(filter(None, key))} listed "
                                  f"twice")
             seen.add(key)
+            if table.level == "participants" and "species" not in columns:
+                out["species"] = collection.species
             for c, i in columns.items():
                 v = cell(row, c, i)
                 out[c] = species(v) if c == "species" else sex(v) \
                     if c == "sex" else number(v, c, table.units.get(c))
             if dob is not None:
-                when = sheet.cell(row, scan) if scan is not None \
-                    else table.scan_date
+                if scan is not None:
+                    when = sheet.cell(row, scan)
+                else:           # (the date of every scan, ISO)
+                    when = _date(table.scan_date, ("%Y-%m-%d",)).strftime(
+                        table.date_formats[0])
                 out["age"] = age_from_dates(sheet.cell(row, dob), when,
                                             table.date_formats)
             for c, i in extra.items():
@@ -478,15 +492,19 @@ def _level(collection: Collection, source: Path, level: str,
         return _merge(found, keys)
     bundled = collection.fallback if level == "participants" \
         else collection.sessions_fallback
+    if bundled is None or not bundled.is_file():
+        if level == "participants":
+            tables.notes.append(
+                f"{collection.name}: no participants table shipped with "
+                f"brainspresso (the {DATA_EXTRA} extra: {DATA_INSTALL}): "
+                f"the subjects on disk are listed with their species only")
+        else:
+            tables.notes.append(f"{collection.name}: no sessions table "
+                                f"shipped with brainspresso: none written")
+        return []
     if maps:
         tables.notes.append(f"{collection.name}: the {what} table shipped "
                             f"with brainspresso is used")
-    if not bundled.is_file():
-        if level == "sessions":
-            tables.notes.append(f"{collection.name}: no {what} table "
-                                f"shipped with brainspresso: none written")
-            return []
-        raise TableError(f"{bundled} not found")
     tables.inputs.append(bundled)
     expected = header(collection) if level == "participants" else \
         ["participant_id", *session_header(collection)]
@@ -542,6 +560,15 @@ def complete(rows: list[dict], subjects: Iterable[str],
     added = [{"participant_id": f"sub-{s}", "species": collection.species}
              for s in sorted(subjects) if f"sub-{s}" not in listed]
     return [*rows, *added]
+
+
+def apply_defaults(rows: list[dict], collection: Collection) -> list[dict]:
+    """Fill the columns of `Collection.defaults` where a row has none."""
+    for row in rows:
+        for column, value in collection.defaults.items():
+            if row.get(column, NA) == NA:
+                row[column] = value
+    return rows
 
 
 def render(rows: list[dict], columns: list[str]) -> list[list[str]]:

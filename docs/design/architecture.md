@@ -2057,73 +2057,99 @@ units take the run lock (§7, "What the ports must and must not assume").
 | ADNI-I | declared + `--urls` group | none | still not in the catalog |
 | INDI projects | override (`harvest_sites`/`collect`), hosted groups, jobs 8 | hosted metadata roast (2b-iii) | `INDIDataset` wraps a `Project` (composition: no clash with `Project.sites`/`templates()`); `info` override; `INDI/command.py` became `INDI/harvest.py` |
 | OpenNeuro | override; `arguments=(dataset,)`; `--tag`, `--source` (field `route`) | hosted metadata roast (2b-iii) | default compost (re-roasts after composting BIDS data); `info` override |
-| PRIME-DE collections | declared (`s3` archives, `nitrc` page table; no `--sub`, no `--ses`) | declared (one roaster, `roast_prime`, for every collection) | one `PrimeDataset` per `Collection` (r56); width 6; `roast_options` (the collection); `info` override |
+| PRIME-DE collections | declared (`s3` archives, `nitrc` page tables; `--sub` with indexes, no `--ses`) | declared (one roaster, `roast_prime`, for every collection) | one `PrimeDataset` per `Collection` (r57); width 6; `roast_options` (the collection); `info` override |
 
 ### PRIME-DE collections (`datasets/indi/prime/`)
 
 PRIME-DE (INDI's non-human primate resource) is one dataset per
 collection, `bx prime-<site>` in `PRIME-DE/<site>/` (owner decision; an
 umbrella `bx prime` over them is a later step). The pattern every
-collection follows (r56):
+collection follows (r57):
 
 * **Declaration** (`collection.py`, `collections.py`): a frozen
-  `Collection`, data only: `site` (the S3 archive name, lower case: the
-  dataset `prime-<site>`, the templates `templates/<site>/`), title,
-  INDI page, `archives` (keys under `s3://fcp-indi/data/Projects/
-  INDI/PRIME/`; several for a collection in parts, each downloaded
-  whole), `wrapper` (the folder around the BIDS tree, `site-<name>`;
-  None: at the root), species (NCBI binomial), SPDX licence,
-  investigators, acknowledgements, funding, ethics, citations (the
-  PRIME-DE descriptor is always cited), BIDS keys (`SUFFIX_KEYS`),
-  label width, `renames` (regexes on the BIDS path, before the generic
-  repairs), `phenotype` (the INDI page table and its column map, with
-  the sha256 of the file it was written for), `sidecars` (templates
-  written as top-level sidecars: BIDS inheritance, the archive's win).
-  The README and `dataset_description.json` are generated from it.
+  `Collection`, data only. What it is: `site` (the S3 archive name,
+  lower case: the dataset `prime-<site>`), title, INDI page, species
+  (NCBI binomial), licence (an SPDX id of `LICENCES`, or any SPDX id /
+  `LicenseRef-<name>` with `licence_name`, `licence_url`,
+  `licence_terms`), `access` ("public" | "encrypted"), `kind` ("raw" |
+  "derivative"), investigators, acknowledgements, funding, ethics,
+  citations (the PRIME-DE descriptor is always cited). Where: `archives`
+  (keys under `s3://fcp-indi/data/Projects/INDI/PRIME/`; several for a
+  collection in parts, each downloaded whole), `wrapper`. How members
+  map: `renames` (regexes, the escape hatch), then `repair_name`, then
+  the named rules `drop_entities`, `entity_map`, `default_task`, then the
+  entity order. Keys: `keys` from `SUFFIX_KEYS` (T1w, T2w, FLAIR, PDw,
+  T2star, MP2RAGE, bold, dwi, fmap) or `extra_keys` (a test checks, on
+  the committed listing of each real archive, that the keys classify
+  every image and that each key has images). Tables: `phenotypes` (a
+  tuple of `Phenotype`: a page CSV, its digest, `level` participants |
+  sessions, column map, value aliases, units, ages from dates of birth,
+  `curated`: fetched, never parsed), `participants` ("page" | "archive":
+  the archive's own top-level tables win), `defaults` (a value of every
+  subject, "all male") and `column_notes` (its source, in
+  `participants.json`). `sidecars`: templates written as top-level
+  sidecars. `harvest_subjects`: `--sub` without indexes. Checked in
+  `__post_init__` (keys, licence, values, entities, template files).
+  README and `dataset_description.json` are generated from it.
 * **Dataset** (`dataset.py`): one class, `PrimeDataset`, one instance
   per collection; the catalog entry of every collection is
   `dataset(name)`, a function whose `catalog_names` lists them
   (`scripts/make_catalog.py` reads any such function); `help_group`
-  "PRIME-DE collections"; `index_subject` is `Collection.subject_of`
-  (the remapped member's `sub-` folder).
-* **Harvest** (`harvest.py`): `PrimeS3` (`FCP("INDI/PRIME")`, one listing
-  per archive key; a key not on the bucket is `SourceUnavailable`;
-  `archives()` without a listing, for `info` and the index script) for
-  `raw`; the page table from NITRC (`login=False`) to
+  "PRIME-DE collections". Archive indexes (r56): `index_subject` is
+  `Collection.subject_of`, `index_needs` is true only for the archive's
+  tables with `participants="archive"`, `PrimeS3.subjects_in_archives`
+  is true: with bundled indexes harvest takes `--sub`
+  (`harvest_takes_subjects`), skips the archives that hold no selected
+  subject (recorded; the roast does not report them missing,
+  `skipped_by_harvest`) and refuses a `--sub` that none holds. The roast
+  refuses one too, after the shards (subjects they saw, or on disk).
+* **Harvest** (`harvest.py`): `PrimeS3` (one listing per archive key; a
+  key not on the bucket is `SourceUnavailable`; `archives()` without a
+  listing) for `raw`; the page tables from NITRC (`login=False`) to
   `sourcedata/phenotype/` for `meta`. Whole archives: resumed by the
-  downloader, refreshed by size and date (the bucket's ETags are
-  multipart). A page table that cannot be fetched is a failed download,
-  not an error of the harvest: the roast falls back (below).
+  downloader, refreshed by size and date (multipart ETags). A page
+  table that cannot be fetched is a failed download; the roast falls
+  back (a note).
 * **Roast** (`roaster.py`): one roaster for every collection
-  (`ctx.options["collection"]`). Metadata: README, description,
-  `participants.json`, and the pristine participants table
-  (`phenotype.participant_rows`: the page table read strictly by the
-  map, a changed file read with a warning if the map still reads it,
-  else the bundled `templates/<site>/participants.tsv`, with a warning;
-  `species`, `sex`, `age`, `weight`, then the map's extra columns).
-  Images: one shard per archive (`archive_shards`, scope = the keys of
-  the collection and `SEEN`, config = the collection's wrapper, renames
-  and `RULES`), forward only. Each member is remapped
-  (`Collection.remap`: junk dropped, wrapper stripped, renames, then
-  `bids.repair.repair_name`); the archive's top-level files are not
-  copied (the curated ones replace them); members outside the subject
-  folders are skipped (one warning). Sidecars are the archive's,
-  repaired (`repair_sidecar`, `task_name`), written after their image
-  (`MemberSidecar`: a bold sidecar without `RepetitionTime` takes the
-  header's, of the written image or of the member under `--sidecars
-  only`); a bold image without sidecar gets one; a sidecar without
-  image is dropped (one warning).
-* **Generic repairs** added for it (`bids/repair.py`, usable by every
-  dataset): `repair_name` (`run_1` -> `run-1`, then
-  `reorder_entities`, moved there from `indi/engine.py` with
-  `ENTITY_ORDER`); `rename_keys` (misspelt keys, `TE`/`TI` in seconds;
-  part of `repair_sidecar`, so hosted roasts get it too); `task_name`
-  (not part of `repair_sidecar`: a hosted sidecar may inherit another
-  `TaskName`); quoted TSV cells (`unquote`, in `repair_table`).
-* Tests (`tests/test_prime.py`): synthetic archives only; golden
-  fixture `prime-ecnu`; BIDS-validator fixture `prime-ecnu` (warnings
-  only; `GZIP_HEADER_MTIME` ignored as for the other copying roasters).
-  No archive index is bundled (built by the maintainer).
+  (`ctx.options["collection"]`). README and description first; images:
+  one shard per archive (`archive_shards`, scope = the collection's keys
+  and `SEEN`, config = its member rules, template digests and `RULES`),
+  forward only. Members remapped (`Collection.remap`); unsafe names,
+  links, labels that are not BIDS labels and members outside the
+  subject folders skipped; two members of one output a `Fail` naming
+  both; the archive's top-level files not copied, except its tables with
+  `participants="archive"`, staged in `sourcedata/archive-tables/
+  <archive>/`. Sidecars: the archive's, repaired (`rename_keys`,
+  `repair_sidecar`, `task_name`), written after their image
+  (`MemberSidecar`); `TaskName` and the header's `RepetitionTime` are
+  added only where the sidecar templates (BIDS inheritance) give none,
+  and a bold image without sidecar gets one only if something is
+  missing. Tables in the `finalize` hook, once the images are on disk
+  (`phenotype.page_tables`: the archive's, else the page tables read
+  strictly by their maps, a changed file read with a note if its map
+  still reads it, else the curated table; every subject on disk gets a
+  row; sessions tables per subject). `Note`: an action of no output (a
+  row of the display, tag `notes`, logged as a warning), which
+  `PrimeDataset.roast` prints again after the display (the console log
+  is hidden while it is shown).
+* **Curated tables** (owner decision): CC BY-NC-SA 4.0 content, so a
+  data package of its own in this repository,
+  `packages/brainspresso-prime-data/` (`brainspresso_prime_data`, its own
+  licence file), the `prime-data` extra, excluded from the brainspresso
+  package (`test_package`); CI installs it from the checkout. Without
+  it: the subjects on disk with their species and `defaults`, and one
+  note naming the extra. `scripts/make_prime_phenotypes.py` writes them
+  from the page tables (only the collections with one table a map
+  reads).
+* **Archive repairs** (`bids/repair.py`, not applied to hosted trees):
+  `repair_name` (`run_1` -> `run-1`, then `reorder_entities`, moved
+  there from `indi/engine.py` with `ENTITY_ORDER`), `rename_keys`
+  (misspelt keys, `TE`/`TI` in seconds), `task_name`, `unquote`.
+  `roast.archives.Reader.links` lists the links an archive skipped.
+* Tests (`tests/test_prime.py`): synthetic archives only (and the
+  listings of the real archives, names only); golden fixture
+  `prime-ecnu`; BIDS-validator fixture `prime-ecnu` (warnings only;
+  `GZIP_HEADER_MTIME` ignored as for the other copying roasters).
 
 ### CLI compatibility
 
@@ -4286,21 +4312,21 @@ up as an XPASS failure once fixed (then drop the marker).
   IXI (errors only); GSP left out. Compost unchanged.
 * r57: PRIME-DE plan P2, the core and two pilot collections
   (`prime-ecnu`, `prime-ecnu-chen`; §6 "PRIME-DE collections"). One
-  dataset per collection (owner decision): a data-only `Collection`,
-  one `PrimeDataset` class and one roaster for all, the catalog entry
-  `dataset(name)` with `catalog_names` (`scripts/make_catalog.py` reads
-  such functions; both pilots in the "PRIME-DE collections" panel,
-  `catalog.GROUPS`). Harvest: whole archives from `s3://fcp-indi`
-  (`PrimeS3`), the INDI page table from NITRC. Roast: archive members
-  remapped and repaired, sidecars written after their images, curated
-  description (SPDX licence, citations) and README, participants with
-  `species` (page table, else the bundled table: phenotype fetch
-  failures are a failed download, then a roast warning, the simplest
-  option). Generic repairs in `bids/repair.py`: `repair_name`,
-  `rename_keys` (in `repair_sidecar`), `task_name` (not in it: hosted
-  inheritance), quoted TSV cells; `reorder_entities`/`ENTITY_ORDER`
-  moved there from `indi/engine.py` (re-exported). New maintainer script
-  `scripts/make_prime_phenotypes.py` (bundled tables from page tables).
-  Golden and validator fixture `prime-ecnu`. Not in this step: the
-  umbrella `bx prime` (P3), the other collections, encrypted archives,
-  bundled indexes (maintainer).
+  dataset per collection (owner decision): a data-only `Collection`
+  (with the fields later collections need: several page tables and
+  per-session tables, value aliases, units, dates of birth, curated
+  tables, archive tables, extra keys, named rename rules, any SPDX
+  licence, access, kind, per-collection `--sub`), one `PrimeDataset`
+  class and one roaster for all, the catalog entry `dataset(name)` with
+  `catalog_names` (`scripts/make_catalog.py` reads such functions; both
+  pilots in the "PRIME-DE collections" panel). Harvest: whole archives
+  from `s3://fcp-indi` (`PrimeS3`, plugged into the archive indexes of
+  r56), the INDI page tables from NITRC. Roast: members remapped and
+  repaired, sidecars after their images and below the templates, tables
+  in the finalize hook, notes printed after the display, `--sub` checked.
+  Curated tables in a separate data package (`brainspresso-prime-data`,
+  CC BY-NC-SA 4.0, the `prime-data` extra; owner decision). Archive
+  repairs in `bids/repair.py` (hosted output unchanged);
+  `Reader.links`. Golden and validator fixture `prime-ecnu`. Not in this
+  step: the umbrella `bx prime` (P3), the other collections, encrypted
+  archives, bundled indexes (maintainer).

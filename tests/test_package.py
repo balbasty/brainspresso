@@ -138,6 +138,22 @@ def test_package_data():
             / "dataset_description.json").exists()
     for path in ("abide/i", "abide/ii", "corr", "cobre"):
         assert any((indi / path / "templates").rglob("*.json")), path
+    # PRIME-DE: no curated table (CC BY-NC-SA 4.0) in the brainspresso
+    # package: they are a data package of their own (the prime-data
+    # extra), which the package excludes
+    prime = indi / "prime"
+    assert not [p for p in prime.rglob("*") if p.suffix in (".tsv", ".csv")]
+    # the source tree (not the installed package, which is not next to
+    # setup.cfg in a non-editable install)
+    repo = Path(__file__).resolve().parent.parent
+    cfg = (repo / "setup.cfg").read_text()
+    assert "exclude =\n    packages\n" in cfg
+    assert "prime-data =\n    brainspresso-prime-data" in cfg
+    data = repo / "packages" / "brainspresso-prime-data"
+    assert "CC-BY-NC-SA-4.0" in (data / "pyproject.toml").read_text()
+    for site in ("ecnu", "ecnu-chen"):
+        assert (data / "src" / "brainspresso_prime_data" / "tables" / site
+                / "participants.tsv").exists()
     for name in CATALOG:
         folder = load(name).template_dir
         if folder is not None and name != "natview":     # (none)

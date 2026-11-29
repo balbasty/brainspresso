@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brainspresso-prime-data"
+version = "0.1.0"
+description = "Curated participants tables of the PRIME-DE collections, for brainspresso"
+readme = "README.md"
+license = {text = "CC-BY-NC-SA-4.0"}
+requires-python = ">=3.10"
+classifiers = [
+    "License :: Other/Proprietary License",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Source = "https://github.com/balbasty/brainspresso"
+PRIME-DE = "https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+brainspresso_prime_data = ["tables/*/*.tsv"]

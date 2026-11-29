@@ -65,6 +65,7 @@ from brainspresso.bids.hosted import (
     fill_files,
     read_fill_templates,
 )
+from brainspresso.bids.repair import ENTITY_ORDER, reorder_entities
 from brainspresso.bids.select import TOP_LEVEL_FILES, BidsName
 from brainspresso.download.session import new_session
 from brainspresso.sources import fcp
@@ -75,13 +76,8 @@ from brainspresso.utils.path import sorted_paths
 lg = getLogger(__name__)
 
 CONCURRENCY = 32                    # concurrent listing requests
-# Order of entities in BIDS file names
-ENTITIES = (
-    "sub", "ses", "sample", "task", "tracksys", "acq", "nuc", "voi", "ce",
-    "trc", "stain", "rec", "dir", "run", "mod", "echo", "flip", "inv", "mt",
-    "part", "proc", "hemi", "space", "split", "recording", "chunk", "seg",
-    "res", "den", "label", "desc",
-)
+# Order of entities in BIDS file names (`bids.repair.ENTITY_ORDER`)
+ENTITIES = ENTITY_ORDER
 # Fill-in templates of `<project>/templates/` (sidecars converted from the
 # scanner printouts, `scripts/make_sidecars.py`): `{"fill": [paths]}`,
 # merged key by key into the bucket's sidecars by the metadata roast
@@ -499,21 +495,6 @@ def complete_participants(
             row["site"] = sites.get(s)
         rows.append(row)
     return format_tsv(rows, header)
-
-
-def reorder_entities(path: str) -> str:
-    """Put the entities of a BIDS file name in the standard order"""
-    folder, _, name = path.rpartition("/")
-    stem, dot, ext = name.partition(".")
-    parts = stem.split("_")
-    if len(parts) < 2 or "-" in parts[-1]:
-        return path
-    pairs = [p.split("-", 1) for p in parts[:-1]]
-    if any(len(p) != 2 or p[0] not in ENTITIES for p in pairs):
-        return path
-    pairs.sort(key=lambda p: ENTITIES.index(p[0]))
-    name = "_".join(["-".join(p) for p in pairs] + [parts[-1]]) + dot + ext
-    return f"{folder}/{name}" if folder else name
 
 
 def remote_entry(obj: S3Object, path: str, site: str = "",

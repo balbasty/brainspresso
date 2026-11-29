@@ -1,0 +1,1073 @@
+"""
+PRIME-DE collections (`datasets/indi/prime/`): declarations, harvest,
+roast and compost, on synthetic archives (never real data).
+
+The fixture is a collection archive of pattern P1 (`site-<name>/sub-<6d>/
+ses-<3d>/<datatype>/...`, the archive's minimal description stored last)
+with the quirks seen on PRIME-DE: a sidecar stored before its image,
+`run_1`, a bold sidecar without `TaskName` (one without
+`RepetitionTime`), a misspelt key, macOS junk, a member outside the
+subject folders, a sidecar without image.
+"""
+import asyncio
+import dataclasses
+import gzip
+import hashlib
+import io
+import json
+import socket
+import sys
+import tarfile
+import threading
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+import pytest
+from aiohttp import web
+from cli_utils import bx
+from roast_utils import (
+    LAYOUTS,
+    SCOPE_SCENARIOS,
+    check_scope,
+    init_layout,
+    layout_of,
+    make_tar,
+    nii_bytes,
+    open_spy,
+    raw_file,
+    raw_tree,
+    read_tsv,
+)
+
+from brainspresso.bids.layout import BIDS_VERSION
+from brainspresso.datasets import catalog
+from brainspresso.datasets.indi.prime import (
+    collection as collection_module,
+)
+from brainspresso.datasets.indi.prime import phenotype, roaster
+from brainspresso.datasets.indi.prime.collection import (
+    PRIME_DE,
+    Collection,
+    Phenotype,
+)
+from brainspresso.datasets.indi.prime.collections import COLLECTIONS
+from brainspresso.datasets.indi.prime.dataset import (
+    HELP_GROUP,
+    PrimeDataset,
+    dataset,
+)
+from brainspresso.roast.tables import TableError
+from brainspresso.sources import fcp
+from brainspresso.sources.index import ArchiveIndex
+from brainspresso.sources.s3 import S3Bucket
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+import make_prime_phenotypes as script  # noqa: E402
+
+ECNU = COLLECTIONS["ecnu"]
+DATA = Path(__file__).parent / "data" / "prime"
+roast = roaster.python_roast("ecnu")
+W = "site-ecnu"
+S1, S2, S3 = "032209", "032210", "032211"
+
+#: A synthetic page table (not the real one: its digest differs)
+CSV = ("Subject ID,Age (years),Weight (kg),Sex\r\n"
+       f"{int(S1)},3.5,3.7,M\r\n{int(S2)},4,4.4,Male\r\n"
+       f"{int(S3)},2.75,4.6,F\r\n32299,5,6,M\r\n")
+
+
+def js(obj) -> bytes:
+    return json.dumps(obj, indent="\t").encode()
+
+
+def bold_sidecar(**extra):
+    return {"Manufacturer": "Siemens", "MagneticFieldStrenth": 3,
+            "EchoTime": 0.044, **extra}
+
+
+def anat(sub, name):
+    return f"{W}/sub-{sub}/ses-001/anat/sub-{sub}_ses-001_{name}"
+
+
+def func(sub, name):
+    return f"{W}/sub-{sub}/ses-001/func/sub-{sub}_ses-001_{name}"
+
+
+def dwi(sub, name):
+    return f"{W}/sub-{sub}/ses-001/dwi/sub-{sub}_ses-001_{name}"
+
+
+def members() -> dict:
+    """Members of the synthetic `ecnu.tar.gz`, in archive order."""
+    return {
+        # a sidecar stored before its image
+        anat(S1, "run-1_T1w.json"): js({"EchoTime": "0.00338",
+                                        "RepetitionTime": 2.2}),
+        anat(S1, "run-1_T1w.nii.gz"): nii_bytes(),
+        f"{W}/sub-{S1}/ses-001/anat/._sub-{S1}_ses-001_run-1_T1w.json":
+            b"\x00\x05junk",
+        f"{W}/.DS_Store": b"junk",
+        anat(S2, "run-1_T1w.nii.gz"): nii_bytes(),
+        anat(S2, "run-1_T1w.json"): js({"EchoTime": 0.003}),
+        # no TaskName; then no RepetitionTime either (from the header)
+        func(S2, "task-resting_run-1_bold.nii.gz"):
+            nii_bytes((2, 2, 2, 3), tr=3.0),
+        func(S2, "task-resting_run-1_bold.json"):
+            js(bold_sidecar(RepetitionTime=3)),
+        func(S2, "task-resting_acq-motioncorrection_run-2_bold.nii.gz"):
+            nii_bytes((2, 2, 2, 3), tr=3.0),
+        func(S2, "task-resting_acq-motioncorrection_run-2_bold.json"):
+            js(bold_sidecar()),
+        # `run_1` (underscore)
+        anat(S3, "run_1_T2w.nii.gz"): nii_bytes(),
+        anat(S3, "run_1_T2w.json"): js({"EchoTime": 0.1}),
+        dwi(S3, "run-1_dwi.nii.gz"): nii_bytes((2, 2, 2, 2)),
+        dwi(S3, "run-1_dwi.bval"): b"0 1000\n",
+        dwi(S3, "run-1_dwi.bvec"): b"0 1\n0 0\n0 0\n",
+        dwi(S3, "run-1_dwi.json"): js({"EchoTime": 0.113}),
+        # a sidecar without image; a member outside the subject folders
+        anat(S3, "run-1_FLAIR.json"): js({}),
+        f"{W}/extra/notes.txt": b"notes",
+        # the archive's description, stored last (not copied)
+        f"{W}/dataset_description.json":
+            js({"Name": "ecnu", "BIDSVersion": "1.0.2"}),
+    }
+
+
+def make_source(root, csv=CSV):
+    """Write the harvested files of `prime-ecnu` in `<root>/sourcedata/`."""
+    src = root / "sourcedata"
+    make_tar(src / "ecnu.tar.gz", members(),
+             dirs=[W, f"{W}/sub-{S1}", f"{W}/sub-{S1}/ses-001"])
+    if csv is not None:
+        (src / "phenotype").mkdir(parents=True, exist_ok=True)
+        (src / "phenotype" / "ecnu-kwok.csv").write_text(csv, newline="")
+    return root
+
+
+@pytest.fixture(params=LAYOUTS)
+def root(tmp_path, request):
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, request.param)
+    return make_source(root)
+
+
+def ses(sub, datatype, name):
+    return f"sub-{sub}/ses-001/{datatype}/sub-{sub}_ses-001_{name}"
+
+
+RAW = {
+    ses(S1, "anat", "run-1_T1w.nii.gz"), ses(S1, "anat", "run-1_T1w.json"),
+    ses(S2, "anat", "run-1_T1w.nii.gz"), ses(S2, "anat", "run-1_T1w.json"),
+    ses(S2, "func", "task-resting_run-1_bold.nii.gz"),
+    ses(S2, "func", "task-resting_run-1_bold.json"),
+    ses(S2, "func", "task-resting_acq-motioncorrection_run-2_bold.nii.gz"),
+    ses(S2, "func", "task-resting_acq-motioncorrection_run-2_bold.json"),
+    ses(S3, "anat", "run-1_T2w.nii.gz"), ses(S3, "anat", "run-1_T2w.json"),
+    ses(S3, "dwi", "run-1_dwi.nii.gz"), ses(S3, "dwi", "run-1_dwi.bval"),
+    ses(S3, "dwi", "run-1_dwi.bvec"), ses(S3, "dwi", "run-1_dwi.json"),
+}
+META = {"README", "dataset_description.json", "participants.json",
+        "participants.tsv"}
+KEYS = {"meta", "T1w", "T2w", "bold", "dwi"}
+
+
+def sidecar(root, rel):
+    return json.loads(raw_file(root, rel).read_text())
+
+
+# ----------------------------------------------------------------------
+#   Declarations
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("site", sorted(COLLECTIONS))
+def test_declarations(site):
+    """Every collection: a dataset of the catalog, in the PRIME-DE panel,
+    with a readable bundled table (data package) and a description that
+    names its licence and the PRIME-DE descriptor"""
+    c = COLLECTIONS[site]
+    assert c.name == f"prime-{site}" and c.folder == f"PRIME-DE/{site}"
+    assert catalog.CATALOG[c.name][0] == \
+        "brainspresso.datasets.indi.prime.dataset:dataset"
+    assert catalog.GROUPS[c.name] == HELP_GROUP == "PRIME-DE collections"
+    ds = catalog.load(c.name)
+    assert isinstance(ds, PrimeDataset) and ds.collection is c
+    assert ds.summary == f"PRIME-DE: {c.title}"
+    assert ds.help_group == HELP_GROUP
+    assert set(c.keys) <= set(c.predicates)
+    assert c.access in ("public", "encrypted") and c.kind == "raw"
+    rows = phenotype.read_bundled(c.fallback, phenotype.header(c))
+    assert rows and {r["species"] for r in rows} <= \
+        set(phenotype.SPECIES.values())
+    desc = c.description()
+    assert desc["License"] == c.licence
+    assert desc["BIDSVersion"] == BIDS_VERSION
+    assert PRIME_DE.url in desc["ReferencesAndLinks"]
+    assert c.url in desc["ReferencesAndLinks"]
+    assert c.licence in json.dumps(desc) and "PRIME-DE" in c.readme()
+    for table in c.phenotypes:
+        assert table.url.endswith(f"/files/{table.file}")
+    with pytest.raises(Exception):
+        dataset("prime-no-such-site")
+
+
+@pytest.mark.parametrize("site", sorted(COLLECTIONS))
+def test_keys_cover_the_archive(site):
+    """The declared keys of a collection classify every image of its
+    archive (the listing of the real archive, names only: a suffix with
+    no key would only be selectable by `--keys` of nothing), and each
+    key has images"""
+    c = COLLECTIONS[site]
+    selection = c.key_aliases().selection()
+    names = (DATA / f"{site}.txt").read_text().split()
+    found = set()
+    for name in names:
+        rel = c.remap(tuple(name.split("/")))
+        if rel is None or "/" not in rel:
+            continue
+        if rel.endswith((".nii.gz", ".nii")):
+            key = selection.key_of(rel)
+            assert key is not None, rel
+            found.add(key)
+    assert found == set(c.keys)
+
+
+def test_declaration_checks(tmp_path, monkeypatch):
+    base = dict(site="x", title="X", page="x.html", archives=("x.tar.gz",),
+                species="Macaca mulatta", licence="CC-BY-NC-SA-4.0",
+                keys=("T1w",))
+    Collection(**base)
+    # keys of its own; a licence not in LICENCES with its name
+    c = Collection(**{**base, "keys": ("T1w", "epi"),
+                      "extra_keys": {"epi": {"datatype": ["fmap"],
+                                             "suffix": ["epi"]}}})
+    assert c.key_aliases().key_of("sub-1/fmap/sub-1_epi.nii.gz") == "epi"
+    dua = Collection(**{**base, "licence": "LicenseRef-NIMH-DUA",
+                        "licence_name": "NIMH data use agreement",
+                        "access": "encrypted"})
+    assert dua.licence_info()[0] == "NIMH data use agreement"
+    assert "Access: encrypted" in dua.readme()
+    assert Collection(**{**base, "kind": "derivative"}).kind == "derivative"
+    for bad in ({"keys": ("epi",)}, {"licence": "MIT"},
+                {"licence": "not spdx!"}, {"archives": ()},
+                {"access": "secret"}, {"kind": "mixed"},
+                {"participants": "csv"}, {"drop_entities": ("foo",)},
+                {"entity_map": {"qcq": "bar"}}, {"default_task": "a_b"},
+                {"sidecars": ("missing.json",)}, {"defaults": {"x": "1"}}):
+        with pytest.raises(ValueError):
+            Collection(**{**base, **bad})
+    for bad in ({"level": "scans"}, {"level": "sessions"},
+                {"units": {"age": "decades"}}, {"dob": "DOB"}):
+        with pytest.raises(ValueError):
+            Phenotype("t.csv", "0", "ID", **bad)
+
+
+def test_named_rules():
+    """`drop_entities`, `entity_map`, `default_task` after the regexes
+    and `repair_name`, then the entity order"""
+    c = dataclasses.replace(ECNU, drop_entities=("rec",),
+                            entity_map={"desc": "acq"}, default_task="rest")
+    assert c.remap((W, "sub-1", "func", "sub-1_dir-FH_bold.nii.gz")) == \
+        "sub-1/func/sub-1_task-rest_dir-FH_bold.nii.gz"
+    assert c.remap((W, "sub-1", "func", "sub-1_task-movie_bold.json")) == \
+        "sub-1/func/sub-1_task-movie_bold.json"
+    assert c.remap((W, "sub-1", "anat", "sub-1_run_1_rec-x_desc-y_T1w.json")) \
+        == "sub-1/anat/sub-1_acq-y_run-1_T1w.json"
+    # anatomical files get no task
+    assert c.remap((W, "sub-1", "anat", "sub-1_T1w.json")) == \
+        "sub-1/anat/sub-1_T1w.json"
+
+
+def test_remap():
+    parts = tuple(f"{W}/sub-{S1}/ses-001/anat/"
+                  f"sub-{S1}_ses-001_run_1_T1w.nii.gz".split("/"))
+    assert ECNU.remap(parts) == \
+        f"sub-{S1}/ses-001/anat/sub-{S1}_ses-001_run-1_T1w.nii.gz"
+    assert ECNU.subject_of(parts) == S1
+    for junk in ((W, ".DS_Store"), (W, f"sub-{S1}", "._x.json"),
+                 ("__MACOSX", W, "a"), ("other", f"sub-{S1}", "a"), (W,)):
+        assert ECNU.remap(junk) is None
+        assert ECNU.subject_of(junk) is None
+    # top-level files are remapped, but have no subject
+    assert ECNU.remap((W, "dataset_description.json")) == \
+        "dataset_description.json"
+    assert ECNU.subject_of((W, "dataset_description.json")) is None
+    assert ECNU.subject_of((W, "extra", "notes.txt")) is None
+    # rename rules come before the generic repairs
+    renamed = dataclasses.replace(ECNU, renames=((r"_qcq-[^_/]+", ""),))
+    assert renamed.remap((W, "sub-1", "anat", "sub-1_qcq-x_run_2_T1w.json")) \
+        == "sub-1/anat/sub-1_run-2_T1w.json"
+
+
+def test_index_subject():
+    ds = dataset("prime-ecnu")
+    assert ds.index_subject((W, f"sub-{S2}", "ses-001", "func", "x.nii.gz"),
+                            "ecnu.tar.gz") == S2
+    assert ds.index_subject((W, "dataset_description.json"),
+                            "ecnu.tar.gz") is None
+
+
+def test_archives_known_without_listing():
+    """`info` and the index script get the archives without a listing"""
+    [entry] = dataset("prime-ecnu").sources()["s3"].archives()
+    assert entry.path == "ecnu.tar.gz" and entry.meta["keys"] == ("raw",)
+    assert entry.url.endswith("/fcp-indi/data/Projects/INDI/PRIME/"
+                              "ecnu.tar.gz")
+
+
+# ----------------------------------------------------------------------
+#   Roast
+# ----------------------------------------------------------------------
+
+def test_roast_all(root, caplog):
+    report = roast(root, display=False)
+    assert not report.errors, report.errors
+    assert raw_tree(root) == RAW | META
+    # the archive's sidecars, repaired: numbers stored as text, misspelt
+    # keys, `TaskName` from the task entity; RepetitionTime from the
+    # NIfTI header when the sidecar has none
+    assert sidecar(root, ses(S1, "anat", "run-1_T1w.json")) == {
+        "EchoTime": 0.00338, "RepetitionTime": 2.2}
+    assert sidecar(root, ses(S2, "func", "task-resting_run-1_bold.json")) \
+        == {"Manufacturer": "Siemens", "MagneticFieldStrength": 3,
+            "EchoTime": 0.044, "RepetitionTime": 3, "TaskName": "resting"}
+    moco = sidecar(root, ses(
+        S2, "func", "task-resting_acq-motioncorrection_run-2_bold.json"))
+    assert moco["TaskName"] == "resting" and moco["RepetitionTime"] == 3.0
+    # images and companions as they are
+    data = members()
+    assert gzip.decompress(raw_file(
+        root, ses(S3, "anat", "run-1_T2w.nii.gz")).read_bytes()) \
+        == gzip.decompress(data[anat(S3, "run_1_T2w.nii.gz")])
+    assert raw_file(root, ses(S3, "dwi", "run-1_dwi.bval")).read_bytes() \
+        == b"0 1000\n"
+    # curated top-level files (not the archive's description)
+    desc = json.loads(raw_file(root, "dataset_description.json").read_text())
+    assert desc == ECNU.description()
+    assert desc["License"] == "CC-BY-NC-SA-4.0"
+    assert raw_file(root, "README").read_text() == ECNU.readme()
+    rows = read_tsv(raw_file(root, "participants.tsv"))
+    assert rows == [
+        ["participant_id", "species", "sex", "age", "weight"],
+        [f"sub-{S1}", "Macaca mulatta", "M", "3.5", "3.7"],
+        [f"sub-{S2}", "Macaca mulatta", "M", "4", "4.4"],
+        [f"sub-{S3}", "Macaca mulatta", "F", "2.75", "4.6"],
+    ]
+    # the pristine copy has every subject of the table
+    original = layout_of(root).original(raw_file(root, "participants.tsv"))
+    assert read_tsv(original)[-1][0] == "sub-032299"
+    meta = json.loads(raw_file(root, "participants.json").read_text())
+    assert meta["age"]["Units"] == "year" and "species" in meta
+    # warnings: the synthetic table is not the one of the map; the
+    # sidecar without image; the member outside the subject folders
+    assert "ecnu-kwok.csv changed since its column map" in caplog.text
+    assert "1 sidecar(s) of ecnu.tar.gz without an image" in caplog.text
+    assert f"{W}/extra/notes.txt" in caplog.text
+
+
+def test_roast_selection(root):
+    report = roast(root, keys=["T1w"], exclude_sub=[int(S1)], display=False)
+    assert not report.errors, report.errors
+    assert raw_tree(root) == {ses(S2, "anat", "run-1_T1w.nii.gz"),
+                              ses(S2, "anat", "run-1_T1w.json")}
+    report = roast(root, keys=["bold"], ses=["002"], display=False)
+    assert not report.errors
+    assert not any("func" in p for p in raw_tree(root))
+
+
+@pytest.mark.parametrize("policy", ["only", "no"])
+def test_roast_sidecar_policy(root, policy):
+    report = roast(root, keys=KEYS - {"meta"}, json=policy, display=False)
+    assert not report.errors, report.errors
+    tree = raw_tree(root)
+    jsons = {p for p in RAW if p.endswith(".json")}
+    if policy == "only":
+        # bval/bvec are metadata; the header TR is read from the member
+        assert tree == {p for p in RAW if not p.endswith(".nii.gz")}
+        moco = ses(S2, "func",
+                   "task-resting_acq-motioncorrection_run-2_bold.json")
+        assert sidecar(root, moco)["RepetitionTime"] == 3.0
+    else:
+        assert tree == RAW - jsons
+
+
+def test_roast_bold_without_sidecar_or_tr(tmp_path):
+    """A bold image without sidecar gets TaskName and the header's TR;
+    a bold image with no TR anywhere: an error of its sidecar only"""
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_tar(root / "sourcedata" / "ecnu.tar.gz", {
+        func(S2, "task-rest_run-1_bold.nii.gz"):
+            nii_bytes((2, 2, 2, 3), tr=2.5),
+        func(S3, "task-rest_run-1_bold.nii.gz"): nii_bytes((2, 2, 2, 3)),
+        func(S3, "task-rest_run-1_bold.json"): js({}),
+    })
+    report = roast(root, keys=["bold"], display=False)
+    assert sidecar(root, ses(S2, "func", "task-rest_run-1_bold.json")) == {
+        "TaskName": "rest", "RepetitionTime": 2.5}
+    assert [e[1] for e in report.errors] == \
+        [f"sub-{S3}_ses-001_task-rest_run-1_bold.json"]
+    assert raw_file(root, ses(S3, "func",
+                              "task-rest_run-1_bold.nii.gz")).exists()
+
+
+def test_roast_missing_or_corrupt_archive(tmp_path):
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    (root / "sourcedata" / "ecnu.tar.gz").unlink()
+    report = roast(root, display=False)
+    assert [e[1] for e in report.errors] == ["ecnu.tar.gz"]
+    assert "harvest it first" in str(report.errors)
+    assert raw_tree(root) == META             # (the metadata is written)
+    (root / "sourcedata" / "ecnu.tar.gz").write_bytes(
+        gzip.compress(b"not a tar" * 100))
+    report = roast(root, display=False)
+    assert [e[1] for e in report.errors] == ["ecnu.tar.gz"]
+    assert "cannot be read" in str(report.errors)
+
+
+def test_roast_rerun_skipped(root, monkeypatch):
+    """A second roast opens no archive (shard signed by its archive and
+    config); a change of the rules re-reads it"""
+    opened = open_spy(monkeypatch, roaster)
+    assert not roast(root, display=False).errors
+    assert opened == ["ecnu.tar.gz"]
+    assert not roast(root, display=False).errors
+    assert opened == ["ecnu.tar.gz"]
+    monkeypatch.setattr(roaster, "RULES", roaster.RULES + 1)
+    assert not roast(root, display=False).errors
+    assert opened == ["ecnu.tar.gz"] * 2
+
+
+@pytest.mark.parametrize("scenario", SCOPE_SCENARIOS)
+def test_scope(scenario, tmp_path, monkeypatch):
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    opened = open_spy(monkeypatch, roaster)
+    check_scope(
+        scenario, root, lambda **kw: roast(root, display=False, **kw),
+        opened, a=int(S1), b=int(S3), label_a=S1, label_b=S3,
+        archives={"ecnu.tar.gz": ({S1, S2, S3}, "roast/raw/ecnu.tar.gz")},
+        keys=KEYS, key="T1w", absent=32299)
+
+
+@pytest.fixture
+def templates(tmp_path, monkeypatch):
+    """Sidecar templates of `prime-ecnu` in a folder of the test"""
+    folder = tmp_path / "templates"
+    (folder / "ecnu").mkdir(parents=True)
+    monkeypatch.setattr(collection_module, "TEMPLATES", folder)
+
+    def declare(**files):
+        for name, content in files.items():
+            (folder / "ecnu" / name).write_text(json.dumps(content))
+        monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
+            ECNU, sidecars=tuple(files)))
+        return roaster.python_roast("ecnu")
+    return declare
+
+
+def test_sidecar_templates(tmp_path, templates):
+    """`Collection.sidecars`: templates of `templates/<site>/` written as
+    top-level sidecars (the archive's win by inheritance)"""
+    roast_t = templates(**{"T1w.json": {"Manufacturer": "X"}})
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    report = roast_t(root, keys=["T1w"], display=False)
+    assert not report.errors, report.errors
+    assert json.loads((root / "T1w.json").read_text()) == {
+        "Manufacturer": "X"}
+    # the archive's T1w sidecars are written as they are (no merge)
+    assert sidecar(root, ses(S2, "anat", "run-1_T1w.json")) == {
+        "EchoTime": 0.003}
+
+
+@pytest.mark.parametrize("header_tr", [None, 1.0])
+def test_sidecar_templates_give_required_fields(tmp_path, templates,
+                                                header_tr):
+    """A template that gives `RepetitionTime` and `TaskName`: an empty
+    archive sidecar is not an error without a header TR, and the header
+    TR and the task label do not override the template (inheritance)"""
+    roast_t = templates(**{"task-rest_bold.json": {
+        "RepetitionTime": 2.5, "TaskName": "Resting state"}})
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    shape = (2, 2, 2, 3)
+    make_tar(root / "sourcedata" / "ecnu.tar.gz", {
+        func(S2, "task-rest_run-1_bold.nii.gz"): nii_bytes(shape,
+                                                           tr=header_tr),
+        func(S2, "task-rest_run-1_bold.json"): js({}),
+        # no sidecar at all: none is written (the template has it all)
+        func(S3, "task-rest_run-1_bold.nii.gz"): nii_bytes(shape,
+                                                           tr=header_tr),
+    })
+    report = roast_t(root, keys=["bold"], display=False)
+    assert not report.errors, report.errors
+    assert sidecar(root, ses(S2, "func", "task-rest_run-1_bold.json")) == {}
+    assert not raw_file(root, ses(S3, "func",
+                                  "task-rest_run-1_bold.json")).exists()
+    assert json.loads((root / "task-rest_bold.json").read_text()) == {
+        "RepetitionTime": 2.5, "TaskName": "Resting state"}
+
+
+def test_duplicate_outputs(tmp_path):
+    """Two members of one output: an error naming both"""
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_tar(root / "sourcedata" / "ecnu.tar.gz", {
+        anat(S1, "run-1_T1w.nii.gz"): nii_bytes(value=1),
+        anat(S1, "run_1_T1w.nii.gz"): nii_bytes(value=2),
+    })
+    report = roast(root, keys=["T1w"], display=False)
+    [error] = report.errors
+    assert anat(S1, "run-1_T1w.nii.gz") in error[2]
+    assert anat(S1, "run_1_T1w.nii.gz") in error[2]
+
+
+def test_members_skipped_and_sidecars_read(tmp_path, caplog):
+    """Labels that are not BIDS labels, unsafe names and links are
+    skipped (notes); a sidecar with a BOM is read, an empty one is {}"""
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    archive = root / "sourcedata" / "ecnu.tar.gz"
+    archive.parent.mkdir(parents=True)
+    with tarfile.open(archive, "w:gz") as tar:
+        for name, data in {
+            anat(S1, "run-1_T1w.nii.gz"): nii_bytes(),
+            anat(S1, "run-1_T1w.json"): b"\xef\xbb\xbf" + js({"A": 1}),
+            anat(S2, "run-1_T1w.nii.gz"): nii_bytes(),
+            anat(S2, "run-1_T1w.json"): b"",
+            f"{W}/sub-03_2/anat/sub-03_2_T1w.nii.gz": nii_bytes(),
+            f"{W}/../evil.nii.gz": b"x",
+        }.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        link = tarfile.TarInfo(anat(S3, "run-1_T1w.nii.gz"))
+        link.type = tarfile.SYMTYPE
+        link.linkname = "/etc/passwd"
+        tar.addfile(link)
+    report = roast(root, keys=["T1w"], display=False)
+    assert not report.errors, report.errors
+    assert sidecar(root, ses(S1, "anat", "run-1_T1w.json")) == {"A": 1}
+    assert sidecar(root, ses(S2, "anat", "run-1_T1w.json")) == {}
+    assert not any("03" in p and "032" not in p for p in raw_tree(root))
+    assert report.counts["notes"]["done"] == 4
+    for text in ("empty sidecar", "without BIDS labels",
+                 "unsafe name", "link(s) of ecnu.tar.gz"):
+        assert text in caplog.text, text
+
+
+# ----------------------------------------------------------------------
+#   Participants
+# ----------------------------------------------------------------------
+
+def tables_of(tmp_path, text=None, collection=ECNU, name="ecnu-kwok.csv"):
+    """`page_tables` of a `sourcedata/` with one page table"""
+    source = tmp_path / "sourcedata"
+    (source / "phenotype").mkdir(parents=True, exist_ok=True)
+    if text is not None:
+        (source / "phenotype" / name).write_text(text)
+    return phenotype.page_tables(collection, source)
+
+
+def test_participants_page_table_of_the_map(tmp_path, monkeypatch):
+    """The table the map was written for: read without a note"""
+    digest = hashlib.sha256(CSV.encode()).hexdigest()
+    c = dataclasses.replace(ECNU, phenotypes=(dataclasses.replace(
+        ECNU.phenotypes[0], sha256=digest),))
+    csv = tmp_path / "t.csv"
+    csv.write_bytes(CSV.encode())
+    tables = tables_of(tmp_path, collection=c)
+    (tmp_path / "sourcedata" / "phenotype" / "ecnu-kwok.csv").write_bytes(
+        CSV.encode())
+    tables = phenotype.page_tables(c, tmp_path / "sourcedata")
+    assert [r["participant_id"] for r in tables.participants] == [
+        f"sub-{S1}", f"sub-{S2}", f"sub-{S3}", "sub-032299"]
+    assert tables.notes == [] and tables.sessions == []
+
+
+@pytest.mark.parametrize("text,why", [
+    ("Subject,Age (years),Weight (kg),Sex\n1,2,3,M\n", "no column"),
+    ("Subject ID,Age (years),Weight (kg),Sex\n1,two,3,M\n",
+     "not a number"),
+    ("Subject ID,Age (years),Weight (kg),Sex\n1,2,3,X\n", "unknown sex"),
+    ("Subject ID,Age (years),Weight (kg),Sex\n1,2,3,M\n1,2,3,M\n",
+     "listed twice"),
+    ("Subject ID,Age (years),Weight (kg),Sex\n1_a,2,3,M\n",
+     "not a subject label"),
+])
+def test_participants_fallback(tmp_path, text, why):
+    """A page table that the map does not read: the bundled table"""
+    tables = tables_of(tmp_path, text)
+    with pytest.raises(TableError, match=why):
+        phenotype.read_page(tmp_path / "sourcedata" / "phenotype" /
+                            "ecnu-kwok.csv", ECNU, ECNU.phenotypes[0])
+    assert tables.participants == phenotype.read_bundled(
+        ECNU.fallback, phenotype.header(ECNU))
+    assert why in tables.notes[0]
+    assert "shipped with brainspresso is used" in tables.notes[1]
+
+
+def test_participants_without_page_table(tmp_path, capsys):
+    """Not harvested: the bundled table, with a note at every roast (on
+    the console after the display); a collection whose page has no
+    table: the bundled table, silently"""
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root, csv=None)
+    for _ in range(2):
+        bx("prime-ecnu", "roast", "--out", root, "--keys", "meta")
+        out = capsys.readouterr().out
+        assert "Notes (2):" in out
+        assert "ecnu-kwok.csv not found in sourcedata/phenotype/" in out
+        assert "shipped with brainspresso is used" in out
+    original = layout_of(root).original(root / "participants.tsv")
+    assert original.read_text() == ECNU.fallback.read_text()
+    chen = COLLECTIONS["ecnu-chen"]
+    tables = phenotype.page_tables(chen, tmp_path / "sourcedata")
+    assert len(tables.participants) == 10 and tables.notes == []
+
+
+def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
+    """Without the curated tables (the `prime-data` extra): the subjects
+    on disk with their species (and the collection's defaults), one note
+    that names the extra"""
+    monkeypatch.setattr(collection_module, "data_tables", lambda: None)
+    assert ECNU.fallback is None
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root, csv=None)
+    bx("prime-ecnu", "roast", "--out", root, "--keys", "meta", "T1w")
+    out = capsys.readouterr().out
+    assert "the prime-data extra" in out and "pip install" in out
+    assert read_tsv(root / "participants.tsv") == [
+        ["participant_id", "species", "sex", "age", "weight"],
+        [f"sub-{S1}", "Macaca mulatta", "n/a", "n/a", "n/a"],
+        [f"sub-{S2}", "Macaca mulatta", "n/a", "n/a", "n/a"],
+    ]
+    # ecnu-chen: every subject male (the page), with its source
+    chen = COLLECTIONS["ecnu-chen"]
+    rows = phenotype.apply_defaults(phenotype.complete(
+        [], ["032279"], chen), chen)
+    assert rows == [{"participant_id": "sub-032279",
+                     "species": "Macaca mulatta", "sex": "M"}]
+    assert "All male" in phenotype.participants_json(chen)["sex"][
+        "Description"]
+
+
+def test_participants_completed_from_disk(root):
+    """Subjects on disk that the table does not list get a row (species
+    of the collection, n/a elsewhere): princeton's case"""
+    csv = root / "sourcedata" / "phenotype" / "ecnu-kwok.csv"
+    csv.write_text(CSV.replace(f"{int(S3)},2.75,4.6,F\r\n", ""))
+    report = roast(root, display=False)
+    assert not report.errors
+    rows = read_tsv(raw_file(root, "participants.tsv"))
+    assert rows[-1] == [f"sub-{S3}", "Macaca mulatta", "n/a", "n/a", "n/a"]
+    assert [r[0] for r in rows[1:]] == [f"sub-{S1}", f"sub-{S2}",
+                                        f"sub-{S3}"]
+
+
+def test_page_table_maps(tmp_path):
+    """Value aliases, units, ages from dates of birth, several tables
+    (merged), a table per session, a curated table (never parsed)"""
+    people = Phenotype(
+        "people.csv", "0", "ID", columns={"species": "Species",
+                                          "sex": "Sex", "weight": "W"},
+        values={"species": {"Macaca mulatta (Rhesus)": "Macaca mulatta",
+                            "Mmulatta": "Macaca mulatta",
+                            "Macaque fascicularis": "Macaca fascicularis"}},
+        units={"weight": "g"}, dob="DOB", scan_date="2020-01-01",
+        date_formats=("%m/%d/%y",),
+        extra={"origin": ("Origin", "Where the animal comes from")})
+    more = Phenotype("more.csv", "0", "ID", columns={"sex": "Sex"},
+                     extra={"cage": ("Cage", "Cage")})
+    visits = Phenotype("visits.csv", "0", "ID", level="sessions",
+                       session="Session", columns={"age": "Age (months)"},
+                       units={"age": "months"})
+    notes = Phenotype("notes.csv", "0", "ID", curated=True)
+    c = dataclasses.replace(ECNU, phenotypes=(people, more, visits, notes))
+    source = tmp_path / "sourcedata" / "phenotype"
+    source.mkdir(parents=True)
+    (source / "people.csv").write_text(
+        "ID,Species,Sex,W,DOB,Origin\n"
+        "1,Macaca mulatta (Rhesus),M,5500,1/1/14,China\n"
+        "2,mmulatta,F,,,\n3,Macaque  fascicularis,,4000,7/1/15,\n")
+    (source / "more.csv").write_text("ID,Sex,Cage\n3,F,A\n4,M,B\n")
+    (source / "visits.csv").write_text(
+        "ID,Session,Age (months)\n1,1,72\n1,2,78\n3,1,54\n")
+    (source / "notes.csv").write_text("transposed,table\n")
+    tables = phenotype.page_tables(c, tmp_path / "sourcedata")
+    assert phenotype.header(c) == ["participant_id", "species", "sex",
+                                   "age", "weight", "origin", "cage"]
+    assert phenotype.render(tables.participants, phenotype.header(c)) == [
+        phenotype.header(c),
+        ["sub-000001", "Macaca mulatta", "M", "6", "5.5", "China", "n/a"],
+        ["sub-000002", "Macaca mulatta", "F", "n/a", "n/a", "n/a", "n/a"],
+        ["sub-000003", "Macaca fascicularis", "F", "4.5", "4", "n/a", "A"],
+        ["sub-000004", "Macaca mulatta", "M", "n/a", "n/a", "n/a", "B"],
+    ]
+    assert phenotype.session_header(c) == ["session_id", "age"]
+    assert [(r["participant_id"], r["session_id"], r["age"])
+            for r in tables.sessions] == [
+        ("sub-000001", "ses-001", "6"), ("sub-000001", "ses-002", "6.5"),
+        ("sub-000003", "ses-001", "4.5")]
+    # every table changed (digest "0"): one note each, no fallback
+    assert len(tables.notes) == 3 and all("changed" in n
+                                          for n in tables.notes)
+    assert phenotype.participants_json(c)["origin"] == {
+        "Description": "Where the animal comes from"}
+
+
+def test_sessions_tables_written(tmp_path, monkeypatch):
+    """A page table per session: `sub-<label>_sessions.tsv` (and its
+    dictionary) for the subjects on disk"""
+    visits = Phenotype("ecnu-kwok.csv", "0", "Subject ID", level="sessions",
+                       session="Session", columns={"weight": "Weight (kg)"})
+    monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
+        ECNU, phenotypes=(*ECNU.phenotypes, visits)))
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root, csv=CSV.replace("Sex\r\n", "Sex,Session\r\n")
+                .replace(",M\r\n", ",M,1\r\n").replace(",F\r\n", ",F,1\r\n")
+                .replace(",Male\r\n", ",Male,1\r\n"))
+    report = roaster.python_roast("ecnu")(root, display=False)
+    assert not report.errors, report.errors
+    assert read_tsv(root / f"sub-{S1}" / f"sub-{S1}_sessions.tsv") == [
+        ["session_id", "weight"], ["ses-001", "3.7"]]
+    assert json.loads((root / f"sub-{S1}" / f"sub-{S1}_sessions.json")
+                      .read_text())["weight"]["Units"] == "kg"
+    assert not (root / "sub-032299").exists()
+
+
+def test_participants_from_the_archive(tmp_path, monkeypatch):
+    """`participants="archive"`: the archive's own table (quoted cells,
+    no species column) and `phenotype/` tables win"""
+    monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
+        ECNU, participants="archive"))
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    archive = root / "sourcedata" / "ecnu.tar.gz"
+    make_tar(archive, {
+        f"{W}/participants.tsv": b'"participant_id"\t"sex"\n'
+                                 b'"sub-032209"\t"M"\n"032210"\t""\n',
+        f"{W}/participants.json": js({"sex": {"Description": "Sex"}}),
+        f"{W}/phenotype/scores.tsv": b'"participant_id"\t"score"\n'
+                                     b'"sub-032209"\t"1"\n',
+        **{k: v for k, v in members().items() if "/sub-" in k},
+    })
+    ds = dataset("prime-ecnu")
+    assert ds.index_needs((W, "participants.tsv"), archive.name,
+                          lambda k: True)
+    assert not ds.index_needs((W, "dataset_description.json"),
+                              archive.name, lambda k: True)
+    report = roaster.python_roast("ecnu")(root, display=False)
+    assert not report.errors, report.errors
+    assert read_tsv(root / "participants.tsv") == [
+        ["participant_id", "species", "sex"],
+        ["sub-032209", "Macaca mulatta", "M"],
+        ["sub-032210", "Macaca mulatta", "n/a"],
+        ["sub-032211", "Macaca mulatta", "n/a"],
+    ]
+    meta = json.loads((root / "participants.json").read_text())
+    assert meta["sex"] == {"Description": "Sex"} and "species" in meta
+    assert read_tsv(root / "phenotype" / "scores.tsv") == [
+        ["participant_id", "score"], ["sub-032209", "1"]]
+
+
+def test_participants_values():
+    assert phenotype.participant_label(" 32209 ", 6) == "032209"
+    assert phenotype.participant_label("sub-m01", 6) == "m01"
+    assert phenotype.session_label("2", 3) == "002"
+    assert phenotype.species("Macaca  fascicularis") == "Macaca fascicularis"
+    assert phenotype.species("rhesus") == "Macaca mulatta"
+    assert phenotype.sex("Female") == "F" and phenotype.sex("") == "n/a"
+    assert phenotype.number("4.0", "age") == "4"
+    assert phenotype.number("18", "age", "months") == "1.5"
+    assert phenotype.number("11", "weight", "lb") == "4.99"
+    assert phenotype.age_from_dates("2014-01-01", "2016-01-01",
+                                    ("%Y-%m-%d",)) == "2"
+    for bad in (lambda: phenotype.species("Homo sapiens"),
+                lambda: phenotype.age_from_dates("2", "1", ("%Y",))):
+        with pytest.raises(TableError):
+            bad()
+
+
+def test_make_prime_phenotypes(tmp_path, monkeypatch, capsys):
+    """The script writes the bundled table (data package) from a page
+    table (`--force` for a table of another digest), `--check` compares
+    it; it offers only the collections whose page table a map reads"""
+    monkeypatch.setattr(script, "TABLES", tmp_path / "tables")
+    csv = tmp_path / "t.csv"
+    csv.write_text(CSV)
+    assert script.main(["ecnu", str(csv)]) == 2
+    assert "is not the one of the map" in capsys.readouterr().err
+    assert script.main(["ecnu", str(csv), "--force"]) == 0
+    out = tmp_path / "tables" / "ecnu" / "participants.tsv"
+    assert out.read_text().splitlines()[1] == \
+        f"sub-{S1}\tMacaca mulatta\tM\t3.5\t3.7"
+    assert script.main(["ecnu", str(csv), "--force", "--check"]) == 0
+    out.write_text("edited")
+    assert script.main(["ecnu", str(csv), "--force", "--check"]) == 1
+    assert "ecnu-chen" not in script.mapped()
+    with pytest.raises(SystemExit):
+        script.main(["ecnu-chen", str(csv)])
+
+
+# ----------------------------------------------------------------------
+#   Harvest, compost, info
+# ----------------------------------------------------------------------
+
+def serve(app):
+    """Run an aiohttp app in a thread; return (base url, stop)."""
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    loop = asyncio.new_event_loop()
+    runner = web.AppRunner(app)
+    started = threading.Event()
+
+    def run():
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(runner.setup())
+        loop.run_until_complete(web.SockSite(runner, sock).start())
+        started.set()
+        loop.run_forever()
+
+    threading.Thread(target=run, daemon=True).start()
+    started.wait(10)
+    return f"http://127.0.0.1:{port}", lambda: loop.call_soon_threadsafe(
+        loop.stop)
+
+
+class Host:
+    """A fake `fcp-indi` bucket (listing, ranges, cut GETs) and INDI site."""
+
+    def __init__(self):
+        self.objects = {}           # key -> (bytes, Last-Modified)
+        self.files = {}             # INDI files: name -> bytes
+        self.cut = {}               # key -> number of GETs to cut
+        self.gets = []              # (key, Range)
+
+    def put(self, key, data, mtime="2020-01-01T00:00:00.000Z"):
+        self.objects[f"data/Projects/INDI/PRIME/{key}"] = (data, mtime)
+
+    def app(self):
+        async def listing(request):
+            prefix = request.query.get("prefix", "")
+            contents = "".join(
+                f"<Contents><Key>{escape(k)}</Key><LastModified>{m}"
+                f"</LastModified><ETag>&quot;{hashlib.md5(d).hexdigest()}-2"
+                f"&quot;</ETag><Size>{len(d)}</Size></Contents>"
+                for k, (d, m) in sorted(self.objects.items())
+                if k.startswith(prefix))
+            return web.Response(
+                text='<ListBucketResult xmlns="http://s3.amazonaws.com/doc/'
+                     '2006-03-01/"><IsTruncated>false</IsTruncated>'
+                     f'{contents}</ListBucketResult>',
+                content_type="application/xml")
+
+        async def get(request):
+            key = request.match_info["key"]
+            rng = request.headers.get("Range")
+            self.gets.append((key, rng))
+            if key not in self.objects:
+                raise web.HTTPNotFound()
+            data, _ = self.objects[key]
+            status, start = 200, 0
+            if rng:
+                start = int(rng.removeprefix("bytes=").split("-")[0])
+                status = 206
+            body = data[start:]
+            headers = {"Content-Length": str(len(body)),
+                       "Accept-Ranges": "bytes"}
+            if status == 206:
+                headers["Content-Range"] = \
+                    f"bytes {start}-{len(data) - 1}/{len(data)}"
+            resp = web.StreamResponse(status=status, headers=headers)
+            await resp.prepare(request)
+            if self.cut.get(key):
+                self.cut[key] -= 1
+                await resp.write(body[:len(body) // 2])
+                await asyncio.sleep(0.05)
+                request.transport.close()
+                return resp
+            await resp.write(body)
+            return resp
+
+        async def indi(request):
+            name = request.match_info["name"]
+            if name not in self.files:
+                raise web.HTTPNotFound()
+            return web.Response(body=self.files[name])
+
+        app = web.Application()
+        app.router.add_get("/fcp-indi", listing)
+        app.router.add_get("/fcp-indi/{key:.+}", get)
+        app.router.add_get("/indi/files/{name}", indi)
+        return app
+
+
+@pytest.fixture
+def host(monkeypatch):
+    fake = Host()
+    url, stop = serve(fake.app())
+    monkeypatch.setattr(fcp, "get_bucket",
+                        lambda: S3Bucket("fcp-indi", endpoint=url))
+    monkeypatch.setattr(collection_module, "FILES", f"{url}/indi/files")
+    yield fake
+    stop()
+
+
+def archive_bytes(tmp_path) -> bytes:
+    make_tar(tmp_path / "a.tar.gz", members())
+    return (tmp_path / "a.tar.gz").read_bytes()
+
+
+def test_harvest_roast_compost(tmp_path, host):
+    data = archive_bytes(tmp_path)
+    host.put("ecnu.tar.gz", data)
+    host.put("ecnu-chen.tar.gz", b"other collection")
+    host.files["ecnu-kwok.csv"] = CSV.encode()
+    bx("prime-ecnu", "harvest", tmp_path, "--layout", "flat")
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    src = root / "sourcedata"
+    assert (src / "ecnu.tar.gz").read_bytes() == data
+    assert (src / "phenotype" / "ecnu-kwok.csv").read_bytes() == CSV.encode()
+    assert not (src / "ecnu-chen.tar.gz").exists()
+    # whole archives: a second harvest downloads nothing
+    gets = len(host.gets)
+    bx("prime-ecnu", "harvest", tmp_path)
+    assert len(host.gets) == gets
+    bx("prime-ecnu", "roast", tmp_path)
+    assert raw_tree(root) == RAW | META
+    bx("prime-ecnu", "compost", tmp_path, "--sourcedata", "--yes")
+    assert not (src / "ecnu.tar.gz").exists()
+    assert raw_tree(root) == RAW | META
+
+
+def test_harvest_resumes_and_refreshes(tmp_path, host):
+    """A cut download resumes from the partial file; `--if-exists refresh`
+    downloads an archive whose size or date changed on the bucket"""
+    data = archive_bytes(tmp_path)
+    host.put("ecnu.tar.gz", data)
+    host.cut["data/Projects/INDI/PRIME/ecnu.tar.gz"] = 1
+    bx("prime-ecnu", "harvest", tmp_path, "--keys", "raw")
+    archive = tmp_path / "PRIME-DE" / "ecnu" / "sourcedata" / "ecnu.tar.gz"
+    assert archive.read_bytes() == data
+    ranges = [r for k, r in host.gets if k.endswith("ecnu.tar.gz")]
+    assert ranges[0] is None and ranges[-1] == f"bytes={len(data) // 2}-"
+    host.put("ecnu.tar.gz", data + b"\0" * 1024,
+             mtime="2021-01-01T00:00:00.000Z")
+    bx("prime-ecnu", "harvest", tmp_path, "--keys", "raw")
+    assert archive.read_bytes() == data         # (skip: the default)
+    bx("prime-ecnu", "harvest", tmp_path, "--keys", "raw",
+       "--if-exists", "refresh")
+    assert archive.read_bytes() == data + b"\0" * 1024
+
+
+def test_harvest_page_table_missing(tmp_path, host, caplog):
+    """A page table that cannot be fetched: a failed download, the
+    archive is harvested; the roast uses the bundled table"""
+    host.put("ecnu.tar.gz", archive_bytes(tmp_path))
+    bx("prime-ecnu", "harvest", tmp_path)
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    assert (root / "sourcedata" / "ecnu.tar.gz").exists()
+    assert not (root / "sourcedata" / "phenotype" / "ecnu-kwok.csv").exists()
+    bx("prime-ecnu", "roast", tmp_path, "--keys", "meta")
+    assert read_tsv(layout_of(root).original(
+        raw_file(root, "participants.tsv")))[1][0] == "sub-032209"
+    assert "shipped with brainspresso" in caplog.text
+
+
+def test_harvest_archive_missing_from_bucket(tmp_path, host):
+    with pytest.raises(AssertionError):
+        bx("prime-ecnu", "harvest", tmp_path, "--keys", "raw")
+
+
+def test_harvest_takes_no_sessions():
+    """Whole archives: no `--ses`; `--sub` only with indexes, or when the
+    collection says so (`harvest_subjects`)"""
+    ds = dataset("prime-ecnu")
+    assert "sessions" not in ds.groups("harvest")
+    assert "sessions" in ds.groups("roast")
+    assert "subjects" not in ds.groups("harvest")
+    parts = PrimeDataset(dataclasses.replace(ECNU, harvest_subjects=True))
+    assert "subjects" in parts.groups("harvest")
+
+
+def test_info(capsys):
+    bx("prime-ecnu", "info")
+    out = capsys.readouterr().out
+    for text in ("PRIME-DE East China Normal University (Kwok)",
+                 "roast keys: meta, T1w, T2w, bold, dwi",
+                 "species: Macaca mulatta", "license: CC-BY-NC-SA-4.0",
+                 "archives: ecnu.tar.gz", "files/ecnu-kwok.csv"):
+        assert text in out
+    bx("prime-ecnu-chen", "info")
+    assert "table shipped with brainspresso" in capsys.readouterr().out
+
+
+def index_of(name: str, data: bytes):
+    """The archive index of a tarball served by `Host` (its ETag)."""
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        members = [(m.name, m.size, m.offset) for m in tar if m.isfile()]
+    return ArchiveIndex(name, len(data), members,
+                        etag=f'"{hashlib.md5(data).hexdigest()}-2"',
+                        built={"date": "2026-11-29", "by": "test"})
+
+
+def test_harvest_sub_with_indexes(tmp_path, host, monkeypatch):
+    """With bundled indexes (#54): harvest takes `--sub`, skips the
+    archives of a collection that hold no selected subject (recorded:
+    the roast does not report them missing), and refuses a `--sub` that
+    no archive holds before any download"""
+    part2 = {func("032212", "task-rest_run-1_bold.nii.gz"):
+             nii_bytes((2, 2, 2, 3), tr=2.0)}
+    make_tar(tmp_path / "p2.tar.gz", part2)
+    data1, data2 = archive_bytes(tmp_path), (tmp_path / "p2.tar.gz"
+                                             ).read_bytes()
+    host.put("ecnu.tar.gz", data1)
+    host.put("part2.tar.gz", data2)
+    monkeypatch.setitem(COLLECTIONS, "ecnu", dataclasses.replace(
+        ECNU, archives=("ecnu.tar.gz", "part2.tar.gz")))
+    folder = tmp_path / "index"
+    index_of("ecnu.tar.gz", data1).dump(folder)
+    index_of("part2.tar.gz", data2).dump(folder)
+    monkeypatch.setattr(PrimeDataset, "index_folder", lambda self: folder)
+    assert dataset("prime-ecnu").harvest_takes_subjects()
+    with pytest.raises(AssertionError):
+        bx("prime-ecnu", "harvest", tmp_path, "--sub", "99999",
+           "--keys", "raw")
+    assert not any(k.endswith(".tar.gz") for k, _ in host.gets)
+    bx("prime-ecnu", "harvest", tmp_path, "--sub", "32212", "--keys", "raw")
+    src = tmp_path / "PRIME-DE" / "ecnu" / "sourcedata"
+    assert (src / "part2.tar.gz").exists()
+    assert not (src / "ecnu.tar.gz").exists()
+    assert "ecnu.tar.gz" in json.loads(
+        (tmp_path / "PRIME-DE" / "ecnu" / ".brainspresso" /
+         "skipped_archives.json").read_text())
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    report = roaster.python_roast("ecnu")(root, sub=[32212], display=False)
+    assert not report.errors, report.errors
+    assert raw_tree(root) >= {ses("032212", "func",
+                                  "task-rest_run-1_bold.nii.gz")}
+    # a roast of a subject of the skipped archive: it is missing
+    report = roaster.python_roast("ecnu")(root, sub=[int(S1)], display=False)
+    assert [e[1] for e in report.errors] == ["ecnu.tar.gz"]
+
+
+def test_roast_sub_that_no_archive_holds(tmp_path, capsys):
+    root = tmp_path / "PRIME-DE" / "ecnu"
+    init_layout(root, "flat")
+    make_source(root)
+    with pytest.raises(AssertionError):
+        bx("prime-ecnu", "roast", "--out", root, "--sub", "99999")
+    assert "No selected subject is in the archives of prime-ecnu: 099999" \
+        in capsys.readouterr().err
+    bx("prime-ecnu", "roast", "--out", root, "--sub", S1, "99999")

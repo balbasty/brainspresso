@@ -9,7 +9,9 @@ python scripts/make_catalog.py --check  # exit 1 if it is out of date
 Every `Dataset` subclass with a `name` in `brainspresso/datasets/**/
 dataset.py` is an entry (summary: the first line of its help), and so
 is every curated INDI project (`indi/<project>/dataset.py`: its
-`project_dataset(<Project>)`, see `indi.dataset.project_dataset`). The
+`project_dataset(<Project>)`, see `indi.dataset.project_dataset`), and
+every name of the `catalog_names` of a function `f(name) -> Dataset`
+(the PRIME-DE collections, `indi/prime/dataset.py`). The
 config file reads two more tables: `ARGUMENTS` (the arguments of the
 entries that take some: OpenNeuro's accession) and `KEYS` (the config
 keys of each command, over every dataset), and `DEPRECATED` (the
@@ -54,6 +56,13 @@ def datasets() -> dict[str, tuple[str, Dataset]]:
                     isinstance(obj.__dict__.get("name"), str) and obj.name:
                 if obj.name not in SKIP:
                     out[obj.name] = (f"{module}:{attr}", obj())
+            # a function that loads several datasets by name
+            # (`f(name) -> Dataset`; PRIME-DE collections)
+            names = getattr(obj, "catalog_names", None)
+            if callable(obj) and isinstance(names, tuple) and \
+                    getattr(obj, "__module__", None) == module:
+                for name in names:
+                    out[name] = (f"{module}:{attr}", obj(name))
             # an INDI project (`indi.dataset.project_dataset`)
             project = getattr(obj, "project", None)
             if callable(obj) and inspect.isclass(project) and \

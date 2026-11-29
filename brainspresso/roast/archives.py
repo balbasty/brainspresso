@@ -286,6 +286,8 @@ class Reader:
         The open archive (`ExtractMember(reader.archive, ...)`)
     outside : list[str]
         Members skipped because they have a `..` part
+    links : list[str]
+        Members skipped because they are links (symbolic or hard)
     """
 
     def __init__(self, archive, path: Path, label: str, strict: bool):
@@ -293,6 +295,7 @@ class Reader:
         self.path = path
         self.label = label
         self.outside: list[str] = []
+        self.links: list[str] = []
         self.last = -1
         if strict:
             self._check_order()
@@ -323,6 +326,9 @@ class Reader:
     def _member(self, info) -> Member | None:
         """Return a `Member` (None: not a regular file, or outside)."""
         if getattr(info, "isfile", lambda: True)() is False:
+            if getattr(info, "issym", lambda: False)() or \
+                    getattr(info, "islnk", lambda: False)():
+                self.links.append(info.name)
             return None
         parts = member_parts(info.name)
         if parts is None:

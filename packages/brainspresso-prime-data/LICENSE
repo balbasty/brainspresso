@@ -1,0 +1,28 @@
+brainspresso-prime-data: curated participants tables of the PRIME-DE
+collections.
+
+The tables of this package (`src/brainspresso_prime_data/tables/`) are
+derived from the pages and participants tables of the PRIMatE Data Exchange
+(PRIME-DE), a resource of the International Neuroimaging Data-sharing
+Initiative (INDI), https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html.
+Each table is under the licence of its collection:
+
+  ecnu       East China Normal University (Kwok): Sze Chai Kwok, Yong-di Zhou.
+             https://fcon_1000.projects.nitrc.org/indi/PRIME/ecnu.html
+             Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  ecnu-chen  East China Normal University (Chen): Aihua Chen.
+             https://fcon_1000.projects.nitrc.org/indi/PRIME/ecnu2.html
+             Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0): https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+You may share and adapt the tables for non-commercial purposes, giving
+appropriate credit (the collection, PRIME-DE and INDI; cite Milham et al.,
+An Open Resource for Non-human Primate Imaging, Neuron 100(1):61-74.e2, 2018,
+doi:10.1016/j.neuron.2018.08.039), indicating changes, and distributing your
+contributions under the same licence. Changes made here: columns renamed and
+normalised (species as NCBI binomial names, sex as M/F, age in years, weight
+in kg), subject labels in the form of the archives.
+
+The code of this package (`__init__.py`) is under the MIT licence of
+brainspresso.

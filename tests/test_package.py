@@ -143,10 +143,13 @@ def test_package_data():
     # extra), which the package excludes
     prime = indi / "prime"
     assert not [p for p in prime.rglob("*") if p.suffix in (".tsv", ".csv")]
-    cfg = (root.parent / "setup.cfg").read_text()
+    # the source tree (not the installed package, which is not next to
+    # setup.cfg in a non-editable install)
+    repo = Path(__file__).resolve().parent.parent
+    cfg = (repo / "setup.cfg").read_text()
     assert "exclude =\n    packages\n" in cfg
     assert "prime-data =\n    brainspresso-prime-data" in cfg
-    data = root.parent / "packages" / "brainspresso-prime-data"
+    data = repo / "packages" / "brainspresso-prime-data"
     assert "CC-BY-NC-SA-4.0" in (data / "pyproject.toml").read_text()
     for site in ("ecnu", "ecnu-chen"):
         assert (data / "src" / "brainspresso_prime_data" / "tables" / site

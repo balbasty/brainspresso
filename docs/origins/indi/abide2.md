@@ -52,6 +52,10 @@ missing from the bucket and are always fetched from NITRC.
   warning.
 * In the phenotype tables, `-9999` becomes `n/a`, and handedness is coded
   `L`, `R` or `B`.
+* The data dictionaries of the phenotype tables (`phenotype/*.json`, from the
+  ABIDE documentation, CC BY-NC-SA 3.0) are in the `brainspresso-data-nc`
+  package (the `data-nc` extra, see [Licences](../../licences.md)). Without
+  it, the tables are written without their dictionaries, with a note.
 
 ## Examples
 

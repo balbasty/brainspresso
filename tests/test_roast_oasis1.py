@@ -420,6 +420,7 @@ LOOKUP = {"atlas-Aseg_dseg.tsv", "atlas-AsegDesikanKilliany_dseg.tsv",
           "atlas-DesikanKilliany_dseg.tsv", "atlas-Destrieux_dseg.tsv"}
 
 
+@pytest.mark.requires_data_open
 def test_freesurfer(root):
     freesurfer_disc(root / "sourcedata")
     report = roast(root, keys={"fs"}, discs=[1], display=False)
@@ -478,6 +479,7 @@ def test_processed_derivative_only_with_images(root):
     assert (proc.root / roaster.DSEG_NAME).exists()
 
 
+@pytest.mark.requires_data_open
 def test_freesurfer_sidecars_only(root):
     """`--sidecars only --keys fs`: sidecars from the member names"""
     freesurfer_disc(root / "sourcedata")
@@ -755,3 +757,16 @@ def test_missing_or_unreadable_sidecar_template(root, tmp_path, monkeypatch,
                               else "template ")
     assert raw_tree(root) == {p for p in raw_runs(1) | raw_runs(2)
                               if p.endswith(".nii.gz")}
+
+
+def test_freesurfer_without_data_package(root, no_data):
+    """Without brainspresso-data-open (the FreeSurfer lookup tables,
+    FreeSurfer licence): the derivative without its atlas tables, one
+    note that names the `data-open` extra, no error"""
+    freesurfer_disc(root / "sourcedata")
+    report = roast(root, keys={"fs"}, discs=[1], display=False)
+    assert not report.errors
+    assert drv_tree(root, FS) == {f"{SEG}.nii.gz", f"{SEG}.json"}
+    [note] = [m for _, _, m in report.notes if "lookup tables" in m]
+    assert "brainspresso-data-open package (`data-open` extra)" in note
+    assert "atlas-*_dseg.tsv" in note

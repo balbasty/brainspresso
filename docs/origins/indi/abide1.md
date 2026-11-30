@@ -67,6 +67,12 @@ See [INDI](index.md#access) for credentials and the INDI terms of use.
   (`AGE_AT_SCAN`).
 * Each tarball is read once. A corrupted archive fails only the subjects it
   contains.
+* The data dictionaries of the phenotype tables (`phenotype/*.json`, from the
+  ABIDE documentation, CC BY-NC-SA 3.0) are in the `brainspresso-data-nc`
+  package, and the FreeSurfer lookup tables of the `dseg.tsv` files in
+  `brainspresso-data-open` (see [Licences](../../licences.md)). Without
+  them, the tables are written without their dictionaries, and the
+  FreeSurfer derivative without its `dseg.tsv` tables, with a note.
 
 ## Examples
 

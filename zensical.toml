@@ -5,6 +5,7 @@ nav = [
   {"Getting started" = [
     "getting-started/installation.md",
     "getting-started/first-dataset.md",
+    "licences.md",
   ]},
   {"User guide" = [
     "guide/layout.md",

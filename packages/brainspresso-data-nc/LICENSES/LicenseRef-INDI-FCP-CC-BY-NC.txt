@@ -1,0 +1,21 @@
+LicenseRef-INDI-FCP-CC-BY-NC: data of the 1000 Functional Connectomes
+Project (FCP) and of the International Neuroimaging Data-sharing
+Initiative (INDI).
+
+Creative Commons Attribution-NonCommercial (version as stated by INDI).
+
+The FCP/INDI websites (https://fcon_1000.projects.nitrc.org/,
+https://www.nitrc.org/projects/fcon_1000/) state that the data are shared
+under a Creative Commons Attribution-NonCommercial licence ("unrestricted
+usage of the datasets for non-commercial purposes"), without naming its
+version; the INDI pages of that era link Creative Commons 3.0 Unported
+licences (https://creativecommons.org/licenses/by-nc/3.0/). The version
+has not been verified.
+
+You may copy and adapt this material for non-commercial purposes only,
+giving appropriate credit: name the datasets (and their contributing
+sites) and acknowledge their funding sources, as the FCP/INDI pages ask,
+and indicate the changes made. Commercial use is not permitted.
+
+This file is not a copy of a licence text: where the version is known,
+the terms of that Creative Commons licence apply.

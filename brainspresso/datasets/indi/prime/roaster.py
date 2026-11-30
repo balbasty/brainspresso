@@ -110,6 +110,7 @@ from pathlib import Path, PurePosixPath
 from typing import Iterator
 
 from brainspresso.actions import Action, CopyJSON, Fail, WriteJSON
+from brainspresso.actions import Note as _Note
 from brainspresso.actions.archive import ExtractMember
 from brainspresso.actions.state import read_task_states
 from brainspresso.actions.writers import WriteBytes, WriteText
@@ -192,12 +193,12 @@ SALTED = b"U2FsdGVkX1"
 EXTENSION = re.compile(r"(\.[A-Za-z][A-Za-z0-9]*)+$")
 
 
-class Note(Fail):
+class Note(_Note):
     """
     Something the user should know, that is not an error.
 
     A row of the display (tag `notes`, counted as done), logged as a
-    warning: the summary `bx` prints after the display
+    warning (`actions.Note`): the summary `bx` prints after the display
     (`PrimeDataset.roast`) collects these.
 
     Parameters
@@ -211,13 +212,7 @@ class Note(Fail):
     """
 
     def __init__(self, message: str, *, name: str = "", tag: str = NOTES):
-        super().__init__(message, name=name, tag=tag)
-
-    def __iter__(self) -> Iterator[dict]:
-        """Report the note."""
-        lg.warning(self.message)
-        self.outputs = []
-        yield {"status": "done", "message": self.message}
+        super().__init__(message, name=name, tag=tag, logger=lg)
 
 
 def collection_of(ctx: RoastContext) -> Collection:

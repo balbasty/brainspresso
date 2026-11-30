@@ -1,0 +1,22 @@
+LicenseRef-NACC-UDS: data dictionaries of the OASIS-3 phenotype tables.
+
+The data dictionaries (`phenotype/**/*.json`) of brainspresso's OASIS-3
+templates describe the fields of the forms of the Uniform Data Set (UDS)
+of the National Alzheimer's Coordinating Center (NACC), versions 2 and 3,
+as written in the public UDS forms documentation (Data Element
+Dictionaries, https://naccdata.org/data-collection/forms-documentation/),
+the fields of the Knight ADRC psychometric codebook that OASIS-3 adds
+(https://knightadrc.wustl.edu/), and the drug codes of the NHANES
+1999-2000 prescription medications appendix (RXQ_DRUG, U.S. Centers for
+Disease Control and Prevention, https://wwwn.cdc.gov/Nchs/Nhanes/).
+
+The descriptions and codes are those of their authors: the UDS forms and
+documentation are the work of NACC (funded by the National Institute on
+Aging, U01 AG016976) and of the NIA Alzheimer's Disease Research Centers;
+the drug list is a work of the U.S. Government. They are reproduced here
+to describe the OASIS-3 tables, with this attribution.
+
+Their terms of reuse are those of NACC and of OASIS
+(https://sites.wustl.edu/oasisbrains/): they have not been verified, and
+no further licence is granted by brainspresso for them. The rest of
+brainspresso is under the MIT licence.

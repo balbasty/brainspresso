@@ -21,8 +21,29 @@ from brainspresso.bids.compost import compost
 from brainspresso.bids.harvest import record_run
 from brainspresso.bids.layout import STATE_DIR, Layout, make_layout
 from brainspresso.bids.select import Selection
+from brainspresso.datasets import bundled
 
 LAYOUTS = ("study", "flat")
+
+
+def template_file(templates: Path, name: str) -> Path:
+    """
+    A template of a dataset, as roast finds it (`RoastContext.resource`):
+    in its templates folder, else in the data package of the files that
+    moved out of it (`datasets.bundled`; a path that does not exist if
+    the package is not installed).
+    """
+    path = Path(templates) / name
+    if path.exists():
+        return path
+    return bundled.template_resource(templates, name) or path
+
+
+def data_file(package: str, name: str) -> Path:
+    """A file of a data package (`open`, `nc`; a path that does not exist
+    if it is not installed)."""
+    root = bundled.package_root(package)
+    return (root or Path(f"<{package} data not installed>")) / name
 _EXCLUDED = ("derivatives", "sourcedata", STATE_DIR)
 
 

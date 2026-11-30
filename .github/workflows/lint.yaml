@@ -54,5 +54,22 @@ jobs:
         uses: codespell-project/actions-codespell@v2
         with:
           # Same settings as [tool.codespell] in pyproject.toml
-          skip: "*.git,*.pdf,*.lock,*/templates/*,*/lut/*"
+          skip: "*.git,*.pdf,*.lock,*/templates/*,*/lut/*,*/LICENSES/*,*/brainspresso_data_*/*/*,*/freesurfer/LICENSE.txt"
           ignore_words_file: codespell-ignore-words.txt
+
+  reuse:
+    # Every file has its licence (REUSE.toml, LICENSES/): the code is MIT,
+    # third-party data under the licence of its source (docs/licences.md)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Setup Python ${{ inputs.python-version || '3.12' }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python-version || '3.12' }}
+      - name: Install reuse
+        run: pip install "reuse==6.3.0"
+      - name: REUSE lint
+        run: reuse lint

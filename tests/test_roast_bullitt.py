@@ -12,6 +12,7 @@ from cli_utils import bx
 from roast_utils import (
     LAYOUTS,
     check_keys_rerun,
+    data_file,
     init_layout,
     layout_of,
     raw_file,
@@ -28,6 +29,8 @@ from brainspresso.roast import make_context
 
 TEMPLATES = (Path(__file__).parents[1] / "brainspresso" / "datasets"
              / "bullitt" / "templates")
+#: The participants table, in brainspresso-data-nc
+PARTICIPANTS = data_file("nc", "bullitt/participants.tsv")
 TRE = b"ObjectType = Scene\nNDims = 3\n"
 
 
@@ -163,6 +166,7 @@ def test_images(root):
             ).read_bytes() == TRE
 
 
+@pytest.mark.requires_data_nc
 def test_sidecars_and_templates(root):
     roast(root)
     for suffix in ("acq-flash_T1w", "acq-mprage_T1w", "T2w", "angio"):
@@ -173,7 +177,7 @@ def test_sidecars_and_templates(root):
         (TEMPLATES / "README").read_bytes()
     # trimmed to the subjects on disk (legacy: the 109 rows of the
     # template)
-    template = (TEMPLATES / "participants.tsv").read_text().splitlines()
+    template = PARTICIPANTS.read_text().splitlines()
     assert raw_file(root, "participants.tsv").read_text().splitlines() \
         == template[:4]
     for name in ("participants.json",):
@@ -567,8 +571,9 @@ def test_participants_bom(root):
         ["participant_id", "age"], ["sub-001", "54"]]
 
 
+@pytest.mark.requires_data_nc
 def test_template_participants():
-    rows = roaster.participants(TEMPLATES / "participants.tsv")
+    rows = roaster.participants(PARTICIPANTS)
     assert len(rows) == 110
     assert all(len(r) == len(rows[0]) for r in rows)
     assert [r[0] for r in rows[1:]] == [f"sub-{i:03d}" for i in
@@ -587,3 +592,17 @@ def test_subject_folder_names(root, caplog):
     report = roast_api(root, keys="angio", display=False)
     assert [name for _, name, _ in report.errors] == ["sub-003_angio.nii.gz"]
     assert "Normal-4: not a subject folder" in caplog.text
+
+
+def test_participants_without_data_package(root, no_data):
+    """Without brainspresso-data-nc (the participants table, whose terms
+    are not verified): the subjects on disk, one note that names the
+    `data-nc` extra, no error"""
+    report = roast_api(root, keys=["meta"], display=False)
+    assert not report.errors
+    original = layout_of(root).original(raw_file(root, "participants.tsv"))
+    assert read_tsv(original) == [
+        ["participant_id"], ["sub-001"], ["sub-002"], ["sub-003"]]
+    [note] = [m for _, _, m in report.notes]
+    assert "brainspresso-data-nc package (`data-nc` extra)" in note
+    assert "pip install" in note

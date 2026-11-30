@@ -1,26 +1,30 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainspresso-prime-data"
-version = "0.5.0"
-description = "Curated participants tables of the PRIME-DE collections, for brainspresso"
+# 0.6.0: an empty package that installs the packages that now hold the
+# PRIME-DE tables (deprecated: install brainspresso-data-nc and
+# brainspresso-data-open, or the `data` extra of brainspresso)
+version = "0.6.0"
+description = "Deprecated: installs brainspresso-data-nc and brainspresso-data-open"
 readme = "README.md"
-# (each table under the licence of its collection: see LICENSE)
-license = {text = "CC-BY-NC-SA-4.0 AND CC-BY-SA-4.0"}
+license = "MIT"
+license-files = ["LICENSES/*.txt"]
 requires-python = ">=3.10"
+dependencies = [
+    "brainspresso-data-nc>=0.6.0",
+    "brainspresso-data-open>=0.1.0",
+]
 classifiers = [
-    "License :: Other/Proprietary License",
+    "Development Status :: 7 - Inactive",
     "Topic :: Scientific/Engineering",
 ]
 
 [project.urls]
 Source = "https://github.com/balbasty/brainspresso"
-PRIME-DE = "https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html"
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-brainspresso_prime_data = ["tables/*/*.tsv"]
+[tool.setuptools]
+# (no module: upgrading from 0.5.0 removes `brainspresso_prime_data`)
+packages = []

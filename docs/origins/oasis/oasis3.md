@@ -60,6 +60,12 @@ to your NITRC account. See [OASIS](index.md#access-and-terms) for the terms of u
   `sub-OAS30001` becomes `sub-0001`, `task-restingstate` becomes `task-rest`.
 * In the phenotype tables, `OASISID` becomes `participant_id`,
   `days_to_visit` becomes `delay`, and medications are mapped to drug classes.
+  Their data dictionaries describe the fields of the NACC Uniform Data Set
+  forms (and the drug codes of NHANES), with their attribution (see
+  [Licences](../../licences.md)).
+* The `dseg.tsv` tables of the FreeSurfer derivative come from the FreeSurfer
+  lookup tables, in the `brainspresso-data-open` package (the `data-open`
+  extra). Without it, the derivative is written without them, with a note.
 
 ## Examples
 

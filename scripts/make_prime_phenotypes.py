@@ -12,9 +12,11 @@ python scripts/make_prime_phenotypes.py lyon \
 The participants table of the collection's INDI page
 (`Phenotype.url`, fetched by the maintainer) is read with its map
 (`phenotype.read_page`) and written to the data package of the curated
-tables (`packages/brainspresso-prime-data/src/brainspresso_prime_data/
-tables/<site>/participants.tsv`, CC BY-NC-SA 4.0, not part of the
-brainspresso package), the copy that `roast` uses when the page table
+tables of its licence class (`Collection.data_package`:
+`packages/brainspresso-data-nc/src/brainspresso_data_nc/prime/<site>/
+participants.tsv`, or `brainspresso-data-open` for an open licence; not
+part of the brainspresso package), the copy that `roast` uses when the
+page table
 is missing or no longer read by its map. The file must be the one the
 map was written for (its `sha256`; `--force` writes another one that
 the map reads). `--sessions` also writes its `sessions.tsv` from the
@@ -37,6 +39,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
 
+from brainspresso.datasets.bundled import PACKAGES  # noqa: E402
+from brainspresso.datasets.indi.prime.collection import (  # noqa: E402
+    DATA_FOLDER,
+)
 from brainspresso.datasets.indi.prime.collections import (  # noqa: E402
     COLLECTIONS,
 )
@@ -53,9 +59,13 @@ from brainspresso.datasets.indi.prime.roaster import (  # noqa: E402
 )
 from brainspresso.roast.tables import TableError  # noqa: E402
 
-#: Tables of the data package (`brainspresso_prime_data/tables/`)
-TABLES = (ROOT / "packages" / "brainspresso-prime-data" / "src"
-          / "brainspresso_prime_data" / "tables")
+
+def tables(site: str) -> Path:
+    """Folder of the curated tables of a collection, in its data package
+    of the checkout (`<package>/src/<module>/prime/<site>/`)."""
+    package = PACKAGES[COLLECTIONS[site].data_package]
+    return (ROOT / package.folder / "src" / package.module / DATA_FOLDER
+            / site)
 
 
 def mapped() -> dict:
@@ -153,7 +163,7 @@ def main(argv=None) -> int:
                 or args.force:
             p.error(f"{args.site}: its page has no table: give --listing "
                     f"(no table, --sessions or --force)")
-        return write(TABLES / args.site / "participants.tsv",
+        return write(tables(args.site) / "participants.tsv",
                      from_listing(collection, args.listing), args.check,
                      f"{args.site} --listing {args.listing}")
     if args.csv is None or args.listing is not None:
@@ -172,7 +182,7 @@ def main(argv=None) -> int:
         if text is None:
             return 2
         status |= write(
-            TABLES / args.site / f"{level}.tsv", text, args.check,
+            tables(args.site) / f"{level}.tsv", text, args.check,
             f"{args.site} {args.csv}"
             + (f" --sessions {args.sessions}" if args.sessions else ""))
     return status

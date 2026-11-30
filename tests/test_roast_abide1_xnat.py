@@ -184,6 +184,7 @@ def test_tr_missing_is_an_error(root, caplog):
     assert "has no RepetitionTime (REQUIRED)" in caplog.text
 
 
+@pytest.mark.requires_data
 def test_meta(root):
     report = xnat(root, keys={"meta"})
     assert not report.errors
@@ -214,6 +215,7 @@ def fs_tree(root):
                 "sourcedata", "dataset_description.json")}
 
 
+@pytest.mark.requires_data
 def test_all(root):
     report = xnat(root)
     assert not report.errors, report.errors
@@ -229,6 +231,7 @@ def test_all(root):
         "sub-51456/mri/aseg.mgz", "sub-50003/mri/aseg.mgz"}
 
 
+@pytest.mark.requires_data
 def test_default_keys_sidecars_only(root):
     """Default keys, `--sidecars only`: nothing is unpacked"""
     report = xnat(root, json="only")
@@ -241,6 +244,7 @@ def test_default_keys_sidecars_only(root):
     assert not layout_of(root).derivative(FS_NAME).source.exists()
 
 
+@pytest.mark.requires_data
 @pytest.mark.parametrize("exclude", [["fs"], ["fs", "fs-all"],
                                      ["derivatives"]])
 def test_exclude_freesurfer(root, exclude):
@@ -294,6 +298,7 @@ def test_no_freesurfer_archive_completes(root, caplog):
         assert "FreeSurfer" in report.errors[0][2]
 
 
+@pytest.mark.requires_data
 @pytest.mark.parametrize("label", ["Caltech_0051456", "Pitt_0050003"])
 def test_freesurfer(root, label):
     """FreeSurfer archives are found (the legacy roast looked them up
@@ -552,6 +557,7 @@ def test_no_subject_folder(tmp_path):
     assert len(report.errors) == 3   # participants, phenotypes, images
 
 
+@pytest.mark.requires_data
 def test_jobs(root):
     report = xnat(root, jobs=2)
     assert not report.errors, report.errors
@@ -615,6 +621,7 @@ def test_harvest_s3_hires_key(path, keys, kept):
 #   Review round 2 of #33
 # ----------------------------------------------------------------------
 
+@pytest.mark.requires_data
 def test_keys_as_a_string(root):
     """`roast(keys="fs")`: one key, not its letters"""
     report = xnat(root, keys="fs", sub=[50003])

@@ -58,10 +58,10 @@ from logging import getLogger
 from pathlib import Path
 from typing import Callable, Iterable, Literal
 
-from brainspresso.actions import Action, WriteJSON
+from brainspresso.actions import Action, Note, WriteJSON
 from brainspresso.convert import BabelConvert
 from brainspresso.freesurfer.actions import Freesurfer2Gifti
-from brainspresso.freesurfer.lookup import write_lookup
+from brainspresso.freesurfer.lookup import missing_luts, write_lookup
 
 lg = getLogger(__name__)
 
@@ -121,8 +121,17 @@ def bidsify_toplevel(
     Yields
     ------
     Action
+        The four tables; without the FreeSurfer lookup tables (the
+        brainspresso-data-open package, `lookup.missing_luts`), one
+        `Note` that names its extra instead
     """
     dst = Path(dst)
+
+    missing = missing_luts()
+    if missing is not None:
+        yield Note(f"{missing}: the atlas-*_dseg.tsv tables of "
+                   f"{dst.name} are not written", name=dst.name)
+        return
 
     yield Action(
         [], dst / 'atlas-Aseg_dseg.tsv',

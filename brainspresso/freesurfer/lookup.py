@@ -1,14 +1,71 @@
 
+"""
+FreeSurfer lookup tables (LUT): read them, write them as BIDS tables.
+
+The tables of FreeSurfer (`FreeSurferColorLUT.txt`...) are under the
+FreeSurfer Software License, not under brainspresso's: they are in the
+brainspresso-data-open package (`data-open` extra,
+`freesurfer/lut/<name>`; `datasets.bundled`). Without it, `lut_path`
+returns None and `write_lookup` raises `MissingLookup` (FreeSurfer
+derivatives then have no `atlas-*_dseg.tsv`: `bidsify.bidsify_toplevel`
+yields a note instead).
+"""
 from pathlib import Path
 from typing import IO, List
 
+from brainspresso.datasets.bundled import bundled_table, missing_note
 from brainspresso.utils.io import write_tsv
 
-LUT: Path = Path(__file__).parent / 'lut'
-FS_LUT: Path = LUT / 'FreeSurferColorLUT.txt'
-FS_LUT_DK: Path = LUT / 'colortable_desikan_killiany.txt'
-FS_LUT_2005: Path = LUT / 'Simple_surface_labels2005.txt'
-FS_LUT_2009: Path = LUT / 'Simple_surface_labels2009.txt'
+#: Folder of the tables in brainspresso-data-open
+LUT = 'freesurfer/lut'
+FS_LUT = 'FreeSurferColorLUT.txt'
+FS_LUT_DK = 'colortable_desikan_killiany.txt'
+FS_LUT_2005 = 'Simple_surface_labels2005.txt'
+FS_LUT_2009 = 'Simple_surface_labels2009.txt'
+#: Every table
+LUTS = (FS_LUT, FS_LUT_DK, FS_LUT_2005, FS_LUT_2009)
+
+
+class MissingLookup(FileNotFoundError):
+    """A lookup table of FreeSurfer is not installed (`data-open`)."""
+
+
+def lut_path(name: str) -> Path | None:
+    """
+    Path of a FreeSurfer lookup table.
+
+    Parameters
+    ----------
+    name : str
+        Its file name (`FS_LUT`...)
+
+    Returns
+    -------
+    Path | None
+        In brainspresso-data-open; None if it is not installed
+    """
+    return bundled_table('open', f'{LUT}/{name}')
+
+
+def missing_luts() -> str | None:
+    """
+    Why the lookup tables cannot be written (None: they can).
+
+    Returns
+    -------
+    str | None
+        The note (`datasets.bundled.missing_note`) if a table is missing
+    """
+    if all(lut_path(name) is not None for name in LUTS):
+        return None
+    return missing_note('open', 'FreeSurfer lookup tables')
+
+
+def _lut(name: str) -> Path:
+    path = lut_path(name)
+    if path is None:
+        raise MissingLookup(missing_note('open', f'FreeSurfer {name}'))
+    return path
 
 
 def parse_fs_lookup(f: str | Path | IO, has_hemi: bool = True) -> List[List]:
@@ -172,15 +229,20 @@ def write_lookup(path, mode=None, makedirs=True):
           is already stored separately)
         - if `None`, store the full FS lookup table
         - else, it should contain a well formatted `list[list]`.
+
+    Raises
+    ------
+    MissingLookup
+        If the FreeSurfer table is not installed (brainspresso-data-open)
     """
     if mode == '2005':
-        lookup = parse_fs_lookup(FS_LUT_2005, False)
+        lookup = parse_fs_lookup(_lut(FS_LUT_2005), False)
     elif mode == '2009':
-        lookup = parse_fs_lookup(FS_LUT_2009, False)
+        lookup = parse_fs_lookup(_lut(FS_LUT_2009), False)
     elif mode == 'dk':
-        lookup = parse_fs_lookup(FS_LUT_DK, False)
+        lookup = parse_fs_lookup(_lut(FS_LUT_DK), False)
     elif isinstance(mode, str):
-        lookup = parse_fs_lookup(FS_LUT, True)
+        lookup = parse_fs_lookup(_lut(FS_LUT), True)
         if mode == 'aseg':
             lookup = filter_lookup(lookup, aseg_labels)
         elif mode == 'aparc+aseg':

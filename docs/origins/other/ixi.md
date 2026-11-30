@@ -41,7 +41,11 @@ The images are downloaded anonymously from the `ixi` project of
 [NITRC-IR](https://www.nitrc.org/ir). The original tarballs from Imperial
 College (`--source imperial`) are used as a fallback, but that server is
 currently offline. NITRC-IR does not host the demographics spreadsheet
-(`IXI.xls`) or the gradient tables, so brainspresso ships copies of them.
+(`IXI.xls`) or the gradient tables: copies of them (CC BY-SA 3.0, like the
+dataset) are in the `brainspresso-data-open` package (the `data-open` extra,
+see [Licences](../../licences.md)), used when `sourcedata/` has none. Without
+it, `participants.tsv` lists the subjects on disk with their site only, and
+each subject needs its own gradient table (NITRC-IR has one per subject).
 
 ## Conversion
 

@@ -50,6 +50,10 @@ subjects. `--discs 1 2` restricts harvest and roast to some of them.
   2, CSF = 3, and described in a `dseg.tsv`.
 * Each disc is read once. A disc that has not changed is skipped on the next
   roast.
+* The `dseg.tsv` tables of the FreeSurfer derivative come from the FreeSurfer
+  lookup tables (FreeSurfer license), in the `brainspresso-data-open` package
+  (the `data-open` extra, see [Licences](../../licences.md)). Without it, the
+  derivative is written without them, with a note.
 
 ## Examples
 

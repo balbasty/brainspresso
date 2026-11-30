@@ -543,6 +543,7 @@ def test_utrecht_declaration():
     assert COLLECTIONS["ecnu"].split_label("032209") == ("032209", None)
 
 
+@pytest.mark.requires_prime_data
 def test_utrecht_bundled_table():
     """The bundled table of the sampled subject, its species from its
     label (`make_prime_phenotypes.py --listing`)"""
@@ -816,6 +817,7 @@ def test_unlisted_species_note_of_this_roast(tmp_path):
     assert not [m for _, _, m in report.notes if "does not list" in m]
 
 
+@pytest.mark.requires_prime_data
 def test_madi700_numbers_as_labels(tmp_path, capsys):
     """MADI@700's labels are not numbers: no width, a number given to
     `--sub` is an error that names a label of the collection"""

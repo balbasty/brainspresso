@@ -1,0 +1,192 @@
+# Licences of the files of the repository (REUSE, https://reuse.software;
+# `reuse lint`, CI). The code and the documentation are MIT; the files
+# that are not are annotated below, each with the licence of its source
+# (texts in LICENSES/; docs/licences.md). When several annotations match
+# a file, the last one wins. tests/test_package.py reads this file: the
+# brainspresso package may hold no file under a licence that its metadata
+# does not declare, and each data package declares the licences of its
+# files.
+version = 1
+SPDX-PackageName = "brainspresso"
+SPDX-PackageSupplier = "Yaël Balbastre <yael.balbastre@gmail.com>"
+SPDX-PackageDownloadLocation = "https://github.com/balbasty/brainspresso"
+
+# --------------------------------------------------------------------------
+#   Everything: MIT (code, documentation, templates written for brainspresso,
+#   test fixtures)
+# --------------------------------------------------------------------------
+
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2023 Yaël Balbastre and the brainspresso contributors"
+SPDX-License-Identifier = "MIT"
+
+# --------------------------------------------------------------------------
+#   The brainspresso package: what is not MIT (declared in setup.cfg)
+# --------------------------------------------------------------------------
+
+# Data dictionaries of the OASIS-3 phenotypes: NACC UDS forms
+# documentation, Knight ADRC codebook, NHANES drug codes
+[[annotations]]
+path = "brainspresso/datasets/oasis/iii/templates/phenotype/**.json"
+SPDX-FileCopyrightText = [
+    "National Alzheimer's Coordinating Center (NACC), Uniform Data Set forms documentation",
+    "Knight Alzheimer Disease Research Center, Washington University in St. Louis",
+    "U.S. Centers for Disease Control and Prevention (NHANES), a work of the U.S. Government",
+]
+SPDX-License-Identifier = "LicenseRef-NACC-UDS"
+
+# READMEs that quote the fact sheet of their dataset (under a heading
+# that says so)
+[[annotations]]
+path = [
+    "brainspresso/datasets/indi/cobre/templates/README",
+    "brainspresso/datasets/oasis/i/templates/README",
+    "brainspresso/datasets/oasis/ii/templates/README",
+    "brainspresso/datasets/oasis/iii/templates/README",
+]
+SPDX-FileCopyrightText = [
+    "2023 Yaël Balbastre and the brainspresso contributors",
+    "Mind Research Network and University of New Mexico (COBRE fact sheet)",
+    "Washington University in St. Louis (OASIS fact sheets)",
+]
+SPDX-License-Identifier = "MIT AND LicenseRef-Fact-Sheet-Quotations"
+
+# Descriptions of the BIDS specification (not shipped in the package:
+# unused)
+[[annotations]]
+path = "brainspresso/utils/schemas/**"
+SPDX-FileCopyrightText = [
+    "2023 Yaël Balbastre and the brainspresso contributors",
+    "BIDS contributors (Brain Imaging Data Structure specification)",
+]
+SPDX-License-Identifier = "MIT AND CC-BY-4.0"
+
+# --------------------------------------------------------------------------
+#   brainspresso-data-open: licences that allow commercial use
+# --------------------------------------------------------------------------
+
+[[annotations]]
+path = [
+    "packages/brainspresso-data-open/src/brainspresso_data_open/ixi/IXI.xls",
+    "packages/brainspresso-data-open/src/brainspresso_data_open/ixi/bvals.txt",
+    "packages/brainspresso-data-open/src/brainspresso_data_open/ixi/bvecs.txt",
+]
+SPDX-FileCopyrightText = "IXI - Information eXtraction from Images (EPSRC GR/S21533/02)"
+SPDX-License-Identifier = "CC-BY-SA-3.0"
+
+[[annotations]]
+path = [
+    "packages/brainspresso-data-open/src/brainspresso_data_open/freesurfer/lut/*.txt",
+    "packages/brainspresso-data-open/src/brainspresso_data_open/freesurfer/LICENSE.txt",
+]
+SPDX-FileCopyrightText = "The General Hospital Corporation (MGH), Boston MA, USA (FreeSurfer)"
+SPDX-License-Identifier = "LicenseRef-FreeSurfer"
+
+[[annotations]]
+path = [
+    "packages/brainspresso-data-open/src/brainspresso_data_open/prime/madi700/*.tsv",
+    "packages/brainspresso-data-nc/pages/MADI@700.csv",
+]
+SPDX-FileCopyrightText = "MADI@700 (University of Bordeaux), PRIME-DE (INDI)"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --------------------------------------------------------------------------
+#   brainspresso-data-nc: non-commercial licences (or terms not verified)
+# --------------------------------------------------------------------------
+
+[[annotations]]
+path = "packages/brainspresso-data-nc/src/brainspresso_data_nc/fcon1000/*.tsv"
+SPDX-FileCopyrightText = "1000 Functional Connectomes Project (INDI) and its contributing sites"
+SPDX-License-Identifier = "LicenseRef-INDI-FCP-CC-BY-NC"
+
+[[annotations]]
+path = "packages/brainspresso-data-nc/src/brainspresso_data_nc/bullitt/*.tsv"
+SPDX-FileCopyrightText = "Elizabeth Bullitt, J Keith Smith, Weili Lin; CASILab, The University of North Carolina at Chapel Hill"
+SPDX-License-Identifier = "LicenseRef-Bullitt-CASILab"
+
+[[annotations]]
+path = "packages/brainspresso-data-nc/src/brainspresso_data_nc/abide/**.json"
+SPDX-FileCopyrightText = "Autism Brain Imaging Data Exchange (ABIDE I and II, INDI) and its contributing sites"
+SPDX-License-Identifier = "CC-BY-NC-SA-3.0"
+
+[[annotations]]
+path = [
+    "packages/brainspresso-data-nc/src/brainspresso_data_nc/prime/**.tsv",
+    "packages/brainspresso-data-nc/pages/*.csv",
+]
+SPDX-FileCopyrightText = "The contributors of the PRIME-DE collections (INDI)"
+SPDX-License-Identifier = "CC-BY-NC-SA-4.0"
+
+# (collections under a custom data usage agreement)
+[[annotations]]
+path = [
+    "packages/brainspresso-data-nc/src/brainspresso_data_nc/prime/carmen-lyon/*.tsv",
+    "packages/brainspresso-data-nc/src/brainspresso_data_nc/prime/nimh/*.tsv",
+    "packages/brainspresso-data-nc/src/brainspresso_data_nc/prime/nimh-ct/*.tsv",
+    "packages/brainspresso-data-nc/pages/carmen-lyon_participants.csv",
+    "packages/brainspresso-data-nc/pages/NIMH-L.csv",
+    "packages/brainspresso-data-nc/pages/NIMH-M.csv",
+]
+SPDX-FileCopyrightText = "The contributors of the PRIME-DE collections (INDI)"
+SPDX-License-Identifier = "LicenseRef-PRIME-DE-DUA"
+
+# (MADI@700, CC BY-SA 4.0, above: the last annotation that matches wins)
+[[annotations]]
+path = "packages/brainspresso-data-nc/pages/MADI@700.csv"
+SPDX-FileCopyrightText = "MADI@700 (University of Bordeaux), PRIME-DE (INDI)"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --------------------------------------------------------------------------
+#   Not packaged: protocol printouts, artwork
+# --------------------------------------------------------------------------
+
+[[annotations]]
+path = [
+    "printouts/**.pdf",
+    "printouts/**.nii",
+    "printouts/ABIDE2/**.txt",
+]
+SPDX-FileCopyrightText = "The providers of the datasets (see printouts/README.md)"
+SPDX-License-Identifier = "LicenseRef-Provider-Printouts"
+
+# BIDS mark (and file and folder glyphs) adapted from the BIDS logo
+[[annotations]]
+path = [
+    "docs/images/brainspresso-logo.svg",
+    "docs/images/brainspresso-logo-espresso.svg",
+    "docs/images/brainspresso-icon.svg",
+    "docs/images/brainspresso-favicon-32.png",
+    "docs/images/brainspresso-icon-180.png",
+    "docs/images/brainspresso-workflow.svg",
+    "overrides/.icons/brainspresso/icon.svg",
+]
+SPDX-FileCopyrightText = [
+    "2023 Yaël Balbastre and the brainspresso contributors",
+    "BIDS contributors (BIDS logo)",
+]
+SPDX-License-Identifier = "MIT AND CC-BY-4.0"
+
+[[annotations]]
+path = "docs/images/src/bids_mark.txt"
+SPDX-FileCopyrightText = "BIDS contributors (BIDS logo)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# (and the lettering: outlines of Inter ExtraBold)
+[[annotations]]
+path = [
+    "docs/images/brainspresso-wordmark.svg",
+    "docs/images/brainspresso-wordmark-light.svg",
+    "docs/images/brainspresso-wordmark-dark.svg",
+]
+SPDX-FileCopyrightText = [
+    "2023 Yaël Balbastre and the brainspresso contributors",
+    "BIDS contributors (BIDS logo)",
+    "The Inter Project Authors (Inter typeface)",
+]
+SPDX-License-Identifier = "MIT AND CC-BY-4.0 AND OFL-1.1"
+
+[[annotations]]
+path = "docs/images/src/wordmark.txt"
+SPDX-FileCopyrightText = "The Inter Project Authors (Inter typeface)"
+SPDX-License-Identifier = "OFL-1.1"

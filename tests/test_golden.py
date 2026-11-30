@@ -16,8 +16,17 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import golden  # noqa: E402
 
+#: Fixtures whose roasts read the data packages (`datasets.bundled`):
+#: with both installed, the outputs are the golden ones; without them,
+#: these are skipped (`requires_data`)
+NEEDS_DATA = {"abide1-nitrc", "abide1-xnat", "abide2", "bullitt", "ixi",
+              "oasis1", "oasis3", "prime", "prime-georgetown", "prime-sites",
+              "prime-utrecht"}
 
-@pytest.mark.parametrize("name", list(golden.CI_MATRIX))
+
+@pytest.mark.parametrize("name", [
+    pytest.param(name, marks=pytest.mark.requires_data)
+    if name in NEEDS_DATA else name for name in golden.CI_MATRIX])
 def test_golden(name, tmp_path):
     lines = golden.check({name: golden.CI_MATRIX[name]}, tmp_path)
     assert not lines, (

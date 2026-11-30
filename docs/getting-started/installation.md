@@ -33,6 +33,31 @@ says which.
 [PyYAML](https://pypi.org/project/PyYAML/) is optional: when installed,
 [configuration files](../guide/config.md) can also be written in YAML.
 
+## Data packages
+
+A few tables that roast uses (demographics, data dictionaries, FreeSurfer
+lookup tables) are not brainspresso's own: they keep the license of their
+source, so they are in two optional packages of the repository, split by
+what their licenses allow (see [Licences](../licences.md)):
+
+| Extra       | Package                  | Licenses |
+|-------------|--------------------------|----------|
+| `data-open` | `brainspresso-data-open` | allow commercial use (CC BY-SA, FreeSurfer) |
+| `data-nc`   | `brainspresso-data-nc`   | non-commercial use only (CC BY-NC-SA, INDI) |
+| `data`      | both                     | |
+
+They are not on PyPI yet: install them from GitHub (or from a checkout,
+`pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc`):
+
+```shell
+pip install "brainspresso-data-open @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-open"
+pip install "brainspresso-data-nc @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-nc"
+```
+
+Without them, brainspresso still runs: where a roast needs one of their
+tables, it writes what it can (for example a participants table that lists
+the subjects on disk only) and says which extra to install.
+
 ## Checking the installation
 
 ```shell

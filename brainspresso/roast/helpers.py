@@ -25,10 +25,11 @@ import os
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping
 
-from brainspresso.actions.action import Action, Fail
+from brainspresso.actions.action import Action, Fail, Note
 from brainspresso.actions.engine import Shard
 from brainspresso.actions.writers import CopyBytes, CopyJSON
 from brainspresso.convert import ConvertError
+from brainspresso.datasets.bundled import missing_note, template_missing
 from brainspresso.roast.context import RoastContext, as_list
 from brainspresso.roast.policy import SEEN
 from brainspresso.roast.tables import TableError
@@ -91,9 +92,11 @@ def copy_templates(
     """
     Copy metadata files found with `ctx.resource`.
 
-    `ctx.source` first, then the templates of the dataset: `CopyJSON`
-    for `*.json`, `CopyBytes` otherwise. A file found nowhere is a
-    `Fail`.
+    `ctx.source` first, then the templates of the dataset (then the
+    data package of the files moved out of them): `CopyJSON` for
+    `*.json`, `CopyBytes` otherwise. A file found nowhere is a `Fail`;
+    the files of a data package that is not installed (or too old) are
+    one `Note` that names its extra (`datasets.bundled`).
 
     Parameters
     ----------
@@ -117,14 +120,26 @@ def copy_templates(
         items = [(name, Path(dst)) for name, dst in names.items()]
     else:
         items = [(name, folder / name) for name in names]
+    bundled: dict[str, list[str]] = {}     # (package -> names missing)
     for name, dst in items:
         src = ctx.resource(name)
         if src is None:
+            package = template_missing(ctx.templates, str(name))
+            if package is not None:
+                bundled.setdefault(package, []).append(str(name))
+                continue
             yield Fail(f"{name} not found (in {ctx.source} or in the "
                        f"templates of the dataset)", name=dst.name, tag=tag)
             continue
         copy = CopyJSON if str(name).endswith(".json") else CopyBytes
         yield copy(src, dst, tag=tag)
+    # (files of a data package that is not installed: one note, not an
+    # error, `datasets.bundled`)
+    for package, names in bundled.items():
+        what = names[0] if len(names) == 1 else \
+            f"{len(names)} files ({', '.join(names)})"
+        yield Note(missing_note(package, what) + ": not written",
+                   name=Path(names[0]).name, tag=tag)
 
 
 def subject_shards(

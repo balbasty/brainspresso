@@ -1,0 +1,35 @@
+[build-system]
+# (PEP 639 metadata: `license` as an SPDX expression, `license-files`)
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brainspresso-data-nc"
+# (0.6.0: continues the numbering of brainspresso-prime-data, whose
+# tables it holds)
+version = "0.6.0"
+description = "Third-party tables for brainspresso, for non-commercial use only"
+readme = "README.md"
+# The code (`__init__.py`) is MIT; each folder of data is under the licence
+# of its source (README.md, `LICENCES` in `__init__.py`)
+license = "MIT AND CC-BY-NC-SA-3.0 AND CC-BY-NC-SA-4.0 AND LicenseRef-Bullitt-CASILab AND LicenseRef-INDI-FCP-CC-BY-NC AND LicenseRef-PRIME-DE-DUA"
+license-files = ["LICENSES/*.txt"]
+requires-python = ">=3.10"
+classifiers = [
+    "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Source = "https://github.com/balbasty/brainspresso"
+PRIME-DE = "https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+brainspresso_data_nc = [
+    "fcon1000/*.tsv",
+    "bullitt/*.tsv",
+    "abide/*/phenotype/*.json",
+    "prime/*/*.tsv",
+]

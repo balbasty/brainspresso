@@ -23,7 +23,7 @@ import traceback
 from contextlib import ExitStack
 from dataclasses import dataclass
 from enum import Enum as _Enum
-from logging import getLogger
+from logging import Logger, getLogger
 from os.path import lexists
 from pathlib import Path
 from types import GeneratorType
@@ -46,7 +46,8 @@ Kind = str
 
 __all__ = [
     "Action", "Claim", "Fail", "FileLike", "FilenameLike", "FilenamesLike",
-    "FilesLike", "IfExists", "IfExistsChoice", "Kind", "WrapAction",
+    "FilesLike", "IfExists", "IfExistsChoice", "Kind", "Note",
+    "WrapAction",
 ]
 
 
@@ -796,6 +797,39 @@ class Fail(Action):
         if self.mark:
             status['mark'] = self.mark
         yield status
+
+
+class Note(Fail):
+    """
+    An action that only reports something the user should know.
+
+    Not an error: a row of the display counted as done, its message
+    logged as a warning and kept in the notes of the run
+    (`engine.Report.notes`), e.g. a third-party table that is not
+    installed (`datasets.bundled.missing_note`).
+
+    Parameters
+    ----------
+    message : str
+        The note
+    name : str
+        Name shown in the display
+    tag : str
+        Progress group
+    logger : Logger, optional
+        The logger of the warning (default: that of this module)
+    """
+
+    def __init__(self, message: str, *, name: str = '', tag: str = None,
+                 logger: Logger | None = None):
+        super().__init__(message, name=name, tag=tag)
+        self.logger = logger
+
+    def __iter__(self) -> Iterator[dict]:
+        """Report the note."""
+        (self.logger or lg).warning(self.message)
+        self.outputs = []
+        yield {'status': 'done', 'message': self.message}
 
 
 class WrapAction(Action):

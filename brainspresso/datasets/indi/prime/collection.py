@@ -10,7 +10,8 @@ Every collection is served by one dataset class (`dataset.PrimeDataset`)
 and one roaster (`roaster.roast_prime`); the declarations are in
 `collections.py`, the sidecar templates a collection ships in
 `templates/<site>/`, its curated participants (and sessions) table in
-the brainspresso-prime-data package (`prime-data` extra, `data_tables`).
+a data package (`brainspresso-data-nc`, or `brainspresso-data-open` for a
+collection whose licence allows commercial use; `data_tables`).
 
 ```python
 ECNU = Collection(
@@ -38,6 +39,7 @@ from brainspresso.bids.repair import (
     reorder_entities,
     repair_name,
 )
+from brainspresso.datasets import bundled
 
 __all__ = [
     "ACCESS", "ANY", "AfniOutput", "BIDS_FOLDERS", "BUCKET_PREFIX",
@@ -45,8 +47,8 @@ __all__ = [
     "FILES",
     "INDI_PAGES", "JUNK", "KINDS", "LABEL", "LEVELS", "LICENCES",
     "PARTICIPANTS", "PRIME_DE", "Phenotype", "SUFFIX_KEYS", "TEMPLATES",
-    "UNITS", "DATA_EXTRA", "DATA_INSTALL", "DATA_PACKAGE", "DATA_VERSION",
-    "data_tables", "data_version", "missing_table", "shell_quote",
+    "UNITS", "DATA_FOLDER", "OPEN_LICENCES", "data_package", "data_tables",
+    "missing_table", "shell_quote",
 ]
 
 #: Folder of the collections in `s3://fcp-indi/data/Projects/`
@@ -150,28 +152,55 @@ LICENCES: Mapping[str, tuple[str, str, str]] = {
 }
 
 
-#: pip extra that installs the bundled tables (`brainspresso_prime_data`)
-DATA_EXTRA = "prime-data"
-#: How to install them
-DATA_INSTALL = ('pip install "brainspresso[prime-data]" (from a checkout: '
-                'pip install ./packages/brainspresso-prime-data)')
-#: What they are, in messages and help
-DATA_PACKAGE = f"the brainspresso-prime-data package (`{DATA_EXTRA}` extra)"
-#: Version of the data package with a table for every declared collection
-#: (that of the `prime-data` extra, `setup.cfg`)
-DATA_VERSION = "0.5.0"
+#: Licences of the collections whose curated tables allow commercial use
+#: (in brainspresso-data-open; the others: brainspresso-data-nc)
+OPEN_LICENCES = frozenset({"CC-BY-4.0", "CC-BY-SA-4.0"})
+#: Folder of the curated tables in the data packages (`prime/<site>/`)
+DATA_FOLDER = "prime"
 
 
-def data_version() -> str | None:
-    """Version of the installed data package (None: not installed)."""
-    if data_tables() is None:
-        return None
-    import brainspresso_prime_data  # noqa: PLC0415 (optional data)
-    # (0.1.0 had no `__version__`)
-    return getattr(brainspresso_prime_data, "__version__", "0.1.0")
+def data_package(licence: str) -> str:
+    """
+    The data package of the curated tables of a collection.
+
+    Parameters
+    ----------
+    licence : str
+        The SPDX licence of the collection
+
+    Returns
+    -------
+    {"open", "nc"}
+        `datasets.bundled.PACKAGES`: "open" for a licence that allows
+        commercial use (`OPEN_LICENCES`), else "nc"
+    """
+    return "open" if licence in OPEN_LICENCES else "nc"
 
 
-def missing_table(site: str, name: str = "participants") -> str:
+def data_tables(package: str = "nc") -> Path | None:
+    """
+    Folder of the curated tables in a data package (`prime/`).
+
+    The curated tables are under the licence of their collections, not
+    under that of brainspresso: they are in the data packages
+    (`datasets.bundled`), split by licence class.
+
+    Parameters
+    ----------
+    package : {"open", "nc"}
+        The data package
+
+    Returns
+    -------
+    Path | None
+        `<package>/prime/`; None if it is not installed
+    """
+    root = bundled.package_root(package)
+    return None if root is None else root / DATA_FOLDER
+
+
+def missing_table(site: str, name: str = "participants",
+                  package: str = "nc") -> str:
     """
     Why a bundled table is missing, and what to do (`page_tables` notes).
 
@@ -181,48 +210,16 @@ def missing_table(site: str, name: str = "participants") -> str:
         The collection
     name : str
         The table (`participants`, `sessions`)
+    package : {"open", "nc"}
+        The data package of the collection (`Collection.data_package`)
 
     Returns
     -------
     str
         "install it" without the data package; "upgrade it" when the
-        package installed has no such table
+        package installed has no such table (`bundled.missing_note`)
     """
-    version = data_version()
-    if version is None:
-        return (f"no {name} table from {DATA_PACKAGE} (install it with: "
-                f"{DATA_INSTALL})")
-    older = _version(version) < _version(DATA_VERSION)
-    return (f"brainspresso-prime-data {version} has no {name} table for "
-            f"{site}: upgrade it"
-            + (f" (brainspresso needs {DATA_VERSION} or later)" if older
-               else "")
-            + f" with: {DATA_INSTALL}")
-
-
-def _version(text: str) -> tuple[int, ...]:
-    """A version as numbers (`0.2.0` -> (0, 2, 0); others parts 0)."""
-    return tuple(int(p) if p.isdigit() else 0 for p in text.split(".")[:3])
-
-
-def data_tables() -> Path | None:
-    """
-    Folder of the bundled tables (the `brainspresso_prime_data` package).
-
-    The curated tables are under the licence of their collections
-    (CC BY-NC-SA 4.0), not under that of brainspresso: they are a
-    package of their own, the `prime-data` extra.
-
-    Returns
-    -------
-    Path | None
-        `brainspresso_prime_data/tables/`; None if it is not installed
-    """
-    try:
-        import brainspresso_prime_data  # noqa: PLC0415 (optional data)
-    except ImportError:
-        return None
-    return Path(str(brainspresso_prime_data.TABLES))
+    return bundled.missing_note(package, f"{name} table for {site}")
 
 
 @dataclass(frozen=True)
@@ -574,9 +571,9 @@ class Collection:
     default_task : str | None
         Task entity of the `func` files that have none (`rest`)
     phenotypes : tuple[Phenotype]
-        Its INDI page tables (none: the curated `<site>/participants.tsv`
-        of the brainspresso-prime-data package, `prime-data` extra, is
-        used)
+        Its INDI page tables (none: the curated
+        `prime/<site>/participants.tsv` of its data package,
+        `data_package`, is used)
     participants : {"page", "archive"}
         Where the participants table comes from: the page tables (else
         the bundled table), or the archive's own top-level
@@ -799,16 +796,26 @@ class Collection:
         return TEMPLATES / self.site
 
     @property
+    def data_package(self) -> str:
+        """
+        The data package of its curated tables (`datasets.bundled`).
+
+        "open" (brainspresso-data-open) for a licence that allows
+        commercial use, else "nc" (brainspresso-data-nc).
+        """
+        return data_package(self.licence)
+
+    @property
     def fallback(self) -> Path | None:
         """Its bundled participants table (None: no data package)."""
-        tables = data_tables()
+        tables = data_tables(self.data_package)
         return None if tables is None else \
             tables / self.site / "participants.tsv"
 
     @property
     def sessions_fallback(self) -> Path | None:
         """Its bundled sessions table (None: no data package)."""
-        tables = data_tables()
+        tables = data_tables(self.data_package)
         return None if tables is None else tables / self.site / "sessions.tsv"
 
     @property
@@ -1587,12 +1594,13 @@ class Collection:
                 "says of each subject).",
             ]
             return "\n".join(lines) + "\n"
+        package = bundled.describe(self.data_package)
         table = (
             "`participants.tsv` from the archive's own table (quoted cells "
             "repaired; else the table of the INDI page, else the curated "
-            f"copy of {DATA_PACKAGE})" if self.participants == "archive"
+            f"copy of {package})" if self.participants == "archive"
             else "`participants.tsv` from the table of the INDI page (else "
-            f"the curated copy of {DATA_PACKAGE})")
+            f"the curated copy of {package})")
         lines += [
             "", "## Conversion", "",
             "Converted by brainspresso (`bx " + self.name + " roast`) from "

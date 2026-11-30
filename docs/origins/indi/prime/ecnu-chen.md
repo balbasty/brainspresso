@@ -34,7 +34,7 @@ Subject labels have six digits (`sub-032279`).
 ## Conversion
 
 See [PRIME-DE](index.md#conversion). The INDI page has no participants table:
-the curated one (the `prime-data` extra) lists the subjects of the archive and
+the curated one (the `data-nc` extra) lists the subjects of the archive and
 their species. Every subject is male: the page says "Sex distribution: All
 male", which `participants.json` quotes as the source of the `sex` column.
 Ages and weights are only given as ranges, so they are `n/a`.

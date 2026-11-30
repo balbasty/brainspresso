@@ -46,8 +46,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[test]"
-          # curated PRIME-DE tables (a data package of its own)
-          pip install ./packages/brainspresso-prime-data
+          # third-party tables (packages of their own, split by licence
+          # class: `brainspresso.datasets.bundled`, docs/licences.md)
+          pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
       - name: Run pytest with coverage
         shell: bash
         # sys.monitoring makes tracing (almost) free, where the default
@@ -55,9 +56,9 @@ jobs:
         # tracer on Python < 3.12.
         env:
           COVERAGE_CORE: sysmon
-          # (the tests that need the curated PRIME-DE tables run, never
-          # skip: `tests/conftest.py`)
-          BRAINSPRESSO_REQUIRE_PRIME_DATA: "1"
+          # (the tests that need the data packages run, never skip:
+          # `tests/conftest.py`)
+          BRAINSPRESSO_REQUIRE_DATA: "1"
         run: |
           pytest -n auto --cov=brainspresso --cov-report=term \
             --cov-report=xml

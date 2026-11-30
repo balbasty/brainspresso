@@ -13,9 +13,11 @@ Each collection's `participants.tsv` has the columns `participant_id`,
    it (a note). Tables of `level="sessions"` give one row per session,
    written to `sub-<label>/sub-<label>_sessions.tsv`;
 2. else (a table missing, or that its map no longer reads; a note) the
-   curated table of the brainspresso-prime-data package (`prime-data`
-   extra), `<site>/participants.tsv` (and `sessions.tsv`;
-   `collection.data_tables`): already in the output format, written by
+   curated table of its data package (`Collection.data_package`:
+   brainspresso-data-nc, `data-nc` extra, or brainspresso-data-open for
+   an open licence), `prime/<site>/participants.tsv` (and
+   `sessions.tsv`; `collection.data_tables`): already in the output
+   format, written by
    `scripts/make_prime_phenotypes.py` from the page tables, or by hand
    from the page for the collections that have none, or whose tables
    are `curated` (fetched for provenance, never parsed: no note).
@@ -44,8 +46,8 @@ from pathlib import Path
 from typing import Iterable
 
 from brainspresso.bids.repair import repair_table, unquote
+from brainspresso.datasets.bundled import describe
 from brainspresso.datasets.indi.prime.collection import (
-    DATA_PACKAGE,
     LABEL,
     UNITS,
     Collection,
@@ -499,19 +501,21 @@ def _level(collection: Collection, source: Path, level: str,
         else collection.sessions_fallback
     if bundled is None or not bundled.is_file():
         # (one note: why the page tables are not used, and what is done)
+        package = collection.data_package
         if level == "participants":
-            what_now = (f"{missing_table(collection.site)}: the subjects "
-                        f"on disk are listed with their species only")
+            what_now = (f"{missing_table(collection.site, package=package)}"
+                        f": the subjects on disk are listed with their "
+                        f"species only")
         else:
-            what_now = (f"{missing_table(collection.site, 'sessions')}: "
-                        f"none written")
+            missing = missing_table(collection.site, "sessions", package)
+            what_now = f"{missing}: none written"
         tables.notes.append(f"{collection.name}: " + "; ".join(
             [*why, what_now]))
         return []
     tables.notes += [f"{collection.name}: {w}" for w in why]
     if maps:
         tables.notes.append(f"{collection.name}: the {what} table of "
-                            f"{DATA_PACKAGE} is used")
+                            f"{describe(collection.data_package)} is used")
     tables.inputs.append(bundled)
     expected = header(collection) if level == "participants" else \
         ["participant_id", *session_header(collection)]

@@ -25,11 +25,13 @@ from roast_utils import (
     raw_file,
     raw_tree,
     read_tsv,
+    template_file,
 )
 
 from brainspresso.bids.compost import retrim_tables
 from brainspresso.bids.layout import Layout
 from brainspresso.bids.tables import is_phenotype, trim_tables
+from brainspresso.datasets import bundled
 from brainspresso.datasets.indi.abide.ii import roaster, sites, tables
 from brainspresso.datasets.indi.abide.ii.dataset import ABIDE2
 from brainspresso.datasets.indi.abide.ii.roaster import roast
@@ -37,7 +39,7 @@ from brainspresso.datasets.indi.abide.ii.sites import TEMPLATES
 from brainspresso.datasets.indi.engine import format_tsv
 from brainspresso.roast import make_context
 from brainspresso.roast.sidecars import TemplateError
-from brainspresso.roast.tables import read_csv
+from brainspresso.roast.tables import numeric_columns, read_csv
 
 PHENOS = tables.PHENOTYPES
 PARTICIPANTS = tables.PARTICIPANTS
@@ -126,7 +128,8 @@ def original(root, name="participants.tsv"):
 
 
 def tpl(path):
-    return json.loads((TEMPLATES / path).read_text(encoding="utf-8"))
+    return json.loads(template_file(TEMPLATES, path).read_text(
+        encoding="utf-8"))
 
 
 def sidecar(root, path):
@@ -158,6 +161,7 @@ def test_roast_raw(root):
         == {**tpl("KUL/3/bold.json"), "TaskName": "rest"}
 
 
+@pytest.mark.requires_data_nc
 def test_roast_all(root):
     report = roast(root, display=False)
     assert not report.errors, report.errors
@@ -745,6 +749,7 @@ def test_archive_closed(root, monkeypatch):
     assert sorted(closed) == ["ABIDEII-KUL_3.tar.gz", "ABIDEII-NYU_1.tar.gz"]
 
 
+@pytest.mark.requires_data_nc
 def test_tarball_read_once(root, monkeypatch):
     """Members are read lazily (no listing first: one decompression)"""
     def listing(self):
@@ -839,6 +844,7 @@ def test_unreadable_template(root, content):
         in raw_tree(root)
 
 
+@pytest.mark.requires_data_nc
 def test_jobs(root):
     report = roast(root, jobs=2, display=False)
     assert not report.errors
@@ -863,6 +869,7 @@ def test_bucket_copy_not_roasted(root, caplog):
 #   Tables
 # ----------------------------------------------------------------------
 
+@pytest.mark.requires_data_nc
 def test_participants(root):
     report = roast(root, keys="meta", display=False)
     assert not report.errors
@@ -896,13 +903,14 @@ def test_participants_json_samples():
     assert meta["age"]["Units"] == "year"
 
 
+@pytest.mark.requires_data_nc
 def test_phenotype_names_are_bids():
     """Phenotype tables are named without `.` in their stem (`cbcl_1.5-5`
     is `cbcl_1p5-5`), each with its data dictionary"""
     assert "cbcl_1p5-5" in tables.PHENOTYPES
     for name in tables.PHENOTYPES:
         assert "." not in name
-        assert (TEMPLATES / "phenotype" / f"{name}.json").is_file()
+        assert template_file(TEMPLATES, f"phenotype/{name}.json").is_file()
 
 
 def make_old_cbcl(root):
@@ -926,6 +934,7 @@ def manifest_files(lay):
     return json.loads((lay.state / "manifest.json").read_text())["files"]
 
 
+@pytest.mark.requires_data_nc
 def test_renamed_phenotype_removed(root, caplog):
     """`cbcl_1.5-5` of an earlier roast: removed (pristine copy, table,
     dictionary, their manifest entries) by a roast that writes the
@@ -947,6 +956,7 @@ def test_renamed_phenotype_removed(root, caplog):
     assert (lay.phenotype / "cbcl_1p5-5.tsv").exists()
 
 
+@pytest.mark.requires_data_nc
 def test_renamed_phenotype_kept_without_pheno(root):
     """A roast that does not write the phenotypes (`--keys T1w`) leaves
     the old table alone (no new one would replace it)"""
@@ -957,6 +967,7 @@ def test_renamed_phenotype_kept_without_pheno(root):
     assert lay.original(Path(f"{old}.tsv")).exists()
 
 
+@pytest.mark.requires_data_nc
 def test_renamed_phenotype_edited_kept(root, caplog):
     """An edited `cbcl_1.5-5` table or dictionary is kept (warned); the
     pristine copy is removed, so that it is not derived again"""
@@ -970,6 +981,7 @@ def test_renamed_phenotype_edited_kept(root, caplog):
     assert caplog.text.count("edited since brainspresso wrote it") == 2
 
 
+@pytest.mark.requires_data_nc
 def test_renamed_phenotype_malformed(root, caplog):
     """A malformed leftover (a pristine copy that is not UTF-8) is
     warned about; the roast goes on"""
@@ -1094,6 +1106,7 @@ def test_csv_encoding_and_cells(tmp_path):
     assert read_csv(src / "ABIDEII-IP_1.csv").rows[0][1][0] == "29001"
 
 
+@pytest.mark.requires_data_nc
 def test_phenotypes(root):
     """Phenotype tables are written complete to `.brainspresso/orig/`
     and trimmed to the subjects on disk, as participants.tsv"""
@@ -1113,6 +1126,7 @@ def test_phenotypes(root):
     assert ids(raw_file(root, "participants.tsv")) == ["sub-29001"]
 
 
+@pytest.mark.requires_data_nc
 def test_phenotype_templates():
     """Every phenotype table has a data dictionary (legacy: 20 empty
     files, `rbsr5`/`rbsr6` named unlike their templates), and README is
@@ -1250,6 +1264,7 @@ def test_baseline_ignores_missing_ages(tmp_path, age):
     assert dict(zip(rows[0], rows[1]))["bmi"] == "base"
 
 
+@pytest.mark.requires_data_nc
 def test_missing_phenotypes(root):
     for path in (root / "sourcedata").glob("ABIDEII-*.csv"):
         path.unlink()
@@ -1368,6 +1383,7 @@ def test_site_template():
 #   Command line
 # ----------------------------------------------------------------------
 
+@pytest.mark.requires_data_nc
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_cli_layout(tmp_path, layout):
     root = make_source(tmp_path / "ABIDE-2")
@@ -1412,3 +1428,36 @@ def test_dataset_declares_the_roaster():
     assert "source" not in abide.groups("roast")
     assert abide.labels(["29001", "sub-0029002", "29003:29005"]) == {
         "29001", "29002", "29003", "29004"}
+
+
+def test_phenotypes_without_data_package(root, no_data):
+    """Without brainspresso-data-nc (the data dictionaries of the
+    phenotypes, CC BY-NC-SA 3.0): the tables without their dictionaries,
+    one note that names the `data-nc` extra, no error"""
+    report = roast(root, keys="pheno", display=False)
+    assert not report.errors
+    assert raw_tree(root) == {p for p in PHENO if p.endswith(".tsv")}
+    [note] = [m for _, _, m in report.notes]
+    assert "brainspresso-data-nc package (`data-nc` extra)" in note
+    assert "phenotype/srs.json" in note and "not written" in note
+
+
+@pytest.mark.requires_data_nc
+def test_phenotype_tables_same_without_data_package(tmp_path, monkeypatch):
+    """The phenotype tables are the same with or without brainspresso-
+    data-nc: their dictionaries (CC BY-NC-SA 3.0) declare no numeric
+    column (`roast.tables.numeric_columns`), so the tables need no
+    column type from them (else the types would belong in the core)"""
+    for name in PHENOS:
+        assert not numeric_columns(tpl(f"phenotype/{name}.json")), name
+    out = {}
+    for case in ("with", "without"):
+        if case == "without":
+            monkeypatch.setattr(bundled, "package_root", lambda p: None)
+        root = tmp_path / case / "ABIDE-2"
+        init_layout(root, "flat")
+        make_source(root)
+        assert not roast(root, keys="pheno", display=False).errors
+        out[case] = {p: original(root, f"phenotype/{p}.tsv").read_bytes()
+                     for p in PHENOS}
+    assert out["with"] == out["without"]

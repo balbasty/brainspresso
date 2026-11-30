@@ -119,15 +119,20 @@ The archives are already close to BIDS (`site-<name>/sub-<label>/ses-<label>/
 ### Curated tables
 
 The curated participants tables are under the license of their collections
-(CC BY-NC-SA 4.0; CC BY-SA 4.0 for MADI@700), not under that of brainspresso,
-so they are a package of their own, `brainspresso-prime-data` (the `prime-data` extra):
+(CC BY-NC-SA 4.0, or the data usage agreement of NIMH and CarMeN; CC BY-SA
+4.0 for MADI@700), not under that of brainspresso, so they are in the
+[data packages](../../../licences.md): `brainspresso-data-nc` (the `data-nc`
+extra, non-commercial) and `brainspresso-data-open` (the `data-open` extra:
+MADI@700). They replace `brainspresso-prime-data`, which (like the
+`prime-data` extra) installs both once they are published, not from a
+checkout:
 
 ```shell
-pip install ./packages/brainspresso-prime-data     # from a checkout
-pip install "brainspresso[prime-data]"              # once it is published
+pip install ./packages/brainspresso-data-nc ./packages/brainspresso-data-open  # from a checkout
+pip install "brainspresso[data]"        # once they are published
 ```
 
-Without it, a collection whose page table cannot be read lists the subjects
+Without them, a collection whose page table cannot be read lists the subjects
 on disk with their species only (and the facts its page gives for all of
 them, such as "all male"), with a note that names the extra.
 

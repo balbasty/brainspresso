@@ -19,8 +19,9 @@ Harvest: images from NITRC-IR (no login needed; the original tarballs
 of brain-development.org with `--source imperial`), saved in
 `IXI/sourcedata/IXI-{T1,T2,PD,MRA,DTI}/` with the file names of the
 original tarballs. NITRC-IR does not host `IXI.xls` (demographics):
-roast uses the copy shipped with brainspresso if there is none in
-`sourcedata/`. Roast: see `datasets/ixi/roaster.py`.
+roast uses the copy of the brainspresso-data-open package (`data-open`
+extra, CC BY-SA 3.0) if there is none in `sourcedata/`. Roast: see
+`datasets/ixi/roaster.py`.
 """
 
 KEYS = ("meta", "T1w", "T2w", "PDw", "angio", "dwi")

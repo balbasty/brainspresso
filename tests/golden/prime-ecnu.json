@@ -2,7 +2,7 @@
  "flat/default": {
   "files": {
    ".brainspresso/orig/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
-   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -25,7 +25,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -338,7 +338,7 @@
  "flat/keys-all": {
   "files": {
    ".brainspresso/orig/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
-   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -361,7 +361,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -859,7 +859,7 @@
  "flat/keys-meta": {
   "files": {
    ".brainspresso/orig/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
-   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
@@ -868,7 +868,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -929,7 +929,7 @@
  "flat/rerun": {
   "files": {
    ".brainspresso/orig/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
-   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -952,7 +952,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -1329,7 +1329,7 @@
  "flat/sidecars-only": {
   "files": {
    ".brainspresso/orig/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
-   "README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -1346,7 +1346,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -1622,7 +1622,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "rawbids/README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -1649,7 +1649,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -1970,7 +1970,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "rawbids/README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -1997,7 +1997,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -2515,7 +2515,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "50ffc6243dbe710959326f14338bd9a352ce9665e1ed4ff6269985431cb6a6b1",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "rawbids/README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "2285aed424ebc6f1a16bf32f159267838fae5a180c006ba95844680558a89ef4"
@@ -2528,7 +2528,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -2597,7 +2597,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "rawbids/README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -2624,7 +2624,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -3015,7 +3015,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
    "README": "675c18bcbec6def3a72bbaaa9b5ddf4303a427bdb0910511867d1b840682bf5a",
    "dataset_description.json": "19ab355f74982fb9aee7650c30354d758f66e249b39820ca88bec3146cc91e34",
-   "rawbids/README": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb",
+   "rawbids/README": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9",
    "rawbids/dataset_description.json": "97f0764b77e61e3d30e859eec4a7721dd269ffeefca1149e82179290d415d9e4",
    "rawbids/participants.json": "c97330d874b55c2522b6a4f2659e430aaffbd9a70db872b1bba216e9fb667356",
    "rawbids/participants.tsv": "27a91f3ad320e7057ab30c09d30ac7478f6e4cee79cec5b9fc00c17592cbf61b",
@@ -3036,7 +3036,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "89ce6a67fe19e9adee7feac0f4a836db445fc70fdf651f8055889318c0bfcfcb"
+     "sha256": "016ecb86ddc2b87629bcbe02efb4d5c1530d71a56bf2b6a38f5c4428ffb2b5b9"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",

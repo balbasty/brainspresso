@@ -8,10 +8,9 @@ import re
 import sys
 import zipfile
 from collections import Counter
-from pathlib import Path
 
 import pytest
-from roast_utils import LAYOUTS, read_tsv
+from roast_utils import LAYOUTS, data_file, read_tsv
 
 from brainspresso.actions import Fail, WriteText
 from brainspresso.bids.keys import KeyAliases
@@ -33,8 +32,8 @@ from brainspresso.roast.tables import (
     xls_date,
 )
 
-IXI_XLS = (Path(tables.__file__).parent.parent / "datasets" / "ixi"
-           / "templates" / "IXI.xls")
+# (brainspresso-data-open: the tests that read it need it)
+IXI_XLS = data_file("open", "ixi/IXI.xls")
 KEYS = KeyAliases({"meta": {}, "raw": {"anat": {"T1w"}}},
                   bids={"T1w": {"suffix": ["T1w"]}})
 
@@ -244,6 +243,7 @@ def test_read_xlsx_errors(tmp_path, monkeypatch):
         read_xlsx(path, extra="oasis2")
 
 
+@pytest.mark.requires_data_open
 def test_read_xls():
     """The IXI spreadsheet shipped with brainspresso"""
     pytest.importorskip("xlrd")

@@ -7,7 +7,7 @@
 printouts/** -text
 # The tables of the INDI pages, verbatim (their digests are in the
 # PRIME-DE declarations; some have CRLF)
-packages/brainspresso-prime-data/pages/** -text
+packages/brainspresso-data-nc/pages/** -text
 # Binary files
 *.nii binary
 *.gz binary

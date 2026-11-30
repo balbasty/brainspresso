@@ -23,6 +23,22 @@ are planned.
 pip install "brainspresso[all] @ git+https://github.com/balbasty/brainspresso"
 ```
 
+brainspresso is MIT. A few third-party tables that roast uses (IXI
+demographics, FreeSurfer lookup tables, ABIDE dictionaries, FCON1000, Bullitt
+and PRIME-DE participants tables) keep the license of their source, so they
+are in two optional packages, split by what their licenses allow:
+`brainspresso-data-open` (the `data-open` extra: commercial use allowed) and
+`brainspresso-data-nc` (the `data-nc` extra: non-commercial use only). Until
+they are on PyPI, install them from a checkout:
+
+```shell
+pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
+```
+
+Without them, roast still runs, with a note where a table is missing. See
+[Licences](https://balbasty.github.io/brainspresso/licences/) for what each
+installs, and what non-commercial means for you.
+
 ## Examples
 
 ```shell

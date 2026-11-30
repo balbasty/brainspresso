@@ -241,6 +241,7 @@ def raw(root: Path, site: str | None = None) -> Path:
 #   FCON1000
 # ----------------------------------------------------------------------
 
+@pytest.mark.requires_data_nc
 @pytest.mark.parametrize("layout", ["study", "flat"])
 def test_fcon1000_harvest(tmp_path, layout):
     bx("fcon1000", "harvest", tmp_path, "--site", "ICBM", "Atlanta",
@@ -317,6 +318,7 @@ def test_fcon1000_harvest(tmp_path, layout):
     assert Layout.detect(root).generated(bids / "participants.tsv").exists()
 
 
+@pytest.mark.requires_data_nc
 @pytest.mark.parametrize("site_layout,spelling", [
     ("study", "sites:study"), ("flat", "sites:flat"), ("flat", "alias"),
 ])
@@ -1087,3 +1089,20 @@ def test_repair_of_sidecars_that_are_not_utf8(tmp_path, caplog):
     assert bad.read_bytes() == bad_blob
     assert table.read_bytes() == table_blob
     assert caplog.text.count("not valid UTF-8") == 2
+
+
+@pytest.mark.parametrize("layout", ["study", "flat"])
+def test_fcon1000_without_data_package(tmp_path, caplog, no_data, layout):
+    """Without brainspresso-data-nc (the merged participants table, INDI
+    CC BY-NC): the subjects on disk with their site, a warning that names
+    the `data-nc` extra"""
+    bx("fcon1000", "harvest", tmp_path, "--site", "ICBM", "Atlanta",
+       "--layout", layout)
+    bids = raw(tmp_path / "FCON1000")
+    rows = table(bids / "participants.tsv")
+    assert rows[0] == ["participant_id", "site", "site_participant_id"]
+    assert sorted(r[:2] for r in rows[1:]) == [
+        ["sub-Atlanta00448", "Atlanta"], ["sub-Atlanta06870", "Atlanta"],
+        ["sub-ICBM00448", "ICBM"], ["sub-ICBM11111", "ICBM"],
+    ]
+    assert "brainspresso-data-nc package (`data-nc` extra)" in caplog.text

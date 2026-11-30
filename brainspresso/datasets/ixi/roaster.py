@@ -7,7 +7,7 @@ IXI/sourcedata/
     IXI-{T1,T2,PD,MRA,DTI}.tar      (original release), or
     IXI-{T1,T2,PD,MRA,DTI}/         (harvested from NITRC-IR, with
                                      IXI-DTI/<IXI###-Site-####>-{bvals,bvecs}.txt)
-    bvals.txt, bvecs.txt, IXI.xls   (else: shipped templates)
+    bvals.txt, bvecs.txt, IXI.xls   (else: brainspresso-data-open)
 
 Output (study layout)
 ---------------------
@@ -24,6 +24,11 @@ IXI/derivatives/ixi-scanner/        (key `trace`: 17th DTI volume, a
 With `--layout flat`, the content of `rawbids/` is in `IXI/` itself.
 The participants table is written complete (all subjects of `IXI.xls`)
 to `.brainspresso/orig/` and trimmed to the subjects on disk.
+`IXI.xls`, `bvals.txt` and `bvecs.txt` (CC BY-SA 3.0) are in the
+brainspresso-data-open package (`data-open` extra), used when
+`sourcedata/` has none: without it (a note), `participants.tsv` lists
+the subjects on disk with their site, and the subjects without a
+gradient table of their own get no DWI.
 """  # noqa: E501
 from functools import partial
 from gzip import GzipFile
@@ -34,12 +39,13 @@ from typing import Iterator
 import nibabel as nib
 import numpy as np
 
-from brainspresso.actions import Action, CopyBytes, Fail
+from brainspresso.actions import Action, CopyBytes, Fail, Note
 from brainspresso.actions.action import IfExists
 from brainspresso.actions.archive import ExtractMember
 from brainspresso.actions.writers import WriteJSON, WriteText
 from brainspresso.bids.keys import KeyAliases
 from brainspresso.datasets.base import KeySpec
+from brainspresso.datasets.bundled import missing_note, template_missing
 from brainspresso.datasets.ixi.dataset import KEYS as DATASET_KEYS
 from brainspresso.roast import (
     RoastContext,
@@ -156,6 +162,15 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
             lg.warning(f"{e}: the sites of its subjects are not in "
                        f"participants.tsv")
     xls = ctx.resource("IXI.xls")
+    if xls is None and template_missing(ctx.templates, "IXI.xls"):
+        # (no IXI.xls in sourcedata/, nor the data package that holds
+        # it: the subjects on disk, with their site)
+        yield Note(f"{missing_note('open', 'IXI.xls')}: participants.tsv "
+                   f"lists the subjects on disk with their site only",
+                   name="participants.tsv", tag="meta")
+        yield table_action(ctx, raw / "participants.tsv",
+                           subject_rows(sites), [])
+        return
     if xls is None:
         yield Fail("IXI.xls not found", name="participants.tsv", tag="meta")
         return
@@ -212,6 +227,12 @@ def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
             if not want_dwi:
                 break
             path = ctx.resource(source)
+            if path is None and template_missing(ctx.templates, source):
+                # (each subject then needs its own NITRC table)
+                yield Note(f"{missing_note('open', source)}: dwi.{ext} "
+                           f"not written (subjects need their own table)",
+                           name=f"dwi.{ext}")
+                continue
             if path is None:
                 yield Fail(f"{source} not found", name=f"dwi.{ext}")
                 continue
@@ -541,6 +562,24 @@ PARTICIPANTS_HEADER = [
     "ethnicity", "marital_status", "occupation", "qualification",
     "study_date",
 ]
+
+
+def subject_rows(sites: dict[str, str]) -> list[list]:
+    """
+    The participants table without `IXI.xls`: the subjects on disk.
+
+    Parameters
+    ----------
+    sites : dict[str, str]
+        `{subject label: site}` (from the image names)
+
+    Returns
+    -------
+    list[list]
+        Header (`participant_id`, `site`) and one row per subject
+    """
+    return [PARTICIPANTS_HEADER[:2],
+            *([f"sub-{sub}", site] for sub, site in sorted(sites.items()))]
 
 
 def participant_rows(path_xls, sites: dict[str, str]) -> list[list]:

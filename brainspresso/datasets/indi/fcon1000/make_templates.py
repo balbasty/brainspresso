@@ -6,12 +6,15 @@ Maintainer tool: build the FCON1000 templates from the bucket.
   state scan (HTTP range requests: only the first 64 KiB of each file
   is downloaded). The most common value of a site is used, and scans
   that differ are listed in `_repetition_times.tsv` (per subject).
-* `templates/_participants.tsv`: the site tables merged, with
-  harmonised columns (`age`, `sex`, `handedness`), the site and the
-  original label. Subjects that have images but no demographics are
-  listed too.
+* `fcon1000/participants.tsv` of the brainspresso-data-nc package
+  (`packages/brainspresso-data-nc/` of a checkout: the tables are under
+  the INDI licence, CC BY-NC, not brainspresso's): the site tables
+  merged, with harmonised columns (`age`, `sex`, `handedness`), the
+  site and the original label. Subjects that have images but no
+  demographics are listed too.
 
-Its outputs are committed, so users do not need to run it.
+Its outputs are committed, so users do not need to run it (from a
+checkout of brainspresso, which holds the data package).
 
     python -m brainspresso.datasets.indi.fcon1000.make_templates
 """
@@ -22,6 +25,7 @@ import io
 import re
 import zlib
 from collections import Counter, defaultdict
+from pathlib import Path
 
 import nibabel as nib
 
@@ -32,6 +36,10 @@ from brainspresso.sources import fcp
 
 PREFIX = f"{fcp.PROJECTS}/FCON1000/"
 OUT = TEMPLATES
+#: The merged participants table, in the data package of the checkout
+PARTICIPANTS = (Path(__file__).resolve().parents[4] / "packages"
+                / "brainspresso-data-nc" / "src" / "brainspresso_data_nc"
+                / "fcon1000" / "participants.tsv")
 # column name in the site tables -> harmonised name
 COLUMNS = {"handed": "handedness"}
 # Codes used for missing values in the site tables
@@ -143,8 +151,8 @@ async def main():
             })
     first = ["participant_id", "site", "site_participant_id",
              "age", "sex", "handedness"]
-    (OUT / "_participants.tsv").write_text(format_tsv(rows, first),
-                                           encoding="utf-8", newline="\n")
+    PARTICIPANTS.write_text(format_tsv(rows, first), encoding="utf-8",
+                            newline="\n")
     (OUT / "_sites.tsv").write_text(format_tsv(
         [{"site": s, "code": c, "repetition_time": site_tr[s],
           "participants": sum(r["site"] == s for r in rows)}

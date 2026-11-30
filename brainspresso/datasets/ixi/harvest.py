@@ -180,7 +180,7 @@ def sources() -> dict:
     return {
         "nitrc": NitrcIR(),
         "imperial": Imperial(),
-        # IXI.xls shipped with brainspresso (or put in sourcedata/)
+        # IXI.xls of brainspresso-data-open (or put in sourcedata/)
         "bundled": LocalSource(provides={"meta"}, name="bundled"),
     }
 

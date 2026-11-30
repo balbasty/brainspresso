@@ -2,7 +2,7 @@
  "flat/default": {
   "files": {
    ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
-   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
@@ -33,7 +33,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -388,7 +388,7 @@
  "flat/keys-all": {
   "files": {
    ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
-   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "derivatives/brain_extraction/README": "3bd98a92314f7a161109c2e1bfe55fd25beb31e27ec61416e2a378812eb630a6",
    "derivatives/brain_extraction/dataset_description.json": "d674c1f775828567420e9620dc4101371245b3e1d5b10e622de9e335e18bee9f",
@@ -449,7 +449,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -1394,7 +1394,7 @@
  "flat/keys-meta": {
   "files": {
    ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
-   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "participants.tsv": "f4e320d22f56cfceac84d17aadf1b0e835c5ffe27c9b95a856398a9952b3a315",
@@ -1405,7 +1405,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -1547,7 +1547,7 @@
  "flat/rerun": {
   "files": {
    ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
-   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
@@ -1578,7 +1578,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -1988,7 +1988,7 @@
  "flat/sidecars-only": {
   "files": {
    ".brainspresso/orig/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
-   "README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
@@ -2011,7 +2011,7 @@
    "files": {
     "README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "dataset_description.json": {
      "origin": "converted",
@@ -2315,7 +2315,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
    "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
    "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
-   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
@@ -2350,7 +2350,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -2743,7 +2743,7 @@
    "derivatives/versaflow/sub-m01/dwi/sub-m01_dwi.nii.gz": "gz:3eff5344b9f99b606239b69f8a4977f29a7196a37e8a37ca63938f1a2c9ea61f",
    "derivatives/versaflow/sub-m01/tracking/sub-m01_local.trk": "bb7cb11a81deed379c3ae9aa05670c486e8c0c1d46bdcdd7e73c7290cd347e33",
    "derivatives/versaflow/sub-m01/transformations/nmt/sub-m01_linear.mat": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
-   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
@@ -2834,7 +2834,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -3743,7 +3743,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
    "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
    "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
-   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "rawbids/participants.tsv": "f4e320d22f56cfceac84d17aadf1b0e835c5ffe27c9b95a856398a9952b3a315",
@@ -3758,7 +3758,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -3908,7 +3908,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
    "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
    "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
-   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
@@ -3943,7 +3943,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
@@ -4367,7 +4367,7 @@
    ".brainspresso/orig/rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
    "README": "5ad3b094ca16dcdb74f5d7c1a15bd0d2f6b2c7e617e1801b805a58daa2bbb17f",
    "dataset_description.json": "1eec99f30b53ad51970a8039332e0ae25bd672fe3671d53e4ec0eb4303ebe834",
-   "rawbids/README": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42",
+   "rawbids/README": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80",
    "rawbids/dataset_description.json": "471590128a6d88c649a7af273a5b767da05d94956e32cba15ed5785141f88a2d",
    "rawbids/participants.json": "b49b06dd1f051d37a0f0c17cdcdebae6f3fc034b9663e982fb39342372c783a6",
    "rawbids/participants.tsv": "5c913c4d1deba4ff795ee36a6b06c5a42d94d7a284eb8473e14fbc963050d42f",
@@ -4394,7 +4394,7 @@
     },
     "rawbids/README": {
      "origin": "converted",
-     "sha256": "b39b694d8ad527886d90a6f4a52ee4b1c27e6df6f9ecc09bec6ef10a67135f42"
+     "sha256": "e93ff8b45681e5374051afe79d028d3ce06dedf4f6f676843a922da39e3a5b80"
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",

@@ -21,11 +21,16 @@ from cli_utils import bx
 from roast_utils import LAYOUTS
 
 from brainspresso.bids.layout import Layout
+from brainspresso.datasets import bundled
 from brainspresso.datasets.ixi import roaster
 from brainspresso.download import DownloadManager
 
 # Templates of the installed package (CI tests the installed package)
 TEMPLATES = roaster.TEMPLATES
+# IXI.xls, bvals.txt, bvecs.txt: in brainspresso-data-open (CC BY-SA 3.0;
+# the tests that read them are marked `requires_data_open`)
+DATA = (bundled.package_root("open") or Path("brainspresso_data_open")) \
+    / "ixi"
 
 
 def nifti(shape, value) -> bytes:
@@ -227,7 +232,7 @@ def check_roast(root: Path, per_subject: bytes | None, layout: str,
     # canonical table at the dataset level (BIDS inheritance)
     assert {"dwi.bval", "dwi.bvec"} <= out
     if dataset is None:
-        dataset = (TEMPLATES / "bvals.txt").read_bytes()
+        dataset = (DATA / "bvals.txt").read_bytes()
     assert (raw / "dwi.bval").read_bytes() == dataset
     # per-subject table only when it differs from the canonical one
     if per_subject is None:
@@ -259,6 +264,7 @@ def test_roast_from_nitrc_folders(xnat, tmp_path, monkeypatch, layout):
     check_roast(root, per_subject=None, layout=layout, dataset=BVALS)
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_roast_bundled_metadata(xnat, tmp_path, layout):
     server, _ = xnat
@@ -312,6 +318,7 @@ def write_tarballs(src: Path):
                 tar.addfile(info, io.BytesIO(data))
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_roast_from_tarballs(xnat, tmp_path, layout):
     """The original tarballs are still supported"""
@@ -321,6 +328,7 @@ def test_roast_from_tarballs(xnat, tmp_path, layout):
     check_roast(root, per_subject=None, layout=layout)
 
 
+@pytest.mark.requires_data_open
 def test_roast_shards_in_processes(tmp_path):
     """One shard per modality, run in a process pool"""
     root = tmp_path / "IXI"
@@ -400,6 +408,7 @@ def outputs(root):
     return found, raw, files(drv) if drv.is_dir() else set()
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_dwi_duplicated_tar_member(tmp_path, layout):
     root = tmp_path / "IXI"
@@ -423,6 +432,7 @@ def test_dwi_differing_duplicates_fail(tmp_path):
     assert not (root / "sub-002/dwi/sub-002_dwi.nii.gz").exists()
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("layout", LAYOUTS)
 @pytest.mark.parametrize("extra,desc", [("geometric", "trace"),
                                         ("arithmetic", "powderavg")])
@@ -448,7 +458,7 @@ def test_dwi_derived_volume(tmp_path, layout, extra, desc):
     assert "*_dwimap" in (droot / ".bidsignore").read_text()
     assert "sub-002/dwi/sub-002_dwi.bval" not in raw
     assert (found.raw / "dwi.bval").read_bytes() == \
-        (TEMPLATES / "bvals.txt").read_bytes()
+        (DATA / "bvals.txt").read_bytes()
 
 
 def test_dwi_unrecognised_extra_volume(tmp_path):
@@ -460,6 +470,7 @@ def test_dwi_unrecognised_extra_volume(tmp_path):
     assert not (root / "sub-002/dwi/sub-002_dwi.nii.gz").exists()
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_dwi_16_volumes(tmp_path, layout):
     root = tmp_path / "IXI"
@@ -502,6 +513,7 @@ def reformat(data: bytes, sign: float = 1) -> bytes:
                    + "  \n" for row in rows).encode()
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_dwi_per_subject_table_same_as_canonical(tmp_path, layout):
     """A NITRC table numerically equal to the canonical one (here with
@@ -510,9 +522,9 @@ def test_dwi_per_subject_table_same_as_canonical(tmp_path, layout):
     make_dti(root, {
         **dti_files(),
         "IXI002-Guys-0828-bvals.txt":
-            reformat((TEMPLATES / "bvals.txt").read_bytes()),
+            reformat((DATA / "bvals.txt").read_bytes()),
         "IXI002-Guys-0828-bvecs.txt":
-            reformat((TEMPLATES / "bvecs.txt").read_bytes()),
+            reformat((DATA / "bvecs.txt").read_bytes()),
     })
     report = roast_dti(root, layout)
     assert not report.errors
@@ -521,14 +533,15 @@ def test_dwi_per_subject_table_same_as_canonical(tmp_path, layout):
     assert not any(p.startswith("sub-002/dwi/sub-002_dwi.bv") for p in raw)
 
 
+@pytest.mark.requires_data_open
 def test_dwi_per_subject_bvecs_negated(tmp_path):
     """A negated bvec table is a different table"""
     root = tmp_path / "IXI"
     make_dti(root, {
         **dti_files(),
-        "IXI002-Guys-0828-bvals.txt": (TEMPLATES / "bvals.txt").read_bytes(),
+        "IXI002-Guys-0828-bvals.txt": (DATA / "bvals.txt").read_bytes(),
         "IXI002-Guys-0828-bvecs.txt":
-            reformat((TEMPLATES / "bvecs.txt").read_bytes(), sign=-1),
+            reformat((DATA / "bvecs.txt").read_bytes(), sign=-1),
     })
     report = roast_dti(root, "flat")
     assert not report.errors
@@ -537,13 +550,14 @@ def test_dwi_per_subject_bvecs_negated(tmp_path):
     assert "sub-002/dwi/sub-002_dwi.bval" not in raw
 
 
+@pytest.mark.requires_data_open
 def test_dwi_subs_keep_dataset_table(tmp_path):
     """`--sub` does not change the dataset-level table"""
     root = tmp_path / "IXI"
     make_dti(root, dti_files())
     roaster.roast(root, sub=[999], layout="flat", display=False)
     assert (root / "dwi.bval").read_bytes() == \
-        (TEMPLATES / "bvals.txt").read_bytes()
+        (DATA / "bvals.txt").read_bytes()
     assert not (root / "sub-002").exists()
 
 
@@ -556,6 +570,7 @@ def test_dwi_table_mismatch_fail(tmp_path):
     assert any("has 3 entries" in e[2] for e in report.errors)
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_dwi_exclude_trace(tmp_path, layout):
     root = tmp_path / "IXI"
@@ -574,6 +589,7 @@ def test_dwi_exclude_trace(tmp_path, layout):
                for p in outputs(root)[2])
 
 
+@pytest.mark.requires_data_open
 def test_dwi_subs_prune_before_loading(tmp_path, monkeypatch):
     """Subjects dropped by `--sub` are not loaded"""
     root = tmp_path / "IXI"
@@ -588,6 +604,7 @@ def test_dwi_subs_prune_before_loading(tmp_path, monkeypatch):
     assert not (root / "sub-012").exists()
 
 
+@pytest.mark.requires_data_open
 def test_dwi_rerun_skip_does_not_classify(tmp_path, monkeypatch):
     root = tmp_path / "IXI"
     make_dti(root, dti_files())
@@ -634,6 +651,7 @@ def test_dwi_invalid_canonical_table(tmp_path):
     assert not (root / "dwi.bval").exists()
 
 
+@pytest.mark.requires_data_open
 def test_dwi_16_volumes_no_derivative(tmp_path):
     root = tmp_path / "IXI"
     make_dti(root, dti_files(count=16))
@@ -666,6 +684,7 @@ def test_roast_options_named():
         {"named": ["dwi", "trace"]}
 
 
+@pytest.mark.requires_data_open
 def test_missing_tarballs_not_named(tmp_path, caplog):
     """Without `--keys`, a missing tarball (no PD, no MRA) is an info
     line: the roast is complete"""
@@ -688,6 +707,7 @@ def test_missing_tarballs_named(tmp_path, keys):
     assert report.status == "partial"
 
 
+@pytest.mark.requires_data_open
 @pytest.mark.parametrize("named", [False, True])
 def test_missing_tarballs_cli(tmp_path, named):
     """The command line: its default `--keys` names nothing"""
@@ -741,3 +761,27 @@ def test_python_subs_paths(tmp_path):
         roaster.roast(root, keys={"T1w"}, sub=subs, json="no",
                       display=False)
         assert outputs(root)[1] == {"sub-012/anat/sub-012_T1w.nii.gz"}
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_roast_without_data_package(xnat, tmp_path, no_data, layout):
+    """Without brainspresso-data-open (IXI.xls, bvals.txt, bvecs.txt: CC
+    BY-SA 3.0) and none in sourcedata/: no error; participants.tsv lists
+    the subjects on disk with their site, the subjects keep their own
+    NITRC gradient tables, and the notes name the `data-open` extra"""
+    server, _ = xnat
+    root = tmp_path / "IXI"
+    harvest(server, root / "sourcedata")
+    report = roaster.roast(root, keys={"meta", "T1w", "T2w", "dwi"},
+                           layout=layout, display=False)
+    assert not report.errors
+    raw = Layout.detect(root).raw
+    assert (raw / "participants.tsv").read_text().splitlines() == [
+        "participant_id\tsite", "sub-002\tGuys", "sub-012\tHH"]
+    assert not (raw / "dwi.bval").exists()
+    assert (raw / "sub-002/dwi/sub-002_dwi.bval").read_bytes() == BVALS
+    notes = sorted(m for _, _, m in report.notes)
+    assert len(notes) == 3          # IXI.xls, bvals.txt, bvecs.txt
+    for note in notes:
+        assert "brainspresso-data-open package (`data-open` extra)" in note
+        assert "pip install" in note

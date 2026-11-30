@@ -31,10 +31,12 @@ by `--keys` and the sidecar templates, paths and hashes; so that an
 unchanged subject is skipped on a re-run). The
 source distributes scans incompletely (no MPRAGE for many subjects, see
 `participants.tsv`): a missing scan is an error only when `--keys`
-names its key (or a group above it). The participants table (a
-template transcribed from the PDF of the dataset) is written complete
-to `.brainspresso/orig/` and trimmed to the subjects on disk. DTI is not
-converted (no gradient table).
+names its key (or a group above it). The participants table
+(transcribed from the PDF of the dataset; in the brainspresso-data-nc
+package, `data-nc` extra, as its terms are not verified) is written
+complete to `.brainspresso/orig/` and trimmed to the subjects on disk;
+without the package (a note), it lists the subjects on disk only. DTI
+is not converted (no gradient table).
 """  # noqa: E501
 import csv
 import re
@@ -46,11 +48,13 @@ from brainspresso.actions import (
     Action,
     CopyBytes,
     Fail,
+    Note,
     WriteJSON,
 )
 from brainspresso.bids.keys import KeyAliases
 from brainspresso.convert import Convert
 from brainspresso.datasets.base import KeySpec
+from brainspresso.datasets.bundled import missing_note, template_missing
 from brainspresso.roast import (
     RoastContext,
     attempt,
@@ -373,6 +377,16 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
     yield from copy_templates(ctx, ["README", "dataset_description.json",
                                     "participants.json"])
     src = ctx.resource(PARTICIPANTS)
+    if src is None and template_missing(ctx.templates, PARTICIPANTS):
+        # (the table is in brainspresso-data-nc: without it, the
+        # subjects on disk)
+        yield Note(f"{missing_note('nc', 'participants table')}: "
+                   f"{PARTICIPANTS} lists the subjects on disk only",
+                   name=PARTICIPANTS, tag="meta")
+        rows = [["participant_id"],
+                *([f"sub-{label}"] for label in subject_folders(ctx))]
+        yield table_action(ctx, raw / PARTICIPANTS, rows, [])
+        return
     if src is None:
         yield Fail(f"{PARTICIPANTS} not found (in {ctx.source} or in the "
                    f"templates of the dataset)", name=PARTICIPANTS,

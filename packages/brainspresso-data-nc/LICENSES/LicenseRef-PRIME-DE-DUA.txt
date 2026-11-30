@@ -1,0 +1,26 @@
+LicenseRef-PRIME-DE-DUA: custom data usage agreements of PRIME-DE
+collections (INDI).
+
+Some collections of the PRIMatE Data Exchange (PRIME-DE), a resource of
+the International Neuroimaging Data-sharing Initiative (INDI,
+https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html), are shared
+under a custom data usage agreement (DUA) of their contributors instead
+of a Creative Commons licence: "Users must complete a data usage
+agreement (DUA) prior to gaining access to the data; contributors can
+customize the agreement as they see fit" (the INDI pages of the
+collections). In brainspresso, these are the collections of the National
+Institute of Mental Health (Leopold & Russ: `nimh`; Messinger:
+`nimh-ct`) and of the CarMeN laboratory of the Université de Lyon
+(`carmen-lyon`); the agreement of each is linked from its INDI page.
+
+The participants tables of these collections in brainspresso-data-nc
+(`prime/<site>/participants.tsv`) are derived from the tables published
+on their public INDI pages (`pages/` of the brainspresso repository holds
+them as fetched). Whether the agreement of a collection covers these
+public tables has not been verified: until it is, they are treated as
+subject to it, for non-commercial research use only, with attribution to
+the contributors of the collection, PRIME-DE and INDI (cite Milham et al.,
+An Open Resource for Non-human Primate Imaging, Neuron 100(1):61-74.e2,
+2018, doi:10.1016/j.neuron.2018.08.039).
+
+This file is not a copy of the agreements: their own terms apply.

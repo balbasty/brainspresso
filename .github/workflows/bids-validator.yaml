@@ -63,8 +63,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install ".[test]"
-          # curated PRIME-DE tables (a data package of its own)
-          pip install ./packages/brainspresso-prime-data
+          # third-party tables (packages of their own, split by licence
+          # class: `brainspresso.datasets.bundled`, docs/licences.md)
+          pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:

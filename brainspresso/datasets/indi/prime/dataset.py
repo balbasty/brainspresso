@@ -15,8 +15,8 @@ from typing import Annotated, Optional
 from cyclopts import Parameter
 
 from brainspresso.datasets.base import Dataset, KeySpec
+from brainspresso.datasets.bundled import describe
 from brainspresso.datasets.indi.prime.collection import (
-    DATA_PACKAGE,
     DERIVATIVES,
     Collection,
 )
@@ -359,6 +359,7 @@ class PrimeDataset(Dataset):
 
     def describe(self, command):
         """Help of roast."""
+        package = describe(self.collection.data_package)
         if command == "roast" and self.collection.kind == "derivative":
             c = self.collection
             return (
@@ -370,7 +371,7 @@ class PrimeDataset(Dataset):
                 "statistics of its sub-bricks; the labels of an atlas in "
                 "a `.tsv`). `participants.tsv` (species, and what the INDI "
                 "page says of each subject) is that of the derivative "
-                f"dataset, from the curated table of {DATA_PACKAGE}; the "
+                f"dataset, from the curated table of {package}; the "
                 "raw dataset has its README and description only."
             )
         if command == "roast":
@@ -390,7 +391,7 @@ class PrimeDataset(Dataset):
                 "keys, `TaskName`). `participants.tsv` (species, sex, age, "
                 f"weight) comes from {first}the table of the INDI page in "
                 "`sourcedata/phenotype/`, else from the curated copy of "
-                f"{DATA_PACKAGE}; it lists the subjects whose folder is on "
+                f"{package}; it lists the subjects whose folder is on "
                 "disk (all of them are in the pristine copy, "
                 "`.brainspresso/orig/`)."
                 + (f"\n\nThe derivatives of the archive (`--keys "
@@ -458,7 +459,7 @@ class PrimeDataset(Dataset):
             "the archive's own table" + (f" (else {pages})" if pages
                                          else "")
             if c.participants == "archive"
-            else pages or f"curated table of {DATA_PACKAGE}"))
+            else pages or f"curated table of {describe(c.data_package)}"))
         print(f"  INDI page: {c.url}")
 
 

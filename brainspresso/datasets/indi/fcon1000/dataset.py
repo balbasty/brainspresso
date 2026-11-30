@@ -32,6 +32,7 @@ from collections import defaultdict
 from logging import getLogger
 from pathlib import Path
 
+from brainspresso.datasets.bundled import bundled_table, missing_note
 from brainspresso.datasets.indi.dataset import project_dataset
 from brainspresso.datasets.indi.engine import (
     InlineEntry,
@@ -83,6 +84,8 @@ CODES = {
     "Taipei_b": "TaipeiB",
 }
 PIPELINE = "derivatives/fcon1000"
+#: The merged participants table, in brainspresso-data-nc
+PARTICIPANTS = "fcon1000/participants.tsv"
 
 
 def repetition_times() -> tuple[dict[str, float], dict[str, float]]:
@@ -118,8 +121,20 @@ class FCON1000(Project):
     )
 
     def participants(self, tables):
-        """Merged site tables (built by `make_templates.py`)"""
-        path = TEMPLATES / "_participants.tsv"
+        """
+        Merged site tables (built by `make_templates.py`).
+
+        In the brainspresso-data-nc package (`data-nc` extra; INDI, CC
+        BY-NC); without it (a warning), a table without rows, which
+        `complete_participants` fills with the subjects on disk and
+        their site.
+        """
+        path = bundled_table("nc", PARTICIPANTS)
+        if path is None:
+            lg.warning(f"{self.name}: {missing_note('nc', PARTICIPANTS)}: "
+                       f"participants.tsv lists the subjects on disk with "
+                       f"their site only")
+            return "participant_id\tsite\tsite_participant_id\n"
         return path.read_text(encoding="utf-8")
 
     def remap(self, items: list[Item]):

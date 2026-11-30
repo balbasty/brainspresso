@@ -44,7 +44,7 @@ from roast_utils import (
 from brainspresso.actions.state import read_task_states
 from brainspresso.bids.layout import BIDS_VERSION
 from brainspresso.bids.repair import ENTITY_ORDER, to_number
-from brainspresso.datasets import catalog
+from brainspresso.datasets import bundled, catalog
 from brainspresso.datasets.indi.prime import (
     collection as collection_module,
 )
@@ -81,7 +81,7 @@ roast = roaster.python_roast("ecnu")
 W = "site-ecnu"
 S1, S2, S3 = "032209", "032210", "032211"
 #: The curated tables, in messages
-PKG = "brainspresso-prime-data package (`prime-data` extra)"
+PKG = "brainspresso-data-nc package (`data-nc` extra)"
 
 #: A synthetic page table (not the real one: its digest differs)
 CSV = ("Subject ID,Age (years),Weight (kg),Sex\r\n"
@@ -816,10 +816,10 @@ def test_participants_without_page_table(tmp_path, capsys):
 
 
 def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
-    """Without the curated tables (the `prime-data` extra): the subjects
+    """Without the curated tables (the `data-nc` extra): the subjects
     on disk with their species (and the collection's defaults), one note
     that names the extra"""
-    monkeypatch.setattr(collection_module, "data_tables", lambda: None)
+    monkeypatch.setattr(bundled, "package_root", lambda package: None)
     assert ECNU.fallback is None
     root = tmp_path / "PRIME-DE" / "ecnu"
     init_layout(root, "flat")
@@ -848,43 +848,59 @@ def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.requires_prime_data
-@pytest.mark.parametrize("version,older", [("0.5.0", False),
-                                           ("0.4.0", True),
-                                           ("0.3.0", True),
-                                           ("0.2.0", True),
+@pytest.mark.parametrize("version,older", [("0.6.0", False),
+                                           ("0.7.0", False),
+                                           ("0.5.0", True),
                                            ("0.1.0", True)])
 def test_participants_data_package_without_the_table(
         tmp_path, monkeypatch, version, older):
     """The data package installed, but without the collection's table
     (an older package): the note says to upgrade it, not to install it"""
-    brainspresso_prime_data = pytest.importorskip("brainspresso_prime_data")
+    data_nc = pytest.importorskip("brainspresso_data_nc")
     monkeypatch.setattr(collection_module, "data_tables",
-                        lambda: tmp_path / "tables")
-    monkeypatch.setattr(brainspresso_prime_data, "__version__", version)
+                        lambda package="nc": tmp_path / "tables")
+    monkeypatch.setattr(data_nc, "__version__", version)
     tables = phenotype.page_tables(COLLECTIONS["ohsu"],
                                    tmp_path / "sourcedata")
     assert tables.participants == []
     [note] = tables.notes
-    assert f"brainspresso-prime-data {version} has no participants table " \
+    assert f"brainspresso-data-nc {version} has no participants table " \
         "for ohsu: upgrade it" in note
-    assert ("needs 0.5.0 or later" in note) == older
+    assert ("needs 0.6.0 or later" in note) == older
     assert "install it" not in note
 
 
-def test_data_package_version():
-    """The version of the data package is that of its pyproject.toml, the
-    one that brainspresso's `prime-data` extra requires"""
+@pytest.mark.parametrize("key", sorted(bundled.PACKAGES))
+def test_data_package_version(key):
+    """The version of a data package is that of its pyproject.toml, the
+    one that brainspresso's extra requires (`bundled.PACKAGES`)"""
+    package = bundled.PACKAGES[key]
     repo = Path(__file__).parents[1]
-    pyproject = (repo / "packages" / "brainspresso-prime-data" /
-                 "pyproject.toml").read_text(encoding="utf-8")
-    init = (repo / "packages" / "brainspresso-prime-data" / "src" /
-            "brainspresso_prime_data" / "__init__.py").read_text(
-                encoding="utf-8")
-    version = collection_module.DATA_VERSION
-    assert f'\nversion = "{version}"\n' in pyproject
-    assert f'\n__version__ = "{version}"\n' in init
-    assert f"brainspresso-prime-data>={version}\n" in \
+    folder = repo / package.folder
+    pyproject = (folder / "pyproject.toml").read_text(encoding="utf-8")
+    init = (folder / "src" / package.module / "__init__.py").read_text(
+        encoding="utf-8")
+    assert f'\nversion = "{package.version}"\n' in pyproject
+    assert f'\n__version__ = "{package.version}"\n' in init
+    assert (f"{package.extra} =\n    {package.distribution}>="
+            f"{package.version}\n") in \
         (repo / "setup.cfg").read_text(encoding="utf-8")
+
+
+def test_collections_data_package():
+    """The curated tables of a collection are in the data package of its
+    licence class: open (MADI@700, CC BY-SA 4.0) or non-commercial"""
+    assert COLLECTIONS["madi700"].data_package == "open"
+    assert {c.data_package for s, c in COLLECTIONS.items()
+            if s != "madi700"} == {"nc"}
+    repo = Path(__file__).parents[1] / "packages"
+    for site, c in COLLECTIONS.items():
+        package = bundled.PACKAGES[c.data_package]
+        other = bundled.PACKAGES["nc" if c.data_package == "open" else "open"]
+        mine = repo / package.distribution / "src" / package.module / "prime"
+        theirs = repo / other.distribution / "src" / other.module / "prime"
+        assert (mine / site / "participants.tsv").is_file(), site
+        assert not (theirs / site).exists(), site
 
 
 def test_participants_completed_from_disk(root):
@@ -1033,7 +1049,8 @@ def test_make_prime_phenotypes(tmp_path, monkeypatch, capsys):
     """The script writes the bundled table (data package) from a page
     table (`--force` for a table of another digest), `--check` compares
     it; it offers only the collections whose page table a map reads"""
-    monkeypatch.setattr(script, "TABLES", tmp_path / "tables")
+    monkeypatch.setattr(script, "tables",
+                        lambda site: tmp_path / "tables" / site)
     csv = tmp_path / "t.csv"
     csv.write_text(CSV, encoding="utf-8")
     assert script.main(["ecnu", str(csv)]) == 2
@@ -1593,9 +1610,9 @@ def test_tables_archive_missing(tmp_path, monkeypatch, capsys):
 #   Every collection: the page tables as fetched
 # ----------------------------------------------------------------------
 
-#: The tables of the INDI pages, verbatim (CC BY-NC-SA 4.0, with the
-#: curated tables: `packages/brainspresso-prime-data/pages/`)
-PAGES = Path(__file__).parents[1] / "packages" / "brainspresso-prime-data" \
+#: The tables of the INDI pages, verbatim (each under the licence of its
+#: collection, `packages/brainspresso-data-nc/pages/`; not installed)
+PAGES = Path(__file__).parents[1] / "packages" / "brainspresso-data-nc" \
     / "pages"
 
 

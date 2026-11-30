@@ -1,7 +1,9 @@
 [build-system]
 # Minimum requirements for the build system to execute.
+# (setuptools >= 77: PEP 639 metadata, `license_expression` and
+# `license_files` of setup.cfg)
 requires = [
-    "setuptools",
+    "setuptools>=77",
     "wheel",
 ]
 
@@ -37,7 +39,9 @@ convention = "numpy"
 "!brainspresso/{actions/**,bids/**,convert/**,freesurfer/actions.py,freesurfer/archive.py,download/**,grind/**,percolate/**,roast/**,sources/**,datasets/indi/cobre/**,datasets/base.py,datasets/options.py,datasets/catalog.py,datasets/register.py,datasets/compost.py,datasets/oasis/i/**,datasets/indi/abide/**,datasets/oasis/ii/**,datasets/bullitt/**,cli.py,config.py,errors.py,__main__.py}" = ["D"]
 
 [tool.codespell]
-skip = "*.git,*.pdf,*.lock,*/templates/*,*/lut/*,./build,*.egg-info"
+# (third-party texts, kept as they are: licences, tables of the data
+# packages)
+skip = "*.git,*.pdf,*.lock,*/templates/*,*/lut/*,./build,*.egg-info,*/LICENSES/*,*/brainspresso_data_*/*/*,*/freesurfer/LICENSE.txt"
 ignore-words = "codespell-ignore-words.txt"
 
 [tool.coverage.run]

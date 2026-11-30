@@ -1,0 +1,19 @@
+LicenseRef-Provider-Printouts: MRI protocol printouts of dataset
+providers.
+
+The printouts of `printouts/` (PDF and text exports of scanner
+protocols, scan parameter tables, and the headers of NIfTI images whose
+data were removed) are public documents published by the providers of
+the datasets (the sites of ABIDE-I, ABIDE-II and CoRR, and the INDI
+projects MPI-LEMON, NKI-RS, SALD and SLIM) on the INDI website
+(https://fcon_1000.projects.nitrc.org/indi/), or collected in the
+protocol2bids corpus (https://github.com/balbasty/protocol2bids). See
+`printouts/README.md` for the source of each file.
+
+They remain the property of their authors and are redistributed here
+unchanged, for documentation and reproducibility only. They are subject
+to the terms of their providers (ABIDE: Creative Commons
+Attribution-NonCommercial-ShareAlike 3.0; SALD and SLIM: Creative Commons
+Attribution-NonCommercial; MPI-LEMON: Open Data Commons PDDL; CoRR and
+NKI-RS: the INDI terms, non-commercial use). They are not part of any
+package built from this repository.

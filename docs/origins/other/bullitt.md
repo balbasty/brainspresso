@@ -55,6 +55,10 @@ The data is public on Kitware's Girder server and needs no account.
 * Many subjects have no MPRAGE, and some have no FLASH. A missing scan is an
   error only when its key is named with `--keys`.
 * `participants.tsv` is transcribed from the dataset's demographics document.
+  Its terms are not verified, so the transcription is in the
+  `brainspresso-data-nc` package (the `data-nc` extra, see
+  [Licences](../../licences.md)); without it, `participants.tsv` lists the
+  subjects on disk only.
   Subjects 100 to 109 are not described in it. The `notes` column records
   incidental findings and family relationships between subjects.
 * The diffusion series are not converted: their seven volumes are stacked

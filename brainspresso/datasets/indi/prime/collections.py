@@ -4,7 +4,7 @@ The PRIME-DE collections (`collection.Collection`), data only.
 Facts are from the INDI pages of the collections
 (`https://fcon_1000.projects.nitrc.org/indi/PRIME/<page>`), the table of
 collections of the PRIME-DE page (modalities), the tables of the pages
-(`packages/brainspresso-prime-data/pages/`, verbatim) and from the
+(`packages/brainspresso-data-nc/pages/`, verbatim) and from the
 listings of their archives (`tests/data/prime/<site>.txt`). The pilots
 (`ecnu`, `ecnu-chen`) and `rochester` were checked on full listings; the
 other collections on the first 32 MB of their archive only (the first

@@ -68,8 +68,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install ".[test]"
-          # curated PRIME-DE tables (a data package of its own)
-          pip install ./packages/brainspresso-prime-data
+          # third-party tables (packages of their own, split by licence
+          # class: `brainspresso.datasets.bundled`, docs/licences.md)
+          pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
           if [ -n "${{ inputs.cyclopts-version }}" ]; then
             pip install "cyclopts==${{ inputs.cyclopts-version }}"
           fi
@@ -95,10 +96,10 @@ jobs:
         # resolves to the installed package, not to the source tree.
         # Tests run in parallel, one process per CPU.
         working-directory: ${{ runner.temp }}
-        # (the tests that need the curated PRIME-DE tables run, never
-        # skip: `tests/conftest.py`)
+        # (the tests that need the data packages run, never skip:
+        # `tests/conftest.py`)
         env:
-          BRAINSPRESSO_REQUIRE_PRIME_DATA: "1"
+          BRAINSPRESSO_REQUIRE_DATA: "1"
         run: |
           python -c "import brainspresso; print(brainspresso.__file__)"
           pytest "$GITHUB_WORKSPACE/tests" -n auto

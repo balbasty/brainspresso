@@ -19,6 +19,7 @@ from roast_utils import (
     raw_file,
     raw_tree,
     read_tsv,
+    template_file,
 )
 
 from brainspresso.actions import CopyJSON
@@ -97,7 +98,7 @@ def original(root, name="participants.tsv"):
 
 
 def tpl(path):
-    return json.loads((TEMPLATES / path).read_text())
+    return json.loads(template_file(TEMPLATES, path).read_text())
 
 
 def sidecar(root, path):
@@ -172,12 +173,14 @@ def test_roast_filters(root):
         not in raw_tree(root)
 
 
+@pytest.mark.requires_data_nc
 def test_roast_all(root):
     report = roast(root, display=False)
     assert not report.errors
     assert raw_tree(root) == RAW | META | PHENO
 
 
+@pytest.mark.requires_data_nc
 def test_meta(root):
     roast(root, keys={"meta"}, display=False)
     assert raw_tree(root) == META | PHENO
@@ -200,6 +203,7 @@ def test_meta(root):
         == tpl("phenotype/adir.json")
 
 
+@pytest.mark.requires_data_nc
 def test_pheno_only(root):
     """`--keys pheno`: phenotypes, without the dataset files"""
     roast(root, keys={"pheno"}, display=False)
@@ -305,6 +309,7 @@ def test_participants_bad_rows(root, caplog):
     assert caplog.text.count("row skipped") == 2
 
 
+@pytest.mark.requires_data_nc
 def test_missing_phenotypes(root):
     for path in (root / "sourcedata").glob("phenotypic_*.csv"):
         path.unlink()
@@ -402,6 +407,7 @@ def test_missing_sidecar_template(root, monkeypatch):
     assert len(report.errors) == 3
 
 
+@pytest.mark.requires_data_nc
 def test_tarball_read_once(root, monkeypatch):
     """Members are read lazily (no listing first: one decompression)"""
     def listing(self):
@@ -473,6 +479,7 @@ def test_subjects_pruned_before_extraction(root, monkeypatch):
     assert extracted == ["Caltech/0051457/session_1/anat_1/mprage.nii.gz"]
 
 
+@pytest.mark.requires_data_nc
 def test_jobs(root):
     report = roast(root, jobs=2, display=False)
     assert not report.errors
@@ -504,6 +511,7 @@ def test_bucket_copy(tmp_path):
 #   Command line
 # ----------------------------------------------------------------------
 
+@pytest.mark.requires_data_nc
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_cli_layout(tmp_path, layout):
     root = make_source(tmp_path / "ABIDE-1")

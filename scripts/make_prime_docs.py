@@ -10,7 +10,7 @@ python scripts/make_prime_docs.py --check    # exit 1 if a page differs
 One page per collection of `PAGES` (`docs/origins/indi/prime/<site>.md`;
 the pilots `ecnu` and `ecnu-chen` have pages written by hand): the facts
 of its declaration (`collections.py`), the species of its page table
-(`packages/brainspresso-prime-data/pages/`), its contents from the
+(`packages/brainspresso-data-nc/pages/`), its contents from the
 listing of its archive (`tests/data/prime/<site>.txt`, a sample of its
 first members for most collections), and the notes below (archive size,
 what the conversion repairs).
@@ -35,7 +35,7 @@ from brainspresso.datasets.indi.prime.phenotype import (  # noqa: E402
 
 DOCS = ROOT / "docs" / "origins" / "indi" / "prime"
 #: The tables of the INDI pages, verbatim
-TABLES = ROOT / "packages" / "brainspresso-prime-data" / "pages"
+TABLES = ROOT / "packages" / "brainspresso-data-nc" / "pages"
 #: Listings of the archives (names of their members)
 LISTINGS = ROOT / "tests" / "data" / "prime"
 

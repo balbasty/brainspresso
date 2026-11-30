@@ -367,6 +367,7 @@ def add_freesurfer(root):
              })
 
 
+@pytest.mark.requires_data_open
 def test_freesurfer(root):
     """FreeSurfer trees: derivative sub-layout with its own sourcedata"""
     add_freesurfer(root)

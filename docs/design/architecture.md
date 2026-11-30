@@ -2217,15 +2217,18 @@ collection follows (r57):
   is hidden while it is shown), from `Report.notes` (the actions done
   with a message: those of shards in worker processes, and those that
   a skipped shard replays from its task record, `notes`).
-* **Curated tables** (owner decision): CC BY-NC-SA 4.0 content, so a
-  data package of its own in this repository,
-  `packages/brainspresso-prime-data/` (`brainspresso_prime_data`, its own
-  licence file), the `prime-data` extra, excluded from the brainspresso
-  package (`test_package`); CI installs it from the checkout. Without
-  it: the subjects on disk with their species and `defaults`, and one
-  note naming the extra. `scripts/make_prime_phenotypes.py` writes them
-  from the page tables (only the collections with one table a map
-  reads).
+* **Curated tables** (owner decision): under the licence of their
+  collection, so in the data packages of this repository (r65:
+  `datasets/bundled.py`), `prime/<site>/` of `brainspresso-data-nc`
+  (CC BY-NC-SA 4.0 and the data usage agreements, the `data-nc` extra)
+  or of `brainspresso-data-open` (MADI@700, CC BY-SA 4.0, the
+  `data-open` extra; `Collection.data_package`), excluded from the
+  brainspresso package (`test_package`); CI installs both from the
+  checkout (`brainspresso-prime-data` 0.5.0 held them all until r65).
+  Without them: the subjects on disk with their species and
+  `defaults`, and one note naming the extra.
+  `scripts/make_prime_phenotypes.py` writes them from the page tables
+  (only the collections with one table a map reads).
 * **Derivatives and encrypted collections** (r64). `kind="derivative"`
   (georgetown): `afni_name` (the name of the derivative dataset) and
   `afni` (`AfniOutput`: an AFNI dataset of each subject, its key, BIDS
@@ -4832,3 +4835,59 @@ up as an XPASS failure once fixed (then drop the marker).
   `derivatives`; georgetown declares its space as r63's `spaces`
   (`orig` -> its underlay: `spatial_reference`) and `width=None`;
   `wrapper=ANY` lives in `unwrap`; `COLLECTIONS` stays sorted by site.
+* r65: licensing of the packages. Third-party data leaves the
+  brainspresso package for two data packages of the repository, split
+  by licence class: `packages/brainspresso-data-open/`
+  (`brainspresso_data_open` 0.1.0, the `data-open` extra; `MIT AND
+  CC-BY-SA-3.0 AND CC-BY-SA-4.0 AND LicenseRef-FreeSurfer`: IXI's
+  `IXI.xls`, `bvals.txt`, `bvecs.txt`; the FreeSurfer lookup tables,
+  with the full FreeSurfer licence prefaced as its Part B 1(b) asks, in
+  `freesurfer/LICENSE.txt`; the MADI@700 table) and
+  `packages/brainspresso-data-nc/` (`brainspresso_data_nc` 0.6.0, the
+  `data-nc` extra, continuing the numbering of
+  `brainspresso-prime-data`; `MIT AND CC-BY-NC-SA-3.0 AND
+  CC-BY-NC-SA-4.0 AND LicenseRef-Bullitt-CASILab AND
+  LicenseRef-INDI-FCP-CC-BY-NC AND LicenseRef-PRIME-DE-DUA`: the FCON1000
+  participants table, the Bullitt one (terms not verified: treated as
+  non-commercial), the ABIDE phenotype dictionaries, the other PRIME-DE
+  tables, and `pages/`, the test fixtures). `brainspresso-prime-data`
+  0.6.0 is an empty package that requires both (upgrading removes the
+  0.5.0 module; brainspresso reads only the new ones), and the
+  `prime-data` extra is an alias of `data` (both: MADI@700 is open).
+  `datasets/bundled.py`: `PACKAGES` (distribution, module, extra,
+  required version), `bundled_table(package, path)` (a path or None),
+  `missing_note` ("install it", or "upgrade it" with the version
+  brainspresso needs: the PRIME `missing_table` generalised),
+  `TEMPLATES` (templates folders whose files moved, with their
+  patterns): `RoastContext.resource` finds them in the package after
+  `sourcedata/` and the templates (`template_resource`), and
+  `copy_templates` turns those it cannot find into one `Note`
+  (`actions.Note`: a done row with a message, the generic form of the
+  PRIME roaster's) instead of a `Fail`. Fallbacks without a package
+  (a note naming the extra, no error): IXI participants with the
+  subjects on disk and their site, no dataset-level gradient table
+  (subjects keep theirs); Bullitt participants with the subjects on
+  disk; FCON1000 participants with the subjects and their site (a
+  warning); ABIDE phenotype tables without dictionaries; FreeSurfer
+  derivatives without their `atlas-*_dseg.tsv` (`lookup.missing_luts`;
+  `write_lookup` raises `MissingLookup`); PRIME as before. What stays
+  in the core: the OASIS-3 phenotype dictionaries (NACC UDS forms, the
+  Knight ADRC codebook, NHANES drug codes: `LicenseRef-NACC-UDS`, owner
+  decision) and the README templates of COBRE and OASIS-1/2/3, which
+  quote their fact sheets (`LicenseRef-Fact-Sheet-Quotations`);
+  `utils/schemas/` (unused; BIDS specification text, CC BY 4.0) is no
+  longer shipped. Core metadata: PEP 639 in setup.cfg
+  (`license_expression = MIT AND LicenseRef-NACC-UDS AND
+  LicenseRef-Fact-Sheet-Quotations`, `license_files`; build requirement
+  `setuptools>=77`, the licence classifier dropped). `LICENSES/` and
+  `REUSE.toml` cover the repository (code and documentation MIT; data,
+  printouts and artwork their own), `reuse lint` (6.3.0) in the lint
+  workflow; `test_package` checks that the shipped files of each package
+  are under the licences its metadata declares (from REUSE.toml).
+  Tests: `BRAINSPRESSO_REQUIRE_DATA` (the former
+  `BRAINSPRESSO_REQUIRE_PRIME_DATA` still read), markers
+  `requires_data_open`, `requires_data_nc`, `requires_data` (and
+  `requires_prime_data`: both), fixture `no_data` (the fallbacks of each
+  moved table). Goldens unchanged, but for the README of the PRIME-DE
+  collections, which names the data package of the curated table.
+  `docs/licences.md`.

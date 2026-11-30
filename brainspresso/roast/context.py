@@ -29,6 +29,7 @@ from brainspresso.bids.layout import (
     Layout,
     resolve_layout,
 )
+from brainspresso.datasets.bundled import template_resource
 
 __all__ = ["JsonPolicy", "RoastContext", "as_list", "make_context"]
 
@@ -212,13 +213,16 @@ class RoastContext(Context):
         -------
         Path | None
             From `ctx.source` if there, else from the templates shipped
-            with the dataset, else None (copying None is an error;
+            with the dataset, else from the data package that holds the
+            files moved out of these templates (third-party tables:
+            `datasets.bundled.template_resource`), else None (copying
+            None is an error, or a note for a file of a data package;
             `roast.copy_templates` reports it)
         """
         for folder in (self.source, self.templates):
             if folder is not None and (Path(folder) / name).exists():
                 return Path(folder) / name
-        return None
+        return template_resource(self.templates, str(name))
 
     def accepts(self, kind: Kind) -> bool:
         """

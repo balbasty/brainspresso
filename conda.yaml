@@ -12,5 +12,8 @@ dependencies:
   - openpyxl
   - git             # pip installs brainfilter from git
   - pip:
+    # (brainspresso itself and its data packages, from a checkout:
+    # `pip install -e . ./packages/brainspresso-data-open
+    # ./packages/brainspresso-data-nc`; docs/licences.md)
     - pyout
     - brainfilter @ git+https://github.com/balbasty/brainfilter@8f868a78451b9030e625bdf973f53e7107686e96

@@ -125,17 +125,20 @@ class FCON1000(Project):
         Merged site tables (built by `make_templates.py`).
 
         In the brainspresso-data-nc package (`data-nc` extra; INDI, CC
-        BY-NC); without it (a warning), a table without rows, which
-        `complete_participants` fills with the subjects on disk and
-        their site.
+        BY-NC); without it (`participants_missing`), a table without
+        rows, which `complete_participants` fills with the subjects on
+        disk and their site.
         """
         path = bundled_table("nc", PARTICIPANTS)
         if path is None:
-            lg.warning(f"{self.name}: {missing_note('nc', PARTICIPANTS)}: "
-                       f"participants.tsv lists the subjects on disk with "
-                       f"their site only")
             return "participant_id\tsite\tsite_participant_id\n"
         return path.read_text(encoding="utf-8")
+
+    def participants_missing(self):
+        """The merged table is in brainspresso-data-nc (None: installed)."""
+        if bundled_table("nc", PARTICIPANTS) is not None:
+            return None
+        return missing_note("nc", "merged participants table")
 
     def remap(self, items: list[Item]):
         # Runs: a subject whose rest scans are split across `func`,

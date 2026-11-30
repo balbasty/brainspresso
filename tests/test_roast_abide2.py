@@ -31,6 +31,7 @@ from roast_utils import (
 from brainspresso.bids.compost import retrim_tables
 from brainspresso.bids.layout import Layout
 from brainspresso.bids.tables import is_phenotype, trim_tables
+from brainspresso.datasets import bundled
 from brainspresso.datasets.indi.abide.ii import roaster, sites, tables
 from brainspresso.datasets.indi.abide.ii.dataset import ABIDE2
 from brainspresso.datasets.indi.abide.ii.roaster import roast
@@ -38,7 +39,7 @@ from brainspresso.datasets.indi.abide.ii.sites import TEMPLATES
 from brainspresso.datasets.indi.engine import format_tsv
 from brainspresso.roast import make_context
 from brainspresso.roast.sidecars import TemplateError
-from brainspresso.roast.tables import read_csv
+from brainspresso.roast.tables import numeric_columns, read_csv
 
 PHENOS = tables.PHENOTYPES
 PARTICIPANTS = tables.PARTICIPANTS
@@ -1439,3 +1440,24 @@ def test_phenotypes_without_data_package(root, no_data):
     [note] = [m for _, _, m in report.notes]
     assert "brainspresso-data-nc package (`data-nc` extra)" in note
     assert "phenotype/srs.json" in note and "not written" in note
+
+
+@pytest.mark.requires_data_nc
+def test_phenotype_tables_same_without_data_package(tmp_path, monkeypatch):
+    """The phenotype tables are the same with or without brainspresso-
+    data-nc: their dictionaries (CC BY-NC-SA 3.0) declare no numeric
+    column (`roast.tables.numeric_columns`), so the tables need no
+    column type from them (else the types would belong in the core)"""
+    for name in PHENOS:
+        assert not numeric_columns(tpl(f"phenotype/{name}.json")), name
+    out = {}
+    for case in ("with", "without"):
+        if case == "without":
+            monkeypatch.setattr(bundled, "package_root", lambda p: None)
+        root = tmp_path / case / "ABIDE-2"
+        init_layout(root, "flat")
+        make_source(root)
+        assert not roast(root, keys="pheno", display=False).errors
+        out[case] = {p: original(root, f"phenotype/{p}.tsv").read_bytes()
+                     for p in PHENOS}
+    assert out["with"] == out["without"]

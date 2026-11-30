@@ -16,19 +16,11 @@ by what their licenses allow.
 | `brainspresso-data-open` | `data-open` | CC BY-SA 3.0, CC BY-SA 4.0, FreeSurfer Software License | IXI demographics and gradient tables, FreeSurfer lookup tables, PRIME-DE MADI@700 participants table |
 | `brainspresso-data-nc` | `data-nc` | CC BY-NC-SA 3.0, CC BY-NC-SA 4.0, CC BY-NC (INDI), PRIME-DE data usage agreements, Bullitt (terms not verified) | FCON1000 and Bullitt participants tables, ABIDE phenotype dictionaries, PRIME-DE participants tables |
 
-The `data` extra installs both. The `prime-data` extra (and the
-`brainspresso-prime-data` package, now empty) are kept for compatibility:
-they install both too.
+The data packages are not on PyPI yet: install them from a checkout of the
+repository,
 
 ```shell
-pip install "brainspresso[data-open]"      # licenses that allow commercial use
-pip install "brainspresso[data]"           # both: non-commercial use only
-```
-
-The data packages are not on PyPI yet: from a checkout of the repository,
-
-```shell
-pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
+pip install ./packages/brainspresso-data-nc ./packages/brainspresso-data-open
 ```
 
 or from GitHub,
@@ -36,6 +28,18 @@ or from GitHub,
 ```shell
 pip install "brainspresso-data-open @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-open"
 pip install "brainspresso-data-nc @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-nc"
+```
+
+Once they are published, the extras install them: `data-open` (licenses
+that allow commercial use), `data-nc` (non-commercial use only) and `data`
+(both). The `prime-data` extra and the `brainspresso-prime-data` package
+(now empty) are kept for compatibility and install both too; they only
+resolve once the data packages are on PyPI (from a checkout, install the two
+folders above instead).
+
+```shell
+pip install "brainspresso[data-open]"      # once published
+pip install "brainspresso[data]"           # once published
 ```
 
 Each package carries the full text of its licenses (in its

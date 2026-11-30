@@ -214,6 +214,16 @@ class Project:
         """
         return None
 
+    def participants_missing(self) -> str | None:
+        """
+        Why `participants` lists the subjects only (None: it does not).
+
+        A table that comes from a data package that is not installed
+        (`datasets.bundled.missing_note`): `harvest.prepare` warns once
+        per run, and refuses `--where`, which could select nobody.
+        """
+        return None
+
     def remap(self, items: list[Item]) -> Iterator[tuple[str, Item]]:
         """Map bucket objects to local paths (several per item allowed)"""
         subjects: dict[Site, set[str]] = {}

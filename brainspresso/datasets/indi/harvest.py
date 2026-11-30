@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import copy
+from logging import getLogger
 from typing import Iterable
 
 from brainspresso.actions.runlock import run_lock
@@ -36,6 +37,8 @@ from brainspresso.datasets.indi.engine import (
 )
 from brainspresso.errors import UsageError
 from brainspresso.roast.hosted import harvest_hosted
+
+lg = getLogger(__name__)
 
 #: Sub-folder of `sourcedata/` for the pristine metadata of the bucket
 FOLDER = "fcp-indi"
@@ -73,6 +76,14 @@ def prepare(
     tables = asyncio.run(fetch_tables(project.tables))
     participants = project.participants(tables)
     where = list(where or [])
+    missing = project.participants_missing()
+    if where and missing is not None:
+        # (a table of the subjects only would select nobody)
+        raise UsageError(f"--where is not available for {project.name}: "
+                         f"{missing}")
+    if missing is not None:
+        lg.warning(f"{project.name}: {missing}: participants.tsv lists the "
+                   f"subjects on disk with their site only")
     if where:
         if participants is None:
             raise UsageError(

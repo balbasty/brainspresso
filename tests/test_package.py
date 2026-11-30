@@ -178,6 +178,13 @@ def test_package_data():
     assert "packages = []" in prime_data
     assert '"brainspresso-data-nc>=0.6.0"' in prime_data
     assert '"brainspresso-data-open>=0.1.0"' in prime_data
+    # (it resolves only once they are on PyPI: the README says so, and
+    # how to install them from a checkout)
+    shim = (repo / "packages" / "brainspresso-prime-data" / "README.md"
+            ).read_text(encoding="utf-8")
+    assert "only resolves once both packages are published" in shim
+    assert ("pip install ./packages/brainspresso-data-nc "
+            "./packages/brainspresso-data-open") in shim
     for name in CATALOG:
         folder = load(name).template_dir
         if folder is not None and name != "natview":     # (none)

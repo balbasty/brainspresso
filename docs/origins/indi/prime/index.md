@@ -123,8 +123,9 @@ The curated participants tables are under the license of their collections
 4.0 for MADI@700), not under that of brainspresso, so they are in the
 [data packages](../../../licences.md): `brainspresso-data-nc` (the `data-nc`
 extra, non-commercial) and `brainspresso-data-open` (the `data-open` extra:
-MADI@700). They replace `brainspresso-prime-data`, whose `prime-data` extra
-installs both:
+MADI@700). They replace `brainspresso-prime-data`, which (like the
+`prime-data` extra) installs both once they are published, not from a
+checkout:
 
 ```shell
 pip install ./packages/brainspresso-data-nc ./packages/brainspresso-data-open  # from a checkout

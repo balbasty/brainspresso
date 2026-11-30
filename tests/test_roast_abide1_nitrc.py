@@ -29,6 +29,7 @@ from brainspresso.datasets.indi.abide.i.dataset import ABIDE1
 from brainspresso.datasets.indi.abide.i.roaster import roast
 from brainspresso.datasets.indi.abide.i.sites import TEMPLATES
 from brainspresso.roast import sidecars
+from brainspresso.roast.tables import numeric_columns
 
 PHENOS = tables.PHENOTYPES
 COLS = list(dict.fromkeys(
@@ -562,3 +563,12 @@ def test_shared_table_changes(tmp_path, caplog):
     row = dict(zip(rows[0], rows[1]))
     assert (row["fiq"], row["med_name"]) == ("n/a", "Fran\xe7ais")
     assert "not UTF-8, read as cp1252" in caplog.text
+
+
+@pytest.mark.requires_data_nc
+def test_phenotype_dictionaries_declare_no_types():
+    """The phenotype tables of ABIDE-I are the same with or without
+    brainspresso-data-nc: their dictionaries (CC BY-NC-SA 3.0) declare no
+    numeric column (`roast.tables.numeric_columns`)"""
+    for name in tables.PHENOTYPES:
+        assert not numeric_columns(tpl(f"phenotype/{name}.json")), name

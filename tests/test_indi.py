@@ -505,6 +505,7 @@ def test_fcon1000_prunes_listing(tmp_path):
     assert not any("derivatives" in p for p in REQUESTS)
 
 
+@pytest.mark.requires_data_nc
 def test_fcon1000_where(tmp_path):
     bx("fcon1000", "harvest", tmp_path, "--site", "ICBM",
        "--where", "site==ICBM", "age>=30", "--dry-run")
@@ -1105,4 +1106,18 @@ def test_fcon1000_without_data_package(tmp_path, caplog, no_data, layout):
         ["sub-Atlanta00448", "Atlanta"], ["sub-Atlanta06870", "Atlanta"],
         ["sub-ICBM00448", "ICBM"], ["sub-ICBM11111", "ICBM"],
     ]
-    assert "brainspresso-data-nc package (`data-nc` extra)" in caplog.text
+    # (one warning per run)
+    assert caplog.text.count(
+        "brainspresso-data-nc package (`data-nc` extra)") == 1
+
+
+def test_fcon1000_where_without_data_package(tmp_path, capsys, no_data):
+    """`--where` without brainspresso-data-nc: an error that names the
+    extra, not a selection of nobody"""
+    with pytest.raises(SystemExit):
+        app(["fcon1000", "harvest", str(tmp_path), "--site", "ICBM",
+             "--where", "age>=30", "--dry-run"])
+    err = capsys.readouterr().err
+    assert "--where is not available for fcon1000" in err
+    assert 'pip install "brainspresso[data-nc]"' in err
+    assert not (tmp_path / "FCON1000").exists()

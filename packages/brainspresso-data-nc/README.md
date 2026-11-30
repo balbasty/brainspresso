@@ -11,7 +11,9 @@ Without them, brainspresso still runs, with a note where a table is missing
 This package replaces `brainspresso-prime-data` (0.5.0 and earlier), whose
 tables it holds (its numbering continues: 0.6.0); `brainspresso-prime-data`
 0.6.0 is an empty package that installs this one and
-`brainspresso-data-open` (which holds the MADI@700 table, CC BY-SA 4.0).
+`brainspresso-data-open` (which holds the MADI@700 table, CC BY-SA 4.0),
+once both are on PyPI (from a checkout: `pip install
+./packages/brainspresso-data-nc ./packages/brainspresso-data-open`).
 
 | Folder | Contents | Licence | Used by |
 |--------|----------|---------|---------|

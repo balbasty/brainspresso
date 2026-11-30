@@ -4890,4 +4890,13 @@ up as an XPASS failure once fixed (then drop the marker).
   `requires_prime_data`: both), fixture `no_data` (the fallbacks of each
   moved table). Goldens unchanged, but for the README of the PRIME-DE
   collections, which names the data package of the curated table.
-  `docs/licences.md`.
+  `docs/licences.md`. Review of #64: without `data-nc`, FCON1000 refuses
+  `--where` (`Project.participants_missing`: a `UsageError` naming the
+  extra, not a selection of nobody) and warns once per run
+  (`indi.harvest.prepare`); without `data-open`, IXI's missing gradient
+  tables are one note and the subjects without a table of their own
+  skip their DWI (an invalid table is still an error); the ABIDE
+  dictionaries declare no numeric column, so the phenotype tables are
+  the same with or without `data-nc` (tested); the
+  `brainspresso-prime-data` shim resolves only once the data packages
+  are on PyPI (its README, docs/licences.md).

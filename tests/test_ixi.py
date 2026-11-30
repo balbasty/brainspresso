@@ -630,9 +630,16 @@ def test_dwi_keys_trace_only(tmp_path):
                    "sub-002/dwi/sub-002_desc-trace_dwimap.json"}
 
 
-def test_dwi_invalid_canonical_table(tmp_path):
+@pytest.mark.parametrize("data", ["installed", "missing"])
+def test_dwi_invalid_canonical_table(tmp_path, request, data):
     """An invalid dataset-level table is one error; subjects with their
-    own NITRC table are still roasted, the others fail"""
+    own NITRC table are still roasted, the others fail (also when the
+    other table, bvecs.txt, is missing with brainspresso-data-open: an
+    invalid table is an error, not a note)"""
+    if data == "missing":
+        request.getfixturevalue("no_data")
+    elif bundled.package_root("open") is None:
+        pytest.skip("brainspresso_data_open not installed")
     root = tmp_path / "IXI"
     make_dti(root, {
         **dti_files(count=16), **dti_files("IXI012-HH-1211", count=16),
@@ -781,7 +788,27 @@ def test_roast_without_data_package(xnat, tmp_path, no_data, layout):
     assert not (raw / "dwi.bval").exists()
     assert (raw / "sub-002/dwi/sub-002_dwi.bval").read_bytes() == BVALS
     notes = sorted(m for _, _, m in report.notes)
-    assert len(notes) == 3          # IXI.xls, bvals.txt, bvecs.txt
+    assert len(notes) == 2          # IXI.xls; bvals.txt and bvecs.txt
     for note in notes:
         assert "brainspresso-data-open package (`data-open` extra)" in note
-        assert "pip install" in note
+        assert 'pip install "brainspresso[data-open]"' in note
+
+
+def test_roast_tarballs_without_data_package(tmp_path, no_data):
+    """The original tarballs without brainspresso-data-open (and without
+    bvals.txt/bvecs.txt in sourcedata/): no gradient table at all, so
+    the DWI are skipped, with one note that names the extra; not one
+    error per subject"""
+    root = tmp_path / "IXI"
+    write_tarballs(root / "sourcedata")
+    report = roaster.roast(root, keys={"T1w", "T2w", "dwi"},
+                           display=False)
+    assert not report.errors
+    out = files(Layout.detect(root).raw)
+    assert "sub-002/anat/sub-002_T1w.nii.gz" in out
+    assert not [p for p in out if "dwi" in p]
+    [note] = [m for _, _, m in report.notes]
+    assert "no bvals.txt and bvecs.txt from the brainspresso-data-open " \
+        "package" in note
+    assert 'pip install "brainspresso[data-open]"' in note
+    assert "DWI of the subjects without a table of their own" in note

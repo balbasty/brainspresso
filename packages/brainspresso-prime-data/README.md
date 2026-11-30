@@ -10,15 +10,18 @@ packages split by licence class:
 * [`brainspresso-data-open`](../brainspresso-data-open): MADI@700 (CC BY-SA
   4.0).
 
-This package (0.6.0) is empty: it only installs both, so that
+This package (0.6.0) is empty: it only requires both, so that
 `pip install -U brainspresso-prime-data` keeps every table. It holds no
 module (`brainspresso_prime_data` 0.5.0 is removed by the upgrade): brainspresso
 reads the tables from `brainspresso_data_nc` and `brainspresso_data_open`.
-Install them instead:
+
+**It only resolves once both packages are published on PyPI.** Until then,
+installing it (or the `prime-data` extra) from a checkout fails on its
+requirements: install the two data packages instead,
 
 ```shell
-pip install "brainspresso[data]"                  # both (or data-nc, data-open)
 pip install ./packages/brainspresso-data-nc ./packages/brainspresso-data-open   # from a checkout
+pip install "brainspresso[data]"                  # once published (or data-nc, data-open)
 ```
 
 The `prime-data` extra of brainspresso is kept as an alias of `data`.

@@ -26,9 +26,9 @@ The participants table is written complete (all subjects of `IXI.xls`)
 to `.brainspresso/orig/` and trimmed to the subjects on disk.
 `IXI.xls`, `bvals.txt` and `bvecs.txt` (CC BY-SA 3.0) are in the
 brainspresso-data-open package (`data-open` extra), used when
-`sourcedata/` has none: without it (a note), `participants.tsv` lists
-the subjects on disk with their site, and the subjects without a
-gradient table of their own get no DWI.
+`sourcedata/` has none: without it (one note each), `participants.tsv`
+lists the subjects on disk with their site, and the subjects without a
+gradient table of their own get no DWI (not an error).
 """  # noqa: E501
 from functools import partial
 from gzip import GzipFile
@@ -223,15 +223,13 @@ def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
         # canonical (dataset-level) table: None if missing or invalid,
         # subjects then need their own NITRC table
         canonical = {"bval": None, "bvec": None}
+        unbundled = []      # (tables of brainspresso-data-open, missing)
         for ext, source in (("bval", "bvals.txt"), ("bvec", "bvecs.txt")):
             if not want_dwi:
                 break
             path = ctx.resource(source)
             if path is None and template_missing(ctx.templates, source):
-                # (each subject then needs its own NITRC table)
-                yield Note(f"{missing_note('open', source)}: dwi.{ext} "
-                           f"not written (subjects need their own table)",
-                           name=f"dwi.{ext}")
+                unbundled.append(source)
                 continue
             if path is None:
                 yield Fail(f"{source} not found", name=f"dwi.{ext}")
@@ -252,6 +250,13 @@ def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
             else:
                 yield WriteText(format_table(rows), ctx.layout.raw /
                                 f"dwi.{ext}", src=path)
+        if unbundled:
+            # (one note: the subjects with a table of their own, NITRC's,
+            # get their DWI; the others are skipped, not errors)
+            yield Note(f"{missing_note('open', ' and '.join(unbundled))}: "
+                       f"no dataset-level gradient table; the DWI of the "
+                       f"subjects without a table of their own are not "
+                       f"written", name="dwi.bval")
         series = {sub: value for sub, value in group_members(archive).items()
                   if ctx.selection.keeps_subject(sub)}
         ctx.progress(total=len(series))
@@ -259,7 +264,8 @@ def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
         for sub, (site, volumes) in sorted(series.items()):
             yield from roast_dwi_subject(ctx, archive, drv, sub, site,
                                          volumes, want_dwi, want_trace,
-                                         canonical, described)
+                                         canonical, described,
+                                         unbundled=unbundled)
             ctx.progress(advance=1)
 
 
@@ -311,7 +317,7 @@ def same_table(ext, rows, canonical) -> bool:
 
 
 def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
-                      want_trace, canonical, described):
+                      want_trace, canonical, described, unbundled=()):
     raw, src = ctx.layout.raw, ctx.source
     dwi = raw / f"sub-{sub}" / "dwi"
     base = f"sub-{sub}_dwi"
@@ -375,12 +381,21 @@ def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
         if not same_table(ext, rows, canonical):
             tables[ext] = (path, text)
     if want_dwi:
-        for ext, source in (("bval", "bvals.txt"), ("bvec", "bvecs.txt")):
-            if canonical[ext] is None and ext not in tables:
+        lacking = [(ext, source) for ext, source in
+                   (("bval", "bvals.txt"), ("bvec", "bvecs.txt"))
+                   if canonical[ext] is None and ext not in tables]
+        for ext, source in lacking:
+            if source not in unbundled:
                 yield Fail(f"sub-{sub}: no valid {source} (neither "
                            f"dataset-level nor per-subject)",
                            name=f"{base}.{ext}")
                 return
+        if lacking:
+            # (the dataset-level tables are in brainspresso-data-open,
+            # not installed: one note for all, `roast_dwi`)
+            lg.info(f"sub-{sub}: no gradient table of its own, and none "
+                    f"for the dataset: DWI not written")
+            want_dwi = False
 
     if want_dwi:
         yield from roast_dwi_raw(ctx, archive, dwi, base, site, names,

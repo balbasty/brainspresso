@@ -28,7 +28,10 @@ the migration (docs/design/p8-brainfilter-migration.md, section 4):
 8. `grouped`: sbref, m0scan, magnitudes and mrsref come with their
    recordings (`associated=True`);
 9. `glob`: glob labels are accepted (a draw with globs is compared with
-   the former selection of the labels they match).
+   the former selection of the labels they match);
+10. `exclude-sub-top`: a top-level sidecar, of no subject, is kept under
+    `--exclude-sub` when the other filters match it, whatever the listing
+    holds (review of #9).
 
 (Change 7, the OpenNeuro token, is not a selection change.) A difference
 in no class fails.
@@ -279,6 +282,10 @@ def classify(kwargs: dict, what: str, path: str, old, new,
         return None
     if system:
         return "meg-system"
+    if new and not old and "/" not in path and sel.exclude_sub \
+            and not sel.sub:
+        # a top-level sidecar has no subject: `exclude_sub` keeps it
+        return "exclude-sub-top"
     if sel.include:
         # metadata that `include` matches, and what comes along with it
         # (the other parts of a recording, a group); metadata that the
@@ -434,7 +441,7 @@ CASES = [
 
 #: The classes of section 4 (`classify`), and "glob", a draw with globs
 CLASSES = {"blood", "include", "companion", "roast-sidecar", "meg-system",
-           "two-valued", "grouped", "glob"}
+           "two-valued", "grouped", "glob", "exclude-sub-top"}
 
 
 def unexplained(found: Counter) -> list:
@@ -465,7 +472,7 @@ def test_fuzz_finds_every_class():
     for kwargs, listing in list(draws())[:500]:
         found.update(compare(kwargs, listing))
     assert {"blood", "include", "companion", "roast-sidecar", "meg-system",
-            "grouped", "glob"} <= set(found)
+            "grouped", "glob", "exclude-sub-top"} <= set(found)
 
 
 # ----------------------------------------------------------------------

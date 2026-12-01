@@ -381,9 +381,8 @@ def _filter_for(
     """
     Build the `BidsFilter` of a selection (`_key`), without `exclude`.
 
-    `exclude_sub` keeps the files of the other subjects only: a file of no
-    subject (a top-level sidecar) does not match it, as it does not match
-    `sub`, and comes along with the files it applies to.
+    `exclude_sub` drops the files of its subjects: a file of no subject (a
+    top-level sidecar) matches it, whatever the listing holds.
 
     Parameters
     ----------
@@ -396,11 +395,7 @@ def _filter_for(
     datatype, suffix : bool
         Keep the datatype and suffix filters
     """
-    from brainfilter import (  # noqa: PLC0415 (startup time of bx --help)
-        BidsFilter,
-        Missing,
-        Not,
-    )
+    from brainfilter import BidsFilter, Not  # noqa: PLC0415 (startup time of bx --help)
 
     sub, exclude_sub, ses, datatypes, suffixes, task, inc, _, ents = key
     entities = {k: sorted(v) for k, v in ents}
@@ -415,12 +410,12 @@ def _filter_for(
     extra = []
     if sub and exclude_sub and any(map(_is_glob, sub | exclude_sub)):
         entities["sub"] = sorted(sub)
-        extra.append(BidsFilter(sub=Not([*sorted(exclude_sub), Missing])))
+        extra.append(BidsFilter(sub=Not(sorted(exclude_sub))))
     elif sub:
         # (an empty difference keeps nothing, not everything)
         entities["sub"] = sorted(sub - exclude_sub) or Not(set())
     elif exclude_sub:
-        entities["sub"] = Not([*sorted(exclude_sub), Missing])
+        entities["sub"] = Not(sorted(exclude_sub))
     out = BidsFilter(
         entities=entities or None,
         datatype=sorted(datatypes) if datatype and datatypes else None,
@@ -431,11 +426,6 @@ def _filter_for(
     for f in extra:
         out = out & f
     return out
-
-
-def _without_sub(key: tuple) -> tuple:
-    """`key` without its subject filters."""
-    return (frozenset(), frozenset(), *key[2:])
 
 
 @functools.lru_cache(maxsize=64)
@@ -545,10 +535,7 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
     The files that match, with the files they need (`associated=True`).
     A sidecar of an image that the listing does not hold stands for its
     image: it brings what the image would (the sidecars above it, the
-    companions). With `exclude_sub` alone, a top-level metadata file that
-    applies to no file of the listing, or whose suffix is asked for, is
-    kept if the other filters keep it, as a file of no subject passes
-    `exclude_sub`.
+    companions).
     """
     from brainfilter import (  # noqa: PLC0415 (startup time of bx --help)
         BidsFilter,
@@ -576,16 +563,6 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
         )
         kept = set(g.select([*rest, *ghosts], associated=True)) \
             - set(ghosts)
-    if sel.exclude_sub and not sel.sub:
-        top = [p for p in rest if "/" not in p and p not in kept
-               and _filter_for(_without_sub(key)).matches(p) is not False]
-        if top and not sel.suffix:
-            # (with a suffix filter, those it keeps were asked for)
-            data = BidsFilter(kind="data", bidsignore=False)
-            applied = set(data.select(
-                [*rest, *ghosts], associated={"sidecar", "companion"}))
-            top = [p for p in top if p not in applied]
-        kept.update(top)
     return kept
 
 

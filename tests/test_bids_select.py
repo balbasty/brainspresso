@@ -174,6 +174,23 @@ def test_glob_labels_and_participant_queries(tmp_path):
     assert sel.sub == {"__none__"}
 
 
+def test_exclude_sub_keeps_top_level_sidecars():
+    # a top-level sidecar has no subject: `exclude_sub` keeps it, whatever
+    # the subjects of the listing (so a listing pruned to the subjects
+    # kept gives the same selection)
+    full = ["dataset_description.json", "task-rest_bold.json",
+            "sub-01/func/sub-01_task-rest_bold.nii.gz",
+            "sub-02/anat/sub-02_T1w.nii.gz"]
+    pruned = [p for p in full if not p.startswith("sub-01/")]
+    sel = Selection(exclude_sub=["01"])
+    assert sel.select(full) == sel.select(pruned) == [
+        "dataset_description.json", "sub-02/anat/sub-02_T1w.nii.gz",
+        "task-rest_bold.json"]
+    # other filters still judge it
+    sel = Selection(exclude_sub=["01"], suffix=["T1w"])
+    assert "task-rest_bold.json" not in sel.select(full)
+
+
 def test_unknown_folder():
     with pytest.raises(ValueError):
         Selection(folders=["models"])

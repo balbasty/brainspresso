@@ -294,6 +294,7 @@ def test_fcon1000_harvest(tmp_path, layout):
     )
     url = {"study": "../../rawbids/", "flat": "../../"}[layout]
     assert desc["SourceDatasets"][0] == {"URL": url}
+    assert desc["License"] == "CC BY-NC"
     assert desc["SourceDatasets"][1]["URL"].startswith("s3://fcp-indi/")
     # site notes
     assert "sourcedata/ICBM/README.txt" not in files(root)   # optional
@@ -310,6 +311,9 @@ def test_fcon1000_harvest(tmp_path, layout):
     assert json.loads(
         (bids / "dataset_description.json").read_text()
     )["DatasetType"] == "raw"
+    assert json.loads(
+        (bids / "dataset_description.json").read_text()
+    )["License"] == "CC BY-NC"
     if layout == "study":
         assert json.loads(
             (root / "dataset_description.json").read_text()
@@ -366,6 +370,7 @@ def test_fcon1000_layout_sites(tmp_path, caplog, site_layout, spelling):
     assert set(columns) == {"age", "sex", "handedness"}
     desc = json.loads((atlanta / "dataset_description.json").read_text())
     assert desc["Name"].endswith(": Atlanta")
+    assert desc["License"] == "CC BY-NC"
     parent = {"study": "../../README", "flat": "../README"}[site_layout]
     assert parent in (atlanta / "README").read_text()
     assert (atlanta / parent).exists()
@@ -1121,3 +1126,20 @@ def test_fcon1000_where_without_data_package(tmp_path, capsys, no_data):
     assert "--where is not available for fcon1000" in err
     assert 'pip install "brainspresso[data-nc]"' in err
     assert not (tmp_path / "FCON1000").exists()
+
+
+@pytest.mark.parametrize("module,cls,licence", [
+    ("hbn", "HBN", "CC BY 4.0; some participants CC BY-NC-SA "
+                   "(see Commercial_Use in participants.tsv)"),
+    ("acpi", "ACPI", "CC BY-NC"),
+    ("sald", "SALD", "CC BY-NC"),
+    ("slim", "SLIM", "CC BY-NC"),
+])
+def test_template_licence(module, cls, licence):
+    """The curated description gives the licence; it replaces the
+    bucket's (HBN's has an empty `License`), so it is the one roasted"""
+    import importlib
+    project = getattr(importlib.import_module(
+        f"brainspresso.datasets.indi.{module}.dataset"), cls)()
+    desc = {e.path: e for e in project.templates()}["dataset_description.json"]
+    assert json.loads(desc.content)["License"] == licence

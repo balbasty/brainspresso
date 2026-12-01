@@ -1,6 +1,7 @@
 {
   "Name": "OASIS-II",
   "BIDSVersion": "1.8.0",
+  "License": "OASIS Data Use Agreement (non-commercial)",
   "Authors": [
     "Marcus, D",
     "Buckner, R",

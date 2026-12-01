@@ -1,6 +1,7 @@
 {
   "Name": "OASIS-III",
   "BIDSVersion": "1.10.1",
+  "License": "OASIS Data Use Agreement (non-commercial)",
   "Authors": [
     "Benzinger, T",
     "Marcus, D",

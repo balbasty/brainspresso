@@ -219,6 +219,8 @@ def test_meta(root):
     assert [r[0] for r in rows] == ["participant_id", "sub-0001", "sub-0002"]
     assert rows[1][:4] == ["sub-0001", "F", "R", "74"]
     assert rows[2][4] == "n/a"
+    desc = json.loads(raw_file(root, "dataset_description.json").read_text())
+    assert desc["License"] == "OASIS Data Use Agreement (non-commercial)"
 
 
 def test_meta_trimmed(root):
@@ -459,6 +461,8 @@ def test_derivative_descriptions(root, keys):
         assert [g["Name"] for g in desc["GeneratedBy"]] == [
             generator, "brainspresso"]
         assert desc["SourceDatasets"] == [{"URL": drv.source_url}]
+        assert desc["License"] == \
+            "OASIS Data Use Agreement (non-commercial)"
     if "fs" in keys:
         desc = json.loads(layout_of(root).derivative(FS).description
                           .read_text())

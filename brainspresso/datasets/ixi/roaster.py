@@ -441,6 +441,7 @@ def roast_dwi_map(archive, out, sub, base, desc, names):
 def derivative_description(drv) -> Iterator[Action]:
     desc = drv.dataset_description()
     desc["Name"] = "IXI - scanner-derived diffusion images"
+    desc["License"] = "CC BY-SA 3.0"
     desc["GeneratedBy"] = [{
         "Name": "scanner",
         "Description": "Isotropic (trace) image computed by the scanner "

@@ -104,6 +104,13 @@ in these ways:
 * The images of a group come with their recordings: `--suffix bold` also
   brings the `sbref` images, `--suffix asl` the M0 scans.
 * Glob labels are accepted in every selection option (`--sub "0*"`).
+* With `--exclude-sub`, a top-level sidecar (`task-rest_bold.json`) is kept
+  when the other filters match it, even if it describes only files of the
+  excluded subjects.
+* A hosted roast (OpenNeuro, INDI) keeps the metadata that the selection of its
+  listing keeps, as harvest does. Other roasts judge each output on its own
+  name: a sidecar inherited in the folder of its images, such as
+  `sub-01_bold.json`, is not written under `--task rest` (its name has no task).
 
 ## Sidecars
 

@@ -46,9 +46,11 @@ next to the raw dataset.
 Files are listed through the OpenNeuro GraphQL API (with
 [openneurofs](https://github.com/neuroscales/openneurofs)), which pins the
 exact snapshot and provides the checksums of annexed files. With `--sub`,
-`--exclude-sub`, `--ses` or `--where`, only the subject folders that the
-selection may keep are listed: a few subjects of a large dataset are listed in
-a few small requests. If the API cannot be reached, the listing falls back to
+`--exclude-sub` or `--where`, the subject folders that the selection keeps are
+listed one by one when there are at most 8 of them, or at most a quarter of
+the subjects: a few subjects of a large dataset are listed in a few small
+requests. Otherwise the snapshot is listed in one request. A folder asked for
+with `--folders` is listed whole. If the API cannot be reached, the listing falls back to
 the `s3://openneuro.org` bucket. The bucket only holds the latest snapshot, and
 its checksums are the MD5 sums of the S3 ETags, so the fallback is not used
 when `--tag` is given. `--source graphql` or `--source s3` chooses one route

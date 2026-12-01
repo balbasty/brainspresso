@@ -220,9 +220,9 @@ and holds no state but its fields. `_filter_for` builds the
 frozen snapshot of them; brainfilter imported in the functions only, for
 the startup time of `bx --help`): `ses`, `task` and `entities` as
 `entities=`, `sub`/`exclude_sub` as `sub=` (the set difference, or
-`BidsFilter(sub=sub) & BidsFilter(sub=Not([*exclude_sub, Missing]))`
-with globs: a file of no subject, a top-level sidecar, comes along with
-the files it applies to), `datatype`, `suffix`, `include` (as
+`BidsFilter(sub=sub) & BidsFilter(sub=Not(exclude_sub))` with globs; a
+file of no subject, a top-level sidecar, passes `exclude_sub` alone,
+whatever the listing holds), `datatype`, `suffix`, `include` (as
 `fnmatchcase` regexes, case-sensitive on every platform), never `kind=`,
 `bidsignore=False`. brainspresso keeps its policy: the dataset files
 (`TOP_LEVEL_FILES`, `phenotype/`, top-level files that are not
@@ -235,25 +235,38 @@ brainfilter's `exclude` does not apply to associated files.
 * `select(paths)`: policy, then `BidsFilter.select(rest,
   associated=True)` on the subject trees and the top-level sidecars and
   companions (every kind, data included: sbref, m0scan, magnitudes,
-  mrsref and `*_blood.tsv` come along), then `exclude`. Two rules of the
-  former selection are kept on top: a sidecar of an image that the
-  listing does not hold stands for its image (it brings the sidecars
-  above it and the companions), and, with `exclude_sub` alone, a
-  top-level sidecar that applies to no file of the listing, or whose
-  suffix is asked for, is kept if the other filters keep it.
+  mrsref and `*_blood.tsv` come along), then `exclude`. One rule of the
+  former selection is kept on top: a sidecar of a data file that the
+  listing does not hold stands for it, if the filters match the data
+  file (it brings the sidecars above it and the companions). The
+  verdict of a file depends on the listing only through association,
+  so a listing pruned to the subjects kept (OpenNeuro) selects exactly
+  what the whole listing does.
 * `keeps(path)` (no listing): data and other files of a subject tree by
-  `matches`; the sidecar (`.json`, `.bval`, `.bvec`) of an image in a
-  datatype folder by its image's verdict (the filter without
-  `include`); other metadata by `may_apply` (the entity filters the name
-  has, but `recording` and `space`; the datatype if it has one; the
-  suffix if it is an image's sidecar). Two-valued.
+  `matches`; the sidecar (`.json`, `.bval`, `.bvec`) of a data file in a
+  datatype folder (an image, `*_blood.tsv`: `_image_of`) by its data
+  file's verdict (the filter without `include`); other metadata by
+  `may_apply` (the entity filters the name has, but `recording` and
+  `space`; the datatype if it has one; the suffix if it is a data
+  file's sidecar). Two-valued. Limitation: a sidecar inherited in the
+  folder of its images (`sub-01_bold.json`) gets the verdict of the
+  file it names; only a listing tells which files inherit it.
 * `could_keep(claim)`: `could_match` on the filters of what the claim
   tells (the entities of its folders and name start, its datatype
-  folder), a trailing suffix token checked against `suffix`; optional
-  folders by policy. Two-valued (roast tests `is False`).
+  folder), a trailing suffix token checked against `suffix` when the
+  claim names data files (not companions: `*_events`, the MEG
+  calibration files); optional folders by policy. Two-valued (roast
+  tests `is False`); a file `keeps` keeps is in no claim it rules out.
 * `KeySelection` classifies with brainfilter's kinds (`matches`,
-  `may_apply`, `PureBidsPath.applies_to`); a key's branch meets the
-  base filters (`--suffix`, `--task`) instead of replacing them.
+  `may_apply`, `PureBidsPath.applies_to`); the sidecar of a data file
+  in a datatype folder follows its data file; other metadata is
+  described by the keys with the base filters (`branch`), as claims
+  are; a key's branch meets the base filters (`--suffix`, `--task`)
+  instead of replacing them.
+* Hosted roasts: their context judges `sub`, `exclude_sub` and `ses`;
+  which metadata `--datatype`, `--suffix`, `--task` keep, the
+  selection of the listing tells (with association), as on harvest.
+  Source roasters judge each output with no listing (`keeps`).
 * Labels may be globs wherever brainfilter takes them; brainspresso's
   policy follows (`keeps_subject`, the optional folders, `match_labels`
   for `--where`, the recorded subject filters of the roast scopes).
@@ -4978,3 +4991,13 @@ up as an XPASS failure once fixed (then drop the marker).
   openneurofs), recorded OpenNeuro answers with request counts, a live
   test (`BRAINSPRESSO_LIVE=1`) and a speed benchmark
   (`BRAINSPRESSO_SLOW=1`).
+  Review of #9: `exclude_sub` keeps the top-level sidecars (plain
+  `Not`), so pruned and whole listings select alike; a sidecar stands
+  for its data file only if the filters match it; keys and blood
+  sidecars follow their data files; `could_keep` rules out by suffix
+  only claims of data files; key metadata judged with the base filters;
+  glob subjects in `check_selected_subjects`, archive plans and
+  `RoastPolicy.covers`; hosted roasts follow their listing; OpenNeuro
+  lists per folder only up to 8 subjects or a quarter of them, retries
+  429, keeps its timeouts (`openneurofs < 0.2`); the parity harness runs
+  `tests/legacy_select.py` (to be deleted one release after the merge).

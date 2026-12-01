@@ -152,6 +152,24 @@ All 3 failures were in `test_bids_select_modalities`, and each one is an intende
 8. **Grouped images:** with `associated=True`, sbref, m0scan, magnitudes and mrsref come with their recordings
    (decision 6).
 9. **Globs:** glob labels are accepted in every selection option (decision 8).
+10. **Top-level sidecars under `--exclude-sub` [review of #9, DECIDED]:** `exclude_sub` is a plain `Not(exclude_sub)`,
+    so a top-level sidecar, of no subject, is kept when the other filters match it, whatever the listing holds (the
+    former selection dropped one that applied to excluded subjects only). Pruned and whole listings then select
+    alike. Harness class `exclude-sub-top`.
+11. **Hosted roasts follow their listing [review of #9, DECIDED]:** their context judges `sub`, `exclude_sub` and
+    `ses`; which metadata `--datatype`, `--suffix` and `--task` keep, the selection of the listing tells (a sidecar
+    inherited by the images kept, the sidecars of an sbref or of the blood that come along), as on harvest. Source
+    roasters judge each output without a listing (`keeps`): a sidecar inherited in the folder of its images
+    (`sub-01_bold.json`) gets the verdict of the file it names (`--task rest`: dropped).
+
+**Follow-up of the review (implemented).** A sidecar stands for a data file the listing lacks only if the filters
+match that file (`include` brings nothing else); the sidecar of a data file follows it in keys too, and
+`*_blood.json` follows `*_blood.tsv`; `could_keep` rules out by suffix only claims of data files; key metadata is
+judged with the base filters. The parity harness runs the former selection (`tests/legacy_select.py`) instead of
+`tests/data/select_parity.json` (dropped); `legacy_select.py` is to be deleted one release after the merge, replaced
+by a small golden of the new selection. OpenNeuro lists the subject folders kept one by one only when at most 8 are
+kept, or at most a quarter of them (else one recursive request), never for `--ses` alone, retries 429, and keeps
+its own timeouts (`openneurofs < 0.2`). An optional folder asked for is listed whole.
 
 ## 5. OpenNeuro (`sources/openneuro.py`)
 

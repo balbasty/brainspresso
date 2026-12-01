@@ -33,6 +33,7 @@ MPI-Leipzig Mind-Brain-Body dataset: LEMON (MRI)
 * **Citation**      https://doi.org/10.1038/sdata.2018.308
 """
     ROOT = "INDI/MPI-LEMON/MRI_MPILMBB_LEMON"
+    license = "PDDL"
     sites = (Site("", f"{ROOT}/MRI_Raw"),)
     tables = {"participants": f"{ROOT}/Participants_LEMON.csv"}
     extra_files = {

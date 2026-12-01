@@ -93,6 +93,7 @@ from brainspresso.bids.harvest import (
     write_inline,
 )
 from brainspresso.bids.hosted import (
+    DescriptionDefault,
     FillPlan,
     FillTemplate,
     is_data,
@@ -541,8 +542,12 @@ def _plan(
             return meta
         return _read_json(root / key)
 
+    fill = list(fill)
+    defaults = {k: v for t in fill if isinstance(t, DescriptionDefault)
+                for k, v in t.content.items()}
+    fill = [t for t in fill if not isinstance(t, DescriptionDefault)]
     plans = plan_fill(
-        list(fill), present=present, placements=raw_placed, read=read,
+        fill, present=present, placements=raw_placed, read=read,
         site=site, subject_sites=subject_sites if site is None else None,
     ) if fill else {}
 
@@ -554,6 +559,8 @@ def _plan(
         plan = plans.pop(rel, None) if dataset == raw else None
         items.append(_item(layout, key, root / key, dataset, rel, entry,
                            plan, context))
+        if defaults and dataset == raw and rel == DESCRIPTION:
+            items[-1]["defaults"] = defaults
     for rel, plan in sorted(plans.items()):
         # a new fill-in sidecar: its record (`sha256`) if it has one
         target = raw / rel
@@ -785,7 +792,8 @@ class RoastMetadata(Action):
             if item["rows"] else None
         out = render(content, target.name, repair=item["repair"],
                      fill=item["fill"], intended=intended, sibling=sibling,
-                     relabel=item.get("relabel"), rows=rows)
+                     relabel=item.get("relabel"), rows=rows,
+                     defaults=item.get("defaults"))
         if item.get("source_url") is not None:
             # (as `write_descriptions` completes it: equal if complete)
             desc = _read_json_bytes(out)

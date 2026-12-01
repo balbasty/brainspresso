@@ -5,6 +5,7 @@ entity order, metadata repair, inline entries, derivative filters).
 """
 import asyncio
 import hashlib
+import importlib
 import json
 import socket
 import subprocess
@@ -24,6 +25,7 @@ from brainspresso.bids.harvest import (
     sha256,
     write_inline,
 )
+from brainspresso.bids.hosted import describe_defaults, render
 from brainspresso.bids.layout import Layout, SitesLayout
 from brainspresso.bids.repair import (
     fix_intended_for,
@@ -1138,8 +1140,49 @@ def test_fcon1000_where_without_data_package(tmp_path, capsys, no_data):
 def test_template_licence(module, cls, licence):
     """The curated description gives the licence; it replaces the
     bucket's (HBN's has an empty `License`), so it is the one roasted"""
-    import importlib
     project = getattr(importlib.import_module(
         f"brainspresso.datasets.indi.{module}.dataset"), cls)()
     desc = {e.path: e for e in project.templates()}["dataset_description.json"]
     assert json.loads(desc.content)["License"] == licence
+
+
+@pytest.mark.parametrize("given,expected", [
+    ({}, "PDDL"),                                   # missing
+    ({"License": ""}, "PDDL"),                      # empty
+    ({"License": "  "}, "PDDL"),                    # blank
+    ({"License": "n/a"}, "PDDL"),                   # missing marker
+    ({"License": "CC0"}, "CC0"),                    # the provider's wins
+])
+def test_description_licence_default(given, expected):
+    """A project's `License` default completes the hosted description
+    only where the provider gives none"""
+    assert describe_defaults(given, {"License": "PDDL"})["License"] == \
+        expected
+    out = render(json.dumps({"Name": "x", **given}).encode(),
+                 "dataset_description.json", defaults={"License": "PDDL"})
+    assert json.loads(out)["License"] == expected
+
+
+N = f"{P}/NATVIEW_EEGFMRI/raw_data"
+
+
+@pytest.mark.parametrize("given,expected", [
+    ({"Name": "NATVIEW", "BIDSVersion": "1.8.0"}, "CC BY 4.0"),
+    ({"Name": "NATVIEW", "BIDSVersion": "1.8.0", "License": ""},
+     "CC BY 4.0"),
+    ({"Name": "NATVIEW", "BIDSVersion": "1.8.0", "License": "CC0"}, "CC0"),
+])
+def test_natview_licence(tmp_path, monkeypatch, given, expected):
+    """The hosted description of NATVIEW takes the project's `License`
+    when it has none (or an empty one)"""
+    monkeypatch.setitem(
+        OBJECTS, f"{N}/sub-01/ses-01/anat/sub-01_ses-01_T1w.nii.gz",
+        blob("natview-t1w"))
+    monkeypatch.setitem(OBJECTS, f"{N}/dataset_description.json",
+                        json.dumps(given).encode())
+    bx("natview", "harvest", tmp_path)
+    root = raw(tmp_path / "NATVIEW")
+    desc = json.loads((root / "dataset_description.json").read_text())
+    assert desc["License"] == expected
+    assert desc["Name"] == "NATVIEW"                # the provider's file
+    assert desc["BIDSVersion"] == "1.8.0"

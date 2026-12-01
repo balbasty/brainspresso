@@ -48,7 +48,7 @@ import legacy_select
 import pytest
 import test_bids_select as flat
 import test_bids_select_modalities as modalities
-from brainfilter import PureBidsPath
+from brainfilter import BidsFilter, PureBidsPath
 
 from brainspresso.bids import select as _select
 from brainspresso.bids.select import Selection
@@ -103,6 +103,11 @@ EXTRA = [
     "sub-04/ses-1/anat/sub-04_ses-1_T1w.nii.gz",
     "sub-04/ses-2/anat/sub-04_ses-2_T1w.nii.gz",
     "sub-04/ses-2/anat/sub-04_ses-2_T1w.json",
+    # a sidecar without its image, with what the image would bring
+    # (review of #9: `include` brings none of them)
+    "sub-05/func/sub-05_task-rest_bold.json",
+    "sub-05/func/sub-05_task-rest_sbref.nii.gz",
+    "sub-05/func/sub-05_task-rest_events.tsv",
     # phenotype, files that are not BIDS, optional folders
     "phenotype/hads.tsv",
     "phenotype/hads.json",
@@ -248,8 +253,28 @@ def _below(folder: str, paths) -> list[str]:
     return [p for p in paths if p.startswith(folder + "/")]
 
 
+def _included(sel: Selection, path: str, listing: list[str]) -> bool:
+    """
+    Whether `include` alone keeps a path (with what comes along).
+
+    A sidecar of an image that the listing does not hold stands for it
+    only if `include` matches the image.
+    """
+    rest = [p for p in listing if _select._place(p) == _select._BIDS]
+    stems = {p.partition(".")[0] for p in rest}
+    images = [_name(p).with_extension(".nii.gz").as_posix() for p in rest
+              if p.endswith(".json") and _name(p).subject is not None
+              and _select._image_sidecar(_name(p))]
+    images = [i for i in images if i.partition(".")[0] not in stems
+              or i not in rest]
+    images = [i for i in images if _matches(i, sel.include)
+              and i not in rest]
+    f = BidsFilter(include=_select._globs(sel.include), bidsignore=False)
+    return path in f.select([*rest, *images], associated=True)
+
+
 def classify(kwargs: dict, what: str, path: str, old, new,
-             kept: set[str]) -> str | None:
+             kept: set[str], listing: list[str]) -> str | None:
     """
     The class of change that explains a difference, or None.
 
@@ -286,10 +311,15 @@ def classify(kwargs: dict, what: str, path: str, old, new,
             and not sel.sub:
         # a top-level sidecar has no subject: `exclude_sub` keeps it
         return "exclude-sub-top"
-    if sel.include:
-        # metadata that `include` matches, and what comes along with it
+    if "_blood." in name and old and not new:
+        return "blood"          # (data: `include` judges it)
+    if sel.include and (_included(sel, path, listing) if new
+                        else p.kind != "data"):
+        # a file that `include` matches, or that comes along with one
         # (the other parts of a recording, a group); metadata that the
-        # files `include` matched used to bring
+        # former selection brought along with a file `include` matched
+        # (a sidecar without its image stood for it: it does now only if
+        # `include` matches the image)
         return "include"
     if new and not old and p.suffix in _GROUPED:
         return "grouped"
@@ -344,7 +374,7 @@ def compare(kwargs: dict, listing: list[str]) -> Counter:
             found.append(("claim", claim, o, n))
     out = Counter()
     for what, path, o, n in found:
-        cls = classify(reference, what, path, o, n, kept)
+        cls = classify(reference, what, path, o, n, kept, listing)
         out[cls or (what, path, o, n)] += 1
     if glob:
         out["glob"] += 1        # a draw with glob labels

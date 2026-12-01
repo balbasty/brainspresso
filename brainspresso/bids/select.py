@@ -534,13 +534,10 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
 
     The files that match, with the files they need (`associated=True`).
     A sidecar of an image that the listing does not hold stands for its
-    image: it brings what the image would (the sidecars above it, the
-    companions).
+    image, if the filters match the image: it brings what the image would
+    (the sidecars above it, the companions).
     """
-    from brainfilter import (  # noqa: PLC0415 (startup time of bx --help)
-        BidsFilter,
-        PureBidsPath,
-    )
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
 
     f = _filter_for(key)
     kept = set(f.select(rest, associated=True))
@@ -554,14 +551,11 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
             p = PureBidsPath(path)
             if p.subject is not None and _image_sidecar(p):
                 ghosts.append(p.with_extension(".nii.gz").as_posix())
+    # (an image that the filters do not match brings nothing: `include`)
+    ghosts = sorted(g for g in set(ghosts) - set(rest)
+                    if f.matches(g) is not False)
     if ghosts:
-        ghosts = sorted(set(ghosts) - set(rest))
-        g = f | BidsFilter(
-            include=[re.compile(r"\A" + re.escape(g) + r"\Z")
-                     for g in ghosts],
-            bidsignore=False,
-        )
-        kept = set(g.select([*rest, *ghosts], associated=True)) \
+        kept = set(f.select([*rest, *ghosts], associated=True)) \
             - set(ghosts)
     return kept
 

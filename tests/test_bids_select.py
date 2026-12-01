@@ -191,6 +191,18 @@ def test_exclude_sub_keeps_top_level_sidecars():
     assert "task-rest_bold.json" not in sel.select(full)
 
 
+def test_sidecar_without_its_image():
+    # a sidecar whose image is not listed stands for it, if the filters
+    # match the image: `include` does not, so nothing comes along
+    listing = ["dataset_description.json",
+               "sub-01/func/sub-01_task-rest_bold.json",
+               "sub-01/func/sub-01_task-rest_sbref.nii.gz",
+               "sub-01/func/sub-01_task-rest_events.tsv"]
+    assert Selection(include=["*.json"]).select(listing) == [
+        "dataset_description.json", "sub-01/func/sub-01_task-rest_bold.json"]
+    assert Selection(sub=["01"]).select(listing) == sorted(listing)
+
+
 def test_unknown_folder():
     with pytest.raises(ValueError):
         Selection(folders=["models"])

@@ -16,10 +16,14 @@ Institute of Mental Health (Leopold & Russ: `nimh`; Messinger:
 The participants tables of these collections in brainspresso-data-nc
 (`prime/<site>/participants.tsv`) are derived from the tables published
 on their public INDI pages (`pages/` of the brainspresso repository holds
-them as fetched). Whether the agreement of a collection covers these
-public tables has not been verified: until it is, they are treated as
-subject to it, for non-commercial research use only, with attribution to
-the contributors of the collection, PRIME-DE and INDI (cite Milham et al.,
+them as fetched). These tables are public: using them is not
+thought to require signing the agreement, which governs access to the
+images. brainspresso nevertheless distributes them under the same kind
+of terms as the agreements for attribution and commercial use: for
+academic, non-commercial research and teaching only (the agreement of
+CarMeN, for example, permits the use of the data "free of charge for the
+purposes of academic, non-commercial research and teaching"), with
+attribution to the contributors of the collection, PRIME-DE and INDI (cite Milham et al.,
 An Open Resource for Non-human Primate Imaging, Neuron 100(1):61-74.e2,
 2018, doi:10.1016/j.neuron.2018.08.039).
 

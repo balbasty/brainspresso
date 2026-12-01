@@ -18,7 +18,7 @@ once both are on PyPI (from a checkout: `pip install
 | Folder | Contents | Licence | Used by |
 |--------|----------|---------|---------|
 | `fcon1000/` | `participants.tsv`: the site tables of FCON1000 merged | Creative Commons Attribution-NonCommercial, version as stated by INDI (`LicenseRef-INDI-FCP-CC-BY-NC`) | `bx fcon1000` |
-| `bullitt/` | `participants.tsv`: transcribed from the PDF of the dataset | terms of the CASILab database, not verified (`LicenseRef-Bullitt-CASILab`) | `bx bullitt roast` |
+| `bullitt/` | `participants.tsv`: transcribed from the PDF of the dataset | no licence stated by CASILab: treated as non-commercial (`LicenseRef-Bullitt-CASILab`) | `bx bullitt roast` |
 | `abide/i/phenotype/`, `abide/ii/phenotype/` | data dictionaries (`*.json`) of the phenotype tables | CC BY-NC-SA 3.0 | `bx abide1`, `bx abide2 roast` |
 | `prime/<site>/` | curated `participants.tsv` (and `sessions.tsv`) | CC BY-NC-SA 4.0, or the data usage agreement of the collection | `bx prime-<site> roast` |
 
@@ -61,8 +61,8 @@ CASILab, Department of Surgery, The University of North Carolina at Chapel
 Hill), `Administration/Adjunct information/NormalDatabase2.pdf`, hosted on
 https://data.kitware.com (collection "ITKTubeTK - Bullitt - Healthy MR
 Database"): age, sex, race, handedness, vessel tree quality and remarks. The
-terms of the database have not been verified; until they are, the table is
-treated as non-commercial (`LicenseRef-Bullitt-CASILab`).
+database states no licence; the table is treated as non-commercial
+(`LicenseRef-Bullitt-CASILab`).
 
 ### ABIDE (`abide/i/phenotype/`, `abide/ii/phenotype/`)
 

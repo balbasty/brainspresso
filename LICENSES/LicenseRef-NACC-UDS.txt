@@ -16,7 +16,11 @@ Aging, U01 AG016976) and of the NIA Alzheimer's Disease Research Centers;
 the drug list is a work of the U.S. Government. They are reproduced here
 to describe the OASIS-3 tables, with this attribution.
 
-Their terms of reuse are those of NACC and of OASIS
-(https://sites.wustl.edu/oasisbrains/): they have not been verified, and
-no further licence is granted by brainspresso for them. The rest of
+They hold no data of the participants: the OASIS data themselves are
+distributed under the OASIS Data Use Agreement
+(https://sites.wustl.edu/oasisbrains/), which brainspresso does not
+redistribute (non-commercial, academic research only; no sharing without
+the written permission of OASIS). NACC states no licence for its forms
+documentation; no further licence is granted by brainspresso for these
+descriptions. The rest of
 brainspresso is under the MIT licence.

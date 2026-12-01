@@ -12,9 +12,9 @@ by what their licenses allow.
 
 | Package | Extra | Licenses | Contents |
 |---------|-------|----------|----------|
-| `brainspresso` | (none) | MIT, with two notices (below) | the code, and the templates written for brainspresso |
+| `brainspresso` | (none) | MIT, with one notice (below) | the code, and the templates written for brainspresso |
 | `brainspresso-data-open` | `data-open` | CC BY-SA 3.0, CC BY-SA 4.0, FreeSurfer Software License | IXI demographics and gradient tables, FreeSurfer lookup tables, PRIME-DE MADI@700 participants table |
-| `brainspresso-data-nc` | `data-nc` | CC BY-NC-SA 3.0, CC BY-NC-SA 4.0, CC BY-NC (INDI), PRIME-DE data usage agreements, Bullitt (terms not verified) | FCON1000 and Bullitt participants tables, ABIDE phenotype dictionaries, PRIME-DE participants tables |
+| `brainspresso-data-nc` | `data-nc` | CC BY-NC-SA 3.0, CC BY-NC-SA 4.0, CC BY-NC (INDI), PRIME-DE data usage agreements, Bullitt (no license stated) | FCON1000 and Bullitt participants tables, ABIDE phenotype dictionaries, PRIME-DE participants tables |
 
 The data packages are not on PyPI yet: install them from a checkout of the
 repository,
@@ -72,8 +72,8 @@ non-commercial use (Creative Commons *NonCommercial* licenses, data usage
 agreements). You may use, share and adapt them for non-commercial purposes
 only, with attribution, and, under a *ShareAlike* license, share your
 adaptations under the same license. Commercial use needs the permission of the
-data providers. The Bullitt table is in this package because the terms of its
-dataset have not been verified: treat it as non-commercial until they are.
+data providers. The Bullitt table is in this package because its dataset states no
+license: treat it as non-commercial.
 
 These are the terms of the tables brainspresso ships. The datasets themselves
 (the images you download) have their own terms, whichever package you
@@ -82,19 +82,17 @@ install: each page of [Origins](origins/index.md) says which.
 ## Staying MIT-only
 
 `pip install brainspresso` (with or without the dataset extras, such as
-`ixi` or `all`) installs no third-party table but these two, which describe
-datasets and are in the package itself:
+`ixi` or `all`) installs no third-party table but one, which describes a
+dataset and is in the package itself: the data dictionaries of the OASIS-3
+phenotype tables (`datasets/oasis/iii/templates/phenotype/`), which describe
+the fields of the forms of the NACC Uniform Data Set, of the Knight ADRC
+codebook and the drug codes of NHANES, with their attribution
+(`LicenseRef-NACC-UDS`). The README templates of COBRE and OASIS describe their
+dataset in brainspresso's own words, under MIT.
 
-* the data dictionaries of the OASIS-3 phenotype tables
-  (`datasets/oasis/iii/templates/phenotype/`) describe the fields of the forms
-  of the NACC Uniform Data Set, of the Knight ADRC codebook and the drug codes
-  of NHANES, with their attribution (`LicenseRef-NACC-UDS`);
-* the README templates of COBRE and OASIS-1, OASIS-2 and OASIS-3 quote the
-  fact sheet of their dataset (`LicenseRef-Fact-Sheet-Quotations`).
-
-The license of the package says so: `MIT AND LicenseRef-NACC-UDS AND
-LicenseRef-Fact-Sheet-Quotations` (`License-Expression` of its metadata, with
-their texts). Install neither data package to keep everything else MIT;
+The license of the package says so: `MIT AND LicenseRef-NACC-UDS`
+(`License-Expression` of its metadata, with their texts). Install neither data
+package to keep everything else MIT;
 `brainspresso-data-open` adds licenses that allow commercial use (with
 attribution, and ShareAlike for the Creative Commons ones).
 

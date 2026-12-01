@@ -1,18 +1,15 @@
 # OASIS-II: Longitudinal MRI Data in Nondemented and Demented Older Adults (Marcus et al., 2010)
 
-## Quotes from the original fact sheet
+## About the dataset
 
-### Sumary
+(Summarised from the OASIS-2 fact sheet, https://sites.wustl.edu/oasisbrains/.)
 
-This set consists of a longitudinal collection of 150 subjects aged 60
-to 96. Each subject was scanned on two or more visits, separated by at
-least one year for a total of 373 imaging sessions. For each subject,
-3 or 4 individual T1-weighted MRI scans obtained in single scan
-sessions are included. The subjects are all right-handed and include
-both men and women. 72 of the subjects were characterized as
-nondemented throughout the study. 64 of the included subjects were
-characterized as demented at the time of their initial visits and
-remained so for subsequent scans, including 51 individuals with mild
-to moderate Alzheimer's disease. Another 14 subjects were characterized
-as nondemented at the time of their initial visit and were subsequently
-characterized as demented at a later visit.
+### Summary
+
+OASIS-2 is a longitudinal set of 150 right-handed men and women aged 60
+to 96, scanned at two visits or more, at least one year apart: 373
+imaging sessions in all. Each session has 3 or 4 T1-weighted scans.
+72 participants were nondemented at every visit; 64 were demented from
+their first visit on, 51 of them with mild to moderate Alzheimer's
+disease; and 14 were nondemented at their first visit and demented at a
+later one.

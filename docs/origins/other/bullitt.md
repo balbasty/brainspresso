@@ -21,7 +21,7 @@ public release of their data.
 | Derivatives | Skull-stripped T1w, segmented vessels |
 | Access | Open, no registration |
 | Host | [data.kitware.com](https://data.kitware.com/#collection/591086ee8d777f16d01e0724) (Girder) |
-| License | Not verified ([below](#license)) |
+| License | Not stated ([below](#license)) |
 
 </div>
 
@@ -56,7 +56,7 @@ The data is public on Kitware's Girder server and needs no account.
 * Many subjects have no MPRAGE, and some have no FLASH. A missing scan is an
   error only when its key is named with `--keys`.
 * `participants.tsv` is transcribed from the dataset's demographics document.
-  Its terms are not verified, so the transcription is in the
+  Its dataset states no license, so the transcription is in the
   `brainspresso-data-nc` package (the `data-nc` extra, see
   [Licences](../../licences.md)); without it, `participants.tsv` lists the
   subjects on disk only.
@@ -77,7 +77,7 @@ bx bullitt roast /data
 
 ## License
 
-The terms under which CASILab released the database have not been verified (the original page and its copy on data.kitware.com have not been checked). Treat the data as non-commercial until they are: the participants table that brainspresso transcribed is in the non-commercial data package for that reason (see [Licences](../../licences.md)).
+CASILab released the database with no explicit license or terms of use: none is stated on its distribution page or in its files. Treat the data as non-commercial, with attribution to its authors and CASILab, and ask them before any commercial use: the participants table that brainspresso transcribed is in the non-commercial data package for that reason (see [Licences](../../licences.md)).
 
 ## How to cite
 

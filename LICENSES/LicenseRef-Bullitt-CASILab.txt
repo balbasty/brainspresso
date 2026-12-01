@@ -1,5 +1,5 @@
 LicenseRef-Bullitt-CASILab: terms of the CASILab Designed Database of MR
-Brain Images of Healthy Volunteers; not verified.
+Brain Images of Healthy Volunteers; no licence stated.
 
 Designed Database of MR Brain Images of Healthy Volunteers. Elizabeth
 Bullitt, J Keith Smith, Weili Lin. CASILab, Department of Surgery, The
@@ -9,9 +9,10 @@ Database").
 
 The participants table of brainspresso was transcribed from the PDF
 distributed with the dataset (`Administration/Adjunct information/
-NormalDatabase2.pdf`). The terms under which the database (and that PDF)
-are distributed have not been verified. Until they are, the table is
-treated as if it were for non-commercial use only, with attribution to
+NormalDatabase2.pdf`). The database (and that PDF) is distributed with
+no explicit licence or terms of use: none is stated by CASILab, by its
+distributor or in the files of the dataset. In their absence, the table
+is treated as if it were for non-commercial use only, with attribution to
 the authors above and to CASILab, and is distributed in the
 brainspresso-data-nc package, not in brainspresso itself.
 

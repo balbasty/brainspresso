@@ -18,7 +18,7 @@ belong to no collection.
 **License** is the license, or terms of use, under which the provider shares
 the data (images and tables), not that of brainspresso. Where it is not a single
 well-defined license (terms that differ by participant or by kind of data,
-data usage agreements, terms not stated or not yet verified), the *License*
+data usage agreements, terms not stated or unclear), the *License*
 section of the dataset's page says more.
 
 ## OpenNeuro
@@ -45,7 +45,7 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`natview`](indi/natview.md) | Naturalistic viewing, simultaneous EEG-fMRI | Healthy | hosted | Open | CC BY 4.0 |
 | [`nki-rs`](indi/nki-rs.md) | NKI Rockland Sample | Community lifespan sample | hosted | Open | Not stated; phenotypes under DUA |
 | [`sald`](indi/sald.md) | Southwest University Adult Lifespan Dataset | Healthy, lifespan | hosted | Open | CC BY-NC |
-| [`simon`](indi/simon.md) | SIMON: one individual, ~70 sessions | Healthy, single subject | hosted | Open | CC BY-SA |
+| [`simon`](indi/simon.md) | SIMON: one individual, ~70 sessions | Healthy, single subject | hosted | Open | CC BY-SA 4.0 |
 | [`slim`](indi/slim.md) | Southwest University Longitudinal Imaging Multimodal | Healthy young adults | hosted | Open | CC BY-NC |
 
 ### PRIME-DE
@@ -102,7 +102,7 @@ The [Open Access Series of Imaging Studies](oasis/index.md).
 
 | Command | Dataset | Population | Status | Access | License |
 |---------|---------|------------|--------|--------|---------|
-| [`bullitt`](other/bullitt.md) | Designed Database of MR Brain Images of Healthy Volunteers | Healthy adults | converted | Open | Not verified |
+| [`bullitt`](other/bullitt.md) | Designed Database of MR Brain Images of Healthy Volunteers | Healthy adults | converted | Open | Not stated |
 | [`gsp`](other/gsp.md) | Brain Genomics Superstruct Project | Healthy young adults | download only | Dataverse account | GSP data use terms |
 | [`ixi`](other/ixi.md) | Information eXtraction from Images | Healthy adults | converted | Open | CC BY-SA 3.0 |
 | [`unc-wisconsin`](other/unc-wisconsin.md) | UNC-Wisconsin Rhesus Macaque Neurodevelopment Database | Rhesus macaques | converted | Open | Unclear |
@@ -114,7 +114,7 @@ brainspresso does not change them, and the licenses above are a summary, not
 legal advice: *non-commercial* licenses (NC) do not allow commercial use,
 *ShareAlike* ones (SA) ask that adaptations be shared under the same license,
 and data usage agreements bind whoever signs them. Where a license is *not
-stated* or *not verified*, treat the data as non-commercial until its provider
+stated* or *unclear*, treat the data as non-commercial until its provider
 says otherwise. Before publishing results, check the
 terms on the provider's website and cite the references given on the dataset's
 page.

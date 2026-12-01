@@ -36,22 +36,6 @@ SPDX-FileCopyrightText = [
 ]
 SPDX-License-Identifier = "LicenseRef-NACC-UDS"
 
-# READMEs that quote the fact sheet of their dataset (under a heading
-# that says so)
-[[annotations]]
-path = [
-    "brainspresso/datasets/indi/cobre/templates/README",
-    "brainspresso/datasets/oasis/i/templates/README",
-    "brainspresso/datasets/oasis/ii/templates/README",
-    "brainspresso/datasets/oasis/iii/templates/README",
-]
-SPDX-FileCopyrightText = [
-    "2023 Yaël Balbastre and the brainspresso contributors",
-    "Mind Research Network and University of New Mexico (COBRE fact sheet)",
-    "Washington University in St. Louis (OASIS fact sheets)",
-]
-SPDX-License-Identifier = "MIT AND LicenseRef-Fact-Sheet-Quotations"
-
 # Descriptions of the BIDS specification (not shipped in the package:
 # unused)
 [[annotations]]
@@ -92,7 +76,7 @@ SPDX-FileCopyrightText = "MADI@700 (University of Bordeaux), PRIME-DE (INDI)"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # --------------------------------------------------------------------------
-#   brainspresso-data-nc: non-commercial licences (or terms not verified)
+#   brainspresso-data-nc: non-commercial licences (or no licence stated)
 # --------------------------------------------------------------------------
 
 [[annotations]]

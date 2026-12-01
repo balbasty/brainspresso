@@ -19,13 +19,15 @@ Two routes are supported:
 S3 when the API cannot be reached and no specific tag was requested.
 
 **Pruned listing.** With a selection that can rule subjects out (`--sub`,
-`--exclude-sub`, `--ses`, `--where`), the GraphQL route lists the top
-level of the snapshot, then each top-level folder that the selection may
-keep (`Selection.could_keep`; `phenotype/`, the optional folders it
-asks for), recursively: one request for the tag, one for the top level,
-one per folder kept. A filter on a few subjects of a large dataset never
-lists the others. Without such a filter, or when it rules out no
-subject folder, the snapshot is listed in one recursive request. Sizes,
+`--exclude-sub`, `--where`), the GraphQL route lists the top level of
+the snapshot, then each top-level folder that the selection may keep
+(`Selection.could_keep`; `phenotype/`, the optional folders it asks
+for, whole), recursively: one request for the tag, one for the top
+level, one per folder kept. A filter on a few subjects of a large
+dataset never lists the others. Without such a filter (`--ses` alone
+rules no subject folder out), or when it keeps more than 8 subject
+folders and more than a quarter of them (`--exclude-sub`), the snapshot
+is listed in one recursive request. Sizes,
 URLs and checksums come from the listings, never from a request per
 file. `Selection.select` then picks the files.
 
@@ -81,6 +83,12 @@ MAX_ATTEMPTS = 4
 BACKOFF = 1.0
 #: Folders listed at once (pruned listing)
 LIST_JOBS = 4
+#: Subject folders that are always listed one by one (`_per_folder`)
+PER_FOLDER = 8
+#: Timeouts of the requests to the API: none on the whole of a request (a
+#: recursive listing of a large dataset is long), on the connection and
+#: on each read
+TIMEOUT = aiohttp.ClientTimeout(total=None, sock_connect=20, sock_read=180)
 
 
 class OpenNeuroError(UsageError):
@@ -168,9 +176,7 @@ class OpenNeuroAPI:
         session = self.session
         own = session is None or session.closed
         if own:
-            session = new_session(timeout=aiohttp.ClientTimeout(
-                total=None, sock_connect=20, sock_read=180,
-            ))
+            session = new_session(timeout=TIMEOUT)
         try:
             for attempt in range(self.max_attempts):
                 try:
@@ -221,7 +227,7 @@ def _call(url: str, what: str, fn: Callable, *args, **kwargs):
     """
     Call the API through openneurofs, with brainspresso's errors.
 
-    Connection errors, timeouts and 5xx answers are retried
+    Connection errors, timeouts, 5xx and 429 answers are retried
     (`MAX_ATTEMPTS`, waits from `BACKOFF` doubled each time), then raise
     `APIUnavailable` (which falls back to S3 when no tag was asked for).
     A 4xx answer raises `APIUnavailable` at once; an error of the API
@@ -241,7 +247,7 @@ def _call(url: str, what: str, fn: Callable, *args, **kwargs):
         except FileNotFoundError as e:
             raise OpenNeuroError(f"{what}: not found ({e})") from e
         except aiohttp.ClientResponseError as e:
-            if e.status < 500:
+            if e.status < 500 and e.status != 429:   # (429: rate limit)
                 raise APIUnavailable(f"{url}: {e.status} {e.message}") \
                     from e
             error = e
@@ -256,10 +262,24 @@ def _call(url: str, what: str, fn: Callable, *args, **kwargs):
 
 
 def _prunes(selection: Selection | None, where: Iterable[str]) -> bool:
-    """Whether a selection may rule subject folders out."""
+    """
+    Whether a selection may rule subject folders out.
+
+    `--sub`, `--exclude-sub` and `--where` may; `--ses` alone never rules
+    a subject folder out (its sessions are below it).
+    """
     return selection is not None and bool(
-        selection.sub or selection.exclude_sub or selection.ses
-        or list(where or ()))
+        selection.sub or selection.exclude_sub or list(where or ()))
+
+
+def _per_folder(kept: int, subjects: int) -> bool:
+    """
+    Whether to list the subject folders kept one by one.
+
+    Rather than the snapshot in one recursive request: when few are kept
+    (`PER_FOLDER`), or at most a quarter of them.
+    """
+    return kept < subjects and (kept <= PER_FOLDER or 4 * kept <= subjects)
 
 
 def _lists(selection: Selection, folder: str) -> bool:
@@ -308,10 +328,31 @@ def _list_api(
 
     fs = fsspec.filesystem("openneuro", url=url, token=token,
                            skip_instance_cache=True)
+    _open(fs)
     try:
         return _list_fs(fs, dataset, tag, url, selection, where)
     finally:
         _close(fs)
+
+
+def _open(fs) -> None:
+    """
+    Give a filesystem of openneurofs brainspresso's HTTP session.
+
+    Its timeouts (`TIMEOUT`: aiohttp's default ends a request after 5
+    minutes) and the proxies of the environment; openneurofs 0.1 takes
+    no session options (its private `_session`, hence `openneurofs <
+    0.2`; left alone if it is not there).
+    """
+    from fsspec.asyn import sync  # noqa: PLC0415 (startup time of bx --help)
+
+    if not hasattr(fs, "_session"):
+        return
+
+    async def session():
+        return new_session(timeout=TIMEOUT)
+
+    fs._session = sync(fs.loop, session)
 
 
 def _close(fs) -> None:
@@ -347,8 +388,9 @@ def _list_fs(fs, dataset, tag, url, selection, where) -> Snapshot:
                 dataset, tag, url, root, infos, selection, where)
         listed = [f for f in folders if _lists(selection, f)]
         subjects = [f for f in folders if f.startswith("sub-")]
-        if all(f in listed for f in subjects):
-            infos = find(root)      # (no subject folder is ruled out)
+        kept = [f for f in listed if f.startswith("sub-")]
+        if not _per_folder(len(kept), len(subjects)):
+            infos = find(root)      # (one request: most subjects are kept)
         else:
             with ThreadPoolExecutor(LIST_JOBS) as pool:
                 for found in pool.map(find, [f"{root}/{f}" for f in listed]):

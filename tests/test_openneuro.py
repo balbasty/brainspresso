@@ -11,6 +11,7 @@ import threading
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import fsspec
 import pytest
 from aiohttp import web
 from cli_utils import bx
@@ -149,10 +150,12 @@ def graphql_server():
 
     It counts the requests by kind (`latest`, `snapshots`, `ls` of the
     top level, `find` of the snapshot, `tree` of a folder), records the
-    `Authorization` headers, and answers 503 to the next `state["fail"]`
+    `Authorization` headers, and answers `state["status"]` (503) to the
+    next `state["fail"]`
     requests.
     """
-    state = {"queries": [], "auth": [], "requests": {}, "fail": 0}
+    state = {"queries": [], "auth": [], "requests": {}, "fail": 0,
+             "status": 503}
 
     async def handler(request):
         query = (await request.json())["query"]
@@ -160,7 +163,7 @@ def graphql_server():
         state["auth"].append(request.headers.get("Authorization"))
         if state["fail"]:
             state["fail"] -= 1
-            return web.Response(status=503)
+            return web.Response(status=state["status"])
         if "snapshots" in query:
             kind, body = "snapshots", recorded("snapshots")
         elif "latestSnapshot" in query:
@@ -189,7 +192,7 @@ def graphql_server():
 def graphql(graphql_server, monkeypatch):
     """The fake API, its counters cleared; no retry waits, no token."""
     url, state = graphql_server
-    state.update(queries=[], auth=[], requests={}, fail=0)
+    state.update(queries=[], auth=[], requests={}, fail=0, status=503)
     monkeypatch.setattr(openneuro_mod, "BACKOFF", 0)
     monkeypatch.delenv("OPENNEURO_API_KEY", raising=False)
     monkeypatch.setattr("openneurofs._auth.resolve_token",
@@ -366,12 +369,48 @@ def test_pruned_listing_without_pruning(graphql):
     asyncio.run(list_snapshot("ds000001", url=url, selection=Selection(
         datatype=["anat"])))
     assert state["requests"] == {"latest": 1, "find": 1}
-    # a filter that rules out no subject folder: the top level, then one
-    # recursive listing
+    # `--ses` alone rules no subject folder out: the same
     state["requests"] = {}
     asyncio.run(list_snapshot("ds000001", url=url, selection=Selection(
         ses=["1"])))
-    assert state["requests"] == {"latest": 1, "ls": 1, "find": 1}
+    assert state["requests"] == {"latest": 1, "find": 1}
+
+
+@pytest.mark.parametrize("kwargs, requests", [
+    # few subjects kept: one request each
+    ({"sub": ["01"]}, {"latest": 1, "ls": 1, "tree": 1}),
+    ({"sub": ["0[1-4]"]}, {"latest": 1, "ls": 1, "tree": 4}),
+    ({"sub": [f"{i:02d}" for i in range(1, 9)]},
+     {"latest": 1, "ls": 1, "tree": 8}),
+    # more than 8 and more than a quarter of the 16: one recursive listing
+    ({"sub": ["0*"]}, {"latest": 1, "ls": 1, "find": 1}),
+    ({"exclude_sub": ["01"]}, {"latest": 1, "ls": 1, "find": 1}),
+    # none ruled out
+    ({"exclude_sub": ["99"]}, {"latest": 1, "ls": 1, "find": 1}),
+])
+def test_pruned_listing_threshold(graphql, kwargs, requests):
+    url, state = graphql
+    selection = Selection(**kwargs)
+    snap = asyncio.run(list_snapshot("ds000001", url=url,
+                                     selection=selection))
+    assert state["requests"] == requests
+    full = [f["filename"] for f in recorded("recursive")["data"][
+        "snapshot"]["files"] if not f["directory"]]
+    assert selection.select([f.path for f in snap.files]) == \
+        selection.select(full)
+
+
+def test_session_timeouts():
+    # no limit on a whole request (a long recursive listing), on the
+    # connection and on each read, as before openneurofs
+    fs = fsspec.filesystem("openneuro", skip_instance_cache=True)
+    openneuro_mod._open(fs)
+    try:
+        assert fs._session.timeout == openneuro_mod.TIMEOUT
+        assert fs._session.timeout.total is None
+    finally:
+        openneuro_mod._close(fs)
+    assert fs._session.closed
 
 
 def test_pruned_listing_by_participants(graphql, monkeypatch):
@@ -413,6 +452,10 @@ def test_graphql_retries(graphql):
     state["fail"] = openneuro_mod.MAX_ATTEMPTS
     with pytest.raises(APIUnavailable, match="503"):
         asyncio.run(list_snapshot("ds000001", url=url, source="graphql"))
+    # a rate limit (429) is retried too, not a fallback to S3 at once
+    state.update(fail=2, status=429, queries=[])
+    snap = asyncio.run(list_snapshot("ds000001", "1.0.0", url=url))
+    assert snap.source == "graphql" and len(state["queries"]) == 3
 
 
 def test_graphql_token(graphql, monkeypatch):

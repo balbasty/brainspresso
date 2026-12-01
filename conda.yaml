@@ -18,4 +18,4 @@ dependencies:
     - pyout
     - brainfilter @ git+https://github.com/balbasty/brainfilter@bbf34d52522bf533708f5eec3d0f66351bf09f68
     - fsspec
-    - openneurofs>=0.1.0rc1
+    - openneurofs>=0.1.0rc1,<0.2

@@ -48,6 +48,9 @@ INSTALL = ("pip install ./packages/brainspresso-data-open "
 
 
 def pytest_configure(config):
+    config.addinivalue_line(
+        "markers", "slow: a slow benchmark, skipped unless "
+        "BRAINSPRESSO_SLOW is set")
     for marker, modules in DATA_MARKERS.items():
         config.addinivalue_line(
             "markers", f"{marker}: needs the data package(s) "

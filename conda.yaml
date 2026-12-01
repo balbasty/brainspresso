@@ -16,4 +16,6 @@ dependencies:
     # `pip install -e . ./packages/brainspresso-data-open
     # ./packages/brainspresso-data-nc`; docs/licences.md)
     - pyout
-    - brainfilter @ git+https://github.com/balbasty/brainfilter@8f868a78451b9030e625bdf973f53e7107686e96
+    - brainfilter @ git+https://github.com/balbasty/brainfilter@bbf34d52522bf533708f5eec3d0f66351bf09f68
+    - fsspec
+    - openneurofs>=0.1.0rc1

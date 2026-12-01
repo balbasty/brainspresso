@@ -400,31 +400,56 @@ class Selection:
 
     keep_subject = keeps_subject      # backward compatibility
 
-    def keeps(self, relpath: str, partial: bool = False) -> bool | None:
+    def keeps(self, relpath: str) -> bool:
         """
         Whether a path relative to the BIDS dataset root is kept.
 
-        This needs no listing.
-
-        With `partial=False`, `relpath` is the path of a file (or of a
+        This needs no listing. `relpath` is the path of a file (or of a
         directory-format recording):
 
-        * data files and recordings: True or False, as in `select`;
-        * metadata (sidecars, companions): True if it *may* apply to a
-          kept data file (its own entities, datatype and suffix do not
-          contradict the filters). Whether such a data file exists can
-          only be known from a listing (`select`);
+        * data files, recordings and other files of a subject tree:
+          whether the filters match their name, as in `select`;
+        * the sidecar of an image in a datatype folder (`.json`, `.bval`,
+          `.bvec`): the verdict of its image (but `include`);
+        * other metadata (companions, tables, sidecars above the
+          datatype folder): whether it *may* apply to a kept file
+          (`may_apply`). Whether such a file exists can only be known
+          from a listing (`select`);
         * dataset files: True; hidden files and skipped folders: False.
 
-        With `partial=True`, `relpath` is a *claim*: an output directory
-        (`sub-01`, `sub-01/ses-2/anat`, `derivatives/fs/sub-01`),
-        optionally followed by the known part of the file name, as
-        key-value pairs and possibly the suffix
+        `exclude` drops any of them (but `dataset_description.json`).
+        """
+        return _bf.keeps(self, relpath)
+
+    def could_keep(self, prefix: str) -> bool:
+        """
+        Whether a file below a claim may be kept.
+
+        A claim is an output directory (`sub-01`, `sub-01/ses-2/anat`,
+        `derivatives/fs/sub-01`), optionally followed by the known part
+        of the file name, as key-value pairs and possibly the suffix
         (`sub-01/ses-2/anat/sub-01_ses-2_acq-mprage`). Anything not in the
         claim is unknown. Returns False if no file of the claim can be
-        kept, True if every file that it may describe is kept, and None
-        if it depends on what is unknown.
+        kept, True if one may.
         """
+        return _bf.could_keep(self, prefix)
+
+    def may_apply(self, relpath: str) -> bool:
+        """
+        Whether a metadata file may apply to a file the selection keeps.
+
+        Judged on the filters of what its name has (its entities, but
+        `recording` and `space`; its datatype; its suffix if it is the
+        sidecar of an image), without `include` and `exclude`.
+        """
+        return _bf.may_apply(self, relpath)
+
+    def matches(self, relpath: str) -> bool:
+        """Whether the filters (but `exclude`) match a name."""
+        return _bf.matches(self, relpath)
+
+    def _keeps_legacy(self, relpath: str, partial: bool = False):
+        """Judge a path or a claim (`partial=True`) by the former rules."""
         relpath = str(PurePosixPath(str(relpath)))
         relpath = "" if relpath == "." else relpath
         if partial:
@@ -457,7 +482,7 @@ class Selection:
             )
         if not top.startswith("sub-"):
             # dataset files and folders: decided by the path alone
-            return self.keeps(relpath)
+            return self._keeps_legacy(relpath)
         if _hidden(parts):
             return False
         dirs, datatype, fragment = {}, None, None

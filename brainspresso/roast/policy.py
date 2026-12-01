@@ -17,7 +17,7 @@ engine:
   need an explicit `kind`, else the action is an error (`Rejected`).
 * An action without outputs (`Fail`) always runs. A claim action runs
   unless none of its claimed paths can be selected
-  (`keeps(path, partial=True) is False`).
+  (`keeps(path, partial=True) is False`: `Selection.could_keep`).
 * `IfExists`: the action's own, else the roast's (`ctx.ifexists`), by
   what the action writes (`prepare`):
 

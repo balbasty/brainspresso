@@ -280,13 +280,12 @@ class RoastContext(Context):
         return any(not any(map(self.selection.wants, categories))
                    for categories in self._categories(path))
 
-    def keeps(
-        self, path: str | os.PathLike, partial: bool = False
-    ) -> bool | None:
+    def keeps(self, path: str | os.PathLike, partial: bool = False) -> bool:
         """
         Whether an output is selected.
 
-        `selection.keeps` on its path in the raw dataset, the
+        `selection.keeps` on its path in the raw dataset (a claim:
+        `selection.could_keep`), the
         subject/session filters elsewhere (derivatives, `sourcedata/`;
         the `tpl-<label>/` and `atlas-<label>/` folders of a derivative,
         of no subject, are kept); False in the folder of a category that
@@ -303,8 +302,8 @@ class RoastContext(Context):
 
         Returns
         -------
-        bool | None
-            True (kept), False (dropped), None (claim: undecided)
+        bool
+            Whether it is kept (a claim: whether a file of it may be)
         """
         if self._blocked(path):
             return False
@@ -312,14 +311,17 @@ class RoastContext(Context):
         if found is None:
             return True             # not in the dataset: not ours to filter
         dataset, rel = found
+        selection = self.selection
         if dataset == Path(self.layout.raw):
-            return self.selection.keeps(rel, partial)
+            return selection.could_keep(rel) if partial \
+                else selection.keeps(rel)
         if dataset != Path(self.layout.root) and \
                 _TEMPLATE_FOLDER.fullmatch(rel.split("/", 1)[0]):
             # (a template or an atlas of a derivative dataset: of no
             # subject, in a folder that `Selection` does not know)
             return True
-        return self.selection.base.keeps(rel, partial)
+        base = selection.base
+        return base.could_keep(rel) if partial else base.keeps(rel)
 
 
 #: Folders of a derivative dataset that hold no subject's files: a

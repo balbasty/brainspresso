@@ -350,7 +350,9 @@ def test_keeps_agrees_with_select(kwargs):
         name = BidsName.parse(path)
         keeps = sel.keeps(path)
         if path in kept:
-            assert keeps is True, path
+            # (but the blood of PET images: association brings it, while
+            # `keeps` judges it as the data file it is)
+            assert keeps is True or "_blood." in path, path
         elif not name.is_metadata:
             # exact for data and dataset files
             assert keeps is False, path
@@ -391,34 +393,35 @@ def test_keeps_subject():
 
 
 def test_keeps_claims():
+    # (claims are two-valued: False, or True when a file may be kept)
     sel = Selection(sub=["01"])
-    assert sel.keeps("sub-02", partial=True) is False
-    assert sel.keeps("sub-01", partial=True) is True
-    assert sel.keeps("sub-01/ses-1/anat", partial=True) is True
+    assert sel.could_keep("sub-02") is False
+    assert sel.could_keep("sub-01") is True
+    assert sel.could_keep("sub-01/ses-1/anat") is True
 
     sel = Selection(sub=["01"], ses=["1"], datatype=["anat"])
-    assert sel.keeps("sub-01", partial=True) is None
-    assert sel.keeps("sub-01/ses-2", partial=True) is False
-    assert sel.keeps("sub-01/ses-1/func", partial=True) is False
-    assert sel.keeps("sub-01/ses-1/anat", partial=True) is True
+    assert sel.could_keep("sub-01") is not False
+    assert sel.could_keep("sub-01/ses-2") is False
+    assert sel.could_keep("sub-01/ses-1/func") is False
+    assert sel.could_keep("sub-01/ses-1/anat") is True
 
     sel = Selection(entities={"acq": ["mprage"]}, suffix=["T1w"])
     claim = "sub-01/anat/sub-01_acq-{}"
-    assert sel.keeps(claim.format("mprage"), partial=True) is None
-    assert sel.keeps(claim.format("mprage_T1w"), partial=True) is True
-    assert sel.keeps(claim.format("mprage_T2w"), partial=True) is False
-    assert sel.keeps(claim.format("space"), partial=True) is False
+    assert sel.could_keep(claim.format("mprage")) is not False
+    assert sel.could_keep(claim.format("mprage_T1w")) is True
+    assert sel.could_keep(claim.format("mprage_T2w")) is False
+    assert sel.could_keep(claim.format("space")) is False
     # unknown: what include/exclude globs would say
     sel = Selection(sub=["01"], exclude=["*.json"])
-    assert sel.keeps("sub-01/anat", partial=True) is None
-    assert sel.keeps("sub-02/anat", partial=True) is False
+    assert sel.could_keep("sub-01/anat") is not False
+    assert sel.could_keep("sub-02/anat") is False
     # optional folders
     sel = Selection(sub=["01"], folders=["derivatives"])
-    assert sel.keeps("derivatives/fs/sub-02", partial=True) is False
-    assert sel.keeps("derivatives/fs/sub-01", partial=True) is True
-    assert sel.keeps("derivatives/fs", partial=True) is None
-    assert Selection().keeps("derivatives/fs", partial=True) is False
-    assert Selection().keeps("", partial=True) is True
+    assert sel.could_keep("derivatives/fs/sub-02") is False
+    assert sel.could_keep("derivatives/fs/sub-01") is True
+    assert sel.could_keep("derivatives/fs") is not False
+    assert Selection().could_keep("derivatives/fs") is False
+    assert Selection().could_keep("") is True
 
 
 # ----------------------------------------------------------------------

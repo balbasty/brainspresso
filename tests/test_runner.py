@@ -530,12 +530,12 @@ def test_key_classification():
         assert sel.wants(category)
         assert not any(map(sel.keeps, (tse, sbref, events, aslcontext)))
         for claim in ("sub-1/ses-1", "sub-1/ses-1/anat", "sub-1/ses-1/func"):
-            assert sel.keeps(claim, partial=True) is False
+            assert sel.could_keep(claim) is False
         assert sel.keeps("participants.tsv")
         assert sel.keeps("sub-1/sub-1_sessions.tsv")
     sel = keys.selection(["T2w"])
-    assert sel.keeps("sub-1/ses-1/anat", partial=True) is None
-    assert sel.keeps("sub-1/ses-1/func", partial=True) is False
+    assert sel.could_keep("sub-1/ses-1/anat") is not False
+    assert sel.could_keep("sub-1/ses-1/func") is False
     # all BIDS keys (categories excluded): files no key describes too
     sel = keys.selection(exclude_keys=["meta", "fs"])
     assert sel.keeps(b + "beh/sub-1_ses-1_beh.tsv")
@@ -904,6 +904,30 @@ def test_missing_resource_is_a_clear_error(layout):
         "No source to copy to dataset_description.json")
 
 
+def test_key_branches_meet_the_base_filters():
+    # the filters of a key meet those of the roast (`--suffix`,
+    # `--task`...), rather than replace them
+    keys = KeyAliases({"T1w", "T2w", "bold"}, bids={
+        "T1w": {"suffix": ["T1w"]},
+        "T2w": {"suffix": ["T2w"]},
+        "bold": {"datatype": ["func"], "suffix": ["bold"],
+                 "entities": {"task": ["rest"]}},
+    })
+    sel = keys.selection(["T1w", "bold"], suffix=["T1w"])
+    branch = {k.name: k.branch for k in sel.predicates}
+    assert branch["T1w"].suffix == {"T1w"}
+    assert branch["bold"] is None       # (no suffix in common)
+    assert sel.could_keep("sub-01/func/sub-01_task-rest_bold") is False
+    assert sel.could_keep("sub-01/anat/sub-01_T1w") is True
+    sel = keys.selection(["bold"], task=["motor"])
+    assert {k.name: k.branch for k in sel.predicates}["bold"] is None
+    assert sel.could_keep("sub-01/func") is False
+    sel = keys.selection(["bold"], task=["r*"])
+    assert {k.name: k.branch for k in sel.predicates}["bold"].task == \
+        {"rest"}
+    assert sel.could_keep("sub-01/func/sub-01_task-rest") is True
+
+
 def test_exclude_keys_alone_keeps_unmatched():
     # `--exclude-keys` alone: files that match no key are kept
     keys = KeyAliases({"T1w", "T2w"}, bids={
@@ -921,7 +945,7 @@ def test_exclude_keys_alone_keeps_unmatched():
                        f"{anat}_T2w.nii.gz"]) == [
         f"{anat}_FLAIR.json", f"{anat}_FLAIR.nii.gz"]
     # files of no key may be in a claim
-    assert sel.keeps("sub-01/anat", partial=True) is not False
+    assert sel.could_keep("sub-01/anat") is not False
     # with --keys, only what the keys describe
     sel = keys.selection(["T1w"])
     assert not sel.exclude_only

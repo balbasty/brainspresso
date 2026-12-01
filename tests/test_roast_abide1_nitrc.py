@@ -174,6 +174,17 @@ def test_roast_filters(root):
         not in raw_tree(root)
 
 
+def test_roast_task_sidecars_follow_their_images(root):
+    # `task=rest` drops the T1w images (they have no task): their
+    # sidecars are dropped with them, not written alone
+    report = roast(root, keys={"T1w", "func"}, task="rest", display=False)
+    assert not report.errors
+    assert raw_tree(root) == {
+        "sub-51456/func/sub-51456_task-rest_bold.nii.gz",
+        "sub-51456/func/sub-51456_task-rest_bold.json",
+    }
+
+
 @pytest.mark.requires_data_nc
 def test_roast_all(root):
     report = roast(root, display=False)

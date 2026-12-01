@@ -516,7 +516,7 @@ def test_key_classification():
         sel = keys.selection([category])
         for claim in ("sub-0001/ses-d0001", "sub-0001/ses-d0001/anat",
                       "sub-0001/ses-d0001/pet"):
-            assert sel.keeps(claim, partial=True) is False
+            assert sel.could_keep(claim) is False
     sel = keys.selection(["asl"])
     assert sel.keeps(m0) and sel.keeps(aslcontext) and not sel.keeps(events)
 

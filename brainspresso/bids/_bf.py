@@ -298,6 +298,11 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
     return kept
 
 
+def matches(sel: Selection, relpath: str) -> bool:
+    """Whether the filters of a selection (but `exclude`) match a name."""
+    return _filter_for(_key(sel)).matches(_normalize(relpath)) is not False
+
+
 def _image_sidecar(p) -> bool:
     """Whether a sidecar (or `.bval`, `.bvec`) describes an image."""
     from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)

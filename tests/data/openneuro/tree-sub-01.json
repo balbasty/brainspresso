@@ -1,0 +1,93 @@
+{
+ "data": {
+  "snapshot": {
+   "files": [
+    {
+     "annexed": true,
+     "directory": false,
+     "filename": "func/sub-01_task-balloonanalogrisktask_run-01_bold.nii.gz",
+     "id": "MD5E-s47241449--433b12536427334ded8e10eeb4a62d00.nii.gz",
+     "size": 47241449,
+     "urls": [
+      "https://s3.amazonaws.com/openneuro.org/ds000001/sub-01/func/sub-01_task-balloonanalogrisktask_run-01_bold.nii.gz?versionId=q6Nymup.FhpqU1_16ntNGnWA_evBuDV0"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "func/sub-01_task-balloonanalogrisktask_run-01_events.tsv",
+     "id": "9e8ddd20c76e966d520a78f9d4ccd6823e2ae420",
+     "size": 8610,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/9e8ddd20c76e966d520a78f9d4ccd6823e2ae420?filename=sub-01_task-balloonanalogrisktask_run-01_events.tsv"
+     ]
+    },
+    {
+     "annexed": true,
+     "directory": false,
+     "filename": "func/sub-01_task-balloonanalogrisktask_run-02_bold.nii.gz",
+     "id": "MD5E-s47282515--c4070f68e7aa3a06755ba600ed9c3b01.nii.gz",
+     "size": 47282515,
+     "urls": [
+      "https://s3.amazonaws.com/openneuro.org/ds000001/sub-01/func/sub-01_task-balloonanalogrisktask_run-02_bold.nii.gz?versionId=xjIam.D1HncDGEtnCiZgSZ.3IR.j.e94"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "func/sub-01_task-balloonanalogrisktask_run-02_events.tsv",
+     "id": "83012e4f074eb15862b7dfc539ed0b92e59e0fd1",
+     "size": 8568,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/83012e4f074eb15862b7dfc539ed0b92e59e0fd1?filename=sub-01_task-balloonanalogrisktask_run-02_events.tsv"
+     ]
+    },
+    {
+     "annexed": true,
+     "directory": false,
+     "filename": "func/sub-01_task-balloonanalogrisktask_run-03_bold.nii.gz",
+     "id": "MD5E-s47347339--9b41e65067a1bc229a7db1dab3bd7922.nii.gz",
+     "size": 47347339,
+     "urls": [
+      "https://s3.amazonaws.com/openneuro.org/ds000001/sub-01/func/sub-01_task-balloonanalogrisktask_run-03_bold.nii.gz?versionId=DCAXjmWNm2H6fHiYQRPzlznylWJx9FEA"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "func/sub-01_task-balloonanalogrisktask_run-03_events.tsv",
+     "id": "d070bcd0734b07efdfdfde7f187e974ac67f2f21",
+     "size": 8132,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/d070bcd0734b07efdfdfde7f187e974ac67f2f21?filename=sub-01_task-balloonanalogrisktask_run-03_events.tsv"
+     ]
+    },
+    {
+     "annexed": true,
+     "directory": false,
+     "filename": "anat/sub-01_T1w.nii.gz",
+     "id": "MD5E-s5663237--4608ffbd6b78ce3a325eb338fa556589.nii.gz",
+     "size": 5663237,
+     "urls": [
+      "https://s3.amazonaws.com/openneuro.org/ds000001/sub-01/anat/sub-01_T1w.nii.gz?versionId=SHOhSfza0LCFpgctRH3sMZ8iwAGSUwIy"
+     ]
+    },
+    {
+     "annexed": true,
+     "directory": false,
+     "filename": "anat/sub-01_inplaneT2.nii.gz",
+     "id": "MD5E-s669578--0017a7174b9fdebeb1e57f36027bfb96.nii.gz",
+     "size": 669578,
+     "urls": [
+      "https://s3.amazonaws.com/openneuro.org/ds000001/sub-01/anat/sub-01_inplaneT2.nii.gz?versionId=2XOQz5Qk6RCKoiwNFp2dtYVrD3b2aPhv"
+     ]
+    }
+   ]
+  }
+ },
+ "extensions": {
+  "openneuro": {
+   "version": "5.13.0"
+  }
+ }
+}

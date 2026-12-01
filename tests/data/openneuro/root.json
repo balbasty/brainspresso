@@ -1,0 +1,209 @@
+{
+ "data": {
+  "snapshot": {
+   "files": [
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "CHANGES",
+     "id": "bd0bead8ffa6f4410019c30bae264863d10d65fe",
+     "size": 286,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/bd0bead8ffa6f4410019c30bae264863d10d65fe?filename=CHANGES"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "README",
+     "id": "b6aff27bdd11bd66b06f01339be7cd794c56f586",
+     "size": 1175,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/b6aff27bdd11bd66b06f01339be7cd794c56f586?filename=README"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "dataset_description.json",
+     "id": "17b93025e53044931d808a5f9915767e08e19703",
+     "size": 615,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/17b93025e53044931d808a5f9915767e08e19703?filename=dataset_description.json"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": ".gitattributes",
+     "id": "9033cfb3fffc6cd7fc6678ff17eddba7acb2fcd0",
+     "size": 284,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/9033cfb3fffc6cd7fc6678ff17eddba7acb2fcd0?filename=.gitattributes"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "participants.tsv",
+     "id": "436793806e0a4cb21cbb144f9f0ceb1e192fac73",
+     "size": 216,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/436793806e0a4cb21cbb144f9f0ceb1e192fac73?filename=participants.tsv"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": false,
+     "filename": "task-balloonanalogrisktask_bold.json",
+     "id": "0c391b0452710ddef0f67d66902a5ff4d40eb65a",
+     "size": 73,
+     "urls": [
+      "https://openneuro.org/crn/datasets/ds000001/objects/0c391b0452710ddef0f67d66902a5ff4d40eb65a?filename=task-balloonanalogrisktask_bold.json"
+     ]
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": ".datalad",
+     "id": "37e92e55882570ffb064bcb64423481b98e68da3",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-01",
+     "id": "db72baeb3665a309db35d6ef649e117eb45a8a87",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-02",
+     "id": "20cbce95d4f25b10ba26ad35959d38bf97a2c26b",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-03",
+     "id": "1940204a85419da00f5c94637e31c97cd334e2e1",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-04",
+     "id": "c02c7c32ee4cdab8b8c13809d092293345948f6d",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-05",
+     "id": "9133220ac3bb49312eac6c62037ebb71005c32d7",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-06",
+     "id": "690e23be25810243384bf0b8d56dafae39a7e62d",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-07",
+     "id": "6e4d4d6977227080e83efb362baacd18dc781d0f",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-08",
+     "id": "578af459e7f098d33aba4cdfb883f552ab1d3b01",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-09",
+     "id": "26497b3b9dc65b56b51ba27b627946ee8ba31b7a",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-10",
+     "id": "cfdf2b01e446278b6c68ec64cd8087f848dd8626",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-11",
+     "id": "f1e8a00f15c7b0dca9fa145996a25cdf11af1d22",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-12",
+     "id": "714a2d734dd6ccd87052811bcd6776026d730043",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-13",
+     "id": "028222d2a0139d05185fa07cb00d4d1a5f131ecd",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-14",
+     "id": "679e2296747dd162e58be83754548402806bdf25",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-15",
+     "id": "f5b131172d17ab27093a266a45e308049118c787",
+     "size": 0,
+     "urls": []
+    },
+    {
+     "annexed": false,
+     "directory": true,
+     "filename": "sub-16",
+     "id": "b4a2c25786c1c2975cf2561aa3ec6cb7fe4c206f",
+     "size": 0,
+     "urls": []
+    }
+   ]
+  }
+ },
+ "extensions": {
+  "openneuro": {
+   "version": "5.13.0"
+  }
+ }
+}

@@ -314,10 +314,10 @@ KEYS: dict[str, tuple[str, ...]] = {
     ),
     "info": ("derivatives", "exclude-site", "level", "log", "site", "source"),
     "roast": (
-        "decrypted", "discs", "exclude-keys", "exclude-site", "exclude-sub",
-        "if-exists", "jobs", "keys", "layout", "level", "lock-wait", "log",
-        "out", "parts", "path", "repair", "ses", "sidecars", "site", "source",
-        "sub",
+        "datatype", "decrypted", "discs", "exclude-keys", "exclude-site",
+        "exclude-sub", "if-exists", "jobs", "keys", "layout", "level",
+        "lock-wait", "log", "out", "parts", "path", "repair", "ses",
+        "sidecars", "site", "source", "sub", "suffix", "task",
     ),
     # END KEYS
 }

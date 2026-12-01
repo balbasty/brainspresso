@@ -47,7 +47,11 @@ from brainspresso.bids.layout import (
     read_manifest,
     resolve_layout,
 )
-from brainspresso.bids.select import TOP_LEVEL_FILES, BidsName, Selection
+from brainspresso.bids.select import (
+    TOP_LEVEL_FILES,
+    Selection,
+    match_labels,
+)
 from brainspresso.bids.tables import (
     is_trimmable,
     query_participants,
@@ -180,7 +184,7 @@ def restrict_participants(
         raise UsageError("--where requires a participants.tsv file")
     matching = query_participants(table.read_text(encoding="utf-8"), where)
     if selection.sub:
-        matching &= set(selection.sub)
+        matching = match_labels(matching, selection.sub)
     lg.info(f"{len(matching)} participants match {where}")
     selection.sub = matching or {"__none__"}
     return selection
@@ -207,18 +211,19 @@ def _bids_candidates(paths: Iterable[str]) -> list[str]:
     `task-rest_bold.json`), which are deleted once they do not apply to
     any data file anymore.
     """
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
     out = []
     for path in paths:
         parts = PurePosixPath(path).parts
-        name = BidsName.parse(path)
+        p = PureBidsPath(path)
         # hidden files, but those of recordings (`*.ome.zarr/.zattrs`)
-        unit = PurePosixPath(name.unit or path)
-        if any(p.startswith(".") for p in unit.parts):
+        if any(part.startswith(".") for part in p.recording.parts):
             continue
         if parts[0].startswith("sub-") and len(parts) > 1:
             out.append(path)
         elif len(parts) == 1 and path not in TOP_LEVEL_FILES:
-            if name.is_metadata and name.suffix:
+            if p.kind in ("sidecar", "companion") and p.suffix:
                 out.append(path)
     return out
 

@@ -1,0 +1,34 @@
+{
+ "data": {
+  "dataset": null
+ },
+ "errors": [
+  {
+   "extensions": {
+    "code": "INTERNAL_SERVER_ERROR",
+    "stacktrace": [
+     "Error: Dataset ds999999 does not exist.",
+     "    at checkDatasetExists (/srv/packages/openneuro-server/dist/graphql/permissions.js:92:15)",
+     "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+     "    at async checkDatasetRead (/srv/packages/openneuro-server/dist/graphql/permissions.js:110:5)",
+     "    at async Object.dataset (/srv/packages/openneuro-server/dist/graphql/resolvers/dataset.js:54:5)"
+    ]
+   },
+   "locations": [
+    {
+     "column": 9,
+     "line": 1
+    }
+   ],
+   "message": "Dataset ds999999 does not exist.",
+   "path": [
+    "dataset"
+   ]
+  }
+ ],
+ "extensions": {
+  "openneuro": {
+   "version": "5.13.0"
+  }
+ }
+}

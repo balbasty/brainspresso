@@ -417,12 +417,14 @@ class LabelMap:
     def hosts(self, selection) -> list[str] | None:
         """Host identifiers of the subjects explicitly selected.
 
-        None if all subjects are selected, or labels cannot be mapped back.
+        None if all subjects are selected, or labels cannot be mapped back
+        (globs: `--sub "0*"`).
         """
         subs = getattr(selection, "sub", None)
         if subs is None:
             subs = getattr(getattr(selection, "base", None), "sub", None)
-        if not subs or self.to_host is None:
+        if not subs or self.to_host is None or any(
+                c in str(s) for s in subs for c in "*?["):
             return None
         out = []
         for label in sorted(subs):

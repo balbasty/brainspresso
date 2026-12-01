@@ -7,6 +7,7 @@ from brainspresso.bids.layout import make_layout
 from brainspresso.bids.select import Selection
 from brainspresso.roast import SEEN, RoastPolicy, Shard, make_context, scope
 from brainspresso.roast.context import RoastContext
+from brainspresso.roast.policy import _keeps
 
 KEYS = KeyAliases(
     {"meta": {}, "raw": {"T1w": {}, "bold": {}}, "fs": {}},
@@ -240,3 +241,25 @@ def test_keeps_subject_reports_the_subject(root):
     ctx._reporter = Reporter()
     assert ctx.keeps_subject("sub-01") and not ctx.keeps_subject("02")
     assert reported == [("sub", "01"), ("sub", "02")]
+
+
+def test_covers_with_glob_subjects(root):
+    # a glob is no subject: filters with globs cover the same filters only
+    declared = scope(keys=("T1w",))
+    for old, new, covered in [
+        ({"exclude_sub": ["0*"]}, {"sub": ["01"]}, False),
+        ({"sub": ["0*"]}, {"sub": ["01"]}, False),
+        ({"sub": ["01"]}, {"sub": ["0*"]}, False),
+        ({"sub": ["0*"]}, {"sub": ["0*"]}, True),
+        ({"exclude_sub": ["0*"]}, {"exclude_sub": ["0*"]}, True),
+        ({"exclude_sub": ["02"]}, {"sub": ["01"]}, True),
+    ]:
+        assert covers(root, declared, {"keys": ["T1w"], **old},
+                      {"keys": ["T1w"], **new}) is covered, (old, new)
+
+
+def test_recorded_subject_filters_with_globs():
+    assert _keeps({"sub": ["0*"]}, "01") and not _keeps({"sub": ["0*"]}, "11")
+    assert not _keeps({"sub": ["0*"], "exclude_sub": ["*1"]}, "01")
+    assert _keeps({"exclude_sub": ["1?"]}, "01")
+    assert _keeps({"sub": ["01"]}, "01") and not _keeps({"sub": ["1"]}, "01")

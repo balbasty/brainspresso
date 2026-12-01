@@ -1,13 +1,9 @@
 """Modality-agnostic selection: companions, recordings, entities, keeps"""
 import pytest
+from brainfilter import PureBidsPath
 
 from brainspresso.bids.compost import _bids_candidates
-from brainspresso.bids.select import (
-    COMPANIONS,
-    DATATYPES,
-    BidsName,
-    Selection,
-)
+from brainspresso.bids.select import Selection
 
 ZARR = "sub-01/micr/sub-01_sample-A_SEM.ome.zarr"
 CTF = "sub-01/meg/sub-01_task-rest_meg.ds"
@@ -156,6 +152,17 @@ def test_empty_selection_keeps_previously_dropped(path):
     assert Selection().keeps(path) is True
 
 
+def test_blood_sidecar_follows_the_blood():
+    # `*_blood.tsv` is data: its sidecar follows it (`keeps`, no listing)
+    blood = "sub-01/pet/sub-01_trc-FDG_recording-manual_blood"
+    for kwargs, kept in [({}, True), ({"suffix": ["pet"]}, False),
+                         ({"suffix": ["blood"]}, True),
+                         ({"task": ["rest"]}, False)]:
+        sel = Selection(**kwargs)
+        assert sel.keeps(f"{blood}.tsv") is kept, kwargs
+        assert sel.keeps(f"{blood}.json") is kept, kwargs
+
+
 def test_orphan_metadata_is_kept():
     # metadata that describes nothing of the listing is judged on its own
     listing = ["sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv",
@@ -185,6 +192,9 @@ def test_subject_filter_drops_other_companions():
 
 
 def test_pet_blood_companions():
+    # `*_blood.tsv` is a data file of its own (brainfilter), and comes
+    # along with the PET images it was sampled with (association of every
+    # kind, data included); `keeps` judges it as data (no listing)
     pet = SESSIONS | under("sub-01/pet/")
     assert select(suffix=["pet"]) == DATASET | pet
     assert select(datatype=["pet"], sub=["01"]) == DATASET | pet
@@ -239,6 +249,9 @@ def test_mri_companions():
         "sub-01/perf/sub-01_asl.json",
         "sub-01/perf/sub-01_aslcontext.tsv",
         "sub-01/perf/sub-01_asllabeling.jpg",
+        # the M0 scan of the ASL images comes along (an image of their
+        # group: association of every kind)
+        "sub-01/perf/sub-01_m0scan.nii.gz",
     }
 
 
@@ -254,15 +267,15 @@ def test_companion_requested_explicitly():
 # ----------------------------------------------------------------------
 
 def test_parse_recording():
-    name = BidsName.parse(f"{ZARR}/0/0/0/0")
-    assert name.unit == ZARR
-    assert name.entities == {"sub": "01", "sample": "A"}
-    assert (name.suffix, name.extension, name.datatype) == \
-        ("SEM", ".ome.zarr", "micr")
-    assert not name.is_metadata
-    assert str(name.directory) == "sub-01/micr"
-    bti = BidsName.parse("sub-01/meg/sub-01_task-bti_meg/config")
-    assert bti.unit == "sub-01/meg/sub-01_task-bti_meg"
+    # a file of a directory recording has the name of the recording
+    name = PureBidsPath(f"{ZARR}/0/0/0/0")
+    assert name.recording.as_posix() == ZARR
+    assert dict(name.entities) == {"sub": "01", "sample": "A"}
+    assert (name.suffix, name.datatype) == ("SEM", "micr")
+    assert name.recording.extension == ".ome.zarr"
+    assert name.kind == "data"
+    bti = PureBidsPath("sub-01/meg/sub-01_task-bti_meg/config")
+    assert bti.recording.as_posix() == "sub-01/meg/sub-01_task-bti_meg"
     assert (bti.suffix, bti.extension) == ("meg", "")
 
 
@@ -341,11 +354,13 @@ def test_keeps_agrees_with_select(kwargs):
     sel = Selection(**kwargs)
     kept = set(sel.select(LISTING + SKIPPED))
     for path in LISTING + SKIPPED:
-        name = BidsName.parse(path)
+        name = PureBidsPath(path)
         keeps = sel.keeps(path)
         if path in kept:
-            assert keeps is True, path
-        elif not name.is_metadata:
+            # (but the blood of PET images: association brings it, while
+            # `keeps` judges it as the data file it is)
+            assert keeps is True or "_blood." in path, path
+        elif name.kind not in ("sidecar", "companion", "table"):
             # exact for data and dataset files
             assert keeps is False, path
 
@@ -385,67 +400,52 @@ def test_keeps_subject():
 
 
 def test_keeps_claims():
+    # (claims are two-valued: False, or True when a file may be kept)
     sel = Selection(sub=["01"])
-    assert sel.keeps("sub-02", partial=True) is False
-    assert sel.keeps("sub-01", partial=True) is True
-    assert sel.keeps("sub-01/ses-1/anat", partial=True) is True
+    assert sel.could_keep("sub-02") is False
+    assert sel.could_keep("sub-01") is True
+    assert sel.could_keep("sub-01/ses-1/anat") is True
 
     sel = Selection(sub=["01"], ses=["1"], datatype=["anat"])
-    assert sel.keeps("sub-01", partial=True) is None
-    assert sel.keeps("sub-01/ses-2", partial=True) is False
-    assert sel.keeps("sub-01/ses-1/func", partial=True) is False
-    assert sel.keeps("sub-01/ses-1/anat", partial=True) is True
+    assert sel.could_keep("sub-01") is not False
+    assert sel.could_keep("sub-01/ses-2") is False
+    assert sel.could_keep("sub-01/ses-1/func") is False
+    assert sel.could_keep("sub-01/ses-1/anat") is True
 
     sel = Selection(entities={"acq": ["mprage"]}, suffix=["T1w"])
     claim = "sub-01/anat/sub-01_acq-{}"
-    assert sel.keeps(claim.format("mprage"), partial=True) is None
-    assert sel.keeps(claim.format("mprage_T1w"), partial=True) is True
-    assert sel.keeps(claim.format("mprage_T2w"), partial=True) is False
-    assert sel.keeps(claim.format("space"), partial=True) is False
+    assert sel.could_keep(claim.format("mprage")) is not False
+    assert sel.could_keep(claim.format("mprage_T1w")) is True
+    assert sel.could_keep(claim.format("mprage_T2w")) is False
+    assert sel.could_keep(claim.format("space")) is False
     # unknown: what include/exclude globs would say
     sel = Selection(sub=["01"], exclude=["*.json"])
-    assert sel.keeps("sub-01/anat", partial=True) is None
-    assert sel.keeps("sub-02/anat", partial=True) is False
+    assert sel.could_keep("sub-01/anat") is not False
+    assert sel.could_keep("sub-02/anat") is False
     # optional folders
     sel = Selection(sub=["01"], folders=["derivatives"])
-    assert sel.keeps("derivatives/fs/sub-02", partial=True) is False
-    assert sel.keeps("derivatives/fs/sub-01", partial=True) is True
-    assert sel.keeps("derivatives/fs", partial=True) is None
-    assert Selection().keeps("derivatives/fs", partial=True) is False
-    assert Selection().keeps("", partial=True) is True
+    assert sel.could_keep("derivatives/fs/sub-02") is False
+    assert sel.could_keep("derivatives/fs/sub-01") is True
+    assert sel.could_keep("derivatives/fs") is not False
+    assert Selection().could_keep("derivatives/fs") is False
+    assert Selection().could_keep("") is True
+    # a claim of companions: their suffix rules none out (they may apply
+    # to kept data), a claim of data files: it does
+    sel = Selection(suffix=["eeg"])
+    events = "sub-01/eeg/sub-01_task-rest_events"
+    assert sel.keeps(events + ".tsv") and sel.could_keep(events)
+    assert sel.could_keep("sub-01/meg/sub-01_acq-calibration_meg")
+    assert sel.could_keep("sub-01/anat/sub-01_T1w") is False
 
 
 # ----------------------------------------------------------------------
-#   Built-in tables against the BIDS schema
+#   Directory formats of the BIDS schema
 # ----------------------------------------------------------------------
 
-def test_tables_match_bids_schema():
+def test_directory_formats_are_recordings():
     schema = pytest.importorskip("bidsschematools.schema").load_schema()
-    keys = {k: v["name"] for k, v in schema["objects"]["entities"].items()}
-    datatypes = {v["value"] for v in schema["objects"]["datatypes"].values()}
-    assert datatypes - {"phenotype"} <= DATATYPES
-
-    # entities that companions have and the data files of their
-    # datatype do not are declared as their own entities
-    primary, companion = {}, {}
-    for rules in schema["rules"]["files"]["raw"].values():
-        for rule in rules.values():
-            entities = {keys[e] for e in rule["entities"]}
-            for datatype in rule["datatypes"]:
-                for suffix in rule["suffixes"]:
-                    table = companion if suffix in COMPANIONS else primary
-                    table.setdefault((datatype, suffix), set())
-                    table[(datatype, suffix)] |= entities
-    by_datatype = {}
-    for (datatype, _), entities in primary.items():
-        by_datatype.setdefault(datatype, set()).update(entities)
-    for (datatype, suffix), entities in companion.items():
-        extra = entities - by_datatype.get(datatype, set())
-        assert extra <= COMPANIONS[suffix], (datatype, suffix)
-
-    # every directory format is a recording unit
     for ext in schema["objects"]["extensions"].values():
         ext = ext["value"]
-        if ext.endswith("/"):
+        if ext.endswith("/") and ext != "/":
             path = f"sub-01/meg/sub-01_task-x_meg{ext.rstrip('/')}/file"
-            assert BidsName.parse(path).unit is not None, ext
+            assert PureBidsPath(path).recording.as_posix() != path, ext

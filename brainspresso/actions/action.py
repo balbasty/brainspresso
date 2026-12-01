@@ -59,7 +59,7 @@ class Claim:
     An output directory (or a list of them, e.g. the `func/` and `perf/`
     folders of a session), optionally followed by the known start of the
     file names (`<dir>/sub-01_ses-2_acq-mprage`). Matched with
-    `Selection.keeps(..., partial=True)` by roast: the claim can be
+    `Selection.could_keep` by roast: the claim can be
     selected if any of its paths can.
 
     Parameters

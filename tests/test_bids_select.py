@@ -1,8 +1,11 @@
 from pathlib import Path
 
 import pytest
+from brainfilter import PureBidsPath
 
-from brainspresso.bids.select import BidsName, Selection
+from brainspresso.bids.compost import restrict_participants
+from brainspresso.bids.layout import make_layout
+from brainspresso.bids.select import Selection
 from brainspresso.bids.tables import query_participants, trim_tables
 
 # Layout modelled on ds000224 (top-level sidecars, sessions, scans)
@@ -48,16 +51,18 @@ ALWAYS = {
 
 
 def test_parse_name():
-    name = BidsName.parse(
+    # names are read by brainfilter
+    name = PureBidsPath(
         "sub-01/ses-2/func/sub-01_ses-2_task-rest_bold.nii.gz"
     )
-    assert name.entities == {"sub": "01", "ses": "2", "task": "rest"}
+    assert dict(name.entities) == {"sub": "01", "ses": "2", "task": "rest"}
     assert name.suffix == "bold"
     assert name.extension == ".nii.gz"
     assert name.datatype == "func"
-    assert not name.is_metadata
-    top = BidsName.parse("T1w.json")
-    assert top.entities == {} and top.suffix == "T1w" and top.is_metadata
+    assert name.kind == "data"
+    top = PureBidsPath("T1w.json")
+    assert dict(top.entities) == {} and top.suffix == "T1w"
+    assert top.kind == "sidecar"
 
 
 def test_select_all_skips_hidden_and_optional_folders():
@@ -132,6 +137,70 @@ def test_select_globs():
     assert "dataset_description.json" in kept
     # same-name sidecar next to the data file
     assert "sub-01/ses-1/anat/sub-01_ses-1_T2w.json" in kept
+
+
+def test_glob_labels():
+    # globs in every label filter, matched on the whole label
+    sel = Selection(sub=["0*"], exclude_sub=["*2"])
+    assert sel.keeps_subject("01") and sel.keeps_subject("sub-01")
+    assert not sel.keeps_subject("02") and not sel.keeps_subject("11")
+    kept = set(sel.select(LISTING))
+    assert any(p.startswith("sub-01/") for p in kept)
+    assert not any(p.startswith("sub-02/") for p in kept)
+    assert Selection(sub=["0[2]"], datatype=["d*"]).select(LISTING) == \
+        Selection(sub=["02"], datatype=["dwi"]).select(LISTING)
+    assert Selection(task=["m*"]).select(LISTING) == \
+        Selection(task=["motor"]).select(LISTING)
+    assert Selection(suffix=["T?w"], ses=["*"]).select(LISTING) == \
+        Selection(suffix=["T1w", "T2w"], ses=["1", "2"]).select(LISTING)
+    # optional folders: the subject and session filters, with globs
+    sel = Selection(sub=["0*"], ses=["?"], folders=["derivatives"])
+    assert sel.keeps("derivatives/surfaces/sub-01/x.gii")
+    assert not Selection(sub=["1*"], folders=["derivatives"]).keeps(
+        "derivatives/surfaces/sub-01/x.gii")
+    assert sel.could_keep("derivatives/surfaces/sub-01")
+    # labels without glob characters match exactly
+    assert not Selection(sub=["1"]).keeps_subject("01")
+
+
+def test_glob_labels_and_participant_queries(tmp_path):
+    layout = make_layout("flat", tmp_path / "DS")
+    layout.raw.mkdir(parents=True, exist_ok=True)
+    (layout.raw / "participants.tsv").write_text(PARTICIPANTS)
+    sel = restrict_participants(layout, Selection(sub=["0[1-3]"]),
+                                ["sex=M"])
+    assert sel.sub == {"02", "03"}
+    sel = restrict_participants(layout, Selection(sub=["01"]), ["sex=M"])
+    assert sel.sub == {"__none__"}
+
+
+def test_exclude_sub_keeps_top_level_sidecars():
+    # a top-level sidecar has no subject: `exclude_sub` keeps it, whatever
+    # the subjects of the listing (so a listing pruned to the subjects
+    # kept gives the same selection)
+    full = ["dataset_description.json", "task-rest_bold.json",
+            "sub-01/func/sub-01_task-rest_bold.nii.gz",
+            "sub-02/anat/sub-02_T1w.nii.gz"]
+    pruned = [p for p in full if not p.startswith("sub-01/")]
+    sel = Selection(exclude_sub=["01"])
+    assert sel.select(full) == sel.select(pruned) == [
+        "dataset_description.json", "sub-02/anat/sub-02_T1w.nii.gz",
+        "task-rest_bold.json"]
+    # other filters still judge it
+    sel = Selection(exclude_sub=["01"], suffix=["T1w"])
+    assert "task-rest_bold.json" not in sel.select(full)
+
+
+def test_sidecar_without_its_image():
+    # a sidecar whose image is not listed stands for it, if the filters
+    # match the image: `include` does not, so nothing comes along
+    listing = ["dataset_description.json",
+               "sub-01/func/sub-01_task-rest_bold.json",
+               "sub-01/func/sub-01_task-rest_sbref.nii.gz",
+               "sub-01/func/sub-01_task-rest_events.tsv"]
+    assert Selection(include=["*.json"]).select(listing) == [
+        "dataset_description.json", "sub-01/func/sub-01_task-rest_bold.json"]
+    assert Selection(sub=["01"]).select(listing) == sorted(listing)
 
 
 def test_unknown_folder():

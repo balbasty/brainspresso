@@ -17,7 +17,7 @@ engine:
   need an explicit `kind`, else the action is an error (`Rejected`).
 * An action without outputs (`Fail`) always runs. A claim action runs
   unless none of its claimed paths can be selected
-  (`keeps(path, partial=True) is False`).
+  (`keeps(path, partial=True) is False`: `Selection.could_keep`).
 * `IfExists`: the action's own, else the roast's (`ctx.ifexists`), by
   what the action writes (`prepare`):
 
@@ -91,6 +91,7 @@ from brainspresso.actions.engine import Policy, Rejected
 from brainspresso.bids.keys import KeySelection, normalize
 from brainspresso.bids.kinds import kinds_of
 from brainspresso.bids.layout import ORIG_DIR
+from brainspresso.bids.select import Selection, _is_glob
 from brainspresso.roast.context import RoastContext
 
 lg = getLogger(__name__)
@@ -105,10 +106,10 @@ _MODES = {"keys": 0, "exclude": 1, "all": 2}
 
 
 def _keeps(filters: dict, label: str) -> bool:
-    """`Selection.keeps_subject` on recorded subject filters."""
-    sub = filters.get("sub") or ()
-    return (not sub or label in sub) \
-        and label not in (filters.get("exclude_sub") or ())
+    """`Selection.keeps_subject` on recorded subject filters (globs too)."""
+    return Selection(sub=filters.get("sub") or (),
+                     exclude_sub=filters.get("exclude_sub") or ()
+                     ).keeps_subject(label)
 
 
 class RoastPolicy(Policy):
@@ -341,7 +342,13 @@ class RoastPolicy(Policy):
         if new["fixed"]["declared"]["sub"] == SEEN and "sub" in seen:
             return all(_keeps(before, s) for s in seen["sub"]
                        if _keeps(after, s))
-        # (subjects unknown: by the filters themselves)
+        # (subjects unknown: by the filters themselves; a glob is no
+        # subject, so filters with globs cover only the same filters)
+        filters = [(sorted(before.get(k) or ()), sorted(after.get(k) or ()))
+                   for k in ("sub", "exclude_sub")]
+        if any(_is_glob(str(label)) for pair in filters for side in pair
+               for label in side):
+            return all(old == new for old, new in filters)
         if not before.get("sub"):
             return all(not _keeps(after, s)
                        for s in before.get("exclude_sub") or ())

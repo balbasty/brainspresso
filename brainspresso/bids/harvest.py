@@ -38,7 +38,7 @@ from brainspresso.bids.layout import (
 )
 from brainspresso.bids.repair import fix_intended_for
 from brainspresso.bids.repair import repair as repair_metadata
-from brainspresso.bids.select import BidsName, Selection
+from brainspresso.bids.select import Selection, match_labels
 from brainspresso.bids.tables import (
     is_phenotype,
     is_trimmable,
@@ -50,6 +50,9 @@ from brainspresso.download.session import new_session
 from brainspresso.errors import SubjectsNotFound, UsageError
 
 lg = getLogger(__name__)
+
+#: The kinds of brainfilter that are metadata (`summarize`)
+_METADATA_KINDS = frozenset({"sidecar", "companion", "table"})
 
 __all__ = [
     "InlineEntry", "STATE_DIR", "finish_roast", "harvest", "read_manifest",
@@ -137,7 +140,7 @@ def resolve_participants(entries, selection: Selection, where: Iterable[str]):
 
     matching = query_participants(asyncio.run(fetch()), where)
     if selection.sub:
-        matching &= set(selection.sub)
+        matching = match_labels(matching, selection.sub)
     lg.info(f"{len(matching)} participants match {where}")
     selection.sub = matching or {"__none__"}
     return selection
@@ -145,13 +148,15 @@ def resolve_participants(entries, selection: Selection, where: Iterable[str]):
 
 def summarize(entries) -> dict:
     """Summary of a list of entries (for display)."""
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
     subs, datatypes = set(), Counter()
     for e in entries:
-        name = BidsName.parse(e.path)
-        if "sub" in name.entities:
-            subs.add(name.entities["sub"])
-        if name.datatype and not name.is_metadata:
-            datatypes[name.datatype] += 1
+        p = PureBidsPath(e.path)
+        if p.subject is not None:
+            subs.add(p.subject)
+        if p.datatype and p.kind not in _METADATA_KINDS:
+            datatypes[p.datatype] += 1
     return {
         "files": len(entries),
         "size": sum(e.size or 0 for e in entries),
@@ -216,7 +221,9 @@ def check_selected_subjects(selection, entries, found=None,
         return
     if found is None:
         found = subjects_of(e.path for e in entries)
-    missing = sorted(wanted - set(found))
+    # (a glob label, `--sub "0*"`, is found if it matches a subject)
+    found = set(found)
+    missing = sorted(w for w in wanted if not match_labels(found, [w]))
     if missing and len(missing) == len(wanted):
         raise SubjectsNotFound(f"No selected subject is in {place}: "
                          f"{', '.join(missing)}")

@@ -157,22 +157,38 @@ def test_python_m_lists_datasets(module):
         assert name in out.stdout
 
 
-def test_root_help_imports_no_dataset():
+#: Imported where a selection or a listing runs, never at startup
+#: (`import brainfilter` alone takes about 110 ms, fsspec about 75 ms)
+LAZY = ("brainfilter", "fsspec", "openneurofs")
+
+
+def _help_imports(argv: list[str]) -> str:
     code = (
         "import sys\n"
         "from brainspresso.cli import main\n"
-        "try:\n    main(['--help'])\n"
+        f"try:\n    main({argv!r})\n"
         "except SystemExit:\n    pass\n"
         "mods = [m for m in sys.modules if m.startswith("
         "'brainspresso.datasets.') and m != 'brainspresso.datasets.catalog']\n"
         "print('MODULES', mods)\n"
-        "print('BRAINFILTER', 'brainfilter' in sys.modules)\n"
+        f"print('LAZY', [m for m in {LAZY!r} if m in sys.modules])\n"
     )
     out = run_python("-c", code)
     assert out.returncode == 0, out.stderr
-    assert "MODULES []" in out.stdout
-    # brainfilter is imported where a selection runs, not at startup
-    assert "BRAINFILTER False" in out.stdout
+    return out.stdout
+
+
+def test_root_help_imports_no_dataset():
+    out = _help_imports(["--help"])
+    assert "MODULES []" in out
+    # brainfilter, fsspec and openneurofs are imported where a selection
+    # or a listing runs, not at startup
+    assert "LAZY []" in out
+
+
+def test_openneuro_help_imports_no_listing():
+    out = _help_imports(["openneuro", "--help"])
+    assert "LAZY []" in out, out
 
 
 def test_dataset_help_is_the_long_help(capsys):

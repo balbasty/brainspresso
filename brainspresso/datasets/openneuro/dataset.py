@@ -111,10 +111,6 @@ class OpenNeuroDataset(Dataset):
         on, f = args.extra("openneuro"), args.filters
         remote = OpenNeuro(self.bound["dataset"], on.tag, on.route,
                            token=args.token.token)
-        snapshot = remote.snapshot()
-        print(f"{self.bound['dataset']} snapshot "
-              f"{snapshot.tag or '(unknown tag)'} "
-              f"[listed from {snapshot.source}]")
         sessions = {s[4:] if s.startswith("ses-") else s
                     for s in args.sessions.ses}
         selection = Selection(
@@ -123,6 +119,11 @@ class OpenNeuroDataset(Dataset):
             ses=sessions, folders=list(args.hosted.folders),
             **f.filters(),
         )
+        # (listed once, pruned to the selection: `harvest` reuses it)
+        snapshot = remote.snapshot(selection, f.where)
+        print(f"{self.bound['dataset']} snapshot "
+              f"{snapshot.tag or '(unknown tag)'} "
+              f"[listed from {snapshot.source}]")
         options = args.harvest.runtime()
         remote.harvest(layout, selection, options=options, where=f.where,
                        trim=args.hosted.trim, listing=args.hosted.list,
@@ -147,7 +148,8 @@ class OpenNeuroDataset(Dataset):
                 if route == "graphql":
                     raise
                 print(f"Snapshots: unavailable ({e})")
-        snapshot = asyncio.run(list_snapshot(dataset, None, route, api=api))
+        snapshot = asyncio.run(list_snapshot(
+            dataset, None, route, token=args.token.token if args else None))
         summary = summarize(snapshot.files)
         print(f"Latest snapshot {snapshot.tag or '(unknown tag)'} "
               f"[listed from {snapshot.source}]:")

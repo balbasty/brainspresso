@@ -382,8 +382,8 @@ class Args:
     ----------
     command : str
         The command ("harvest", "roast", "compost", "info"...)
-    keys, subjects, sessions, sites, filters, hosted, source, login, token,
-    harvest, roast, compost, layout, log : OptionGroup
+    keys, subjects, sessions, sites, filters, roast_filters, hosted,
+    source, login, token, harvest, roast, compost, layout, log : OptionGroup
         Standard groups (`datasets.options.STANDARD`)
     extras : dict[str, OptionGroup]
         Groups of the dataset (`Dataset.options`), by parameter name
@@ -395,6 +395,7 @@ class Args:
     sessions: opt.SessionOptions
     sites: opt.SiteOptions
     filters: opt.FilterOptions
+    roast_filters: opt.RoastFilterOptions
     hosted: opt.HostedOptions
     source: opt.SourceOptions
     login: opt.LoginOptions
@@ -936,8 +937,8 @@ class Dataset:
             # hosted datasets: `--site` selects site datasets
             sites = ("sites",) if self.hosted and "sites" in self.layouts \
                 else ()
-            return (*keys, "subjects", *sessions, *sites, *source, "roast",
-                    "layout", "log")
+            return (*keys, "subjects", *sessions, *sites, "roast_filters",
+                    *source, "roast", "layout", "log")
         if command == "compost":
             sites = ("sites",) if "sites" in self.layouts else ()
             return ("subjects", "sessions", *sites, "filters", "compost",
@@ -1378,6 +1379,7 @@ class Dataset:
             filters["ses"] = sorted(
                 s[4:] if s.startswith("ses-") else s
                 for s in args.sessions.ses)
+        filters.update(args.roast_filters.filters())
         keys, exclude = spec.effective(args.keys.keys, args.keys.exclude_keys)
         ctx = make_context(
             layout, spec.resolve(), select_keys=keys, exclude_keys=exclude,
@@ -1473,7 +1475,7 @@ class Dataset:
 
     def hosted_selection(self, args: Args | None = None) -> Selection:
         """
-        Subject and session filters of a hosted roast.
+        Subject, session and BIDS filters of a hosted roast.
 
         Parameters
         ----------
@@ -1490,6 +1492,7 @@ class Dataset:
             exclude_sub=self.labels(args.subjects.exclude_sub),
             ses={s[4:] if s.startswith("ses-") else s
                       for s in args.sessions.ses},
+            **args.roast_filters.filters(),
         )
 
     def hosted_datasets(self, layout, args: Args | None = None) -> list:

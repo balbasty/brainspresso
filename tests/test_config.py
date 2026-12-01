@@ -557,6 +557,20 @@ def test_sidecars_key(tmp_path, home, text, policy):
     assert origin(report, "sidecars").kind == "user"
 
 
+def test_roast_filters_from_config_and_command_line(tmp_path, home):
+    # `bx roast --datatype/--suffix/--task`: config keys of their own
+    user(home, "[roast]\nsuffix = ['T1w']\ntask = 'rest'\n")
+    args, report = parse("abide1", "roast", tmp_path)
+    assert value(args, "roast_filters", "suffix") == ("T1w",)
+    assert value(args, "roast_filters", "task") == ("rest",)
+    assert origin(report, "suffix").section == "roast"
+    args, report = parse("abide1", "roast", tmp_path, "--datatype", "anat",
+                         "func", "--suffix", "bold")
+    assert value(args, "roast_filters", "datatype") == ("anat", "func")
+    assert value(args, "roast_filters", "suffix") == ("bold",)
+    assert origin(report, "suffix").kind == "CLI"
+
+
 @pytest.mark.parametrize("text", ["sidecars = true", "sidecars = 'maybe'"])
 def test_sidecars_key_bad(tmp_path, home, text):
     user(home, f"[ixi.roast]\n{text}\n")

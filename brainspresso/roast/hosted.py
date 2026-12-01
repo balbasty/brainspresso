@@ -117,7 +117,7 @@ from brainspresso.bids.repair import (
     read_sibling,
     repair_sidecar,
 )
-from brainspresso.bids.select import OPTIONAL_FOLDERS, Selection
+from brainspresso.bids.select import _BIDS, OPTIONAL_FOLDERS, Selection, _place
 from brainspresso.bids.tables import is_trimmable
 from brainspresso.download import Downloader, DownloadManager
 from brainspresso.roast.context import RoastContext
@@ -588,19 +588,35 @@ def _plan(
             i["source"] is None and i["subject"] is None)]
         orphans = [o for o in orphans
                    if o["subject"] is None or o["subject"] in touched]
-    if selection is not None and (selection.ses or selection.sub
-                                  or selection.exclude_sub):
-        # files of subjects that describe no selected data are left alone
+    if selection is not None and _filtering(selection):
+        # metadata that describes no selected data is left alone: the
+        # selection of the listing judges it (with what comes along with
+        # the selected data: a sidecar its images inherit, the blood of a
+        # PET image, the sidecar of an sbref), as harvest does; dataset
+        # files are always roasted
         listed = sorted(present | {i["rel"] for i in items
                                    if i["dataset"] == str(raw)})
-        kept = set(Selection(sub=selection.sub,
-                             exclude_sub=selection.exclude_sub,
-                             ses=selection.ses).select(listed))
+        kept = set(Selection(**_roast_filters(selection)).select(listed))
         items = [i for i in items if i["dataset"] != str(raw)
-                 or i["subject"] is None or i["rel"] in kept]
+                 or i["rel"] in kept or (i["subject"] is None
+                                         and _place(i["rel"]) != _BIDS)]
     if existing_only:
         items = [i for i in items if Path(i["target"]).exists()]
     return items, orphans
+
+
+#: The filters of a hosted roast (`--sub`, `--ses`, `--datatype`...)
+_ROAST_FILTERS = ("sub", "exclude_sub", "ses", "datatype", "suffix", "task")
+
+
+def _roast_filters(selection: Selection) -> dict:
+    """Return the filters of a selection that a hosted roast applies."""
+    return {k: getattr(selection, k) for k in _ROAST_FILTERS}
+
+
+def _filtering(selection: Selection) -> bool:
+    """Tell whether a hosted roast is restricted by filters."""
+    return any(getattr(selection, k) for k in _ROAST_FILTERS)
 
 
 def _item(layout, key, target, dataset, rel, entry, plan, context) -> dict:
@@ -1095,6 +1111,8 @@ def roast_hosted(
         item["kept"] = exists \
             if frozen or item["state"] in ("edited", "unknown") else None
     base = selection or Selection()
+    # (the subjects and sessions only: which metadata `--datatype`,
+    # `--suffix` and `--task` keep, the plan tells from the listing)
     ctx = RoastContext(
         layout=layout,
         selection=KeySelection(base=Selection(

@@ -523,6 +523,24 @@ class FilterOptions(OptionGroup):
                 "exclude": self.exclude}
 
 
+@option_group("Filters", Panel.FILTERS)
+class RoastFilterOptions(OptionGroup):
+    """BIDS filters of a roast: datatype, suffix, task."""
+
+    datatype: Annotated[Strings, _many(
+        "Only these datatypes (anat, func, dwi, fmap, perf...)"
+    )] = ()
+    suffix: Annotated[Strings, _many(
+        "Only these suffixes (T1w, T2w, bold, dwi...)"
+    )] = ()
+    task: Annotated[Strings, _many("Only these tasks")] = ()
+
+    def filters(self) -> dict[str, Strings]:
+        """Return the `Selection` filters."""
+        return {"datatype": self.datatype, "suffix": self.suffix,
+                "task": self.task}
+
+
 @option_group("Harvest", Panel.COMMAND)
 class HostedOptions(OptionGroup):
     """Options of harvests of hosted BIDS datasets (`--folders`: Filters)."""
@@ -993,6 +1011,7 @@ STANDARD: Mapping[str, type] = {
     "sessions": SessionOptions,
     "sites": SiteOptions,
     "filters": FilterOptions,
+    "roast_filters": RoastFilterOptions,
     "hosted": HostedOptions,
     "source": SourceOptions,
     "login": LoginOptions,

@@ -29,11 +29,15 @@ T2w, before `T2w`). `KeySelection.keeps` then decides:
 2. Without a key filter (all BIDS keys wanted; excluding categories
    only does not count), every path is judged by the subject/session
    filters alone: files that no key describes are kept too.
-3. With a key filter, a data file is kept iff its key is wanted;
-   a metadata file (sidecar, companion) iff a wanted key may describe
-   it: a key up to its own class (in declared order) whose predicate
-   may apply to it under BIDS inheritance (`sub-01_T2w.json` applies to
-   both `acq-TSE_T2w` and `T2w`; `acq-TSE_T2w.json` only to `TSE`).
+3. With a key filter, a data file is kept iff its key is wanted, and
+   the sidecar of a data file in a datatype folder iff its data file
+   is (`anat/sub-01_T2w.json` with `anat/sub-01_T2w.nii.gz`,
+   `*_sbref.json` with the sbref); another metadata file (a sidecar
+   above the datatype folder, a companion) iff a wanted key may
+   describe it: a key up to its own class (in declared order) whose
+   predicate, with the base filters, may apply to it under BIDS
+   inheritance (`sub-01/sub-01_T2w.json` applies to both `acq-TSE_T2w`
+   and `T2w`; `sub-01/sub-01_acq-TSE_T2w.json` only to `TSE`).
 4. Unclassified files with a key filter: metadata (`_events.tsv`,
    `_aslcontext.tsv`, a top-level `T1w.json`) follow rule 3, against
    all keys. Other files (`_sbref`, `_m0scan`, unknown suffixes)
@@ -41,7 +45,7 @@ T2w, before `T2w`). `KeySelection.keeps` then decides:
    predicate, without its suffix filter, still says something (a
    datatype, an entity) keeps them (`func/*_sbref` follows `bold`,
    `perf/*_m0scan` follows the ASL keys). Otherwise they are dropped.
-5. Claims (`partial=True`) are judged against the wanted keys only:
+5. Claims (`could_keep`) are judged against the wanted keys only:
    a key set with no BIDS key (`--keys meta`) answers False for every
    claim of a subject folder, so that no archive is opened for them.
 6. Exclusions only (`--exclude-keys` without `--keys`): files that
@@ -55,21 +59,64 @@ from __future__ import annotations
 import dataclasses
 import json
 from dataclasses import dataclass, field
-from typing import Collection, Iterable, Mapping
+from typing import TYPE_CHECKING, Collection, Iterable, Mapping
 
 from brainspresso.bids.select import (
-    _DATA,
-    _META,
+    _BIDS,
     OPTIONAL_FOLDERS,
-    BidsName,
     Selection,
-    _applies,
-    _classify,
+    _hidden,
+    _image_of,
+    _is_glob,
+    _label_in,
+    _place,
+    _strip,
 )
 from brainspresso.errors import UsageError
 
+if TYPE_CHECKING:
+    from brainfilter import PureBidsPath
+
 # Companions that are tables of a subject or session (rule 1)
 _TABLES = frozenset({"sessions", "scans"})
+# What a path of the raw dataset is (`_kind_of`)
+_DATA, _META = "data", "metadata"
+#: The kinds of brainfilter that are metadata (the others are data)
+_METADATA_KINDS = frozenset({"sidecar", "companion", "table"})
+#: Entities whose labels are indices (`run-01` is `run-1`)
+_INDEX = frozenset({"run", "echo", "flip", "inv", "chunk", "split"})
+#: The fields of a key's predicate that `_restrict` intersects with the
+#: base selection
+_FIELDS = ("sub", "ses", "datatype", "suffix", "task")
+
+
+def _kind_of(relpath: str) -> tuple[str | None, PureBidsPath | None]:
+    """
+    Whether a path of the raw dataset is data or metadata (or neither).
+
+    The files of the subject trees and the top-level metadata: data (and
+    other) files are data; sidecars, companions and tables are metadata.
+    Dataset files, optional folders and hidden files are neither.
+    """
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    if _place(relpath) != _BIDS or _hidden(relpath):
+        return None, None
+    p = PureBidsPath(relpath)
+    return (_META if p.kind in _METADATA_KINDS else _DATA), p
+
+
+def _image_in_datatype(relpath: str) -> str | None:
+    """Return the data file of a sidecar in a datatype folder, or None."""
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    p = PureBidsPath(relpath)
+    return _image_of(p) if p.datatype is not None else None
+
+
+def _folder(p: PureBidsPath) -> str:
+    """Return the folder of a file (of its recording), "" for the root."""
+    return p.recording.as_posix().rpartition("/")[0]
 
 
 @dataclass(frozen=True)
@@ -78,16 +125,69 @@ class _Key:
 
     name: str
     bare: Selection             # the key's filters alone (classification)
-    branch: Selection           # with the subject/session filters (claims)
+    branch: Selection | None    # with the base filters (claims; None:
+                                # the base keeps none of the key's files)
     scans: Selection | None     # without suffix filter, if any is left
     scans_branch: Selection | None
 
 
-def _restrict(base: Selection, predicate: Mapping) -> Selection:
-    """Restrict `base` (subjects, sessions...) to the filters of a key."""
+def _same(key: str, x: str, y: str) -> bool:
+    """Whether label `x` is (or matches) label `y` of entity `key`."""
+    if key in _INDEX and x.isdigit() and y.isdigit():
+        return int(x) == int(y)
+    return _label_in(x, (y,))
+
+
+def _meet(key: str, base, values) -> set | None:
+    """
+    Return the labels of `key` that both the base and a key keep.
+
+    No filter on one side is the other's; None if they keep no label in
+    common. Two globs (`T*` and `*w`) cannot be met by their labels: the
+    key's are kept (the base is applied on its own as well).
+    """
+    base = {str(v) for v in base or ()}
+    values = {_strip(str(v), f"{key}-") for v in values or ()}
+    if not base or not values:
+        return base or values
+    out = {x for x in values if any(_same(key, x, y) for y in base)}
+    out |= {y for y in base if any(_same(key, y, x) for x in values)}
+    if out:
+        return out
+    if any(map(_is_glob, base | values)):
+        return values
+    return None
+
+
+def _restrict(base: Selection, predicate: Mapping) -> Selection | None:
+    """
+    Restrict `base` (subjects, sessions...) to the filters of a key.
+
+    Each filter that both give is intersected (`--suffix T1w` and a key
+    of `suffix=["T1w", "T2w"]` keep `T1w`). None if a filter keeps
+    nothing in common.
+    """
     predicate = dict(predicate)
-    entities = {**base.entities, **predicate.pop("entities", {})}
-    return dataclasses.replace(base, entities=entities, **predicate)
+    entities = dict(predicate.pop("entities", None) or {})
+    for key in ("sub", "ses", "task"):
+        if key in entities:
+            predicate[key] = entities.pop(key)
+    fields = {}
+    for key, values in predicate.items():
+        if key in _FIELDS:
+            values = _meet(key, getattr(base, key),
+                           [values] if isinstance(values, str) else values)
+            if values is None:
+                return None
+        fields[key] = values
+    merged = dict(base.entities)
+    for key, values in entities.items():
+        values = _meet(key, merged.get(key),
+                       [values] if isinstance(values, str) else values)
+        if values is None:
+            return None
+        merged[key] = values
+    return dataclasses.replace(base, entities=merged, **fields)
 
 
 def _scans(predicate: Mapping) -> dict | None:
@@ -142,113 +242,115 @@ class KeySelection:
     # ------------------------------------------------------------------
     def key_of(self, relpath: str) -> str | None:
         """Key of a path of the raw dataset (first match), or None."""
-        kind, name = _classify(str(relpath))
-        if kind not in (_DATA, _META):
+        relpath = str(relpath)
+        kind, _ = _kind_of(relpath)
+        if kind is None:
             return None
-        index = self._index(name)
+        index = self._index(relpath)
         return None if index is None else self.predicates[index].name
 
-    def _index(self, name: BidsName) -> int | None:
+    def _index(self, relpath: str) -> int | None:
         for i, key in enumerate(self.predicates):
-            if key.bare._check(name, key.bare._filters(), missing=False):
+            if key.bare.matches(relpath):
                 return i
         return None
 
     def _wanted_index(self, i: int) -> bool:
         return self.predicates[i].name in self.wanted
 
-    def _describes(self, name: BidsName, kind: int) -> bool:
+    def _describes(self, relpath: str, kind: str) -> bool:
         """Rules 3-4 on a file that the base selection keeps."""
-        index = self._index(name)
+        index = self._index(relpath)
         if kind == _DATA:
             if index is not None:
                 return self._wanted_index(index)
             follows = [
                 key.name in self.wanted for key in self.predicates
-                if key.scans is not None
-                and key.scans._check(name, key.scans._filters(), False)
+                if key.scans is not None and key.scans.matches(relpath)
             ]
             if self.exclude_only:
                 # kept unless it follows the scans of excluded keys only
                 return not follows or any(follows)
             return any(follows)
+        # the sidecar of a data file in a datatype folder: as its data file
+        image = _image_in_datatype(relpath)
+        if image is not None:
+            return self._describes(image, _DATA)
         # metadata: a wanted key, up to its own class, may describe it
         stop = len(self.predicates) if index is None else index + 1
+        # (with the base filters: `--suffix pet` and the keys T1w and
+        # bold describe no MEG head shape, as `could_keep` says)
         describes = [
             key.name in self.wanted for key in self.predicates[:stop]
-            if key.bare._check(name, key.bare._filters(), missing=True)
+            if key.branch is not None and key.branch.may_apply(relpath)
         ]
         if self.exclude_only and not describes:
             return True             # metadata of no key
         return any(describes)
 
-    def keeps(self, relpath: str, partial: bool = False) -> bool | None:
-        """`Selection.keeps` on a path of the raw dataset (or a claim)."""
+    def keeps(self, relpath: str) -> bool:
+        """`Selection.keeps` on a path of the raw dataset."""
         relpath = str(relpath)
-        if partial:
-            return self._keeps_claim(relpath)
         if not self.base.keeps(relpath):
             return False
         if not self.filtered:
             return True
-        kind, name = _classify(relpath)
-        if kind not in (_DATA, _META) or name.suffix in _TABLES:
+        kind, p = _kind_of(relpath)
+        if kind is None or p.suffix in _TABLES:
             return True
-        return self._describes(name, kind)
+        return self._describes(relpath, kind)
 
-    def _keeps_claim(self, relpath: str) -> bool | None:
-        verdict = self.base.keeps(relpath, partial=True)
-        if verdict is False or not self.filtered:
-            return verdict
-        parts = [p for p in relpath.split("/") if p and p != "."]
+    def could_keep(self, prefix: str) -> bool:
+        """`Selection.could_keep` on a claim of the raw dataset."""
+        prefix = str(prefix)
+        if not self.base.could_keep(prefix):
+            return False
+        if not self.filtered:
+            return True
+        parts = [p for p in prefix.split("/") if p and p != "."]
         if not parts or not parts[0].startswith("sub-"):
-            return verdict      # dataset files and folders
-        wanted, other = [], []
+            return True         # dataset files and folders
         for key in self.predicates:
-            (wanted if key.name in self.wanted else other).append(key)
-        verdicts = [k.branch.keeps(relpath, partial=True) for k in wanted]
-        # unclassified files that follow the scans of a wanted key
-        verdicts += [
-            None for k in wanted if k.scans is not None and
-            k.scans_branch.keeps(relpath, partial=True) is not False
-        ]
-        if all(v is False for v in verdicts):
-            # (with exclusions only, files of no key may be inside)
-            return None if self.exclude_only else False
-        if True in verdicts and all(
-            k.branch.keeps(relpath, partial=True) is False for k in other
-        ):
-            return verdict
-        return None
+            if key.name not in self.wanted:
+                continue
+            if key.branch is not None and key.branch.could_keep(prefix):
+                return True
+            # unclassified files that follow the scans of a wanted key
+            if key.scans_branch is not None and \
+                    key.scans_branch.could_keep(prefix):
+                return True
+        # (with exclusions only, files of no key may be inside)
+        return self.exclude_only
 
     def select(self, paths: Iterable[str]) -> list[str]:
         """Paths of a listing to keep (with metadata inheritance)."""
         kept = self.base.select(paths)
         if not self.filtered:
             return kept
-        by_dir: dict[str, list[tuple[BidsName, bool]]] = {}
+        by_dir: dict[str, list[tuple[PureBidsPath, bool]]] = {}
         out, meta = [], []
         for path in kept:
-            kind, name = _classify(path)
+            kind, p = _kind_of(path)
             if kind == _DATA:
-                keep = self._describes(name, kind)
+                keep = self._describes(path, kind)
                 if keep:
                     out.append(path)
-                parent = name._dir
+                parent = _folder(p)
                 while True:
-                    by_dir.setdefault(parent, []).append((name, keep))
+                    by_dir.setdefault(parent, []).append((p, keep))
                     if not parent:
                         break
                     parent = parent.rpartition("/")[0]
-            elif kind == _META and name.suffix not in _TABLES:
-                meta.append(name)
+            elif kind == _META and p.suffix not in _TABLES:
+                meta.append((path, p))
             else:
                 out.append(path)
-        for m in meta:
-            applies = [keep for d, keep in by_dir.get(m._dir, ())
-                       if _applies(m, d)]
-            if any(applies) or (not applies and self._describes(m, _META)):
-                out.append(m.path)
+        for path, m in meta:
+            applies = [keep for d, keep in by_dir.get(_folder(m), ())
+                       if m.applies_to(d)]
+            if any(applies) or (not applies and
+                                self._describes(path, _META)):
+                out.append(path)
         return sorted(out)
 
     def fingerprint(self) -> str:

@@ -5,7 +5,29 @@
 requires = [
     "setuptools>=77",
     "wheel",
+    # version from the git tags ([tool.versioningit] below)
+    "versioningit >= 1.0",
 ]
+build-backend = "setuptools.build_meta"
+
+# The version is not in setup.cfg: versioningit derives it from the git
+# tags at build time and writes it to brainspresso/_version.py (not
+# tracked). Releasing: .github/workflows/publish-pypi.yaml.
+[tool.versioningit]
+default-version = "0+unknown"
+
+[tool.versioningit.vcs]
+# Version used when the repository has no tag yet
+default-tag = "0.1"
+
+[tool.versioningit.format]
+# Same format as versioneer
+distance = "{base_version}+{distance}.{vcs}{rev}"
+dirty = "{base_version}+{distance}.{vcs}{rev}.dirty"
+distance-dirty = "{base_version}+{distance}.{vcs}{rev}.dirty"
+
+[tool.versioningit.write]
+file = "brainspresso/_version.py"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

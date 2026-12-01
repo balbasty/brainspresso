@@ -91,6 +91,7 @@ from brainspresso.actions.engine import Policy, Rejected
 from brainspresso.bids.keys import KeySelection, normalize
 from brainspresso.bids.kinds import kinds_of
 from brainspresso.bids.layout import ORIG_DIR
+from brainspresso.bids.select import Selection
 from brainspresso.roast.context import RoastContext
 
 lg = getLogger(__name__)
@@ -105,10 +106,10 @@ _MODES = {"keys": 0, "exclude": 1, "all": 2}
 
 
 def _keeps(filters: dict, label: str) -> bool:
-    """`Selection.keeps_subject` on recorded subject filters."""
-    sub = filters.get("sub") or ()
-    return (not sub or label in sub) \
-        and label not in (filters.get("exclude_sub") or ())
+    """`Selection.keeps_subject` on recorded subject filters (globs too)."""
+    return Selection(sub=filters.get("sub") or (),
+                     exclude_sub=filters.get("exclude_sub") or ()
+                     ).keeps_subject(label)
 
 
 class RoastPolicy(Policy):

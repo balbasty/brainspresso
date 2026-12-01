@@ -227,7 +227,6 @@ def expand(kwargs: dict, pool: list[str] = POOL) -> dict:
 # ----------------------------------------------------------------------
 
 _GROUPED = ("sbref", "m0scan", "magnitude1", "magnitude2", "mrsref")
-_OPTIONAL = ("derivatives", "sourcedata", "code", "stimuli", "docs", "logs")
 
 
 def _name(path: str) -> PureBidsPath:
@@ -243,7 +242,7 @@ def _below(folder: str, paths) -> list[str]:
 
 
 def classify(kwargs: dict, what: str, path: str, old, new,
-             kept: set[str], glob: bool = False) -> str | None:
+             kept: set[str]) -> str | None:
     """
     The class of change that explains a difference, or None.
 
@@ -259,13 +258,8 @@ def classify(kwargs: dict, what: str, path: str, old, new,
         Its former and new verdict (for `select`: kept or not)
     kept : set[str]
         What the new selection keeps
-    glob : bool
-        The draw has glob labels
     """
     sel = Selection(**kwargs)
-    if glob and path.split("/")[0] in _OPTIONAL:
-        # the subject filters of the optional folders: globs from commit 5
-        return "glob"
     if what == "claim":
         return None
     p = _name(path)
@@ -343,7 +337,7 @@ def compare(kwargs: dict, listing: list[str], old=None) -> Counter:
             found.append(("claim", claim, o, n))
     out = Counter()
     for what, path, o, n in found:
-        cls = classify(reference, what, path, o, n, kept, glob)
+        cls = classify(reference, what, path, o, n, kept)
         out[cls or (what, path, o, n)] += 1
     if glob:
         out["glob"] += 1        # a draw with glob labels

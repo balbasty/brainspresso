@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pytest
 
+from brainspresso.bids.compost import restrict_participants
+from brainspresso.bids.layout import make_layout
 from brainspresso.bids.select import BidsName, Selection
 from brainspresso.bids.tables import query_participants, trim_tables
 
@@ -132,6 +134,41 @@ def test_select_globs():
     assert "dataset_description.json" in kept
     # same-name sidecar next to the data file
     assert "sub-01/ses-1/anat/sub-01_ses-1_T2w.json" in kept
+
+
+def test_glob_labels():
+    # globs in every label filter, matched on the whole label
+    sel = Selection(sub=["0*"], exclude_sub=["*2"])
+    assert sel.keeps_subject("01") and sel.keeps_subject("sub-01")
+    assert not sel.keeps_subject("02") and not sel.keeps_subject("11")
+    kept = set(sel.select(LISTING))
+    assert any(p.startswith("sub-01/") for p in kept)
+    assert not any(p.startswith("sub-02/") for p in kept)
+    assert Selection(sub=["0[2]"], datatype=["d*"]).select(LISTING) == \
+        Selection(sub=["02"], datatype=["dwi"]).select(LISTING)
+    assert Selection(task=["m*"]).select(LISTING) == \
+        Selection(task=["motor"]).select(LISTING)
+    assert Selection(suffix=["T?w"], ses=["*"]).select(LISTING) == \
+        Selection(suffix=["T1w", "T2w"], ses=["1", "2"]).select(LISTING)
+    # optional folders: the subject and session filters, with globs
+    sel = Selection(sub=["0*"], ses=["?"], folders=["derivatives"])
+    assert sel.keeps("derivatives/surfaces/sub-01/x.gii")
+    assert not Selection(sub=["1*"], folders=["derivatives"]).keeps(
+        "derivatives/surfaces/sub-01/x.gii")
+    assert sel.could_keep("derivatives/surfaces/sub-01")
+    # labels without glob characters match exactly
+    assert not Selection(sub=["1"]).keeps_subject("01")
+
+
+def test_glob_labels_and_participant_queries(tmp_path):
+    layout = make_layout("flat", tmp_path / "DS")
+    layout.raw.mkdir(parents=True, exist_ok=True)
+    (layout.raw / "participants.tsv").write_text(PARTICIPANTS)
+    sel = restrict_participants(layout, Selection(sub=["0[1-3]"]),
+                                ["sex=M"])
+    assert sel.sub == {"02", "03"}
+    sel = restrict_participants(layout, Selection(sub=["01"]), ["sex=M"])
+    assert sel.sub == {"__none__"}
 
 
 def test_unknown_folder():

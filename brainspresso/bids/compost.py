@@ -47,7 +47,12 @@ from brainspresso.bids.layout import (
     read_manifest,
     resolve_layout,
 )
-from brainspresso.bids.select import TOP_LEVEL_FILES, BidsName, Selection
+from brainspresso.bids.select import (
+    TOP_LEVEL_FILES,
+    BidsName,
+    Selection,
+    match_labels,
+)
 from brainspresso.bids.tables import (
     is_trimmable,
     query_participants,
@@ -180,7 +185,7 @@ def restrict_participants(
         raise UsageError("--where requires a participants.tsv file")
     matching = query_participants(table.read_text(encoding="utf-8"), where)
     if selection.sub:
-        matching &= set(selection.sub)
+        matching = match_labels(matching, selection.sub)
     lg.info(f"{len(matching)} participants match {where}")
     selection.sub = matching or {"__none__"}
     return selection

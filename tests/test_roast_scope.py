@@ -7,6 +7,7 @@ from brainspresso.bids.layout import make_layout
 from brainspresso.bids.select import Selection
 from brainspresso.roast import SEEN, RoastPolicy, Shard, make_context, scope
 from brainspresso.roast.context import RoastContext
+from brainspresso.roast.policy import _keeps
 
 KEYS = KeyAliases(
     {"meta": {}, "raw": {"T1w": {}, "bold": {}}, "fs": {}},
@@ -240,3 +241,10 @@ def test_keeps_subject_reports_the_subject(root):
     ctx._reporter = Reporter()
     assert ctx.keeps_subject("sub-01") and not ctx.keeps_subject("02")
     assert reported == [("sub", "01"), ("sub", "02")]
+
+
+def test_recorded_subject_filters_with_globs():
+    assert _keeps({"sub": ["0*"]}, "01") and not _keeps({"sub": ["0*"]}, "11")
+    assert not _keeps({"sub": ["0*"], "exclude_sub": ["*1"]}, "01")
+    assert _keeps({"exclude_sub": ["1?"]}, "01")
+    assert _keeps({"sub": ["01"]}, "01") and not _keeps({"sub": ["1"]}, "01")

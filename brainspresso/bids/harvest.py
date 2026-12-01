@@ -38,7 +38,7 @@ from brainspresso.bids.layout import (
 )
 from brainspresso.bids.repair import fix_intended_for
 from brainspresso.bids.repair import repair as repair_metadata
-from brainspresso.bids.select import BidsName, Selection
+from brainspresso.bids.select import BidsName, Selection, match_labels
 from brainspresso.bids.tables import (
     is_phenotype,
     is_trimmable,
@@ -137,7 +137,7 @@ def resolve_participants(entries, selection: Selection, where: Iterable[str]):
 
     matching = query_participants(asyncio.run(fetch()), where)
     if selection.sub:
-        matching &= set(selection.sub)
+        matching = match_labels(matching, selection.sub)
     lg.info(f"{len(matching)} participants match {where}")
     selection.sub = matching or {"__none__"}
     return selection

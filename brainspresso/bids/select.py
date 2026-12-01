@@ -123,6 +123,18 @@ FORMER_NAMES = {
 }
 
 
+def match_labels(labels: Iterable[str], values: Iterable[str]) -> set[str]:
+    """
+    Return the labels that are one of `values`, or match a glob of them.
+
+    A value with `*`, `?` or `[` is a glob on the whole label
+    (`fnmatch.fnmatchcase`); another matches exactly. Used to restrict
+    `sub` to the participants that match `--where`.
+    """
+    values = list(values)
+    return {label for label in labels if _bf._label_in(label, values)}
+
+
 def check_former_names(function: str, kwargs) -> None:
     """
     Refuse a former name of a filter, naming the new one.
@@ -391,12 +403,14 @@ class Selection:
         Whether files of subject `label` (with or without `sub-`) may be kept.
 
         Use it to prune a listing early (e.g. not to list or extract
-        the members of a subject that is dropped anyway).
+        the members of a subject that is dropped anyway). Labels of
+        `sub` and `exclude_sub` may be globs (`0*`), matched on the whole
+        label (`fnmatch.fnmatchcase`); others match exactly.
         """
         label = _strip(label, "sub-")
-        if self.sub and label not in self.sub:
+        if self.sub and not _bf._label_in(label, self.sub):
             return False
-        return label not in self.exclude_sub
+        return not _bf._label_in(label, self.exclude_sub)
 
     keep_subject = keeps_subject      # backward compatibility
 
@@ -660,7 +674,7 @@ class Selection:
         elif self.sub or self.exclude_sub:
             verdicts.append(missing)
         if self.ses:
-            verdicts.append(entities["ses"] in self.ses
+            verdicts.append(_bf._label_in(entities["ses"], self.ses)
                             if "ses" in entities else missing)
         return _fold(verdicts)
 

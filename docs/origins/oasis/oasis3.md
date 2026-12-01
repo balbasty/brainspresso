@@ -21,6 +21,7 @@ entry into the study.
 | Derivatives | FreeSurfer 5.3; PET Unified Pipeline (download only) |
 | Access | Application on the OASIS website and NITRC account |
 | Host | NITRC-IR (XNAT project `OASIS3`) |
+| License | OASIS data use terms ([below](#license)) |
 | Website | <https://sites.wustl.edu/oasisbrains/home/oasis-3/> |
 
 </div>
@@ -74,6 +75,10 @@ bx oasis3 harvest /data --keys T1w meta --sub 1 2
 bx oasis3 harvest /data --keys PIB AV45 --dry-run
 bx oasis3 roast /data --keys raw pheno
 ```
+
+## License
+
+OASIS is not released under a standard license but under the data use terms of the [OASIS website](https://sites.wustl.edu/oasisbrains/), which must be accepted before use and ask that publications acknowledge OASIS (see [OASIS](index.md#access-and-terms)). Read them before any commercial use or redistribution.
 
 ## How to cite
 

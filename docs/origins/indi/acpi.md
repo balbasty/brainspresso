@@ -21,6 +21,7 @@ participants in total:
 | Size | 13 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | Not stated ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/ACPI/html/index.html> |
 
 </div>
@@ -51,6 +52,10 @@ bx acpi info
 bx acpi harvest /data --site du_1 --datatype anat --dry-run
 bx acpi harvest /data --layout sites --site nyu_1 mta_1
 ```
+
+## License
+
+The [INDI page](https://fcon_1000.projects.nitrc.org/indi/ACPI/html/index.html) and the bucket (`s3://fcp-indi/data/Projects/ACPI/`) state no license; the page asks only for the acknowledgements below. INDI asks, for the datasets it releases, that data usage be "unrestricted for non-commercial research purposes" (the usage agreement of [ABIDE](https://fcon_1000.projects.nitrc.org/indi/abide/abide_I.html), "consistent with the policies of the 1000 Functional Connectomes Project"): treat the data as non-commercial until its providers say otherwise.
 
 ## How to cite
 

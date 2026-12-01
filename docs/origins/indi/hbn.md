@@ -18,6 +18,7 @@ resting-state and naturalistic movie-viewing scans, acquired at four sites.
 | Size | 3.9 TB, about 3900 subjects |
 | Access | Imaging open; phenotypes need a data usage agreement |
 | Host | `s3://fcp-indi` |
+| License | CC BY 4.0; some participants CC BY-NC-SA ([below](#license)) |
 | Website | <https://healthybrainnetwork.org> |
 
 </div>
@@ -60,6 +61,16 @@ bx hbn info
 bx hbn harvest /data --site Site-RU --suffix T1w --where "Age<10"
 bx hbn harvest /data --layout sites --site Site-CBIC --datatype anat --dry-run
 ```
+
+## License
+
+The license is set per participant, not per kind of data. The [HBN data page](https://fcon_1000.projects.nitrc.org/indi/cmi_healthy_brain_network/MRI_EEG.html) says:
+
+> HBN datasets are being distributed using Creative Commons BY 4.0 License, which allows for commercial use of datasets. However, a subset of phenotypic, MRI, EEG, and eyetracking datasets of participants are distributed under the Creative Commons, Attribution Non-Commercial Share Alike License, which does not allow for commercial use of datasets.
+
+The participants whose data is non-commercial have `No` in the `Commercial_Use` column of the HBN participants table (kept in `participants.tsv`): filter on it for commercial use, for example `--where "Commercial_Use==Yes"`. The version of the non-commercial license is not stated.
+
+Imaging data and minimal demographics (age, sex, handedness) are open; the full phenotypic data is distributed under a data usage agreement, signed by the principal investigator and an institutional official.
 
 ## How to cite
 

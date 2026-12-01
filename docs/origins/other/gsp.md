@@ -15,6 +15,7 @@ distributed through Harvard Dataverse.
 | Modalities | T1w, resting-state fMRI |
 | Access | Harvard Dataverse account and acceptance of the terms of use |
 | Host | [Harvard Dataverse](https://doi.org/10.7910/DVN/25833) |
+| License | Dataverse terms of use ([below](#license)) |
 
 </div>
 
@@ -46,6 +47,10 @@ bx gsp harvest /data --dry-run
 bx gsp harvest /data --keys meta
 DATAVERSE_TOKEN=... bx gsp harvest /data
 ```
+
+## License
+
+The files are released on [Harvard Dataverse](https://doi.org/10.7910/DVN/25833) under terms of use that must be accepted there before downloading; they have not been transcribed here. Read them on the Dataverse page of the dataset.
 
 ## How to cite
 

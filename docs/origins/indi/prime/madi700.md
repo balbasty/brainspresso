@@ -57,6 +57,10 @@ Files are copied as they are, renamed only where the archive's name is not a BID
 
 The names above are those of the `BORDEAUX24/` folder of the bucket (the 2024 pre-release: the archive's derivatives were not listed).
 
+## License
+
+The archive's description gives *CC BY-SA 4.0*, while the [INDI page](https://fcon_1000.projects.nitrc.org/indi/PRIME/MADI@700.html) says *CC BY 4.0*. brainspresso uses the stricter, CC BY-SA 4.0, until the two agree. Both allow commercial use, with attribution.
+
 ## How to cite
 
 Cite the [PRIME-DE data descriptor](index.md#how-to-cite) and the publications of the collection, and acknowledge the collection as its page asks:

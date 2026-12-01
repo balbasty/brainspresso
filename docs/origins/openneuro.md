@@ -14,7 +14,7 @@ accession number (`ds000224`), versioned snapshots, a DOI and a license.
 | Modalities | Whatever the dataset contains |
 | Access | Open; a token for private datasets |
 | Hosts | OpenNeuro GraphQL API; the public `s3://openneuro.org` bucket |
-| License | Set by each dataset, usually CC0 |
+| License | Set by each dataset; CC0 for new datasets ([below](#license)) |
 
 </div>
 
@@ -68,6 +68,10 @@ of hosted datasets: images go directly to their place, and metadata is kept as
 a pristine copy in `sourcedata/openneuro/` before being repaired and trimmed
 into the dataset. `bx openneuro roast ds000224 /data` repeats that step
 without accessing the network, for example after editing or deleting files.
+
+## License
+
+Each dataset has its own license, stored as `License` in its `dataset_description.json` and shown on its OpenNeuro page. OpenNeuro releases every newly published dataset, and every new version of an older one, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain); older snapshots may be CC0, PDDL or CC BY. Check the license of each dataset you use.
 
 ## How to cite
 

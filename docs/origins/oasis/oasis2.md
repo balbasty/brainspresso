@@ -17,6 +17,7 @@ T1-weighted MPRAGE scans.
 | Modalities | T1w (3–4 runs per session) |
 | Access | Open, no registration |
 | Host | WUSTL |
+| License | OASIS data use terms ([below](#license)) |
 | Website | <https://sites.wustl.edu/oasisbrains/home/oasis-2/> |
 
 </div>
@@ -39,6 +40,10 @@ accepts `--ses`.
 bx oasis2 harvest /data --parts 1
 bx oasis2 roast /data --sub 1 2 --ses 1
 ```
+
+## License
+
+OASIS is not released under a standard license but under the data use terms of the [OASIS website](https://sites.wustl.edu/oasisbrains/), which must be accepted before use and ask that publications acknowledge OASIS (see [OASIS](index.md#access-and-terms)). Read them before any commercial use or redistribution.
 
 ## How to cite
 

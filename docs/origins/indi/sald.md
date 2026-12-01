@@ -16,6 +16,7 @@ structure and intrinsic functional connectivity change across adulthood.
 | Size | 24 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | CC BY-NC, non-commercial use |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/retro/sald.html> |
 
 </div>

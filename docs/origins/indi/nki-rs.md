@@ -17,6 +17,7 @@ phenotyping. Many participants have several visits.
 | Size | 2.6 TB, about 1300 subjects |
 | Access | Imaging open; phenotypes need a data usage agreement with NKI |
 | Host | `s3://fcp-indi` |
+| License | Not stated; phenotypes under a data usage agreement ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/enhanced/> |
 
 </div>
@@ -51,6 +52,15 @@ bx nki-rs info
 bx nki-rs harvest /data --suffix T1w --dry-run
 bx nki-rs harvest /data --task rest --ses BAS1 --where "age>=60"
 ```
+
+## License
+
+The [INDI access page](https://fcon_1000.projects.nitrc.org/indi/enhanced/access.html) gives two tiers, but no license:
+
+* the *Neuroimaging Release* (images, physiological data, age, sex and handedness) is available without a data usage agreement;
+* the *Full Phenotypic Release* needs a data usage agreement with NKI, signed and notarised by an institutional representative. It is not downloaded by brainspresso.
+
+The `dataset_description.json` of the bucket has no `License`. INDI asks, for the datasets it releases, that data usage be "unrestricted for non-commercial research purposes" (the usage agreement of [ABIDE](https://fcon_1000.projects.nitrc.org/indi/abide/abide_I.html), "consistent with the policies of the 1000 Functional Connectomes Project"): treat the data as non-commercial until its providers say otherwise.
 
 ## How to cite
 

@@ -20,6 +20,7 @@ to measure reliability.
 | Size | 16 GB compressed, 50 GB uncompressed |
 | Access | Open, no registration |
 | Host | WUSTL |
+| License | OASIS data use terms ([below](#license)) |
 | Website | <https://sites.wustl.edu/oasisbrains/home/oasis-1/> |
 
 </div>
@@ -62,6 +63,10 @@ bx oasis1 harvest /data --keys raw meta --discs 1 2
 bx oasis1 roast /data --keys raw meta --sub 1:20
 bx oasis1 roast /data --keys avg tal fsl fs --discs 1
 ```
+
+## License
+
+OASIS is not released under a standard license but under the data use terms of the [OASIS website](https://sites.wustl.edu/oasisbrains/), which must be accepted before use and ask that publications acknowledge OASIS (see [OASIS](index.md#access-and-terms)). Read them before any commercial use or redistribution.
 
 ## How to cite
 

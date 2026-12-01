@@ -17,6 +17,7 @@ physiology. The INDI bucket, and `bx mpi-lemon`, cover the MRI part.
 | Size | 132 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | [PDDL](https://opendatacommons.org/licenses/pddl/) (public domain) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/retro/MPI_LEMON.html> |
 
 </div>

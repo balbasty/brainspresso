@@ -16,7 +16,7 @@ Anatomical (T1w MPRAGE) and resting-state functional MRI of 20 anaesthetised rhe
 | Scanner | 3 T (manufacturer not disclosed), four-channel phased-array coil with a local transmission coil (Windmiller Kolster Scientific) |
 | Access | Encrypted archive (a password from INDI) |
 | Archive | `oxford_encrypted.tar.gz` (8.9 GB) |
-| License | CC BY-NC-SA 4.0, non-commercial use |
+| License | CC BY-NC-SA 4.0 and an agreement ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/PRIME/oxford.html> |
 
 </div>
@@ -46,6 +46,10 @@ openssl aes-256-cbc -d -a -in PRIME-DE/oxford/sourcedata/oxford_encrypted.tar.gz
 See [PRIME-DE](index.md#conversion). The agreement of the collection asks users who publish analyses of these data not to report the scanner manufacturer, and to acknowledge the MRC, the BBSRC and the Wellcome Trust: the README of the dataset says so. The page also offers anaesthesia records (a table per session), which are not converted.
 
 The participants table is the table of the INDI page ([`oxford.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/oxford.csv)), with the column `scan_date` besides `species`, `sex`, `age`, `weight`.
+
+## License
+
+The data is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), and its password is given once the [agreement](https://fcon_1000.projects.nitrc.org/indi/PRIME/oxford_agreement.html) of the collection is accepted: do not report the scanner manufacturer in publications, and acknowledge the MRC, the BBSRC and the Wellcome Trust.
 
 ## How to cite
 

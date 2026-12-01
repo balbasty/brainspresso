@@ -5,11 +5,11 @@ datasets released by the Knight Alzheimer Disease Research Center at
 Washington University in St. Louis, to make MRI data on normal ageing and
 Alzheimer's disease freely available. The releases differ in design and scope:
 
-| Dataset | Design | Subjects | Ages | Modalities | Access |
-|---------|--------|---------:|------|------------|--------|
-| [OASIS-1](oasis1.md) | Cross-sectional | 416 | 18–96 | T1w | Open |
-| [OASIS-2](oasis2.md) | Longitudinal | 150 | 60–96 | T1w | Open |
-| [OASIS-3](oasis3.md) | Longitudinal, multimodal | 1378 | 42–95 | MRI, PET, CT | Application and NITRC account |
+| Dataset | Design | Subjects | Ages | Modalities | Access | License |
+|---------|--------|---------:|------|------------|--------|---------|
+| [OASIS-1](oasis1.md) | Cross-sectional | 416 | 18–96 | T1w | Open | OASIS terms |
+| [OASIS-2](oasis2.md) | Longitudinal | 150 | 60–96 | T1w | Open | OASIS terms |
+| [OASIS-3](oasis3.md) | Longitudinal, multimodal | 1378 | 42–95 | MRI, PET, CT | Application and NITRC account | OASIS terms |
 
 All three use four-digit subject labels (`sub-0001`), so `--sub 1:10` selects
 the first ten subjects.

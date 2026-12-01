@@ -21,6 +21,7 @@ registration, brain masks, quality-controlled diffusion data and tensor maps.
 | Size | About 260 GB |
 | Access | Open, no registration |
 | Host | [data.kitware.com](https://data.kitware.com/#collection/54b582c38d777f4362aa9cb3) (Girder) |
+| License | Not verified ([below](#license)) |
 | Website | <https://www.nitrc.org/projects/uncuw_macdevmri/> |
 
 </div>
@@ -68,6 +69,10 @@ bx unc-wisconsin harvest /data --sub 001 002 --ses 12months
 bx unc-wisconsin harvest /data --keys raw derivatives --dry-run
 bx unc-wisconsin roast /data
 ```
+
+## License
+
+The terms of the database have not been verified: its [NITRC project](https://www.nitrc.org/projects/uncuw_macdevmri/) lists generic license categories only, and its copy on data.kitware.com has not been checked. Check with its providers before any commercial use.
 
 ## How to cite
 

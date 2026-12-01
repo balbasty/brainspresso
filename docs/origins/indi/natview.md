@@ -17,6 +17,7 @@ signals were recorded at the same time.
 | Size | 275 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | Not verified ([below](#license)) |
 
 </div>
 
@@ -37,6 +38,10 @@ bx natview info
 bx natview harvest /data --datatype anat func --dry-run
 bx natview harvest /data --datatype eeg
 ```
+
+## License
+
+The `dataset_description.json` of the bucket has no `License`, and its INDI page was not found. The license of the data paper (*Scientific Data*) has not been checked. INDI asks, for the datasets it releases, that data usage be "unrestricted for non-commercial research purposes" (the usage agreement of [ABIDE](https://fcon_1000.projects.nitrc.org/indi/abide/abide_I.html), "consistent with the policies of the 1000 Functional Connectomes Project"): treat the data as non-commercial until its providers say otherwise.
 
 ## How to cite
 

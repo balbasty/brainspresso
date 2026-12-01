@@ -21,6 +21,7 @@ public release of their data.
 | Derivatives | Skull-stripped T1w, segmented vessels |
 | Access | Open, no registration |
 | Host | [data.kitware.com](https://data.kitware.com/#collection/591086ee8d777f16d01e0724) (Girder) |
+| License | Not verified ([below](#license)) |
 
 </div>
 
@@ -73,6 +74,10 @@ bx bullitt harvest /data --sub 1:20
 bx bullitt harvest /data --keys flash angio vessels
 bx bullitt roast /data
 ```
+
+## License
+
+The terms under which CASILab released the database have not been verified (the original page and its copy on data.kitware.com have not been checked). Treat the data as non-commercial until they are: the participants table that brainspresso transcribed is in the non-commercial data package for that reason (see [Licences](../../licences.md)).
 
 ## How to cite
 

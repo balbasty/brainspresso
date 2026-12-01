@@ -17,6 +17,7 @@ also acquired diffusion imaging and perfusion data.
 | Modalities | T1w, resting-state fMRI, DWI, ASL (depending on the site) |
 | Access | Open on S3; NITRC account for the tarballs |
 | Hosts | `s3://fcp-indi`, NITRC |
+| License | Not stated ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/CoRR/html/index.html> |
 
 </div>
@@ -49,6 +50,10 @@ bx corr info
 bx corr harvest /data --site BNU HNU --dry-run
 bx corr harvest /data --source nitrc --keys meta
 ```
+
+## License
+
+The [INDI page](https://fcon_1000.projects.nitrc.org/indi/CoRR/html/index.html) and the site folders of the bucket state no license; the page asks users to cite the consortium paper, and the paper of each site where there is one. INDI asks, for the datasets it releases, that data usage be "unrestricted for non-commercial research purposes" (the usage agreement of [ABIDE](https://fcon_1000.projects.nitrc.org/indi/abide/abide_I.html), "consistent with the policies of the 1000 Functional Connectomes Project"): treat the data as non-commercial until its providers say otherwise.
 
 ## How to cite
 

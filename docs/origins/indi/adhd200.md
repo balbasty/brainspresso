@@ -18,7 +18,7 @@ The INDI bucket also holds the outputs of several preprocessing pipelines.
 | Derivatives | FreeSurfer, fMRIPrep, Mindboggle, MRIQC, ... (download only) |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
-| License | CC BY-NC, non-commercial use |
+| License | CC BY-NC, non-commercial use (not verified) ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/adhd200/> |
 
 </div>
@@ -50,6 +50,10 @@ bx adhd200 info
 bx adhd200 harvest /data --keys T1w rest --site NYU --dry-run
 bx adhd200 harvest /data --keys pheno fs
 ```
+
+## License
+
+The [ADHD-200 page](https://fcon_1000.projects.nitrc.org/indi/adhd200/) and the bucket state no license, and the source of *CC BY-NC* has not been found again. INDI asks, for the datasets it releases, that data usage be "unrestricted for non-commercial research purposes" (the usage agreement of [ABIDE](https://fcon_1000.projects.nitrc.org/indi/abide/abide_I.html), "consistent with the policies of the 1000 Functional Connectomes Project"): treat the data as non-commercial until its providers say otherwise.
 
 ## How to cite
 

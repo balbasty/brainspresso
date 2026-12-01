@@ -827,8 +827,10 @@ def test_participants_without_data_package(tmp_path, monkeypatch, capsys):
     bx("prime-ecnu", "roast", "--out", root, "--keys", "meta", "T1w")
     out = capsys.readouterr().out
     # one note: why the page table is not used, and what is done (the
-    # other: the member outside the subject folders)
-    notes = out.split("Notes (2):\n", 1)[1].splitlines()
+    # others: the member outside the subject folders, and the FLAIR
+    # sidecar without its image, which follows the T1w key as its image
+    # would: an anat image of no key of the collection)
+    notes = out.split("Notes (3):\n", 1)[1].splitlines()
     [note] = [n for n in notes if "participants" in n]
     assert "ecnu-kwok.csv not found" in note
     assert PKG in note and "pip install" in note

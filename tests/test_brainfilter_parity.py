@@ -108,6 +108,13 @@ EXTRA = [
     "sub-05/func/sub-05_task-rest_bold.json",
     "sub-05/func/sub-05_task-rest_sbref.nii.gz",
     "sub-05/func/sub-05_task-rest_events.tsv",
+    # sidecars inherited in the folder of their images (review of #9:
+    # `keeps`, with no listing, gives them the verdict of the image they
+    # name; a listing brings them along with the images they apply to)
+    "sub-06/func/sub-06_bold.json",
+    "sub-06/func/sub-06_task-rest_bold.json",
+    "sub-06/func/sub-06_task-rest_run-1_bold.nii.gz",
+    "sub-06/func/sub-06_task-rest_run-2_bold.nii.gz",
     # phenotype, files that are not BIDS, optional folders
     "phenotype/hads.tsv",
     "phenotype/hads.json",
@@ -523,6 +530,21 @@ def _added_data(sel: Selection, path: str) -> bool:
         or (bool(sel.include) and p.kind in ("data", "sidecar"))
 
 
+def _inherited(path: str, kept: list[str]) -> bool:
+    """
+    A sidecar that kept data files (or the sidecars that stand for
+    them) inherit (`sub-01_bold.json`).
+
+    `keeps`, with no listing, gives the sidecar of an image in a
+    datatype folder the verdict of the image it names, while it may
+    apply to other images of its folder (a documented limitation).
+    """
+    p = _name(path)
+    return p.kind == "sidecar" and any(
+        q != path and _name(q).kind in ("data", "sidecar")
+        and p.applies_to(_name(q)) for q in kept)
+
+
 def _folders(listing: list[str]) -> set[str]:
     out = set(CLAIMS)
     for path in listing:
@@ -538,12 +560,18 @@ def test_invariants(chunk):
             continue
         sel = Selection(**kwargs)
         kept = sel.select(listing)
-        # idempotent
-        assert sel.select(kept) == kept, (i, kwargs)
+        # idempotent, `exclude` aside: it applies last, so a file that
+        # it drops may have brought another (the `sessions.tsv` of a
+        # `coordsystem.json`, under `--exclude "*.json"`)
+        whole = Selection(**{k: v for k, v in kwargs.items()
+                             if k != "exclude"})
+        found = whole.select(listing)
+        assert whole.select(found) == found, (i, kwargs)
+        assert sel.select(found) == kept, (i, kwargs)
         # what select keeps, keeps keeps (but the data association adds)
         for path in kept:
-            assert sel.keeps(path) or _added_data(sel, path), \
-                (i, kwargs, path)
+            assert sel.keeps(path) or _added_data(sel, path) \
+                or _inherited(path, kept), (i, kwargs, path)
         # nothing is selected below a folder ruled out
         for folder in _folders(listing):
             if folder and not sel.could_keep(folder):

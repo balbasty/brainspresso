@@ -29,11 +29,15 @@ T2w, before `T2w`). `KeySelection.keeps` then decides:
 2. Without a key filter (all BIDS keys wanted; excluding categories
    only does not count), every path is judged by the subject/session
    filters alone: files that no key describes are kept too.
-3. With a key filter, a data file is kept iff its key is wanted;
-   a metadata file (sidecar, companion) iff a wanted key may describe
-   it: a key up to its own class (in declared order) whose predicate
-   may apply to it under BIDS inheritance (`sub-01_T2w.json` applies to
-   both `acq-TSE_T2w` and `T2w`; `acq-TSE_T2w.json` only to `TSE`).
+3. With a key filter, a data file is kept iff its key is wanted, and
+   the sidecar of a data file in a datatype folder iff its data file
+   is (`anat/sub-01_T2w.json` with `anat/sub-01_T2w.nii.gz`,
+   `*_sbref.json` with the sbref); another metadata file (a sidecar
+   above the datatype folder, a companion) iff a wanted key may
+   describe it: a key up to its own class (in declared order) whose
+   predicate, with the base filters, may apply to it under BIDS
+   inheritance (`sub-01/sub-01_T2w.json` applies to both `acq-TSE_T2w`
+   and `T2w`; `sub-01/sub-01_acq-TSE_T2w.json` only to `TSE`).
 4. Unclassified files with a key filter: metadata (`_events.tsv`,
    `_aslcontext.tsv`, a top-level `T1w.json`) follow rule 3, against
    all keys. Other files (`_sbref`, `_m0scan`, unknown suffixes)
@@ -62,6 +66,7 @@ from brainspresso.bids.select import (
     OPTIONAL_FOLDERS,
     Selection,
     _hidden,
+    _image_of,
     _is_glob,
     _label_in,
     _place,
@@ -99,6 +104,14 @@ def _kind_of(relpath: str) -> tuple[str | None, PureBidsPath | None]:
         return None, None
     p = PureBidsPath(relpath)
     return (_META if p.kind in _METADATA_KINDS else _DATA), p
+
+
+def _image_in_datatype(relpath: str) -> str | None:
+    """Return the data file of a sidecar in a datatype folder, or None."""
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    p = PureBidsPath(relpath)
+    return _image_of(p) if p.datatype is not None else None
 
 
 def _folder(p: PureBidsPath) -> str:
@@ -259,6 +272,10 @@ class KeySelection:
                 # kept unless it follows the scans of excluded keys only
                 return not follows or any(follows)
             return any(follows)
+        # the sidecar of a data file in a datatype folder: as its data file
+        image = _image_in_datatype(relpath)
+        if image is not None:
+            return self._describes(image, _DATA)
         # metadata: a wanted key, up to its own class, may describe it
         stop = len(self.predicates) if index is None else index + 1
         describes = [

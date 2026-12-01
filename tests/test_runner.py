@@ -904,6 +904,33 @@ def test_missing_resource_is_a_clear_error(layout):
         "No source to copy to dataset_description.json")
 
 
+def test_key_sidecars_follow_their_data_files():
+    # the sidecar of a data file in a datatype folder follows its data
+    # file, whose key may not be the first one that may describe it
+    keys = KeyAliases({"TSE", "T2w", "bold", "FDG", "PIB"}, bids={
+        "TSE": {"suffix": ["T2w"], "entities": {"acq": ["TSE"]}},
+        "T2w": {"suffix": ["T2w"]},
+        "bold": {"datatype": ["func"], "suffix": ["bold"]},
+        "FDG": {"suffix": ["pet"], "entities": {"trc": ["FDG"]}},
+        "PIB": {"suffix": ["pet"], "entities": {"trc": ["PIB"]}},
+    })
+    anat, func, pet = "sub-01/anat/sub-01", "sub-01/func/sub-01", \
+        "sub-01/pet/sub-01"
+    sel = keys.selection(["TSE"])
+    for ext in ("nii.gz", "json"):
+        assert not sel.keeps(f"{anat}_T2w.{ext}")
+        assert sel.keeps(f"{anat}_acq-TSE_T2w.{ext}")
+    # (above the datatype folder: a key that may describe it)
+    assert sel.keeps("sub-01/sub-01_T2w.json")
+    sel = keys.selection(["bold"])
+    for ext in ("nii.gz", "json"):
+        assert sel.keeps(f"{func}_task-rest_sbref.{ext}")
+    sel = keys.selection(["PIB"])
+    for ext in ("nii.gz", "json"):
+        assert not sel.keeps(f"{pet}_trc-FDG_pet.{ext}")
+        assert sel.keeps(f"{pet}_trc-PIB_pet.{ext}")
+
+
 def test_key_branches_meet_the_base_filters():
     # the filters of a key meet those of the roast (`--suffix`,
     # `--task`...), rather than replace them

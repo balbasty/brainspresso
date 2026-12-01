@@ -152,6 +152,17 @@ def test_empty_selection_keeps_previously_dropped(path):
     assert Selection().keeps(path) is True
 
 
+def test_blood_sidecar_follows_the_blood():
+    # `*_blood.tsv` is data: its sidecar follows it (`keeps`, no listing)
+    blood = "sub-01/pet/sub-01_trc-FDG_recording-manual_blood"
+    for kwargs, kept in [({}, True), ({"suffix": ["pet"]}, False),
+                         ({"suffix": ["blood"]}, True),
+                         ({"task": ["rest"]}, False)]:
+        sel = Selection(**kwargs)
+        assert sel.keeps(f"{blood}.tsv") is kept, kwargs
+        assert sel.keeps(f"{blood}.json") is kept, kwargs
+
+
 def test_orphan_metadata_is_kept():
     # metadata that describes nothing of the listing is judged on its own
     listing = ["sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv",

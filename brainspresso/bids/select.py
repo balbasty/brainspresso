@@ -234,8 +234,13 @@ class Selection:
 
         * data files, recordings and other files of a subject tree:
           whether the filters match their name, as in `select`;
-        * the sidecar of an image in a datatype folder (`.json`, `.bval`,
-          `.bvec`): the verdict of its image (but `include`);
+        * the sidecar of a data file in a datatype folder (`.json`,
+          `.bval`, `.bvec`; of an image, or of `*_blood.tsv`): the
+          verdict of the file it names (but `include`). A sidecar that
+          the other files of its folder inherit (`sub-01_bold.json`, for
+          `sub-01_task-rest_bold.nii.gz`) gets the verdict of the file it
+          names too: under `--task rest`, False. Only a listing tells
+          which files inherit it (`select` keeps it with them);
         * other metadata (companions, tables, sidecars above the
           datatype folder): whether it *may* apply to a kept file
           (`may_apply`). Whether such a file exists can only be known
@@ -549,8 +554,9 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
         if path.endswith(_SIDECAR_EXTENSIONS) and "/" in path \
                 and path.partition(".")[0] not in stems:
             p = PureBidsPath(path)
-            if p.subject is not None and _image_sidecar(p):
-                ghosts.append(p.with_extension(".nii.gz").as_posix())
+            image = _image_of(p) if p.subject is not None else None
+            if image is not None:
+                ghosts.append(image)
     # (an image that the filters do not match brings nothing: `include`)
     ghosts = sorted(g for g in set(ghosts) - set(rest)
                     if f.matches(g) is not False)
@@ -565,17 +571,36 @@ def _matches(sel: Selection, relpath: str) -> bool:
     return _filter_for(_key(sel)).matches(_normalize(relpath)) is not False
 
 
-def _image_sidecar(p) -> bool:
-    """Whether a sidecar (or `.bval`, `.bvec`) describes an image."""
+#: The extensions of the data files that a sidecar may describe: an
+#: image, a tabular recording (`*_blood.tsv`, `*_beh.tsv`...)
+_DATA_EXTENSIONS = (".nii.gz", ".tsv")
+
+
+def _image_of(p) -> str | None:
+    """
+    Return the data file that a sidecar (or `.bval`, `.bvec`) describes.
+
+    The same name with the extension of an image or of a tabular
+    recording, if that is a data file (`*_bold.nii.gz`, `*_blood.tsv`);
+    None for the sidecar of a companion (`*_events.json`) or of a table.
+    """
     from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
 
     if not (p.kind == "sidecar" or p.extension in (".bval", ".bvec")):
-        return False
-    image = p.with_extension(".nii.gz")
-    if p.subject is None:
-        # (a top-level sidecar: as the image of a subject would be named)
-        image = PureBidsPath(f"sub-0/sub-0_{image.name}")
-    return image.kind == "data"
+        return None
+    for extension in _DATA_EXTENSIONS:
+        data = p.with_extension(extension)
+        probe = data if p.subject is not None else PureBidsPath(
+            # (a top-level sidecar: as the file of a subject is named)
+            f"sub-0/sub-0_{data.name}")
+        if probe.kind == "data":
+            return data.as_posix()
+    return None
+
+
+def _image_sidecar(p) -> bool:
+    """Whether a sidecar (or `.bval`, `.bvec`) describes a data file."""
+    return _image_of(p) is not None
 
 
 def _may_apply(sel: Selection, relpath: str) -> bool:

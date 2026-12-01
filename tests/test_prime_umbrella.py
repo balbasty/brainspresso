@@ -207,7 +207,7 @@ def test_declaration():
                                                 "bold", "dwi"}
     # the groups of the collections, and `--site`
     assert ds.groups("roast") == ("keys", "subjects", "sessions", "sites",
-                                  "roast", "layout", "log")
+                                  "roast_filters", "roast", "layout", "log")
     assert "subjects" not in ds.groups("harvest")
     assert "sessions" not in ds.groups("harvest")
     assert ds.groups("info") == ("sites", "log")

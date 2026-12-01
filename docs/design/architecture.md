@@ -1725,6 +1725,7 @@ break under `from __future__ import annotations`.
 | `SessionOptions` | `--ses` | compost; harvest/roast if `has_sessions` |
 | `SiteOptions` | `--site`, `--exclude-site` (str, `select_sites`) | harvest if `site_names`/`has_sites`; compost if `sites` layouts |
 | `FilterOptions` | `--datatype`, `--suffix`, `--task`, `--include`, `--exclude`, `--where` | compost; hosted harvests |
+| `RoastFilterOptions` | `--datatype`, `--suffix`, `--task` (field `roast_filters`; the "Filters" panel) | roast |
 | `HostedOptions` | `--folders`, `--trim`, `--list` | hosted harvests |
 | `SourceOptions` | `--source` (names of `sources()`, several = ordered) | harvest; roast (several roasters) |
 | `LoginOptions` / `TokenOptions` | `--user`, `--password` / `--token` | `credentials` |

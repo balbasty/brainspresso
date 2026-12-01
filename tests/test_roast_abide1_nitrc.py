@@ -546,6 +546,24 @@ def test_cli_keys_subjects_sidecars(tmp_path, source):
     assert "participants.tsv" not in raw_tree(root)
 
 
+def test_cli_roast_filters(tmp_path):
+    # `--datatype`, `--suffix`, `--task` restrict a roast as keys do
+    root = make_source(tmp_path / "ABIDE-1")
+    bx("abide1", "roast", "--out", root, "--keys", "T1w", "rest",
+       "--suffix", "bold")
+    assert raw_tree(root) == {
+        "sub-51456/func/sub-51456_task-rest_bold.nii.gz",
+        "sub-51456/func/sub-51456_task-rest_bold.json",
+    }
+    bx("abide1", "roast", "--out", root, "--keys", "T1w", "rest",
+       "--datatype", "anat", "--sub", "51330")
+    assert "sub-51330/anat/sub-51330_T1w.nii.gz" in raw_tree(root)
+    assert "sub-51457/anat/sub-51457_T1w.nii.gz" not in raw_tree(root)
+    bx("abide1", "roast", "--out", root, "--keys", "T1w", "rest",
+       "--task", "rest", "--sub", "51457")
+    assert not any("51457" in p for p in raw_tree(root))
+
+
 def test_dataset_declares_the_roasters():
     abide = ABIDE1()
     sources = abide.sources()

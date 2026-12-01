@@ -9,6 +9,11 @@ bx oasis2 roast /data
 bx oasis2 roast /data --sub 1:20 --keys T1w
 ```
 
+`--datatype`, `--suffix` and `--task` restrict a roast to part of the BIDS
+dataset, as on harvest and compost (see [Selecting data](selection.md)): the
+sidecar of an image is written with its image, so `--task rest` writes no
+T1w sidecar.
+
 Roast reads only `sourcedata/` and does not access the network. A missing
 input is an error only when the selection explicitly asks for it, for example
 with `--keys`.

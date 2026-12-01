@@ -588,19 +588,30 @@ def _plan(
             i["source"] is None and i["subject"] is None)]
         orphans = [o for o in orphans
                    if o["subject"] is None or o["subject"] in touched]
-    if selection is not None and (selection.ses or selection.sub
-                                  or selection.exclude_sub):
+    if selection is not None and _filtering(selection):
         # files of subjects that describe no selected data are left alone
         listed = sorted(present | {i["rel"] for i in items
                                    if i["dataset"] == str(raw)})
-        kept = set(Selection(sub=selection.sub,
-                             exclude_sub=selection.exclude_sub,
-                             ses=selection.ses).select(listed))
+        kept = set(Selection(**_roast_filters(selection)).select(listed))
         items = [i for i in items if i["dataset"] != str(raw)
                  or i["subject"] is None or i["rel"] in kept]
     if existing_only:
         items = [i for i in items if Path(i["target"]).exists()]
     return items, orphans
+
+
+#: The filters of a hosted roast (`--sub`, `--ses`, `--datatype`...)
+_ROAST_FILTERS = ("sub", "exclude_sub", "ses", "datatype", "suffix", "task")
+
+
+def _roast_filters(selection: Selection) -> dict:
+    """Return the filters of a selection that a hosted roast applies."""
+    return {k: getattr(selection, k) for k in _ROAST_FILTERS}
+
+
+def _filtering(selection: Selection) -> bool:
+    """Tell whether a hosted roast is restricted by filters."""
+    return any(getattr(selection, k) for k in _ROAST_FILTERS)
 
 
 def _item(layout, key, target, dataset, rel, entry, plan, context) -> dict:
@@ -1098,8 +1109,7 @@ def roast_hosted(
     ctx = RoastContext(
         layout=layout,
         selection=KeySelection(base=Selection(
-            sub=base.sub, exclude_sub=base.exclude_sub,
-            ses=base.ses, folders=OPTIONAL_FOLDERS,
+            **_roast_filters(base), folders=OPTIONAL_FOLDERS,
         )),
         json=json, ifexists=ifexists, tag=TAG,
     )

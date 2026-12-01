@@ -1499,6 +1499,19 @@ def test_restricted_roast_leaves_other_files_alone(tmp_path, openneuro):
     assert t1w.exists()
 
 
+def test_roast_filters_reach_hosted_roasts(tmp_path, openneuro):
+    lay = on("harvest", tmp_path, "--sub", "01")
+    t1w = lay.raw / "sub-01/anat/sub-01_T1w.json"
+    t1w.unlink()
+    on("roast", tmp_path, "--suffix", "bold")
+    assert not t1w.exists()
+    # (the sidecar of an image follows it: a T1w image has no task)
+    on("roast", tmp_path, "--task", "rest")
+    assert not t1w.exists()
+    on("roast", tmp_path, "--datatype", "anat")
+    assert t1w.exists()
+
+
 def test_edited_field_map_round_trip(tmp_path, openneuro):
     lay = on("harvest", tmp_path, "--sub", "01")
     fmap = lay.raw / "sub-01/fmap/sub-01_dir-AP_epi.json"

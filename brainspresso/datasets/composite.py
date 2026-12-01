@@ -1465,6 +1465,7 @@ class CompositeDataset(Dataset):
                 layout, args.subjects.exclude_sub, codes),
             ses=sorted(s[4:] if s.startswith("ses-") else s
                        for s in args.sessions.ses),
+            **args.roast_filters.filters(),
         )
         # (`base.run_roast`: the one that the roasts of the members run)
         return base.run_roast(with_study_readme(roast_merged), ctx,

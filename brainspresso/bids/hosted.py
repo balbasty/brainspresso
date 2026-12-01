@@ -83,14 +83,13 @@ from brainspresso.bids.repair import (
     repair_sidecar,
     repair_table,
 )
-from brainspresso.bids.select import (
-    INDEX_ENTITIES,
-    OPTIONAL_FOLDERS,
-    BidsName,
-    applies,
-)
+from brainspresso.bids.select import _DIR_ENTITY, OPTIONAL_FOLDERS
 
 lg = getLogger(__name__)
+
+#: Entities whose labels are indices (`run-01` is `run-1`), as brainfilter
+#: compares them
+_INDEX_ENTITIES = frozenset({"run", "echo", "flip", "inv", "chunk", "split"})
 
 __all__ = [
     "FILL_FILE", "FillPlan", "FillTemplate", "Placement", "fill_files",
@@ -140,9 +139,26 @@ def placement(path: str) -> Placement:
     if parts[0] in OPTIONAL_FOLDERS:
         return "direct"
     relpath = "/".join(parts)
-    if BidsName.parse(relpath).unit is not None:
+    if _in_recording(parts):
         return "direct"
     return "direct" if default_kind(relpath) == "data" else "roasted"
+
+
+def _in_recording(parts: tuple[str, ...]) -> bool:
+    """
+    Whether a file lies in a folder of a datatype folder.
+
+    A directory recording (`*_meg.ds/`, `*.ome.zarr/`, a BTi `*_meg/`),
+    or any other folder there: its files are data, placed directly.
+    """
+    i = 0
+    for key in ("sub", "ses"):
+        match = _DIR_ENTITY.fullmatch(parts[i]) if i < len(parts) - 1 \
+            else None
+        if not match or match[1] != key:
+            break
+        i += 1
+    return i > 0 and i + 1 < len(parts) - 1
 
 
 def is_data(path: str) -> bool:
@@ -237,8 +253,17 @@ class FillPlan:
 
 
 def _entities(name: str) -> tuple[dict, str | None, str]:
-    parsed = BidsName.parse(name)
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    parsed = PureBidsPath(name)
     return dict(parsed.entities), parsed.suffix, parsed.extension
+
+
+def _applies(meta: str, data: str) -> bool:
+    """Whether metadata applies to a file (BIDS inheritance)."""
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    return PureBidsPath(meta).applies_to(PureBidsPath(data))
 
 
 def _match(relpath: str, pattern: str) -> bool:
@@ -362,7 +387,7 @@ def _compatible(a: dict, b: dict) -> bool:
     """Entities that may describe one file (equal on common keys)."""
     for key in set(a) & set(b):
         x, y = str(a[key]), str(b[key])
-        if key in INDEX_ENTITIES and x.isdigit() and y.isdigit():
+        if key in _INDEX_ENTITIES and x.isdigit() and y.isdigit():
             x, y = str(int(x)), str(int(y))
         if x != y:
             return False
@@ -489,7 +514,7 @@ def plan_fill(
             if path not in placements:
                 scope = present if "/" not in path else \
                     by_subject.get(path.split("/")[0], [])
-                if not any(applies(path, p) for p in scope if p != path):
+                if not any(_applies(path, p) for p in scope if p != path):
                     continue
             exclude, unknown = set(), False
             if "/" in path:

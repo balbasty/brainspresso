@@ -78,7 +78,7 @@ from brainspresso.bids.layout import (
     SitesLayout,
     resolve_layout,
 )
-from brainspresso.bids.select import TOP_LEVEL_FILES, BidsName
+from brainspresso.bids.select import TOP_LEVEL_FILES
 from brainspresso.bids.tables import read_tsv, write_tsv
 from brainspresso.datasets import base
 from brainspresso.datasets import options as opt
@@ -1521,8 +1521,10 @@ _INHERITED = (".json", ".bval", ".bvec", ".tsv")
 
 def _is_sidecar(name: str) -> bool:
     """A top-level sidecar of a raw dataset (inherited by its files)."""
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
     return name.endswith(_INHERITED) and name not in TOP_LEVEL_FILES and \
-        not name.startswith(".") and bool(BidsName.parse(name).suffix)
+        not name.startswith(".") and bool(PureBidsPath(name).suffix)
 
 
 def unmerged(raw: Path, source: bool = False) -> list[str]:

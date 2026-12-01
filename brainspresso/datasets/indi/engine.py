@@ -66,7 +66,7 @@ from brainspresso.bids.hosted import (
     read_fill_templates,
 )
 from brainspresso.bids.repair import ENTITY_ORDER, reorder_entities
-from brainspresso.bids.select import TOP_LEVEL_FILES, BidsName
+from brainspresso.bids.select import TOP_LEVEL_FILES
 from brainspresso.download.session import new_session
 from brainspresso.sources import fcp
 from brainspresso.sources.base import LabelMap, RemoteEntry, prefix_labels
@@ -561,9 +561,10 @@ def relabel(path: str, site: Site) -> str:
 
 def _is_sidecar(name: str) -> bool:
     """Top-level sidecar (`T1w.json`, `task-rest_bold.json`...)"""
-    parsed = BidsName.parse(name)
-    return name.endswith(".json") and bool(parsed.suffix) and \
-        name not in TOP_LEVEL_FILES
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    return name.endswith(".json") and bool(PureBidsPath(name).suffix) \
+        and name not in TOP_LEVEL_FILES
 
 
 # ----------------------------------------------------------------------

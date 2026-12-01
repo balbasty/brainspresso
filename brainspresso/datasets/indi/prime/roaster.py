@@ -125,7 +125,7 @@ from brainspresso.bids.repair import (
     task_name,
     unquote,
 )
-from brainspresso.bids.select import Selection, applies
+from brainspresso.bids.select import Selection
 from brainspresso.convert.nifti import header_tr
 from brainspresso.datasets.base import KeySpec
 from brainspresso.datasets.indi.prime import afni
@@ -835,8 +835,11 @@ def inherited(templates: dict[str, dict], rel: str) -> dict:
         The templates that apply, the most specific last (more entities
         win)
     """
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    target = PureBidsPath(rel)
     found = [(name.count("_"), content) for name, content in
-             templates.items() if applies(name, rel)]
+             templates.items() if PureBidsPath(name).applies_to(target)]
     out = {}
     for _, content in sorted(found, key=lambda x: x[0]):
         out.update(content)

@@ -49,7 +49,6 @@ from brainspresso.bids.layout import (
 )
 from brainspresso.bids.select import (
     TOP_LEVEL_FILES,
-    BidsName,
     Selection,
     match_labels,
 )
@@ -212,18 +211,19 @@ def _bids_candidates(paths: Iterable[str]) -> list[str]:
     `task-rest_bold.json`), which are deleted once they do not apply to
     any data file anymore.
     """
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
     out = []
     for path in paths:
         parts = PurePosixPath(path).parts
-        name = BidsName.parse(path)
+        p = PureBidsPath(path)
         # hidden files, but those of recordings (`*.ome.zarr/.zattrs`)
-        unit = PurePosixPath(name.unit or path)
-        if any(p.startswith(".") for p in unit.parts):
+        if any(part.startswith(".") for part in p.recording.parts):
             continue
         if parts[0].startswith("sub-") and len(parts) > 1:
             out.append(path)
         elif len(parts) == 1 and path not in TOP_LEVEL_FILES:
-            if name.is_metadata and name.suffix:
+            if p.kind in ("sidecar", "companion") and p.suffix:
                 out.append(path)
     return out
 

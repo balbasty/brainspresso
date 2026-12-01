@@ -262,8 +262,9 @@ brainfilter's `exclude` does not apply to associated files.
 The intended changes of what is kept are listed in the selection guide
 ("Changes with brainfilter"); the parity harness
 (`tests/test_brainfilter_parity.py`) compares the selection with the
-former one (frozen in `tests/data/select_parity.json`) and fails on a
-difference outside them. Not yet: links outside inheritance
+former one (`tests/legacy_select.py`, a verbatim copy, to be deleted
+one release after the merge and replaced by a small golden of the new
+selection) and fails on a difference outside them. Not yet: links outside inheritance
 (`IntendedFor` field maps), a CLI flag for `entities`, filters on
 derivative datasets beyond subject/session.
 

@@ -2,9 +2,11 @@
 The former selection (brainspresso before balbasty/brainspresso#9).
 
 A verbatim copy of `brainspresso/bids/select.py` before it moved onto
-brainfilter, kept only as the reference of the speed benchmark
-(`test_select_speed.py`); its results are frozen in
-`data/select_parity.json` (`test_brainfilter_parity.py`).
+brainfilter, kept as the reference of the parity harness
+(`test_brainfilter_parity.py`) and of the speed benchmark
+(`test_select_speed.py`). To be deleted one release after the
+migration, replaced by a small golden of the new selection
+(docs/design/p8-brainfilter-migration.md).
 
 Select a subset of a (remote) BIDS dataset from its file listing.
 

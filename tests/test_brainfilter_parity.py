@@ -3,11 +3,11 @@
 The former `Selection` (its own BIDS parser and inheritance rules) and the
 selection on brainfilter (`bids.select`) on the same listings and
 filters: `select`, `keeps` and claims (`keeps(..., partial=True)` against
-`could_keep`). The former results were frozen before the former code was
-deleted (`tests/data/select_parity.json`, each case and draw with its
-globs expanded); a change of the pool or of the draws, or of what
-brainfilter associates (a new pin), fails here. The cases are those of
-`test_bids_select.py` and
+`could_keep`). The former selection is `legacy_select.py` (a verbatim
+copy, to be deleted one release after the migration); a draw with globs
+is compared with the former selection of the labels they match. A
+change of what brainfilter associates (a new pin) fails here. The cases
+are those of `test_bids_select.py` and
 `test_bids_select_modalities.py` (`FLAT`, `MODALITIES`), and a seeded
 fuzz of filter x listing draws from a pool that adds sbref,
 BrainVision, ASL with M0, field maps, `.bval`/`.bvec`, phenotype, files
@@ -36,13 +36,12 @@ in no class fails.
 from __future__ import annotations
 
 import fnmatch
-import hashlib
-import json
 import random
 import re
 from collections import Counter
 from pathlib import Path
 
+import legacy_select
 import pytest
 import test_bids_select as flat
 import test_bids_select_modalities as modalities
@@ -155,18 +154,11 @@ ENTITIES = {
 #   The former selection, and the new one
 # ----------------------------------------------------------------------
 
-FROZEN = json.loads((Path(__file__).parent / "data" / "select_parity.json"
-                     ).read_text())
-_CLAIMS = {"T": True, "N": None, "F": False}
-
-
-def former(listing: list[str], frozen: str) -> tuple:
-    """The former select, keeps (of the listing) and claims, as frozen."""
-    kept, keeps, claims = frozen.split(" ")
-    kept, keeps = int(kept, 16), int(keeps, 16)
-    return ([p for i, p in enumerate(listing) if kept >> i & 1],
-            [bool(keeps >> i & 1) for i in range(len(listing))],
-            [_CLAIMS[c] for c in claims])
+def former(kwargs: dict, listing: list[str], claims=CLAIMS) -> tuple:
+    """The former select, keeps (of the listing) and claims."""
+    sel = legacy_select.Selection(**kwargs)
+    return (sel.select(listing), [sel.keeps(p) for p in listing],
+            [sel.keeps(c, partial=True) for c in claims])
 
 
 def current(kwargs: dict, listing: list[str], claims=CLAIMS):
@@ -311,7 +303,7 @@ def classify(kwargs: dict, what: str, path: str, old, new,
     return None
 
 
-def compare(kwargs: dict, listing: list[str], old: tuple) -> Counter:
+def compare(kwargs: dict, listing: list[str]) -> Counter:
     """
     Compare the former and the new selection on a listing.
 
@@ -321,9 +313,6 @@ def compare(kwargs: dict, listing: list[str], old: tuple) -> Counter:
         Filters of the draw
     listing : list[str]
         Paths of the listing
-    old : tuple
-        The former results (`former`, of the draw with its globs
-        expanded)
 
     Returns
     -------
@@ -333,6 +322,7 @@ def compare(kwargs: dict, listing: list[str], old: tuple) -> Counter:
     """
     glob = has_globs(kwargs)
     reference = expand(kwargs) if glob else kwargs
+    old = former(reference, listing)
     new = current(kwargs, listing)
     kept = set(new[0])
     found = []
@@ -451,22 +441,9 @@ def unexplained(found: Counter) -> list:
     return [k for k in found if k not in CLASSES]
 
 
-def test_frozen_draws():
-    # the former results are those of these draws
-    assert FROZEN["claims"] == CLAIMS
-    assert FROZEN["pool"] == hashlib.sha256(
-        json.dumps(POOL).encode()).hexdigest()
-    assert FROZEN["draws"] == hashlib.sha256(
-        json.dumps(list(draws())).encode()).hexdigest()
-    assert sorted(FROZEN["cases"]) == sorted(c.id for c in CASES)
-    assert len(FROZEN["fuzz"]) == DRAWS
-
-
 @pytest.mark.parametrize("listing, kwargs", CASES)
-def test_cases(request, listing, kwargs):
-    frozen = FROZEN["cases"][request.node.callspec.id]
-    assert not unexplained(compare(kwargs, listing,
-                                   former(listing, frozen)))
+def test_cases(listing, kwargs):
+    assert not unexplained(compare(kwargs, listing))
 
 
 CHUNKS = 8
@@ -477,8 +454,7 @@ def test_fuzz(chunk):
     found = Counter()
     for i, (kwargs, listing) in enumerate(draws()):
         if i % CHUNKS == chunk:
-            old = former(listing, FROZEN["fuzz"][i])
-            for key, n in compare(kwargs, listing, old).items():
+            for key, n in compare(kwargs, listing).items():
                 found[key if key in CLASSES else (i, kwargs, key)] += n
     assert not unexplained(found), unexplained(found)[:10]
 
@@ -486,9 +462,8 @@ def test_fuzz(chunk):
 def test_fuzz_finds_every_class():
     # the pool and the filters exercise each class (a check of the fuzz)
     found = Counter()
-    for i, (kwargs, listing) in enumerate(list(draws())[:500]):
-        found.update(compare(kwargs, listing,
-                             former(listing, FROZEN["fuzz"][i])))
+    for kwargs, listing in list(draws())[:500]:
+        found.update(compare(kwargs, listing))
     assert {"blood", "include", "companion", "roast-sidecar", "meg-system",
             "grouped", "glob"} <= set(found)
 

@@ -38,6 +38,16 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`mpi-lemon`](indi/mpi-lemon.md) | MPI-Leipzig Mind-Brain-Body: LEMON | Healthy, young and old | hosted | Open |
 | [`natview`](indi/natview.md) | Naturalistic viewing, simultaneous EEG-fMRI | Healthy | hosted | Open |
 | [`nki-rs`](indi/nki-rs.md) | NKI Rockland Sample | Community lifespan sample | hosted | Open |
+| [`sald`](indi/sald.md) | Southwest University Adult Lifespan Dataset | Healthy, lifespan | hosted | Open |
+| [`simon`](indi/simon.md) | SIMON: one individual, ~70 sessions | Healthy, single subject | hosted | Open |
+| [`slim`](indi/slim.md) | Southwest University Longitudinal Imaging Multimodal | Healthy young adults | hosted | Open |
+
+### PRIME-DE
+
+The [PRIMatE Data Exchange](indi/prime/index.md).
+
+| Command | Dataset | Population | Status | Access |
+|---------|---------|------------|--------|--------|
 | [`prime`](indi/prime/index.md#all-collections-bx-prime) | PRIME-DE: every collection, as one multi-site dataset | Non-human primates | converted | Open |
 | [`prime-amu`](indi/prime/amu.md) | PRIME-DE: Aix-Marseille Université | Rhesus macaques | converted | Open |
 | [`prime-caltech`](indi/prime/caltech.md) | PRIME-DE: California Institute of Technology | Rhesus macaques | converted | Open |
@@ -71,9 +81,6 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`prime-utrecht`](indi/prime/utrecht.md) | PRIME-DE: NIN Primate Brain Bank / Utrecht University | 40 primate species (post-mortem) | converted | Open |
 | [`prime-uwmadison`](indi/prime/uwmadison.md) | PRIME-DE: University of Wisconsin–Madison | Rhesus macaques | converted | Open |
 | [`prime-uwo`](indi/prime/uwo.md) | PRIME-DE: University of Western Ontario | Rhesus macaques | converted | Open |
-| [`sald`](indi/sald.md) | Southwest University Adult Lifespan Dataset | Healthy, lifespan | hosted | Open |
-| [`simon`](indi/simon.md) | SIMON: one individual, ~70 sessions | Healthy, single subject | hosted | Open |
-| [`slim`](indi/slim.md) | Southwest University Longitudinal Imaging Multimodal | Healthy young adults | hosted | Open |
 
 ## OASIS
 

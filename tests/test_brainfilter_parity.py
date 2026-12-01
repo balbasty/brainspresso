@@ -152,7 +152,7 @@ ENTITIES = {
 def former(kwargs: dict, listing: list[str], claims=CLAIMS):
     """The former select, keeps (of the listing) and claims."""
     sel = Selection(**kwargs)
-    return (sel.select(listing), [sel.keeps(p) for p in listing],
+    return (sel._select_legacy(listing), [sel.keeps(p) for p in listing],
             [sel.keeps(c, partial=True) for c in claims])
 
 

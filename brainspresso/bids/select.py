@@ -59,6 +59,8 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import Collection, Iterable, Iterator, Mapping
 
+from brainspresso.bids import _bf
+
 DATATYPES = frozenset({
     "anat", "func", "dwi", "fmap", "perf", "beh", "eeg", "meg", "ieeg",
     "pet", "micr", "nirs", "motion", "mrs", "emg",
@@ -484,7 +486,20 @@ class Selection:
     #   Listing
     # ------------------------------------------------------------------
     def select(self, paths: Iterable[str]) -> list[str]:
-        """Return the subset of `paths` to keep (sorted)."""
+        """
+        Return the subset of `paths` to keep (sorted).
+
+        The dataset files, and the files of the optional folders that the
+        subject and session filters keep (brainspresso policy); the files
+        of the subject trees and the top-level metadata that the filters
+        match, with the files they need (brainfilter's association, every
+        kind: sidecars, companions, the images of a group, tables); then
+        `exclude`, on every kept file but `dataset_description.json`.
+        """
+        return _bf.select(self, paths)
+
+    def _select_legacy(self, paths: Iterable[str]) -> list[str]:
+        """Return the subset of `paths` to keep (former rules)."""
         filters = self._filters()
         data, meta, kept = [], [], set()
         units = {}      # path -> path of its recording

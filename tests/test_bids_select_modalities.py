@@ -185,6 +185,9 @@ def test_subject_filter_drops_other_companions():
 
 
 def test_pet_blood_companions():
+    # `*_blood.tsv` is a data file of its own (brainfilter), and comes
+    # along with the PET images it was sampled with (association of every
+    # kind, data included); `keeps` judges it as data (no listing)
     pet = SESSIONS | under("sub-01/pet/")
     assert select(suffix=["pet"]) == DATASET | pet
     assert select(datatype=["pet"], sub=["01"]) == DATASET | pet
@@ -239,6 +242,9 @@ def test_mri_companions():
         "sub-01/perf/sub-01_asl.json",
         "sub-01/perf/sub-01_aslcontext.tsv",
         "sub-01/perf/sub-01_asllabeling.jpg",
+        # the M0 scan of the ASL images comes along (an image of their
+        # group: association of every kind)
+        "sub-01/perf/sub-01_m0scan.nii.gz",
     }
 
 

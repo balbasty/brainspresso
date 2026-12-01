@@ -94,9 +94,9 @@ The [Open Access Series of Imaging Studies](oasis/index.md).
 
 | Command | Dataset | Population | Status | Access | License |
 |---------|---------|------------|--------|--------|---------|
-| [`oasis1`](oasis/oasis1.md) | OASIS-1, cross-sectional | Adult lifespan, dementia | converted | Open | OASIS terms |
-| [`oasis2`](oasis/oasis2.md) | OASIS-2, longitudinal | Older adults, dementia | converted | Open | OASIS terms |
-| [`oasis3`](oasis/oasis3.md) | OASIS-3, longitudinal, MRI and PET | Normal ageing, Alzheimer's disease | converted | Application, NITRC | OASIS terms |
+| [`oasis1`](oasis/oasis1.md) | OASIS-1, cross-sectional | Adult lifespan, dementia | converted | Open | OASIS DUA, non-commercial |
+| [`oasis2`](oasis/oasis2.md) | OASIS-2, longitudinal | Older adults, dementia | converted | Open | OASIS DUA, non-commercial |
+| [`oasis3`](oasis/oasis3.md) | OASIS-3, longitudinal, MRI and PET | Normal ageing, Alzheimer's disease | converted | Application, NITRC | OASIS DUA, non-commercial |
 
 ## Other datasets
 

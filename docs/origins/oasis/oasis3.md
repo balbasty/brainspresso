@@ -21,7 +21,7 @@ entry into the study.
 | Derivatives | FreeSurfer 5.3; PET Unified Pipeline (download only) |
 | Access | Application on the OASIS website and NITRC account |
 | Host | NITRC-IR (XNAT project `OASIS3`) |
-| License | OASIS data use terms ([below](#license)) |
+| License | OASIS Data Use Agreement, non-commercial ([below](#license)) |
 | Website | <https://sites.wustl.edu/oasisbrains/home/oasis-3/> |
 
 </div>
@@ -51,7 +51,7 @@ The keys form a tree: `raw` (`mri`, `pet`, `ct`), `derivatives` and `meta`.
 
 Access requires an application on the
 [OASIS website](https://sites.wustl.edu/oasisbrains/), which is then linked
-to your NITRC account. See [OASIS](index.md#access-and-terms) for the terms of use.
+to your NITRC account. See [OASIS](index.md#data-use-agreement) for the terms of use.
 
 ## Conversion
 
@@ -78,15 +78,18 @@ bx oasis3 roast /data --keys raw pheno
 
 ## License
 
-OASIS is not released under a standard license but under the data use terms of the [OASIS website](https://sites.wustl.edu/oasisbrains/), which must be accepted before use and ask that publications acknowledge OASIS (see [OASIS](index.md#access-and-terms)). Read them before any commercial use or redistribution.
+The data is under the [OASIS Data Use Agreement](index.md#data-use-agreement), not an open license: non-commercial, academic research only (commercial use needs the written authorisation of OASIS); no attempt to identify the participants, no facial recognition; no sharing with anyone, collaborators included, without the written permission of OASIS; secure storage; acknowledgement and citation. The roasted BIDS dataset is OASIS data: it stays under the same agreement.
+
+OASIS-3 is NIH controlled-access data (see [OASIS](index.md#data-use-agreement)), and publications or presentations that use its AV-45 or AV-1451 PET data must be sent to Avid Radiopharmaceuticals for review thirty days before.
 
 ## How to cite
 
-Acknowledge OASIS as described in the [data use terms](index.md#access-and-terms),
-with the following funding: P30 AG066444, P50 AG00561, P30 NS09857781, P01
-AG026276, P01 AG003991, R01 AG043434, UL1 TR000448, R01 EB009352. Amyloid
-studies should also state that AV-45 doses were provided by Avid
-Radiopharmaceuticals, a wholly owned subsidiary of Eli Lilly.
+Acknowledge OASIS as the [data use agreement](index.md#data-use-agreement) asks
+("Data were provided [in part] by OASIS"), with its source information,
+*OASIS-3: Longitudinal Multimodal Neuroimaging: Principal Investigators: T. Benzinger, D. Marcus, J. Morris*, and the following funding: P30 AG066444, P50 AG00561, P30 NS09857781, P01
+AG026276, P01 AG003991, R01 AG043434, UL1 TR000448, R01 EB009352, AW00006993. Studies
+of the PET data should also state that AV-45 and AV-1451 doses were provided
+by Avid Radiopharmaceuticals, a wholly owned subsidiary of Eli Lilly.
 
 !!! references "References"
 

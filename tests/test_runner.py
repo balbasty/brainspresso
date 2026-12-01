@@ -931,6 +931,23 @@ def test_key_sidecars_follow_their_data_files():
         assert sel.keeps(f"{pet}_trc-PIB_pet.{ext}")
 
 
+def test_key_metadata_meets_the_base_filters():
+    # `keeps` and `could_keep` agree on the metadata of a key selection
+    keys = KeyAliases({"T1w", "bold", "dwi"}, bids={
+        "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
+        "bold": {"datatype": ["func"], "suffix": ["bold"]},
+        "dwi": {"datatype": ["dwi"], "suffix": ["dwi"]},
+    })
+    sel = keys.selection(["T1w", "bold"], suffix=["pet"])
+    assert sel.could_keep("sub-01/meg") is False
+    assert not sel.keeps("sub-01/meg/sub-01_headshape.pos")
+    sel = keys.selection(["T1w", "bold"], suffix=["T1w"])
+    assert not sel.keeps("sub-01/func/sub-01_task-rest_events.tsv")
+    assert sel.could_keep("sub-01/func/sub-01_task-rest_bold") is False
+    sel = keys.selection(["T1w", "bold"])
+    assert sel.keeps("sub-01/func/sub-01_task-rest_events.tsv")
+
+
 def test_key_branches_meet_the_base_filters():
     # the filters of a key meet those of the roast (`--suffix`,
     # `--task`...), rather than replace them

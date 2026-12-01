@@ -278,9 +278,11 @@ class KeySelection:
             return self._describes(image, _DATA)
         # metadata: a wanted key, up to its own class, may describe it
         stop = len(self.predicates) if index is None else index + 1
+        # (with the base filters: `--suffix pet` and the keys T1w and
+        # bold describe no MEG head shape, as `could_keep` says)
         describes = [
             key.name in self.wanted for key in self.predicates[:stop]
-            if key.bare.may_apply(relpath)
+            if key.branch is not None and key.branch.may_apply(relpath)
         ]
         if self.exclude_only and not describes:
             return True             # metadata of no key

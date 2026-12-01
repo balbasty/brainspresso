@@ -235,6 +235,7 @@ def freesurfer_description(drv) -> dict:
     """Describe the FreeSurfer outputs (`derivatives/<fs>`)."""
     desc = drv.dataset_description()
     desc["Name"] = "OASIS-3 - FreeSurfer"
+    desc["License"] = "OASIS Data Use Agreement (non-commercial)"
     desc["GeneratedBy"] = [{
         "Name": "FreeSurfer",
         "Version": ".".join(map(str, FS_VERSION)),

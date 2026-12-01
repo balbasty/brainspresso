@@ -17,6 +17,7 @@ also acquired diffusion imaging and perfusion data.
 | Modalities | T1w, resting-state fMRI, DWI, ASL (depending on the site) |
 | Access | Open on S3; NITRC account for the tarballs |
 | Hosts | `s3://fcp-indi`, NITRC |
+| License | Non-commercial research use ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/CoRR/html/index.html> |
 
 </div>
@@ -49,6 +50,14 @@ bx corr info
 bx corr harvest /data --site BNU HNU --dry-run
 bx corr harvest /data --source nitrc --keys meta
 ```
+
+## License
+
+CoRR states no Creative Commons license. Its [download page](https://fcon_1000.projects.nitrc.org/indi/CoRR/html/_static/downloads.html) says:
+
+> Consistent with the policies of the 1000 Functional Connectome Project, data usage is unrestricted for non-commercial research purposes. As per INDI protocol, we simply require that user register with the NITRC and 1000 Functional Connectomes Project to gain access.
+
+Commercial use is not covered: ask the consortium first.
 
 ## How to cite
 

@@ -17,7 +17,7 @@ Anatomical (T1w MDEFT, T2w FLASH) and functional MRI (resting state and naturali
 | Scanner | Bruker BioSpec vertical 4.7 T, Bruker S380 gradient coil, eight-channel transmit and receive coil (Rapid MR International) |
 | Access | Encrypted archive (a password from INDI) |
 | Archive | `NIMH_encrypted.tar.gz` (2.4 GB) |
-| License | Custom data usage agreement (INDI) |
+| License | Custom data usage agreement (INDI) ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/PRIME/nimh1.html> |
 
 </div>
@@ -48,6 +48,10 @@ openssl aes-256-cbc -d -a -in PRIME-DE/nimh/sourcedata/NIMH_encrypted.tar.gz -ou
 See [PRIME-DE](index.md#conversion). The page table gives the age, weight and sex of the 3 subjects.
 
 The participants table is the table of the INDI page ([`NIMH-L.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/NIMH-L.csv)).
+
+## License
+
+The data is not under a public license: it is shared under the data usage agreement of the collection ([agreement](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/DUA_PRIME_NIMH_Leopold.pdf)), which is completed to obtain the password of the archive (see [Access](#access)). Its terms bind every use of the data.
 
 ## How to cite
 

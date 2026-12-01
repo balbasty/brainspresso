@@ -77,6 +77,7 @@ from typing import Callable, Iterable, Literal, Mapping
 
 from brainspresso.bids.kinds import default_kind
 from brainspresso.bids.repair import (
+    MISSING,
     dumps,
     intended_for,
     loads,
@@ -92,7 +93,8 @@ lg = getLogger(__name__)
 _INDEX_ENTITIES = frozenset({"run", "echo", "flip", "inv", "chunk", "split"})
 
 __all__ = [
-    "FILL_FILE", "FillPlan", "FillTemplate", "Placement", "fill_files",
+    "FILL_FILE", "DescriptionDefault", "FillPlan", "FillTemplate",
+    "Placement", "describe_defaults", "fill_files",
     "fill_in", "is_data", "placement", "plan_fill", "read_fill_templates",
     "relabel_intended", "relabel_scans", "render", "trim_rows",
 ]
@@ -187,6 +189,51 @@ def is_data(path: str) -> bool:
 # ----------------------------------------------------------------------
 #   Fill-in templates
 # ----------------------------------------------------------------------
+
+#: Empty values of a key (`bids.repair.MISSING`, any case)
+_MISSING = frozenset(m.lower() for m in MISSING)
+
+
+@dataclass(frozen=True)
+class DescriptionDefault:
+    """
+    Default keys of the hosted `dataset_description.json` of a dataset.
+
+    Used when the provider's are missing or empty (`describe_defaults`).
+
+    Passed along with the fill-in templates of a dataset (`fill`), as
+    they reach the same roasts.
+
+    Parameters
+    ----------
+    content : dict
+        Default keys (e.g. `{"License": "PDDL"}`)
+    """
+
+    content: dict
+
+
+def describe_defaults(meta: dict, defaults: dict | None) -> dict:
+    """
+    Add default keys to a dataset description.
+
+    A key is set when the description lacks it or its value is empty
+    (blank, or a missing-value marker such as `n/a`); a provider's
+    non-empty value always wins.
+
+    Returns
+    -------
+    dict
+        A new dictionary
+    """
+    out = dict(meta)
+    for key, value in (defaults or {}).items():
+        old = out.get(key)
+        if old is None or (isinstance(old, str) and
+                           old.strip().lower() in _MISSING):
+            out[key] = value
+    return out
+
 
 @dataclass(frozen=True)
 class FillTemplate:
@@ -737,6 +784,7 @@ def render(
     sibling: Callable[[str], dict | None] | None = None,
     relabel: tuple | None = None,
     rows: Callable[[str, bool], bool] | None = None,
+    defaults: dict | None = None,
 ) -> bytes:
     """
     Content of a roasted metadata file, from its pristine copy.
@@ -769,6 +817,9 @@ def render(
     rows : callable(path, folder) -> bool | None
         Trim a participants, sessions or scans table to the rows that
         are here (`trim_rows`)
+    defaults : dict | None
+        Keys of a dataset description used when the provider's are
+        missing or empty (`describe_defaults`)
 
     Returns
     -------
@@ -796,7 +847,7 @@ def render(
     if content is None:
         meta = {}
     else:
-        if not (repair or fill or intended or relabel):
+        if not (repair or fill or intended or relabel or defaults):
             return content
         try:
             text = content.decode("utf-8")
@@ -816,6 +867,8 @@ def render(
             original = None
     fixed = repair_sidecar(meta, name, sibling) if repair else dict(meta)
     fixed = fill_in(fixed, fill)
+    if defaults:
+        fixed = describe_defaults(fixed, defaults)
     if relabel is not None:
         fixed = relabel_intended(fixed, *relabel)
     if intended is not None:

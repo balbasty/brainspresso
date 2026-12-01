@@ -596,7 +596,7 @@ def test_subject_folder_names(root, caplog):
 
 def test_participants_without_data_package(root, no_data):
     """Without brainspresso-data-nc (the participants table, whose terms
-    are not verified): the subjects on disk, one note that names the
+    state no licence): the subjects on disk, one note that names the
     `data-nc` extra, no error"""
     report = roast_api(root, keys=["meta"], display=False)
     assert not report.errors

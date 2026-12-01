@@ -9,8 +9,8 @@ https://www.nitrc.org/projects/fcon_1000/) state that the data are shared
 under a Creative Commons Attribution-NonCommercial licence ("unrestricted
 usage of the datasets for non-commercial purposes"), without naming its
 version; the INDI pages of that era link Creative Commons 3.0 Unported
-licences (https://creativecommons.org/licenses/by-nc/3.0/). The version
-has not been verified.
+licences (https://creativecommons.org/licenses/by-nc/3.0/). No version is
+stated: the NITRC project lists "Attribution Non-Commercial" only.
 
 You may copy and adapt this material for non-commercial purposes only,
 giving appropriate credit: name the datasets (and their contributing

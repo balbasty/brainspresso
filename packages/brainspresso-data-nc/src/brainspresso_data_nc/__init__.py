@@ -6,7 +6,7 @@ Each folder is under the licence of its source (`LICENCES`; README.md):
 * `fcon1000/participants.tsv`: the merged participants table of the 1000
   Functional Connectomes Project (INDI, CC BY-NC);
 * `bullitt/participants.tsv`: transcribed from the PDF of the CASILab
-  database of healthy volunteers (terms not verified: treated as
+  database of healthy volunteers (no licence stated: treated as
   non-commercial);
 * `abide/{i,ii}/phenotype/*.json`: data dictionaries of the ABIDE
   phenotypes, from the ABIDE documentation (CC BY-NC-SA 3.0);

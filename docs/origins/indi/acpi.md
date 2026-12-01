@@ -21,6 +21,7 @@ participants in total:
 | Size | 13 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | CC BY-NC, non-commercial use ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/ACPI/html/index.html> |
 
 </div>
@@ -51,6 +52,10 @@ bx acpi info
 bx acpi harvest /data --site du_1 --datatype anat --dry-run
 bx acpi harvest /data --layout sites --site nyu_1 mta_1
 ```
+
+## License
+
+Each collection has its own INDI page, and each gives the license *Attribution - Non-Commercial* (CC BY-NC, version not stated): [`du_1`](https://fcon_1000.projects.nitrc.org/indi/ACPI/html/acpi_du_1.html), [`mta_1`](https://fcon_1000.projects.nitrc.org/indi/ACPI/html/acpi_mta_1.html), [`nyu_1`](https://fcon_1000.projects.nitrc.org/indi/ACPI/html/acpi_nyu_1.html). The main ACPI page and the bucket state no license.
 
 ## How to cite
 

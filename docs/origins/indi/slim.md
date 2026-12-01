@@ -17,6 +17,7 @@ diffusion and resting-state imaging, alongside behavioural measures.
 | Size | 125 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | CC BY-NC, non-commercial use |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/retro/southwestuni_qiu_index.html> |
 
 </div>

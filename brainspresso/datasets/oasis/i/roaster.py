@@ -148,6 +148,7 @@ def processed_description(drv) -> dict:
     """Describe the processed images (`derivatives/<proc>`)."""
     desc = drv.dataset_description()
     desc["Name"] = "OASIS-I - processed images"
+    desc["License"] = "OASIS Data Use Agreement (non-commercial)"
     desc["GeneratedBy"] = [{
         "Name": "OASIS",
         "Description": "Images distributed with the dataset: motion-"
@@ -163,6 +164,7 @@ def freesurfer_description(drv) -> dict:
     """Describe the FreeSurfer outputs (`derivatives/<fs>`)."""
     desc = drv.dataset_description()
     desc["Name"] = "OASIS-I - FreeSurfer"
+    desc["License"] = "OASIS Data Use Agreement (non-commercial)"
     desc["GeneratedBy"] = [{
         "Name": "FreeSurfer",
         "Version": ".".join(map(str, FS_VERSION)),

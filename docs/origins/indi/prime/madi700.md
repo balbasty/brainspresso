@@ -17,7 +17,7 @@ The MADI@700 dataset: anatomical (T1w, T2w) and submillimeter (0.7 mm) diffusion
 | Scanner | Siemens Prisma 3 T, 64-channel head coil |
 | Access | Open (S3) |
 | Archive | `bordeaux24.tar.gz` (13.9 GB) |
-| License | CC BY-SA 4.0 |
+| License | CC BY-SA 4.0 ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/PRIME/MADI@700.html> |
 
 </div>
@@ -56,6 +56,10 @@ The participants table is the archive's own (`participants.tsv`, with the specie
 Files are copied as they are, renamed only where the archive's name is not a BIDS name and the new one is unambiguous; the `bids:` URIs of the sidecars (`Sources`) follow the renames. A file of a space that is not a standard template (`space-orig`, `space-NMTv2`...) gets the `SpatialReference` that BIDS requires (`orig`: `bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz`, `NMTv2`: `https://doi.org/10.1016/j.neuroimage.2021.117997`, `NMTv2asym`: `https://doi.org/10.1016/j.neuroimage.2021.117997`, `MADI700`: `bids:madi700-template:tpl-MADI700/anat/tpl-MADI700_T1w.nii.gz`). Folders that are not BIDS datatypes, and images whose REQUIRED `SkullStripped` no source gives, are listed in the `.bidsignore` of their dataset (they are copied all the same).
 
 The names above are those of the `BORDEAUX24/` folder of the bucket (the 2024 pre-release: the archive's derivatives were not listed).
+
+## License
+
+The archive's description gives *CC BY-SA 4.0*, while the [INDI page](https://fcon_1000.projects.nitrc.org/indi/PRIME/MADI@700.html) says *CC BY 4.0*. brainspresso uses the stricter, CC BY-SA 4.0, until the two agree. Both allow commercial use, with attribution.
 
 ## How to cite
 

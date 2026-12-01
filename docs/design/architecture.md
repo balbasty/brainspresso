@@ -4942,8 +4942,10 @@ up as an XPASS failure once fixed (then drop the marker).
   `write_lookup` raises `MissingLookup`); PRIME as before. What stays
   in the core: the OASIS-3 phenotype dictionaries (NACC UDS forms, the
   Knight ADRC codebook, NHANES drug codes: `LicenseRef-NACC-UDS`, owner
-  decision) and the README templates of COBRE and OASIS-1/2/3, which
-  quote their fact sheets (`LicenseRef-Fact-Sheet-Quotations`);
+  decision) and (until they were reworded in brainspresso's own words, which made
+  the core `MIT AND LicenseRef-NACC-UDS`) the README templates of COBRE
+  and OASIS-1/2/3, which quoted their fact sheets
+  (`LicenseRef-Fact-Sheet-Quotations`);
   `utils/schemas/` (unused; BIDS specification text, CC BY 4.0) is no
   longer shipped. Core metadata: PEP 639 in setup.cfg
   (`license_expression = MIT AND LicenseRef-NACC-UDS AND

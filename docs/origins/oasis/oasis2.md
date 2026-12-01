@@ -17,6 +17,7 @@ T1-weighted MPRAGE scans.
 | Modalities | T1w (3–4 runs per session) |
 | Access | Open, no registration |
 | Host | WUSTL |
+| License | OASIS Data Use Agreement, non-commercial ([below](#license)) |
 | Website | <https://sites.wustl.edu/oasisbrains/home/oasis-2/> |
 
 </div>
@@ -40,10 +41,15 @@ bx oasis2 harvest /data --parts 1
 bx oasis2 roast /data --sub 1 2 --ses 1
 ```
 
+## License
+
+The data is under the [OASIS Data Use Agreement](index.md#data-use-agreement), not an open license: non-commercial, academic research only (commercial use needs the written authorisation of OASIS); no attempt to identify the participants, no facial recognition; no sharing with anyone, collaborators included, without the written permission of OASIS; secure storage; acknowledgement and citation. The roasted BIDS dataset is OASIS data: it stays under the same agreement.
+
 ## How to cite
 
-Acknowledge OASIS as described in the [data use terms](index.md#access-and-terms),
-with the following funding: P50 AG05681, P01 AG03991, P01 AG026276, R01
+Acknowledge OASIS as the [data use agreement](index.md#data-use-agreement) asks
+("Data were provided [in part] by OASIS"), with its source information,
+*OASIS-2: Longitudinal: Principal Investigators: D. Marcus, R. Buckner, J. Csernansky, J. Morris*, and the following funding: P50 AG05681, P01 AG03991, P01 AG026276, R01
 AG021910, P20 MH071616, U24 RR021382.
 
 !!! references "References"

@@ -23,6 +23,7 @@ Naturalistic viewing: an open-access dataset using simultaneous EEG-fMRI
 * **Populations**   22 healthy adults
 * **Host**          s3://fcp-indi (INDI), no login needed
 """
+    license = "CC BY 4.0"
     sites = (Site("", "NATVIEW_EEGFMRI/raw_data"),)
     # nycq and last_night_sleep have one row per session, which BIDS
     # phenotype files do not allow: they go to sourcedata/phenotype

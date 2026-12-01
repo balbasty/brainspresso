@@ -17,6 +17,8 @@ signals were recorded at the same time.
 | Size | 275 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Website | <https://fcon_1000.projects.nitrc.org/indi/retro/nat_view.html> |
 
 </div>
 

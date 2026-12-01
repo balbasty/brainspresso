@@ -822,6 +822,7 @@ def freesurfer_description(drv) -> dict:
     """Describe the FreeSurfer outputs (`derivatives/<fs>`)."""
     desc = drv.dataset_description()
     desc["Name"] = "ABIDE-I - FreeSurfer"
+    desc["License"] = "CC BY-NC-SA"
     desc["GeneratedBy"] = [{
         "Name": "FreeSurfer",
         "Version": ".".join(map(str, FS_VERSION)),

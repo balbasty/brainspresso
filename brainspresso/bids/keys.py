@@ -103,7 +103,7 @@ def _kind_of(relpath: str) -> tuple[str | None, PureBidsPath | None]:
 
 def _folder(p: PureBidsPath) -> str:
     """Return the folder of a file (of its recording), "" for the root."""
-    return str(p.recording).rpartition("/")[0]
+    return p.recording.as_posix().rpartition("/")[0]
 
 
 @dataclass(frozen=True)

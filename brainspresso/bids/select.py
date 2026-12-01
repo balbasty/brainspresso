@@ -566,7 +566,7 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
                 and path.partition(".")[0] not in stems:
             p = PureBidsPath(path)
             if p.subject is not None and _image_sidecar(p):
-                ghosts.append(str(p.with_extension(".nii.gz")))
+                ghosts.append(p.with_extension(".nii.gz").as_posix())
     if ghosts:
         ghosts = sorted(set(ghosts) - set(rest))
         g = f | BidsFilter(

@@ -258,13 +258,13 @@ def test_companion_requested_explicitly():
 def test_parse_recording():
     # a file of a directory recording has the name of the recording
     name = PureBidsPath(f"{ZARR}/0/0/0/0")
-    assert str(name.recording) == ZARR
+    assert name.recording.as_posix() == ZARR
     assert dict(name.entities) == {"sub": "01", "sample": "A"}
     assert (name.suffix, name.datatype) == ("SEM", "micr")
     assert name.recording.extension == ".ome.zarr"
     assert name.kind == "data"
     bti = PureBidsPath("sub-01/meg/sub-01_task-bti_meg/config")
-    assert str(bti.recording) == "sub-01/meg/sub-01_task-bti_meg"
+    assert bti.recording.as_posix() == "sub-01/meg/sub-01_task-bti_meg"
     assert (bti.suffix, bti.extension) == ("meg", "")
 
 
@@ -430,4 +430,4 @@ def test_directory_formats_are_recordings():
         ext = ext["value"]
         if ext.endswith("/") and ext != "/":
             path = f"sub-01/meg/sub-01_task-x_meg{ext.rstrip('/')}/file"
-            assert str(PureBidsPath(path).recording) != path, ext
+            assert PureBidsPath(path).recording.as_posix() != path, ext

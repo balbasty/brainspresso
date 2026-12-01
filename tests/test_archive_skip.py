@@ -789,3 +789,16 @@ def test_sub_help_says_what_can_be_decided(tmp_path, monkeypatch):
         "reported before any download" in helps["sub"]
     assert "exclude_sub" not in helps
     assert SubjectOptions.helps(CoRR(), "harvest") == {}
+
+
+def test_glob_subjects_of_complete_sources():
+    # a glob label is held by the archives whose subjects it matches: no
+    # more archive is fetched than for the labels it matches
+    indexes = ArchiveIndexes(None, subject)
+    entries = [attached(A), attached(B)]
+    glob = plan_archives(entries, indexes, Selection(sub={"[12]"}),
+                         complete=True)
+    labels = plan_archives(entries, indexes, Selection(sub={"1", "2"}),
+                           complete=True)
+    assert glob == labels
+    assert [e.name for e in glob[1]] == ["b.tar.gz"]

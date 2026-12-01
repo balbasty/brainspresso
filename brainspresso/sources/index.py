@@ -80,6 +80,7 @@ from urllib.parse import urlparse
 import aiohttp
 from humanize import naturalsize
 
+from brainspresso.bids.select import match_labels
 from brainspresso.utils.archive import is_unsafe, member_parts
 
 lg = getLogger(__name__)
@@ -1148,7 +1149,9 @@ def decisive(entries: list, found: dict, indexes: ArchiveIndexes,
     if archives is not None:
         labels = set().union(*(indexes.labels_of(found[i])
                                for i in archives))
-        if set(selection.sub) - labels:
+        # (a glob label is held if it matches a label of the archives)
+        if any(not match_labels(labels, [label])
+               for label in selection.sub):
             out.update(archives)
     return sorted(out)
 

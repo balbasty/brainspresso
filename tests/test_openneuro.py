@@ -16,7 +16,9 @@ from aiohttp import web
 from cli_utils import bx
 from openneurofs import _auth
 
+from brainspresso.bids.harvest import check_selected_subjects
 from brainspresso.bids.select import Selection
+from brainspresso.errors import SubjectsNotFound
 from brainspresso.sources import openneuro as openneuro_mod
 from brainspresso.sources.openneuro import (
     APIUnavailable,
@@ -454,6 +456,27 @@ def test_harvest_lists_the_subjects_it_selects(graphql, tmp_path,
     bx("openneuro", "harvest", "ds000001", tmp_path, "--sub", "01", "02",
        "--dry-run")
     assert state["requests"] == {"latest": 1, "ls": 1, "tree": 2}
+
+
+def test_harvest_glob_subjects(graphql, tmp_path, monkeypatch):
+    # `--sub "0*"`: the subjects it matches are in the dataset
+    url, state = graphql
+    monkeypatch.setattr(openneuro_mod, "GRAPHQL_URL", url)
+    bx("openneuro", "harvest", "ds000001", tmp_path, "--sub", "0[12]",
+       "--dry-run")
+    assert state["requests"] == {"latest": 1, "ls": 1, "tree": 2}
+    bx("openneuro", "harvest", "ds000001", tmp_path / "all", "--sub", "0*",
+       "--dry-run")
+
+
+def test_check_selected_subjects_with_globs(caplog):
+    found = {"01", "02", "11"}
+    check_selected_subjects(Selection(sub=["0*", "1?"]), (), found)
+    assert "not in" not in caplog.text
+    check_selected_subjects(Selection(sub=["0*", "9*"]), (), found)
+    assert "Selected subjects not in the dataset: 9*" in caplog.text
+    with pytest.raises(SubjectsNotFound, match="9"):
+        check_selected_subjects(Selection(sub=["9*"]), (), found)
 
 
 def unreachable_url():

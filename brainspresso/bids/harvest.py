@@ -221,7 +221,9 @@ def check_selected_subjects(selection, entries, found=None,
         return
     if found is None:
         found = subjects_of(e.path for e in entries)
-    missing = sorted(wanted - set(found))
+    # (a glob label, `--sub "0*"`, is found if it matches a subject)
+    found = set(found)
+    missing = sorted(w for w in wanted if not match_labels(found, [w]))
     if missing and len(missing) == len(wanted):
         raise SubjectsNotFound(f"No selected subject is in {place}: "
                          f"{', '.join(missing)}")

@@ -16,7 +16,10 @@ Subject labels can be given with or without the `sub-` prefix. A file name is
 also accepted, in which case the file lists one label per line. For datasets
 with numbered subjects, numbers and ranges are expanded to labels of the right
 width: in IXI, `--sub 2 12` means `002 012`, and `--sub 1:10` means `001` to
-`010`. Labels that are not numbers are kept as they are (`--sub 00448`).
+`010`. Labels that are not numbers are kept as they are (`--sub 00448`). Glob
+patterns are kept as they are too, and matched against the labels as they are
+written: in IXI, `--sub "0*"` matches `002` and `012`, while `--sub 2` is
+padded to `002`.
 
 ## Keys
 

@@ -402,6 +402,47 @@ def derivatives_section(c) -> list[str]:
                       f"{DERIVATIVE_LISTINGS[c.site]}."]
     return lines
 
+# The License section of a collection whose terms are not a single
+# public license (an agreement, or sources that disagree): its glance row
+# links to it.
+LICENSE_NOTES = {
+    'madi700': (
+        "The archive's description gives *CC BY-SA 4.0*, while the [INDI pa"
+        'ge](https://fcon_1000.projects.nitrc.org/indi/PRIME/MADI@700.html)'
+        ' says *CC BY 4.0*. brainspresso uses the stricter, CC BY-SA 4.0, '
+        'until the two agree. Both allow commercial use, with attribution.'
+    ),
+    'oxford': (
+        'The data is under [CC BY-NC-SA '
+        '4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), and its '
+        'password is given once the [agreement](https://fcon_1000.projects.'
+        'nitrc.org/indi/PRIME/oxford_agreement.html) of the collection is '
+        'accepted: do not report the scanner manufacturer in publications, '
+        'and acknowledge the MRC, the BBSRC and the Wellcome Trust.'
+    ),
+    'carmen-lyon': (
+        'The data is not under a public license: it is shared under the '
+        'data usage agreement of the collection ([agreement](https://fcon_1'
+        '000.projects.nitrc.org/indi/PRIME/files/DUA_PRIME_CARMEN_LYON.docx'
+        ')), which is completed to obtain the password of the archive (see '
+        '[Access](#access)). Its terms bind every use of the data.'
+    ),
+    'nimh': (
+        'The data is not under a public license: it is shared under the '
+        'data usage agreement of the collection ([agreement](https://fcon_1'
+        '000.projects.nitrc.org/indi/PRIME/files/DUA_PRIME_NIMH_Leopold.pdf'
+        ')), which is completed to obtain the password of the archive (see '
+        '[Access](#access)). Its terms bind every use of the data.'
+    ),
+    'nimh-ct': (
+        'The data is not under a public license: it is shared under the '
+        'data usage agreement of the collection ([agreement](https://fcon_1'
+        '000.projects.nitrc.org/indi/PRIME/files/DUA_PRIME_NIMH_Messinger.p'
+        'df)), which is completed to obtain the password of the archive '
+        '(see [Access](#access)). Its terms bind every use of the data.'
+    ),
+}
+
 
 def page(site: str) -> str:
     """The Markdown page of a collection."""
@@ -431,7 +472,8 @@ def page(site: str) -> str:
         ("Kind", f"Derivatives (`derivatives/{c.afni_name}/`)"
          if c.kind == "derivative" else ""),
         ("Archive", archives(c) + f" ({size(archive_size)})"),
-        ("License", f"{short}," + nc if nc else short),
+        ("License", (f"{short}," + nc if nc else short)
+         + (" ([below](#license))" if site in LICENSE_NOTES else "")),
         ("Website", f"<{c.url}>"),
     ]
     if c.aliases:
@@ -563,6 +605,8 @@ def page(site: str) -> str:
         lines += ["", "## Species", "",
                   f"The {len(found_species)} species of the INDI page:", ""]
         lines += [f"* *{s}*" for s in found_species]
+    if site in LICENSE_NOTES:
+        lines += ["", "## License", "", LICENSE_NOTES[site]]
     lines += ["", "## How to cite", "",
               "Cite the [PRIME-DE data descriptor](index.md#how-to-cite)"
               + (" and the publications of the collection" if c.citations

@@ -16,7 +16,7 @@ Anatomical (T1w MPRAGE) and resting-state functional MRI of 20 anaesthetised rhe
 | Scanner | 3 T (manufacturer not disclosed), four-channel phased-array coil with a local transmission coil (Windmiller Kolster Scientific) |
 | Access | Encrypted archive (a password from INDI) |
 | Archive | `oxford_encrypted.tar.gz` (8.9 GB) |
-| License | CC BY-NC-SA 4.0 and an agreement ([below](#license)) |
+| License | CC BY-NC-SA 4.0, non-commercial use ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/PRIME/oxford.html> |
 
 </div>

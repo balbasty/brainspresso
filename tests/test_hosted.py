@@ -1512,6 +1512,35 @@ def test_roast_filters_reach_hosted_roasts(tmp_path, openneuro):
     assert t1w.exists()
 
 
+def test_hosted_roast_filters_follow_the_listing(tmp_path, openneuro):
+    # the metadata that `--task`, `--suffix`... keep is that of the
+    # selection of the listing, as on harvest: a top-level sidecar with
+    # the images it applies to
+    lay = on("harvest", tmp_path, "--sub", "01")
+    bold = lay.raw / "task-rest_bold.json"
+    bold.unlink()
+    on("roast", tmp_path, "--suffix", "T1w")
+    assert not bold.exists()
+    on("roast", tmp_path, "--task", "rest")
+    assert bold.exists()
+    # the context judges the subjects and sessions only
+    bold.unlink()
+    on("roast", tmp_path, "--datatype", "func", "--sub", "01")
+    assert bold.exists()
+
+
+def test_hosted_roast_keeps_inherited_sidecars(tmp_path, openneuro):
+    # a sidecar inherited in the folder of its images (no task in its
+    # name) is roasted with them under `--task rest`
+    openneuro[f"{DS}/sub-01/func/sub-01_bold.json"] = b'{"EchoTime": 0.03}'
+    lay = on("harvest", tmp_path, "--sub", "01", "--task", "rest")
+    inherited = lay.raw / "sub-01/func/sub-01_bold.json"
+    assert inherited.exists()
+    inherited.unlink()
+    on("roast", tmp_path, "--task", "rest")
+    assert inherited.exists()
+
+
 def test_edited_field_map_round_trip(tmp_path, openneuro):
     lay = on("harvest", tmp_path, "--sub", "01")
     fmap = lay.raw / "sub-01/fmap/sub-01_dir-AP_epi.json"

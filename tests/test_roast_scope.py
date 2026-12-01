@@ -243,6 +243,21 @@ def test_keeps_subject_reports_the_subject(root):
     assert reported == [("sub", "01"), ("sub", "02")]
 
 
+def test_covers_with_glob_subjects(root):
+    # a glob is no subject: filters with globs cover the same filters only
+    declared = scope(keys=("T1w",))
+    for old, new, covered in [
+        ({"exclude_sub": ["0*"]}, {"sub": ["01"]}, False),
+        ({"sub": ["0*"]}, {"sub": ["01"]}, False),
+        ({"sub": ["01"]}, {"sub": ["0*"]}, False),
+        ({"sub": ["0*"]}, {"sub": ["0*"]}, True),
+        ({"exclude_sub": ["0*"]}, {"exclude_sub": ["0*"]}, True),
+        ({"exclude_sub": ["02"]}, {"sub": ["01"]}, True),
+    ]:
+        assert covers(root, declared, {"keys": ["T1w"], **old},
+                      {"keys": ["T1w"], **new}) is covered, (old, new)
+
+
 def test_recorded_subject_filters_with_globs():
     assert _keeps({"sub": ["0*"]}, "01") and not _keeps({"sub": ["0*"]}, "11")
     assert not _keeps({"sub": ["0*"], "exclude_sub": ["*1"]}, "01")

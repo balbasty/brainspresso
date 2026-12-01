@@ -91,7 +91,7 @@ from brainspresso.actions.engine import Policy, Rejected
 from brainspresso.bids.keys import KeySelection, normalize
 from brainspresso.bids.kinds import kinds_of
 from brainspresso.bids.layout import ORIG_DIR
-from brainspresso.bids.select import Selection
+from brainspresso.bids.select import Selection, _is_glob
 from brainspresso.roast.context import RoastContext
 
 lg = getLogger(__name__)
@@ -342,7 +342,13 @@ class RoastPolicy(Policy):
         if new["fixed"]["declared"]["sub"] == SEEN and "sub" in seen:
             return all(_keeps(before, s) for s in seen["sub"]
                        if _keeps(after, s))
-        # (subjects unknown: by the filters themselves)
+        # (subjects unknown: by the filters themselves; a glob is no
+        # subject, so filters with globs cover only the same filters)
+        filters = [(sorted(before.get(k) or ()), sorted(after.get(k) or ()))
+                   for k in ("sub", "exclude_sub")]
+        if any(_is_glob(str(label)) for pair in filters for side in pair
+               for label in side):
+            return all(old == new for old, new in filters)
         if not before.get("sub"):
             return all(not _keeps(after, s)
                        for s in before.get("exclude_sub") or ())

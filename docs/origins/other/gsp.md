@@ -15,7 +15,7 @@ distributed through Harvard Dataverse.
 | Modalities | T1w, resting-state fMRI |
 | Access | Harvard Dataverse account and acceptance of the terms of use |
 | Host | [Harvard Dataverse](https://doi.org/10.7910/DVN/25833) |
-| License | Dataverse terms of use ([below](#license)) |
+| License | GSP Open Access Data Use Terms ([below](#license)) |
 
 </div>
 
@@ -50,7 +50,19 @@ DATAVERSE_TOKEN=... bx gsp harvest /data
 
 ## License
 
-The files are released on [Harvard Dataverse](https://doi.org/10.7910/DVN/25833) under terms of use that must be accepted there before downloading; they have not been transcribed here. Read them on the Dataverse page of the dataset.
+The files are on [Harvard Dataverse](https://doi.org/10.7910/DVN/25833) under the *GSP Open Access Data Use Terms* (version 2014-Apr-22), accepted on Dataverse before downloading. They are not a standard license; in short, the user agrees:
+
+1. not to try to identify or contact the participants;
+2. not to link the data to other data that might contain information about the participants;
+3. that no code linking the data to protected health information, and no more information about the participants, will be released;
+4. to comply with the rules of their institution (for example the approval, or exemption, of an ethics committee);
+5. that the original data and derived data may be redistributed under these same terms only;
+6. to acknowledge the GSP (wording below), cite the relevant GSP publications, and not to list the GSP consortium as an author for the use of its data alone;
+7. that failing to abide by them ends their access.
+
+The terms do not restrict commercial use, but bind it to all of the above. Dataverse also asks that the data citation of the dataset page be used. The acknowledgement the terms require:
+
+> Data were provided [in part] by the Brain Genomics Superstruct Project of Harvard University and the Massachusetts General Hospital, (Principal Investigators: Randy Buckner, Joshua Roffman, and Jordan Smoller), with support from the Center for Brain Science Neuroinformatics Research Group, the Athinoula A. Martinos Center for Biomedical Imaging, and the Center for Human Genetic Research. 20 individual investigators at Harvard and MGH generously contributed data to the overall project.
 
 ## How to cite
 

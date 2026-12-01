@@ -35,14 +35,14 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 |---------|---------|------------|--------|--------|---------|
 | [`abide1`](indi/abide1.md) | Autism Brain Imaging Data Exchange I | ASD and controls | converted | Open (S3), NITRC | CC BY-NC-SA |
 | [`abide2`](indi/abide2.md) | Autism Brain Imaging Data Exchange II | ASD and controls | converted | NITRC | CC BY-NC-SA |
-| [`acpi`](indi/acpi.md) | Addiction Connectome Preprocessed Initiative | Substance use | hosted | Open | Not stated |
-| [`adhd200`](indi/adhd200.md) | ADHD-200 | ADHD and controls | download only | Open | CC BY-NC (not verified) |
+| [`acpi`](indi/acpi.md) | Addiction Connectome Preprocessed Initiative | Substance use | hosted | Open | CC BY-NC |
+| [`adhd200`](indi/adhd200.md) | ADHD-200 | ADHD and controls | download only | Open | CC BY-NC |
 | [`cobre`](indi/cobre.md) | COBRE | Schizophrenia and controls | converted | NITRC | CC BY-NC |
-| [`corr`](indi/corr.md) | Consortium for Reliability and Reproducibility | Healthy, test-retest | download only | Open (S3), NITRC | Not stated |
+| [`corr`](indi/corr.md) | Consortium for Reliability and Reproducibility | Healthy, test-retest | download only | Open (S3), NITRC | Non-commercial research |
 | [`fcon1000`](indi/fcon1000.md) | 1000 Functional Connectomes Project | Mostly healthy | hosted | Open | CC BY-NC |
 | [`hbn`](indi/hbn.md) | Healthy Brain Network | Children and adolescents | hosted | Open | CC BY 4.0; some CC BY-NC-SA |
 | [`mpi-lemon`](indi/mpi-lemon.md) | MPI-Leipzig Mind-Brain-Body: LEMON | Healthy, young and old | hosted | Open | PDDL |
-| [`natview`](indi/natview.md) | Naturalistic viewing, simultaneous EEG-fMRI | Healthy | hosted | Open | Not verified |
+| [`natview`](indi/natview.md) | Naturalistic viewing, simultaneous EEG-fMRI | Healthy | hosted | Open | CC BY 4.0 |
 | [`nki-rs`](indi/nki-rs.md) | NKI Rockland Sample | Community lifespan sample | hosted | Open | Not stated; phenotypes under DUA |
 | [`sald`](indi/sald.md) | Southwest University Adult Lifespan Dataset | Healthy, lifespan | hosted | Open | CC BY-NC |
 | [`simon`](indi/simon.md) | SIMON: one individual, ~70 sessions | Healthy, single subject | hosted | Open | CC BY-SA |
@@ -103,9 +103,9 @@ The [Open Access Series of Imaging Studies](oasis/index.md).
 | Command | Dataset | Population | Status | Access | License |
 |---------|---------|------------|--------|--------|---------|
 | [`bullitt`](other/bullitt.md) | Designed Database of MR Brain Images of Healthy Volunteers | Healthy adults | converted | Open | Not verified |
-| [`gsp`](other/gsp.md) | Brain Genomics Superstruct Project | Healthy young adults | download only | Dataverse account | Dataverse terms |
+| [`gsp`](other/gsp.md) | Brain Genomics Superstruct Project | Healthy young adults | download only | Dataverse account | GSP data use terms |
 | [`ixi`](other/ixi.md) | Information eXtraction from Images | Healthy adults | converted | Open | CC BY-SA 3.0 |
-| [`unc-wisconsin`](other/unc-wisconsin.md) | UNC-Wisconsin Rhesus Macaque Neurodevelopment Database | Rhesus macaques | converted | Open | Not verified |
+| [`unc-wisconsin`](other/unc-wisconsin.md) | UNC-Wisconsin Rhesus Macaque Neurodevelopment Database | Rhesus macaques | converted | Open | Unclear |
 
 ## Using a dataset
 

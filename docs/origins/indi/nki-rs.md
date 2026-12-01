@@ -60,7 +60,7 @@ The [INDI access page](https://fcon_1000.projects.nitrc.org/indi/enhanced/access
 * the *Neuroimaging Release* (images, physiological data, age, sex and handedness) is available without a data usage agreement;
 * the *Full Phenotypic Release* needs a data usage agreement with NKI, signed and notarised by an institutional representative. It is not downloaded by brainspresso.
 
-The `dataset_description.json` of the bucket has no `License`. INDI asks, for the datasets it releases, that data usage be "unrestricted for non-commercial research purposes" (the usage agreement of [ABIDE](https://fcon_1000.projects.nitrc.org/indi/abide/abide_I.html), "consistent with the policies of the 1000 Functional Connectomes Project"): treat the data as non-commercial until its providers say otherwise.
+The `dataset_description.json` of the bucket has no `License`. Most INDI datasets are shared under *Attribution Non-Commercial* (CC BY-NC), "consistent with the policies of the 1000 Functional Connectomes Project" (data usage "unrestricted for non-commercial research purposes"): treat the data as non-commercial until its providers say otherwise.
 
 ## How to cite
 

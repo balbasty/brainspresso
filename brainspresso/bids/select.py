@@ -1,105 +1,69 @@
 """
 Select a subset of a (remote) BIDS dataset from its file listing.
 
-The selection works on relative paths only, so it can be applied to any
-listing (OpenNeuro GraphQL, S3, local directory...) before downloading
-anything. It knows no modality: what it needs from BIDS is the layout
-(`sub-*/[ses-*/]<datatype>/<file>`), the inheritance principle and the
-short table of companion files below (`COMPANIONS`).
+The selection works on relative paths only (`/`-separated, on every
+platform), so it can be applied to any listing (OpenNeuro, S3, a local
+directory...) before downloading anything. A `Selection` holds the
+filters of the command line (`--sub`, `--ses`, `--datatype`...); the
+files of the subject trees, and the top-level metadata they inherit, are
+judged by brainfilter (`brainfilter.BidsFilter`, built from the fields,
+`_filter_for`), the rest by brainspresso's own policy.
 
 Kinds of files
 --------------
-* *Data files* are the files of a subject tree that are not metadata.
-  Unknown files are data files too, so that nothing is lost by default.
-* *Directory-format recordings* (`*_meg.ds/`, `*.ome.zarr/`, `*.mefd/`,
-  BTi/4D `*_meg/`...): any directory found inside a datatype directory.
-  It is one data unit: its name is the BIDS name of all its files, which
-  are kept or dropped together (filters and globs see the directory).
-* *Sidecars*: `.json`, `.bval`, `.bvec` files. They describe the data
-  files with the same suffix (`T1w.json`, `task-rest_bold.json`).
-* *Companions*: metadata whose suffix differs from the data files they
-  describe (`events`, `channels`, `electrodes`, `blood`, `scans`...), in
-  any extension (`_blood.tsv`, `_physio.tsv.gz`, `_headshape.pos`...).
-* *Dataset files* (`dataset_description.json`, `participants.tsv`,
-  `README`, `.bidsignore`, other top-level files that are not metadata,
-  `phenotype/`).
+brainfilter gives each file one kind (`PureBidsPath.kind`): *data*
+(recordings, every file of a directory recording such as `*_meg.ds/` or
+`*.ome.zarr/`, the parts of a BrainVision recording, `*_blood.tsv`,
+`*_beh.tsv`, `*_motion.tsv`), *companion* (`events`, `channels`,
+`electrodes`, `physio`, `.bval`/`.bvec`, MEG calibration and crosstalk
+files...), *sidecar* (the JSON files that describe another file),
+*table* (`participants.tsv`, `*_sessions.tsv`, `*_scans.tsv`,
+`phenotype/*.tsv`), *dataset* (`dataset_description.json`, `README`...)
+or *other*.
 
 Selection rules
 ---------------
-1. A data file is kept if it passes all filters: subjects, sessions,
-   tasks and other entities, datatypes, suffixes, include globs.
-2. A metadata file (sidecar or companion), wherever it is, is kept if it
-   applies to at least one kept data file under the BIDS inheritance
-   principle: its directory is the data file's directory or one of its
-   ancestors, its datatype directory (if any) is the data file's, all its
-   entities have the data file's values, and it has the data file's
-   suffix (sidecars only). Entities that only qualify a companion
-   (`space-` of `_electrodes.tsv`, `recording-` of `_blood.tsv`) are not
-   compared. A metadata file that applies to no data file of the listing,
-   or whose suffix is requested explicitly (`suffix=["events"]`), is
-   judged as a data file instead (rule 1).
-3. Dataset files are always kept.
-4. `derivatives/`, `sourcedata/`, `code/`, `stimuli/`, `docs/`, `logs/`
+1. Files of the subject trees (`sub-*/...`) and the top-level sidecars
+   and companions (`T1w.json`, `task-rest_bold.json`) are kept if the
+   filters match their name (a file inside a directory recording has the
+   recording's name), with the files they need: their sidecars at every
+   level, their companions, the images of their group (`sbref`,
+   `m0scan`, magnitudes, `mrsref`), the other parts of a recording, the
+   `scans.tsv` of their session, the `sessions.tsv` of their subject
+   (`BidsFilter.select(associated=True)`). A filter on what a name lacks
+   fails: `--task rest` does not match `sub-01_T1w.nii.gz`, nor its
+   sidecar. Labels may be globs (`--sub "0*"`). `include` tests every
+   kind of file.
+2. Dataset files are always kept: `TOP_LEVEL_FILES`, `phenotype/`, and
+   the top-level files that are not inheritable metadata
+   (`bold_group.html`). Other top-level folders (`models/`) are skipped.
+3. `derivatives/`, `sourcedata/`, `code/`, `stimuli/`, `docs/`, `logs/`
    are skipped unless requested (`folders`). When requested, the subject
    and session filters still apply to their files. Hidden files and
    folders (`.datalad/`, `.gitattributes`...) are skipped, except inside
    directory-format recordings (`.zattrs` of an OME-Zarr).
-5. Exclude globs are applied last, to every kept path but
-   `dataset_description.json`. They do not change which metadata
-   applies: `exclude=["*.nii.gz"]` keeps the sidecars of the images.
+4. Exclude globs are applied last, to every kept path but
+   `dataset_description.json`, a directory recording being matched whole.
+   They do not change which metadata comes along:
+   `exclude=["*.nii.gz"]` keeps the sidecars of the images.
 
 An empty selection therefore keeps every file of a valid BIDS dataset
-outside of the optional folders.
+outside of the optional folders. `keeps(path)` judges one path without a
+listing, and `could_keep(claim)` a folder or the start of file names
+(roast).
 """
 from __future__ import annotations
 
 import fnmatch
+import functools
 import re
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from typing import Collection, Iterable, Iterator, Mapping
+from typing import TYPE_CHECKING, Collection, Iterable, Mapping
 
-from brainspresso.bids import _bf
+if TYPE_CHECKING:
+    from brainfilter import BidsFilter
 
-DATATYPES = frozenset({
-    "anat", "func", "dwi", "fmap", "perf", "beh", "eeg", "meg", "ieeg",
-    "pet", "micr", "nirs", "motion", "mrs", "emg",
-})
-# Metadata that describe the data files with the same suffix
-SIDECAR_EXTENSIONS = frozenset({".json", ".bval", ".bvec"})
-# Companion suffix -> entities that only qualify the companion (the data
-# files it describes do not have them, so they are not compared). From
-# BIDS 1.11 (schema: `rules.files.raw`, `meta.associations`); checked
-# against `bidsschematools` by the tests when it is installed.
-COMPANIONS: dict[str, frozenset] = {
-    # tables (subject and session level)
-    "scans": frozenset(), "sessions": frozenset(),
-    # task events and physiological recordings of any modality
-    "events": frozenset(),
-    "physio": frozenset({"recording"}),
-    "physioevents": frozenset({"recording"}),
-    "stim": frozenset({"recording"}),
-    # EEG, iEEG, MEG, EMG, NIRS, motion
-    "channels": frozenset(),
-    "electrodes": frozenset({"space"}),
-    "coordsystem": frozenset({"space"}),
-    "optodes": frozenset(),
-    "photo": frozenset(),
-    "headshape": frozenset(),
-    "markers": frozenset({"space"}),
-    # ASL
-    "aslcontext": frozenset(), "asllabeling": frozenset(),
-    # PET: blood measurements, one per `recording-` (manual, autosampler)
-    "blood": frozenset({"recording"}),
-}
-# `_meg` files that serve every recording of their session (MEG
-# fine-calibration and crosstalk): (suffix, entity, value) -> own entities
-SESSION_COMPANIONS = {
-    ("meg", "acq", "crosstalk"): frozenset({"acq"}),
-    ("meg", "acq", "calibration"): frozenset({"acq"}),
-}
-# Entities whose values are indices: `run-01` is `run-1`
-INDEX_ENTITIES = frozenset({"run", "echo", "flip", "inv", "chunk", "split"})
 OPTIONAL_FOLDERS = (
     "derivatives", "sourcedata", "code", "stimuli", "docs", "logs",
 )
@@ -132,7 +96,7 @@ def match_labels(labels: Iterable[str], values: Iterable[str]) -> set[str]:
     `sub` to the participants that match `--where`.
     """
     values = list(values)
-    return {label for label in labels if _bf._label_in(label, values)}
+    return {label for label in labels if _label_in(label, values)}
 
 
 def check_former_names(function: str, kwargs) -> None:
@@ -158,170 +122,11 @@ def check_former_names(function: str, kwargs) -> None:
                         f"{old[0]!r} (use {FORMER_NAMES[old[0]]!r})")
 
 
-@dataclass(frozen=True)
-class BidsName:
-    """
-    Parsed components of a BIDS path.
-
-    `entities` are those of the file name, completed with the subject and
-    session of its directories. Files inside a directory-format recording
-    take the components of the recording (`unit` is its path).
-    """
-
-    path: str
-    entities: dict = field(hash=False)
-    suffix: str | None
-    extension: str
-    datatype: str | None
-    unit: str | None = None
-
-    @classmethod
-    def parse(cls, path: str) -> "BidsName":
-        """Parse a path relative to a BIDS dataset."""
-        parts = _parts(path)
-        if not parts:
-            return cls(path, {}, None, "", None)
-        dirs = {}
-        i = 0                    # index of the first non sub/ses directory
-        for key in ("sub", "ses"):
-            match = _DIR_ENTITY.fullmatch(parts[i])
-            if i == len(parts) - 1 or not match or match[1] != key:
-                break
-            dirs[key] = match[2]
-            i += 1
-        datatype = unit = None
-        name = parts[-1]
-        if "sub" in dirs and i < len(parts) - 1:
-            datatype = parts[i]
-            if i + 1 < len(parts) - 1:
-                # file of a directory-format recording
-                name = parts[i + 1]
-                unit = "/".join(parts[:i + 2])
-        elif len(parts) > 1 and parts[-2] in DATATYPES:
-            datatype = parts[-2]
-        entities, suffix, extension = _parse_filename(name)
-        for key, value in dirs.items():
-            entities.setdefault(key, value)
-        return cls(path, entities, suffix, extension, datatype, unit)
-
-    @property
-    def companion(self) -> frozenset | None:
-        """Own entities if this is a companion file, else None."""
-        if self.unit is not None:
-            return None
-        if self.suffix in COMPANIONS:
-            return COMPANIONS[self.suffix]
-        for (suffix, key, value), own in SESSION_COMPANIONS.items():
-            if self.suffix == suffix and self.entities.get(key) == value:
-                return own
-        return None
-
-    @property
-    def is_metadata(self) -> bool:
-        """Whether this is a metadata file (sidecar or companion)."""
-        if self.unit is not None:
-            return False
-        return (self.extension in SIDECAR_EXTENSIONS
-                or self.companion is not None)
-
-    @property
-    def directory(self) -> PurePosixPath:
-        """Directory that contains the file (or its recording)."""
-        return PurePosixPath(self.unit or self.path).parent
-
-    @property
-    def _dir(self) -> str:
-        """`directory` as a string ("" for the dataset root)."""
-        return "/".join(_parts(self.unit or self.path)[:-1])
-
-
-def _parts(path: str) -> tuple[str, ...]:
-    """Components of a relative POSIX path (faster than `PurePosixPath`)."""
-    return tuple(p for p in path.split("/") if p and p != ".")
-
-
-def _parse_filename(name: str) -> tuple[dict, str | None, str]:
-    stem, dot, ext = name.partition(".")
-    parts = stem.split("_")
-    entities, suffix = {}, None
-    for i, part in enumerate(parts):
-        key, dash, value = part.partition("-")
-        if dash and key and value:
-            entities[key] = value
-        elif i == len(parts) - 1:
-            suffix = part or None
-        else:
-            # not a BIDS name
-            entities, suffix = {}, None
-            break
-    return entities, suffix, dot + ext
-
-
-def _norm(key: str, value) -> str:
-    value = str(value)
-    if key in INDEX_ENTITIES and value.isdigit():
-        return str(int(value))
-    return value
-
-
 def _strip(value, prefix: str) -> str:
     value = str(value)
     return value[len(prefix):] if value.startswith(prefix) else value
 
 
-def _fold(verdicts: Iterable[bool | None]) -> bool | None:
-    """Fold verdicts: False if any is, else None if any is, else True."""
-    out = True
-    for v in verdicts:
-        if v is False:
-            return False
-        if v is None:
-            out = None
-    return out
-
-
-def _hidden(parts: tuple[str, ...]) -> bool:
-    """Hidden file or folder, outside of directory-format recordings."""
-    for part in parts:
-        if part.startswith("."):
-            return True
-        if "-" not in part or "." not in part:
-            continue
-        entities, _, extension = _parse_filename(part)
-        if entities and extension:
-            # BIDS name with an extension: from here on we are inside a
-            # recording (`*.ome.zarr/.zattrs`) or this is the file itself
-            return False
-    return False
-
-
-# kinds of paths
-_SKIP, _DATASET, _FOLDER, _DATA, _META = range(5)
-
-
-def _classify(path: str) -> tuple[int, BidsName | None]:
-    parts = _parts(path)
-    if not parts:
-        return _SKIP, None
-    if path in TOP_LEVEL_FILES:
-        return _DATASET, None
-    if _hidden(parts):
-        return _SKIP, None
-    top = parts[0]
-    if len(parts) > 1 and top in OPTIONAL_FOLDERS:
-        return _FOLDER, None
-    name = BidsName.parse(path)
-    if top.startswith("sub-") and len(parts) > 1:
-        return (_META if name.is_metadata else _DATA), name
-    if top == "phenotype":
-        return _DATASET, None
-    if len(parts) == 1:
-        if name.is_metadata and name.suffix:
-            # top-level metadata: T1w.json, task-rest_bold.json
-            return _META, name
-        return _DATASET, None
-    # other top-level folders (e.g. "models/") are skipped
-    return _SKIP, None
 
 
 @dataclass
@@ -339,11 +144,12 @@ class Selection:
     datatype : list[str]
         Datatype directories to keep (`anat`, `eeg`, `micr`...).
     suffix : list[str]
-        Suffixes of the data files to keep (`T1w`, `bold`, `eeg`...).
+        Suffixes of the files to keep (`T1w`, `bold`, `eeg`, `events`...).
     include, exclude : list[str]
         Glob patterns matched against the path relative to the dataset
-        root (`*` matches `/`). A data file is kept only if it matches an
-        `include` pattern; any kept file that matches an `exclude`
+        root (`*` matches `/`, case-sensitive on every platform). A file
+        is kept only if it matches an `include` pattern (or comes along
+        with one that does); any kept file that matches an `exclude`
         pattern is dropped. Files of a directory-format recording are
         matched through the path of the recording.
     folders : list[str]
@@ -352,6 +158,11 @@ class Selection:
         Values to keep, per entity key as it appears in file names, e.g.
         `{"acq": ["mprage"], "run": ["1", "2"]}`. Index entities (`run`,
         `echo`...) compare as numbers: `"1"` matches `run-01`.
+
+    Labels may be globs (`"0*"`, `"T?w"`), matched on the whole label
+    (`fnmatch.fnmatchcase`); other labels match exactly. A selection holds
+    nothing but its fields (the filter that brainfilter applies is cached
+    by their values), so it pickles, copies and compares as a dataclass.
     """
 
     sub: Collection[str] = ()
@@ -408,9 +219,9 @@ class Selection:
         label (`fnmatch.fnmatchcase`); others match exactly.
         """
         label = _strip(label, "sub-")
-        if self.sub and not _bf._label_in(label, self.sub):
+        if self.sub and not _label_in(label, self.sub):
             return False
-        return not _bf._label_in(label, self.exclude_sub)
+        return not _label_in(label, self.exclude_sub)
 
     keep_subject = keeps_subject      # backward compatibility
 
@@ -433,7 +244,7 @@ class Selection:
 
         `exclude` drops any of them (but `dataset_description.json`).
         """
-        return _bf.keeps(self, relpath)
+        return _keeps(self, relpath)
 
     def could_keep(self, prefix: str) -> bool:
         """
@@ -446,7 +257,7 @@ class Selection:
         claim is unknown. Returns False if no file of the claim can be
         kept, True if one may.
         """
-        return _bf.could_keep(self, prefix)
+        return _could_keep(self, prefix)
 
     def may_apply(self, relpath: str) -> bool:
         """
@@ -456,70 +267,11 @@ class Selection:
         `recording` and `space`; its datatype; its suffix if it is the
         sidecar of an image), without `include` and `exclude`.
         """
-        return _bf.may_apply(self, relpath)
+        return _may_apply(self, relpath)
 
     def matches(self, relpath: str) -> bool:
         """Whether the filters (but `exclude`) match a name."""
-        return _bf.matches(self, relpath)
-
-    def _keeps_legacy(self, relpath: str, partial: bool = False):
-        """Judge a path or a claim (`partial=True`) by the former rules."""
-        relpath = str(PurePosixPath(str(relpath)))
-        relpath = "" if relpath == "." else relpath
-        if partial:
-            return self._keeps_claim(relpath)
-        kind, name = _classify(relpath)
-        if kind == _SKIP:
-            return False
-        if kind == _FOLDER:
-            ok = relpath.split("/")[0] in self.folders \
-                and self._keeps_folder_file(relpath)
-        elif kind == _DATA:
-            ok = self._keeps_data(name, self._filters())
-        elif kind == _META:
-            ok = self._check(name, self._filters(), missing=True)
-        else:
-            ok = True
-        target = (name.unit if name else None) or relpath
-        return bool(ok) and not self._excluded(target)
-
-    def _keeps_claim(self, relpath: str) -> bool | None:
-        parts = PurePosixPath(relpath).parts
-        if not parts:
-            return self._unless_excluded(True)
-        top = parts[0]
-        if top in OPTIONAL_FOLDERS:
-            if top not in self.folders:
-                return False
-            return self._unless_excluded(
-                self._keeps_folder_file(relpath, missing=None)
-            )
-        if not top.startswith("sub-"):
-            # dataset files and folders: decided by the path alone
-            return self._keeps_legacy(relpath)
-        if _hidden(parts):
-            return False
-        dirs, datatype, fragment = {}, None, None
-        for part in parts:
-            match = _DIR_ENTITY.fullmatch(part)
-            if match and datatype is None:
-                dirs.setdefault(match[1], match[2])
-            elif datatype is None and not re.search(r"[-_.]", part):
-                datatype = part
-            else:
-                fragment = part
-                break
-        entities, suffix, extension = _parse_filename(fragment or "")
-        name = BidsName(relpath, {**dirs, **entities}, suffix, extension,
-                        datatype)
-        verdict = self._check(name, self._filters(), missing=None)
-        return self._unless_excluded(verdict)
-
-    def _unless_excluded(self, verdict: bool | None) -> bool | None:
-        """Leave a claim undecided when exclude globs could match it."""
-        if verdict is True and self.exclude:
-            return None
-        return verdict
+        return _matches(self, relpath)
 
     # ------------------------------------------------------------------
     #   Listing
@@ -535,125 +287,7 @@ class Selection:
         kind: sidecars, companions, the images of a group, tables); then
         `exclude`, on every kept file but `dataset_description.json`.
         """
-        return _bf.select(self, paths)
-
-    def _select_legacy(self, paths: Iterable[str]) -> list[str]:
-        """Return the subset of `paths` to keep (former rules)."""
-        filters = self._filters()
-        data, meta, kept = [], [], set()
-        units = {}      # path -> path of its recording
-        for path in paths:
-            kind, name = _classify(path)
-            if kind == _DATA:
-                data.append(name)
-                if name.unit:
-                    units[path] = name.unit
-            elif kind == _META:
-                meta.append(name)
-            elif kind == _DATASET:
-                kept.add(path)
-            elif kind == _FOLDER:
-                if path.split("/")[0] in self.folders and \
-                        self._keeps_folder_file(path):
-                    kept.add(path)
-
-        # Index all data files by directory ancestors, with their verdict
-        by_dir: dict[str, list[tuple[BidsName, bool]]] = {}
-        promoted: dict[str, list[tuple[BidsName, bool]]] = {}
-
-        def index(d: BidsName, keep: bool, by_dir=by_dir):
-            parent = d._dir
-            while True:
-                by_dir.setdefault(parent, []).append((d, keep))
-                if not parent:
-                    break
-                parent = parent.rpartition("/")[0]
-
-        for d in data:
-            keep = self._keeps_data(d, filters)
-            if keep:
-                kept.add(d.path)
-            index(d, keep)
-
-        # Inheritance closure. Metadata that describe no data file, or
-        # that are requested explicitly, are judged as data files; those
-        # kept then take part in the closure (e.g. `sessions.tsv`
-        # of a subject with only `_blood.tsv` selected).
-        pending = []
-        for m in meta:
-            verdict = _inherits(m, by_dir)
-            if verdict:
-                kept.add(m.path)
-            elif (verdict is None or m.suffix in self.suffix) \
-                    and self._keeps_data(m, filters):
-                kept.add(m.path)
-                index(m, True, promoted)
-            else:
-                pending.append(m)
-        for m in pending if promoted else ():
-            if _inherits(m, promoted):
-                kept.add(m.path)
-
-        if self.exclude:
-            kept = {p for p in kept if not self._excluded(units.get(p, p))}
-        return sorted(kept)
-
-    # ------------------------------------------------------------------
-    #   Internals
-    # ------------------------------------------------------------------
-    def _filters(self) -> dict[str, set[str]]:
-        """Entity filters (shortcuts included), with normalised values."""
-        filters = {"sub": self.sub, "ses": self.ses,
-                   "task": self.task, **self.entities}
-        return {k: {_norm(k, v) for v in values}
-                for k, values in filters.items() if values}
-
-    def _glob(self, path: str, patterns) -> bool:
-        return any(fnmatch.fnmatchcase(path, pat) for pat in patterns)
-
-    def _excluded(self, path: str) -> bool:
-        return bool(self.exclude) and self._glob(path, self.exclude) \
-            and path != "dataset_description.json"
-
-    def _keeps_data(self, name: BidsName, filters) -> bool:
-        return bool(self._check(name, filters, missing=False))
-
-    def _check(self, name: BidsName, filters, missing: bool | None):
-        """
-        Evaluate all filters (but exclude globs) on a name.
-
-        `missing` is
-        the verdict of a filter on something the name does not have:
-        False for data files, True for metadata (it applies to files with
-        any value), None for claims (unknown).
-        """
-        return _fold(self._verdicts(name, filters, missing))
-
-    def _verdicts(
-        self, name: BidsName, filters, missing
-    ) -> Iterator[bool | None]:
-        # judged as a data file (missing=False), a companion is one too
-        own = name.companion if missing is not False else None
-        entities = name.entities
-        for key, values in filters.items():
-            if own and key in own:
-                continue
-            value = entities.get(key)
-            yield missing if value is None else _norm(key, value) in values
-        sub = entities.get("sub")
-        if sub is not None:
-            yield sub not in self.exclude_sub
-        elif self.exclude_sub and missing is None:
-            yield None
-        if self.datatype:
-            yield missing if name.datatype is None else \
-                name.datatype in self.datatype
-        if self.suffix and own is None:
-            yield missing if name.suffix is None else \
-                name.suffix in self.suffix
-        if self.include:
-            yield self._glob(name.unit or name.path, self.include) \
-                if missing is False else missing
+        return _select(self, paths)
 
     def _keeps_folder_file(self, path: str, missing=True) -> bool | None:
         """
@@ -674,68 +308,446 @@ class Selection:
         elif self.sub or self.exclude_sub:
             verdicts.append(missing)
         if self.ses:
-            verdicts.append(_bf._label_in(entities["ses"], self.ses)
+            verdicts.append(_label_in(entities["ses"], self.ses)
                             if "ses" in entities else missing)
-        return _fold(verdicts)
+        if False in verdicts:
+            return False
+        return None if None in verdicts else True
 
 
-def _inherits(meta: BidsName, by_dir) -> bool | None:
+
+# ----------------------------------------------------------------------
+#   On brainfilter
+# ----------------------------------------------------------------------
+
+#: The optional folders that brainfilter knows (`folders=`); `docs/` and
+#: `logs/` are ordinary folders there
+_BF_FOLDERS = ("derivatives", "sourcedata", "code", "stimuli")
+#: Entities that only qualify a companion (`space-` of `_electrodes.tsv`,
+#: `recording-` of `_physio.tsv.gz`): never compared by `may_apply`
+_OWN_ENTITIES = frozenset({"recording", "space"})
+_GLOB_CHARS = frozenset("*?[")
+_DESCRIPTION = "dataset_description.json"
+
+# Where a path of a listing goes (`_place`)
+_SKIP, _KEEP, _FOLDER, _BIDS = range(4)
+
+
+def _is_glob(label: str) -> bool:
+    """Whether a label holds glob characters (`*`, `?`, `[`)."""
+    return not _GLOB_CHARS.isdisjoint(str(label))
+
+
+def _label_in(label: str, values: Iterable[str]) -> bool:
+    """Whether a label is one of `values` (exact, or a glob of them)."""
+    return any(
+        fnmatch.fnmatchcase(label, v) if _is_glob(v) else label == v
+        for v in values
+    )
+
+
+def _globs(patterns: Iterable[str]) -> list[re.Pattern]:
+    """Globs as regexes matched as `fnmatch.fnmatchcase` (`*` matches `/`).
+
+    brainfilter matches a glob string with `fnmatch.fnmatch`, which is
+    case-insensitive on Windows; these keep brainspresso's case-sensitive
+    match on every platform.
     """
-    Whether a metadata file applies to kept data files.
+    return [re.compile(r"\A" + fnmatch.translate(p)) for p in sorted(patterns)]
 
-    True if it applies to a kept data file, False if it applies only to
-    dropped ones, None if it applies to none.
+
+# ----------------------------------------------------------------------
+#   The filter
+# ----------------------------------------------------------------------
+
+def _key(sel: Selection) -> tuple:
+    """Return a frozen snapshot of the filters of a selection (cache key)."""
+    return (
+        frozenset(sel.sub), frozenset(sel.exclude_sub), frozenset(sel.ses),
+        frozenset(sel.datatype), frozenset(sel.suffix), frozenset(sel.task),
+        frozenset(sel.include), frozenset(sel.exclude),
+        frozenset((k, frozenset(v)) for k, v in sel.entities.items() if v),
+    )
+
+
+@functools.lru_cache(maxsize=512)
+def _filter_for(
+    key: tuple,
+    include: bool = True,
+    only: frozenset | None = None,
+    datatype: bool = True,
+    suffix: bool = True,
+) -> BidsFilter:
     """
-    verdict = None
-    for data, keep in by_dir.get(meta._dir, ()):
-        if data is not meta and _applies(meta, data):
-            if keep:
-                return True
-            verdict = False
-    return verdict
+    Build the `BidsFilter` of a selection (`_key`), without `exclude`.
 
-
-def applies(meta: str, data: str) -> bool:
-    """
-    Whether a metadata file applies to a file (inheritance principle).
+    `exclude_sub` keeps the files of the other subjects only: a file of no
+    subject (a top-level sidecar) does not match it, as it does not match
+    `sub`, and comes along with the files it applies to.
 
     Parameters
     ----------
-    meta : str
-        Path of a sidecar or companion, relative to the BIDS dataset
-    data : str
-        Path of a data file (or of another sidecar: its suffix and
-        entities are those of the data files it describes), relative to
-        the BIDS dataset
+    key : tuple
+        `_key(selection)`
+    include : bool
+        Keep the `include` globs
+    only : frozenset[str] | None
+        Keep the filters of these entities only (`may_apply`, claims)
+    datatype, suffix : bool
+        Keep the datatype and suffix filters
+    """
+    from brainfilter import (  # noqa: PLC0415 (startup time of bx --help)
+        BidsFilter,
+        Missing,
+        Not,
+    )
+
+    sub, exclude_sub, ses, datatypes, suffixes, task, inc, _, ents = key
+    entities = {k: sorted(v) for k, v in ents}
+    if ses:
+        entities["ses"] = sorted(ses)
+    if task:
+        entities["task"] = sorted(task)
+    if only is not None:
+        entities = {k: v for k, v in entities.items() if k in only}
+        if "sub" not in only:
+            sub = exclude_sub = frozenset()
+    extra = []
+    if sub and exclude_sub and any(map(_is_glob, sub | exclude_sub)):
+        entities["sub"] = sorted(sub)
+        extra.append(BidsFilter(sub=Not([*sorted(exclude_sub), Missing])))
+    elif sub:
+        # (an empty difference keeps nothing, not everything)
+        entities["sub"] = sorted(sub - exclude_sub) or Not(set())
+    elif exclude_sub:
+        entities["sub"] = Not([*sorted(exclude_sub), Missing])
+    out = BidsFilter(
+        entities=entities or None,
+        datatype=sorted(datatypes) if datatype and datatypes else None,
+        suffix=sorted(suffixes) if suffix and suffixes else None,
+        include=_globs(inc) if include and inc else None,
+        bidsignore=False,
+    )
+    for f in extra:
+        out = out & f
+    return out
+
+
+def _without_sub(key: tuple) -> tuple:
+    """`key` without its subject filters."""
+    return (frozenset(), frozenset(), *key[2:])
+
+
+@functools.lru_cache(maxsize=64)
+def _exclude_for(patterns: frozenset) -> BidsFilter:
+    """Build the filter of `exclude` (a recording is matched whole)."""
+    from brainfilter import BidsFilter  # noqa: PLC0415 (startup time of bx --help)
+
+    return BidsFilter(exclude=_globs(patterns), bidsignore=False)
+
+
+@functools.lru_cache(maxsize=1)
+def _everything() -> BidsFilter:
+    """Build the empty filter, with the optional folders it knows."""
+    from brainfilter import BidsFilter  # noqa: PLC0415 (startup time of bx --help)
+
+    return BidsFilter(folders=_BF_FOLDERS, bidsignore=False)
+
+
+def _visible(paths: list[str]) -> list[str]:
+    """Return the paths a listing considers (brainfilter's hidden rule)."""
+    return _everything().select(paths)
+
+
+def _excluded(sel: Selection, path: str) -> bool:
+    """Whether `exclude` drops a kept path (never the description)."""
+    return bool(sel.exclude) and path != _DESCRIPTION and \
+        _exclude_for(frozenset(sel.exclude)).matches(path) is False
+
+
+# ----------------------------------------------------------------------
+#   Policy: where a path goes
+# ----------------------------------------------------------------------
+
+def _inheritable(name: str) -> bool:
+    """Whether a top-level file is metadata that subject files inherit."""
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    return PureBidsPath(name).kind in ("sidecar", "companion")
+
+
+def _place(path: str) -> int:
+    """
+    Where a path of a listing goes.
+
+    `_KEEP`: a dataset file (`TOP_LEVEL_FILES`, `phenotype/`, top-level
+    files that are not inheritable metadata); `_FOLDER`: a file of an
+    optional folder; `_BIDS`: a file of a subject tree, or a top-level
+    sidecar or companion, judged by brainfilter; `_SKIP`: other
+    top-level folders (`models/`) and hidden top-level files.
+    """
+    if not path or path == ".":
+        return _SKIP
+    if path in TOP_LEVEL_FILES:
+        return _KEEP
+    top, sep, _ = path.partition("/")
+    if sep:
+        if top in OPTIONAL_FOLDERS:
+            return _FOLDER
+        if top.startswith("sub-"):
+            return _BIDS
+        return _KEEP if top == "phenotype" else _SKIP
+    if top.startswith("."):
+        return _SKIP
+    return _BIDS if _inheritable(path) else _KEEP
+
+
+def _hidden(path: str) -> bool:
+    """Whether a path is hidden (brainfilter's rule: not in a recording)."""
+    return ("/" + path).find("/.") >= 0 and not _visible([path])
+
+
+# ----------------------------------------------------------------------
+#   Predicates
+# ----------------------------------------------------------------------
+
+def _select(sel: Selection, paths: Iterable[str]) -> list[str]:
+    """Return the subset of `paths` that a selection keeps (sorted)."""
+    key = _key(sel)
+    kept, rest, check = set(), [], []
+    for path in paths:
+        place = _place(path)
+        if place == _BIDS:
+            rest.append(path)
+        elif place == _KEEP or (
+            place == _FOLDER and path.partition("/")[0] in sel.folders
+            and sel._keeps_folder_file(path)
+        ):
+            if "/." in path:
+                check.append(path)      # (hidden: brainfilter tells)
+            else:
+                kept.add(path)
+    if check:
+        kept.update(_visible(check))
+    kept.update(_select_bids(sel, key, rest))
+    if sel.exclude:
+        kept = {p for p in kept if not _excluded(sel, p)}
+    return sorted(kept)
+
+
+_SIDECAR_EXTENSIONS = (".json", ".bval", ".bvec")
+
+
+def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
+    """
+    Select the files of the subject trees and the top-level metadata.
+
+    The files that match, with the files they need (`associated=True`).
+    A sidecar of an image that the listing does not hold stands for its
+    image: it brings what the image would (the sidecars above it, the
+    companions). With `exclude_sub` alone, a top-level metadata file that
+    applies to no file of the listing, or whose suffix is asked for, is
+    kept if the other filters keep it, as a file of no subject passes
+    `exclude_sub`.
+    """
+    from brainfilter import (  # noqa: PLC0415 (startup time of bx --help)
+        BidsFilter,
+        PureBidsPath,
+    )
+
+    f = _filter_for(key)
+    kept = set(f.select(rest, associated=True))
+    # sidecars of images that the listing does not hold
+    stems = {p.partition(".")[0] for p in rest
+             if not p.endswith(_SIDECAR_EXTENSIONS)}
+    ghosts = []
+    for path in kept:
+        if path.endswith(_SIDECAR_EXTENSIONS) and "/" in path \
+                and path.partition(".")[0] not in stems:
+            p = PureBidsPath(path)
+            if p.subject is not None and _image_sidecar(p):
+                ghosts.append(str(p.with_extension(".nii.gz")))
+    if ghosts:
+        ghosts = sorted(set(ghosts) - set(rest))
+        g = f | BidsFilter(
+            include=[re.compile(r"\A" + re.escape(g) + r"\Z")
+                     for g in ghosts],
+            bidsignore=False,
+        )
+        kept = set(g.select([*rest, *ghosts], associated=True)) \
+            - set(ghosts)
+    if sel.exclude_sub and not sel.sub:
+        top = [p for p in rest if "/" not in p and p not in kept
+               and _filter_for(_without_sub(key)).matches(p) is not False]
+        if top and not sel.suffix:
+            # (with a suffix filter, those it keeps were asked for)
+            data = BidsFilter(kind="data", bidsignore=False)
+            applied = set(data.select(
+                [*rest, *ghosts], associated={"sidecar", "companion"}))
+            top = [p for p in top if p not in applied]
+        kept.update(top)
+    return kept
+
+
+def _matches(sel: Selection, relpath: str) -> bool:
+    """Whether the filters of a selection (but `exclude`) match a name."""
+    return _filter_for(_key(sel)).matches(_normalize(relpath)) is not False
+
+
+def _image_sidecar(p) -> bool:
+    """Whether a sidecar (or `.bval`, `.bvec`) describes an image."""
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    if not (p.kind == "sidecar" or p.extension in (".bval", ".bvec")):
+        return False
+    image = p.with_extension(".nii.gz")
+    if p.subject is None:
+        # (a top-level sidecar: as the image of a subject would be named)
+        image = PureBidsPath(f"sub-0/sub-0_{image.name}")
+    return image.kind == "data"
+
+
+def _may_apply(sel: Selection, relpath: str) -> bool:
+    """
+    Whether a metadata file may apply to a file the selection keeps.
+
+    Judged on the filters of what its name has: the entities it has (but
+    `recording` and `space`, which only qualify a companion), its
+    datatype if it has one, and its suffix if it is the sidecar of an
+    image. Neither `include` nor `exclude` is applied.
+    """
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    p = PureBidsPath(relpath)
+    has = set(p.entities)
+    if p.subject is not None:
+        has.add("sub")
+    if p.session is not None:
+        has.add("ses")
+    f = _filter_for(
+        _key(sel), include=False, only=frozenset(has - _OWN_ENTITIES),
+        datatype=p.datatype is not None, suffix=_image_sidecar(p),
+    )
+    return f.matches(relpath) is not False
+
+
+def _keeps_bids(sel: Selection, key: tuple, relpath: str) -> bool:
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    if _hidden(relpath):
+        return False
+    p = PureBidsPath(relpath)
+    kind = p.kind
+    if kind in ("data", "other"):
+        return _filter_for(key).matches(relpath) is not False
+    if p.datatype is not None and _image_sidecar(p):
+        # the sidecar of an image takes the image's verdict
+        return _filter_for(key, include=False).matches(relpath) is not False
+    return _may_apply(sel, relpath)
+
+
+def _normalize(relpath) -> str:
+    relpath = str(PurePosixPath(str(relpath)))
+    return "" if relpath == "." else relpath
+
+
+def _keeps(sel: Selection, relpath: str) -> bool:
+    """
+    Whether a path relative to the dataset root is kept.
+
+    Needs no listing. Data and other files of a subject tree: whether
+    they match. The sidecar (`.json`, `.bval`, `.bvec`) of an image in a
+    datatype folder: its image's verdict. Other metadata: whether it may
+    apply to a kept file (`may_apply`). Dataset files: True; hidden
+    files and skipped folders: False.
+    """
+    relpath = _normalize(relpath)
+    place = _place(relpath)
+    if place == _SKIP:
+        return False
+    if place == _FOLDER:
+        ok = relpath.partition("/")[0] in sel.folders \
+            and bool(sel._keeps_folder_file(relpath)) \
+            and not _hidden(relpath)
+    elif place == _KEEP:
+        ok = not _hidden(relpath)
+    else:
+        ok = _keeps_bids(sel, _key(sel), relpath)
+    return ok and not _excluded(sel, relpath)
+
+
+def _claim(parts: tuple[str, ...]) -> tuple[str, frozenset, bool, str]:
+    """
+    Read a claim as a `could_match` prefix, with what it tells.
+
+    A claim is a folder, optionally followed by the known start of the
+    file names (`sub-01/anat/sub-01_acq-mprage[_T1w]`).
 
     Returns
     -------
-    bool
-        Whether `meta` is in a folder of `data` (or its own) and its
-        suffix and entities match (see the module docstring, rule 2)
+    prefix : str
+        The claim, without a trailing suffix token (`could_match` takes
+        whole `key-label` pairs)
+    entities : frozenset[str]
+        The entities it gives (folders and file name)
+    datatype : bool
+        Whether it gives the datatype folder
+    suffix : str | None
+        Its suffix token
     """
-    m, d = BidsName.parse(meta), BidsName.parse(data)
-    folder = m._dir
-    if folder and d._dir != folder and not d._dir.startswith(folder + "/"):
-        return False
-    return _applies(m, d)
-
-
-def _applies(meta: BidsName, data: BidsName) -> bool:
-    """Whether a metadata file applies to a data file (inheritance)."""
-    own = meta.companion
-    if own is None:
-        # sidecar: same suffix
-        if meta.suffix != data.suffix:
-            return False
-        own = ()
-    if meta.datatype and meta.datatype != data.datatype:
-        return False
-    entities = data.entities
-    for key, value in meta.entities.items():
-        if key in own or entities.get(key) == value:
+    entities, datatype = set(), False
+    for i, part in enumerate(parts):
+        match = _DIR_ENTITY.fullmatch(part)
+        if match and not datatype and match[1] not in entities:
+            entities.add(match[1])
             continue
-        if key not in INDEX_ENTITIES or key not in entities \
-                or _norm(key, entities[key]) != _norm(key, value):
-            return False
-    return True
+        if not datatype and not re.search(r"[-_.]", part):
+            datatype = True
+            continue
+        break
+    else:
+        return "/".join(parts), frozenset(entities), datatype, None
+    folder, fragment = parts[:i], parts[i]
+    tokens = fragment.partition(".")[0].split("_")
+    suffix = None
+    if tokens[-1] and "-" not in tokens[-1]:
+        suffix = tokens.pop()
+    tokens = [t for t in tokens if t]
+    entities.update(t.partition("-")[0] for t in tokens)
+    prefix = "/".join(folder) + ("/" + "_".join(tokens) + "_" if tokens
+                                 else "")
+    return prefix, frozenset(entities), datatype, suffix
+
+
+def _could_keep(sel: Selection, prefix: str) -> bool:
+    """
+    Whether a file below a claim may be kept.
+
+    A claim is an output folder (`sub-01`, `sub-01/ses-2/anat`,
+    `derivatives/fs/sub-01`), optionally followed by the known start of
+    the file names (`sub-01/anat/sub-01_acq-mprage`, possibly with the
+    suffix). False: no file of the claim can be kept; True: one may.
+    The filters on what the claim does not tell (an entity, the datatype
+    folder, the suffix) do not rule it out: a metadata file without them
+    may apply to kept files (`may_apply`). `include` and `exclude` never
+    rule a claim out.
+    """
+    rel = _normalize(prefix)
+    parts = tuple(p for p in rel.split("/") if p)
+    if not parts:
+        return True
+    top = parts[0]
+    if top in OPTIONAL_FOLDERS:
+        return top in sel.folders and \
+            sel._keeps_folder_file(rel, missing=None) is not False
+    if not top.startswith("sub-"):
+        return _keeps(sel, rel)          # dataset files and folders
+    if _hidden(rel):
+        return False
+    start, entities, datatype, suffix = _claim(parts)
+    if suffix is not None and sel.suffix and \
+            not _label_in(suffix, sel.suffix):
+        return False
+    f = _filter_for(_key(sel), include=False, only=entities,
+                    datatype=datatype, suffix=False)
+    return f.could_match(start)

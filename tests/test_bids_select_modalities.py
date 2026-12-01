@@ -1,13 +1,9 @@
 """Modality-agnostic selection: companions, recordings, entities, keeps"""
 import pytest
+from brainfilter import PureBidsPath
 
 from brainspresso.bids.compost import _bids_candidates
-from brainspresso.bids.select import (
-    COMPANIONS,
-    DATATYPES,
-    BidsName,
-    Selection,
-)
+from brainspresso.bids.select import Selection
 
 ZARR = "sub-01/micr/sub-01_sample-A_SEM.ome.zarr"
 CTF = "sub-01/meg/sub-01_task-rest_meg.ds"
@@ -260,15 +256,15 @@ def test_companion_requested_explicitly():
 # ----------------------------------------------------------------------
 
 def test_parse_recording():
-    name = BidsName.parse(f"{ZARR}/0/0/0/0")
-    assert name.unit == ZARR
-    assert name.entities == {"sub": "01", "sample": "A"}
-    assert (name.suffix, name.extension, name.datatype) == \
-        ("SEM", ".ome.zarr", "micr")
-    assert not name.is_metadata
-    assert str(name.directory) == "sub-01/micr"
-    bti = BidsName.parse("sub-01/meg/sub-01_task-bti_meg/config")
-    assert bti.unit == "sub-01/meg/sub-01_task-bti_meg"
+    # a file of a directory recording has the name of the recording
+    name = PureBidsPath(f"{ZARR}/0/0/0/0")
+    assert str(name.recording) == ZARR
+    assert dict(name.entities) == {"sub": "01", "sample": "A"}
+    assert (name.suffix, name.datatype) == ("SEM", "micr")
+    assert name.recording.extension == ".ome.zarr"
+    assert name.kind == "data"
+    bti = PureBidsPath("sub-01/meg/sub-01_task-bti_meg/config")
+    assert str(bti.recording) == "sub-01/meg/sub-01_task-bti_meg"
     assert (bti.suffix, bti.extension) == ("meg", "")
 
 
@@ -347,13 +343,13 @@ def test_keeps_agrees_with_select(kwargs):
     sel = Selection(**kwargs)
     kept = set(sel.select(LISTING + SKIPPED))
     for path in LISTING + SKIPPED:
-        name = BidsName.parse(path)
+        name = PureBidsPath(path)
         keeps = sel.keeps(path)
         if path in kept:
             # (but the blood of PET images: association brings it, while
             # `keeps` judges it as the data file it is)
             assert keeps is True or "_blood." in path, path
-        elif not name.is_metadata:
+        elif name.kind not in ("sidecar", "companion", "table"):
             # exact for data and dataset files
             assert keeps is False, path
 
@@ -425,36 +421,13 @@ def test_keeps_claims():
 
 
 # ----------------------------------------------------------------------
-#   Built-in tables against the BIDS schema
+#   Directory formats of the BIDS schema
 # ----------------------------------------------------------------------
 
-def test_tables_match_bids_schema():
+def test_directory_formats_are_recordings():
     schema = pytest.importorskip("bidsschematools.schema").load_schema()
-    keys = {k: v["name"] for k, v in schema["objects"]["entities"].items()}
-    datatypes = {v["value"] for v in schema["objects"]["datatypes"].values()}
-    assert datatypes - {"phenotype"} <= DATATYPES
-
-    # entities that companions have and the data files of their
-    # datatype do not are declared as their own entities
-    primary, companion = {}, {}
-    for rules in schema["rules"]["files"]["raw"].values():
-        for rule in rules.values():
-            entities = {keys[e] for e in rule["entities"]}
-            for datatype in rule["datatypes"]:
-                for suffix in rule["suffixes"]:
-                    table = companion if suffix in COMPANIONS else primary
-                    table.setdefault((datatype, suffix), set())
-                    table[(datatype, suffix)] |= entities
-    by_datatype = {}
-    for (datatype, _), entities in primary.items():
-        by_datatype.setdefault(datatype, set()).update(entities)
-    for (datatype, suffix), entities in companion.items():
-        extra = entities - by_datatype.get(datatype, set())
-        assert extra <= COMPANIONS[suffix], (datatype, suffix)
-
-    # every directory format is a recording unit
     for ext in schema["objects"]["extensions"].values():
         ext = ext["value"]
-        if ext.endswith("/"):
+        if ext.endswith("/") and ext != "/":
             path = f"sub-01/meg/sub-01_task-x_meg{ext.rstrip('/')}/file"
-            assert BidsName.parse(path).unit is not None, ext
+            assert str(PureBidsPath(path).recording) != path, ext

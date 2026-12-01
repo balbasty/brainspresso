@@ -1,9 +1,13 @@
 """Parity of the selection on brainfilter with the former selection.
 
 The former `Selection` (its own BIDS parser and inheritance rules) and the
-selection on brainfilter (`bids._bf`) run on the same listings and
+selection on brainfilter (`bids.select`) on the same listings and
 filters: `select`, `keeps` and claims (`keeps(..., partial=True)` against
-`could_keep`). The cases are those of `test_bids_select.py` and
+`could_keep`). The former results were frozen before the former code was
+deleted (`tests/data/select_parity.json`, each case and draw with its
+globs expanded); a change of the pool or of the draws, or of what
+brainfilter associates (a new pin), fails here. The cases are those of
+`test_bids_select.py` and
 `test_bids_select_modalities.py` (`FLAT`, `MODALITIES`), and a seeded
 fuzz of filter x listing draws from a pool that adds sbref,
 BrainVision, ASL with M0, field maps, `.bval`/`.bvec`, phenotype, files
@@ -32,6 +36,8 @@ in no class fails.
 from __future__ import annotations
 
 import fnmatch
+import hashlib
+import json
 import random
 import re
 from collections import Counter
@@ -42,7 +48,7 @@ import test_bids_select as flat
 import test_bids_select_modalities as modalities
 from brainfilter import PureBidsPath
 
-from brainspresso.bids import _bf
+from brainspresso.bids import select as _select
 from brainspresso.bids.select import Selection
 
 CTF = modalities.CTF
@@ -149,19 +155,25 @@ ENTITIES = {
 #   The former selection, and the new one
 # ----------------------------------------------------------------------
 
-def former(kwargs: dict, listing: list[str], claims=CLAIMS):
-    """The former select, keeps (of the listing) and claims."""
-    sel = Selection(**kwargs)
-    return (sel._select_legacy(listing),
-            [sel._keeps_legacy(p) for p in listing],
-            [sel._keeps_legacy(c, partial=True) for c in claims])
+FROZEN = json.loads((Path(__file__).parent / "data" / "select_parity.json"
+                     ).read_text())
+_CLAIMS = {"T": True, "N": None, "F": False}
+
+
+def former(listing: list[str], frozen: str) -> tuple:
+    """The former select, keeps (of the listing) and claims, as frozen."""
+    kept, keeps, claims = frozen.split(" ")
+    kept, keeps = int(kept, 16), int(keeps, 16)
+    return ([p for i, p in enumerate(listing) if kept >> i & 1],
+            [bool(keeps >> i & 1) for i in range(len(listing))],
+            [_CLAIMS[c] for c in claims])
 
 
 def current(kwargs: dict, listing: list[str], claims=CLAIMS):
     """The selection on brainfilter: select, keeps and claims."""
     sel = Selection(**kwargs)
-    return (_bf.select(sel, listing), [_bf.keeps(sel, p) for p in listing],
-            [_bf.could_keep(sel, c) for c in claims])
+    return (sel.select(listing), [sel.keeps(p) for p in listing],
+            [sel.could_keep(c) for c in claims])
 
 
 def _is_glob(value: str) -> bool:
@@ -266,7 +278,7 @@ def classify(kwargs: dict, what: str, path: str, old, new,
     name = p.name
     system = "acq-crosstalk" in name or "acq-calibration" in name
     if what == "keeps":
-        if p.datatype is not None and _bf._image_sidecar(p):
+        if p.datatype is not None and _select._image_sidecar(p):
             return "roast-sidecar"
         if "_blood." in name and old and not new:
             return "blood"
@@ -288,7 +300,7 @@ def classify(kwargs: dict, what: str, path: str, old, new,
             folder = folder or "."
         data = [q for q in _below(folder, kept) if _name(q).kind == "data"]
         if not data and (p.kind in ("companion", "table") or (
-                p.kind == "sidecar" and not _bf._image_sidecar(p))):
+                p.kind == "sidecar" and not _select._image_sidecar(p))):
             # a companion kept by its own name brings neither the
             # other companions of its folder nor `scans.tsv`
             return "companion"
@@ -299,7 +311,7 @@ def classify(kwargs: dict, what: str, path: str, old, new,
     return None
 
 
-def compare(kwargs: dict, listing: list[str], old=None) -> Counter:
+def compare(kwargs: dict, listing: list[str], old: tuple) -> Counter:
     """
     Compare the former and the new selection on a listing.
 
@@ -309,9 +321,9 @@ def compare(kwargs: dict, listing: list[str], old=None) -> Counter:
         Filters of the draw
     listing : list[str]
         Paths of the listing
-    old : tuple, optional
+    old : tuple
         The former results (`former`, of the draw with its globs
-        expanded): default, computed
+        expanded)
 
     Returns
     -------
@@ -321,8 +333,6 @@ def compare(kwargs: dict, listing: list[str], old=None) -> Counter:
     """
     glob = has_globs(kwargs)
     reference = expand(kwargs) if glob else kwargs
-    if old is None:
-        old = former(reference, listing)
     new = current(kwargs, listing)
     kept = set(new[0])
     found = []
@@ -441,9 +451,22 @@ def unexplained(found: Counter) -> list:
     return [k for k in found if k not in CLASSES]
 
 
+def test_frozen_draws():
+    # the former results are those of these draws
+    assert FROZEN["claims"] == CLAIMS
+    assert FROZEN["pool"] == hashlib.sha256(
+        json.dumps(POOL).encode()).hexdigest()
+    assert FROZEN["draws"] == hashlib.sha256(
+        json.dumps(list(draws())).encode()).hexdigest()
+    assert sorted(FROZEN["cases"]) == sorted(c.id for c in CASES)
+    assert len(FROZEN["fuzz"]) == DRAWS
+
+
 @pytest.mark.parametrize("listing, kwargs", CASES)
-def test_cases(listing, kwargs):
-    assert not unexplained(compare(kwargs, listing))
+def test_cases(request, listing, kwargs):
+    frozen = FROZEN["cases"][request.node.callspec.id]
+    assert not unexplained(compare(kwargs, listing,
+                                   former(listing, frozen)))
 
 
 CHUNKS = 8
@@ -454,7 +477,8 @@ def test_fuzz(chunk):
     found = Counter()
     for i, (kwargs, listing) in enumerate(draws()):
         if i % CHUNKS == chunk:
-            for key, n in compare(kwargs, listing).items():
+            old = former(listing, FROZEN["fuzz"][i])
+            for key, n in compare(kwargs, listing, old).items():
                 found[key if key in CLASSES else (i, kwargs, key)] += n
     assert not unexplained(found), unexplained(found)[:10]
 
@@ -462,8 +486,9 @@ def test_fuzz(chunk):
 def test_fuzz_finds_every_class():
     # the pool and the filters exercise each class (a check of the fuzz)
     found = Counter()
-    for kwargs, listing in list(draws())[:1000]:
-        found.update(compare(kwargs, listing))
+    for i, (kwargs, listing) in enumerate(list(draws())[:500]):
+        found.update(compare(kwargs, listing,
+                             former(listing, FROZEN["fuzz"][i])))
     assert {"blood", "include", "companion", "roast-sidecar", "meg-system",
             "grouped", "glob"} <= set(found)
 
@@ -500,16 +525,16 @@ def test_invariants(chunk):
         if i % CHUNKS != chunk:
             continue
         sel = Selection(**kwargs)
-        kept = _bf.select(sel, listing)
+        kept = sel.select(listing)
         # idempotent
-        assert _bf.select(sel, kept) == kept, (i, kwargs)
+        assert sel.select(kept) == kept, (i, kwargs)
         # what select keeps, keeps keeps (but the data association adds)
         for path in kept:
-            assert _bf.keeps(sel, path) or _added_data(sel, path), \
+            assert sel.keeps(path) or _added_data(sel, path), \
                 (i, kwargs, path)
         # nothing is selected below a folder ruled out
         for folder in _folders(listing):
-            if folder and not _bf.could_keep(sel, folder):
+            if folder and not sel.could_keep(folder):
                 below = [p for p in kept if p.startswith(folder + "/")
                          or p.startswith(folder + "_")]
                 assert not below, (i, kwargs, folder, below)
@@ -523,9 +548,9 @@ def test_invariants(chunk):
             for path in listing:
                 p = _name(path)
                 image = stems.get(path.partition(".")[0])
-                if image and p.datatype and _bf._image_sidecar(p):
-                    assert _bf.keeps(sel, path) == \
-                        _bf.keeps(sel, image), (i, kwargs, path)
+                if image and p.datatype and _select._image_sidecar(p):
+                    assert sel.keeps(path) == sel.keeps(image), \
+                        (i, kwargs, path)
 
 
 def test_brainfilter_pins_agree():

@@ -1,10 +1,11 @@
 from pathlib import Path
 
 import pytest
+from brainfilter import PureBidsPath
 
 from brainspresso.bids.compost import restrict_participants
 from brainspresso.bids.layout import make_layout
-from brainspresso.bids.select import BidsName, Selection
+from brainspresso.bids.select import Selection
 from brainspresso.bids.tables import query_participants, trim_tables
 
 # Layout modelled on ds000224 (top-level sidecars, sessions, scans)
@@ -50,16 +51,18 @@ ALWAYS = {
 
 
 def test_parse_name():
-    name = BidsName.parse(
+    # names are read by brainfilter
+    name = PureBidsPath(
         "sub-01/ses-2/func/sub-01_ses-2_task-rest_bold.nii.gz"
     )
-    assert name.entities == {"sub": "01", "ses": "2", "task": "rest"}
+    assert dict(name.entities) == {"sub": "01", "ses": "2", "task": "rest"}
     assert name.suffix == "bold"
     assert name.extension == ".nii.gz"
     assert name.datatype == "func"
-    assert not name.is_metadata
-    top = BidsName.parse("T1w.json")
-    assert top.entities == {} and top.suffix == "T1w" and top.is_metadata
+    assert name.kind == "data"
+    top = PureBidsPath("T1w.json")
+    assert dict(top.entities) == {} and top.suffix == "T1w"
+    assert top.kind == "sidecar"
 
 
 def test_select_all_skips_hidden_and_optional_folders():

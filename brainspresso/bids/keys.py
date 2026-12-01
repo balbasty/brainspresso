@@ -57,8 +57,16 @@ import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Collection, Iterable, Mapping
 
-from brainspresso.bids import _bf
-from brainspresso.bids.select import OPTIONAL_FOLDERS, Selection, _strip
+from brainspresso.bids.select import (
+    _BIDS,
+    OPTIONAL_FOLDERS,
+    Selection,
+    _hidden,
+    _is_glob,
+    _label_in,
+    _place,
+    _strip,
+)
 from brainspresso.errors import UsageError
 
 if TYPE_CHECKING:
@@ -87,7 +95,7 @@ def _kind_of(relpath: str) -> tuple[str | None, PureBidsPath | None]:
     """
     from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
 
-    if _bf._place(relpath) != _bf._BIDS or _bf._hidden(relpath):
+    if _place(relpath) != _BIDS or _hidden(relpath):
         return None, None
     p = PureBidsPath(relpath)
     return (_META if p.kind in _METADATA_KINDS else _DATA), p
@@ -114,7 +122,7 @@ def _same(key: str, x: str, y: str) -> bool:
     """Whether label `x` is (or matches) label `y` of entity `key`."""
     if key in _INDEX and x.isdigit() and y.isdigit():
         return int(x) == int(y)
-    return _bf._label_in(x, (y,))
+    return _label_in(x, (y,))
 
 
 def _meet(key: str, base, values) -> set | None:
@@ -133,7 +141,7 @@ def _meet(key: str, base, values) -> set | None:
     out |= {y for y in base if any(_same(key, y, x) for x in values)}
     if out:
         return out
-    if any(map(_bf._is_glob, base | values)):
+    if any(map(_is_glob, base | values)):
         return values
     return None
 

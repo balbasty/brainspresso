@@ -128,7 +128,7 @@ source. Credentials are looked up in this order:
 | NITRC and NITRC-IR (XNAT) | `--user`, `--password` | `NITRC_USER`, `NITRC_PASS` (or `XNAT_USER`, `XNAT_PASS`) |
 | Dataverse | `--token` | `DATAVERSE_TOKEN` |
 | Girder (data.kitware.com) | `--token` (optional) | `GIRDER_TOKEN` |
-| OpenNeuro | `--token` (private datasets only) | none |
+| OpenNeuro | `--token` (private datasets and drafts only) | `OPENNEURO_API_KEY` (then the keyring) |
 
 Secrets are never read from [configuration files](config.md).
 

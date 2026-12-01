@@ -51,15 +51,56 @@ keys do (`bx abide1 roast /data --keys rest --task rest`).
 | `--where`    | Only participants whose `participants.tsv` row matches all these queries (`"age>=60"`, `"sex==F"`) |
 | `--folders`  | Also download these optional folders (`derivatives`, `sourcedata`, `code`, `stimuli`) |
 
-Filters select data files: images and recordings. The metadata that applies to
-a selected file is added automatically, following the BIDS inheritance
-principle. This includes its sidecars, `events.tsv`, the `scans.tsv` and
-`sessions.tsv` that list it, the top-level files and `phenotype/`.
+Filters match the names of the files of the BIDS dataset, whatever their kind:
+`--suffix bold` matches the images and `*_bold.json`, `--suffix events` the
+events files. A filter on an entity that a name lacks does not match it:
+`--task rest` does not match `sub-01_T1w.nii.gz`. Files that go with a selected
+file are added automatically, following the BIDS inheritance principle: its
+sidecars at every level, its companions (`events.tsv`, `channels.tsv`,
+`physio.tsv.gz`, `.bval`/`.bvec`...), the images of its group (the `sbref` of a
+BOLD or DWI series, the `m0scan` of an ASL series, the magnitudes of a phase
+difference map, the `mrsref` of a spectroscopy scan), the other parts of its
+recording (`.vmrk` and `.eeg` of a BrainVision `.vhdr`), the `scans.tsv` and
+`sessions.tsv` that list it. The top-level files and `phenotype/` are always
+kept. `--exclude` applies last, to every file but `dataset_description.json`:
+`--exclude "*.nii.gz"` keeps the sidecars of the images.
+
+Labels may be glob patterns, matched against the whole label: `--sub "0*"`,
+`--ses "[12]"`, `--suffix "T*w"`. Quote them, so that the shell does not expand
+them. Labels without `*`, `?` or `[` match exactly.
+
+Names are read by [brainfilter](https://github.com/balbasty/brainfilter),
+which knows the kinds of files of the BIDS specification.
 
 ```shell
 bx openneuro harvest ds000224 /data --suffix T1w T2w --where "age>=30" "gender==M"
 bx fcon1000 harvest /data --site ICBM NYU_TRT --datatype func --dry-run
 ```
+
+### Changes with brainfilter
+
+The selection moved onto brainfilter (brainspresso#9). What it keeps changed
+in these ways:
+
+* `*_blood.tsv` is a PET data file. Harvest and compost still bring it with
+  the PET images it was sampled with, but a filter judges it on its own name:
+  in a roast, `--suffix pet` does not keep it, nor `--ses` or `--task` when it
+  lacks them.
+* `--include` tests every kind of file: `--include "*.json"` selects the JSON
+  files (and what comes along with them), not only data files.
+* A companion asked for by its suffix (`--suffix events`) no longer brings the
+  other companions of its folder, and brings the `sessions.tsv` of its subject,
+  not the `scans.tsv` of its session.
+* In a roast, the sidecar of an image in a datatype folder follows its image:
+  `--task rest` writes no `T1w.json`, as it writes no T1w image.
+* MEG calibration and crosstalk files come along with the MEG recordings of
+  their session; on their own, they are judged by their own name.
+* In the Python API, `Selection.could_keep(claim)` (two-valued) replaces
+  `Selection.keeps(claim, partial=True)`.
+* Without `--token`, OpenNeuro reads `OPENNEURO_API_KEY`, then the keyring.
+* The images of a group come with their recordings: `--suffix bold` also
+  brings the `sbref` images, `--suffix asl` the M0 scans.
+* Glob labels are accepted in every selection option (`--sub "0*"`).
 
 ## Sidecars
 

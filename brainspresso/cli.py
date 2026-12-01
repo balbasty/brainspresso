@@ -23,7 +23,7 @@ from typing import Annotated
 import cyclopts
 from cyclopts import CycloptsError, MissingArgumentError, Parameter
 
-from brainspresso import config
+from brainspresso import __version__, config
 from brainspresso.config import ConfigError, Loader, Origin
 from brainspresso.datasets.catalog import CATALOG, DEFAULT_GROUP, GROUPS, load
 from brainspresso.utils.path import get_tree_path
@@ -65,6 +65,7 @@ def root_app(loader: Loader | None = None) -> cyclopts.App:
     app = cyclopts.App(
         "brainspresso",
         help=HELP,
+        version=__version__,
         help_format="markdown",
         group_commands=DEFAULT_GROUP,
         group_parameters="Options",

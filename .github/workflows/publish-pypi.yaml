@@ -1,0 +1,167 @@
+name: Publish to PyPI
+
+# Builds the sdist and wheel, tests the wheel, and publishes with PyPI
+# trusted publishing (OIDC): there is no API-token secret.
+#
+# One-time setup, on PyPI (and on TestPyPI for test runs): add a trusted
+# publisher for balbasty/brainspresso with workflow `publish-pypi.yaml` and
+# environment `pypi` (`testpypi` on TestPyPI), for each PyPI project:
+#   brainspresso, brainspresso-data-open, brainspresso-data-nc,
+#   brainspresso-prime-data
+# (a pending publisher for a project not yet on PyPI). Then create the
+# matching environments in the repository settings.
+#
+# Releasing:
+# - brainspresso: its version comes from the git tag (versioningit,
+#   pyproject.toml). Tag the commit (e.g. `0.1.0`) and publish a GitHub
+#   release from that tag: the release runs this workflow.
+# - a data package (packages/<name>): bump the static `version` of its
+#   pyproject.toml, then run this workflow by hand (workflow_dispatch)
+#   with `package` set to it.
+# A release fails before upload while brainspresso depends on a direct
+# URL (`brainfilter @ git+...`, setup.cfg): PyPI rejects those.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Commit / Branch / Tag / SHA to checkout
+        required: false
+        default: ""
+      package:
+        description: Package to publish
+        required: false
+        default: brainspresso
+        type: choice
+        options:
+          - brainspresso
+          - brainspresso-data-open
+          - brainspresso-data-nc
+          - brainspresso-prime-data
+      test:
+        description: Publish to TestPyPI instead of PyPI
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  # (a release always publishes brainspresso)
+  PACKAGE: ${{ inputs.package || 'brainspresso' }}
+  PACKAGE_DIR: ${{ (inputs.package || 'brainspresso') == 'brainspresso' && '.' || format('packages/{0}', inputs.package) }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+          # versioningit reads the version from git tags: it needs them,
+          # and the history between the last tag and the checkout.
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build --outdir "$GITHUB_WORKSPACE/dist"
+          twine check --strict "$GITHUB_WORKSPACE"/dist/*
+      - name: Refuse direct-URL dependencies
+        # PyPI rejects a distribution with a `Requires-Dist: name @ url`;
+        # fail here, before the tests and the upload.
+        run: |
+          python - dist/*.whl <<'PY'
+          import sys, zipfile
+          bad = []
+          for whl in sys.argv[1:]:
+              with zipfile.ZipFile(whl) as z:
+                  meta = next(n for n in z.namelist()
+                              if n.endswith(".dist-info/METADATA"))
+                  for line in z.read(meta).decode().splitlines():
+                      if line.startswith("Requires-Dist:") and " @ " in line:
+                          bad.append(line)
+          if bad:
+              print("::error::PyPI rejects direct-URL dependencies; "
+                    "replace them with version ranges first:")
+              print("\n".join(bad))
+              sys.exit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # Same as test-matrix.yaml
+        python-version: ["3.10", "3.14"]
+    runs-on: ubuntu-24.04
+    steps:
+      # (for tests/ and the data packages; the source tree is not
+      # imported: the tests run from outside it)
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v5
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist/
+      - name: Install the built wheel
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          wheel=$(ls "${{ runner.temp }}"/dist/*.whl)
+          if [ "$PACKAGE" = brainspresso ]; then
+            pip install "${wheel}[test]"
+            # third-party tables (as test.yaml)
+            pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
+          else
+            # the data package under test, then brainspresso from the
+            # checkout to run the tests that use it
+            pip install "$wheel"
+            pip install ".[test]" ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
+            pip install --force-reinstall --no-deps "$wheel"
+          fi
+      - name: Test with pytest
+        shell: bash
+        # Run from outside the checkout so that `import brainspresso`
+        # resolves to the installed wheel, not to the source tree.
+        working-directory: ${{ runner.temp }}
+        env:
+          BRAINSPRESSO_REQUIRE_DATA: "1"
+        run: |
+          python -c "import brainspresso; print(brainspresso.__file__, brainspresso.__version__)"
+          bx --version
+          pytest "$GITHUB_WORKSPACE/tests" -n auto
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.test && 'testpypi' || 'pypi' }}
+      url: ${{ inputs.test && 'https://test.pypi.org/p/' || 'https://pypi.org/p/' }}${{ inputs.package || 'brainspresso' }}
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: dist
+          path: dist/
+      - name: Publish distribution
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.test && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

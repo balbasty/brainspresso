@@ -1,6 +1,7 @@
 {
   "Name": "1000 Functional Connectomes Project (FCON1000)",
   "BIDSVersion": "1.9.0",
+  "License": "CC BY-NC",
   "DatasetType": "raw",
   "Authors": [
     "Bharat B. Biswal",

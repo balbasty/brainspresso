@@ -24,6 +24,8 @@ Nathan Kline Institute Rockland Sample (NKI-RS, enhanced)
 * **Citation**      https://doi.org/10.3389/fnins.2012.00152
 """
     PREFIX = "RocklandSample/RawDataBIDSLatest"
+    license = ("Not stated by the provider; phenotypes under a data usage "
+               "agreement")
     sites = (Site("", PREFIX),)
     tables = {"participants": f"{PREFIX}/participants.tsv"}
 

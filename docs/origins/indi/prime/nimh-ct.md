@@ -17,7 +17,7 @@ Anatomical (T1w MDEFT) and resting-state functional MRI (with MION) of 3 rhesus 
 | Scanner | Bruker vertical 4.7 T (resting state), Bruker horizontal 4.7 T (anatomical scans), custom-built head coils |
 | Access | Encrypted archive (a password from INDI) |
 | Archive | `NIMH-CT_encrypted.tar.gz` (3.0 GB) |
-| License | Custom data usage agreement (INDI) |
+| License | Custom data usage agreement (INDI) ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/PRIME/nimh2.html> |
 
 </div>
@@ -47,6 +47,10 @@ openssl aes-256-cbc -d -a -in PRIME-DE/nimh-ct/sourcedata/NIMH-CT_encrypted.tar.
 See [PRIME-DE](index.md#conversion). The archive also holds the NIMH Macaque Template (NMT) package and morphometric data (the page), which the roast skips if they are outside the subject folders (a note). The page table has a row per session (`session_1`, `session_2`), whose labels in the archive are not known: the curated participants table has one row per subject, with its sex (the ages and weights of each session stay in the page table, `sourcedata/phenotype/`).
 
 The participants table is the curated table of the data package, written from the table of the INDI page ([`NIMH-M.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/NIMH-M.csv), fetched by harvest but not read: one row per subject, with the columns `species`, `sex`, `age`, `weight`).
+
+## License
+
+The data is not under a public license: it is shared under the data usage agreement of the collection ([agreement](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/DUA_PRIME_NIMH_Messinger.pdf)), which is completed to obtain the password of the archive (see [Access](#access)). Its terms bind every use of the data.
 
 ## How to cite
 

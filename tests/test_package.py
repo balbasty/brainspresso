@@ -319,11 +319,10 @@ def test_core_licences():
     assert set(found) == licence_ids(expression), {
         k: sorted(v)[:3] for k, v in found.items()}
     assert expression.startswith("MIT AND ")
-    # (what is not MIT: the OASIS-3 dictionaries, the fact sheet quotes)
+    # (what is not MIT: the OASIS-3 dictionaries)
     assert {Path(p).parts[2] for i, v in found.items() if i != "MIT"
-            for p in v} == {"oasis", "indi"}
+            for p in v} == {"oasis"}
     assert all("phenotype" in p for p in found["LicenseRef-NACC-UDS"])
-    assert len(found["LicenseRef-Fact-Sheet-Quotations"]) == 4
     cfg = (REPO / "setup.cfg").read_text(encoding="utf-8")
     for i in licence_ids(expression):
         assert f"    LICENSES/{i}.txt\n" in cfg, i

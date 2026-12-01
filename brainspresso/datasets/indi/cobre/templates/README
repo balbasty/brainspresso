@@ -1,54 +1,49 @@
 # COBRE: Center of Biomedical Research Excellence
 
-## Quotes from the original fact sheet
+## About the dataset
 
-### Summary:
+(Summarised from the COBRE release page of INDI,
+https://fcon_1000.projects.nitrc.org/indi/retro/cobre.html.)
 
-The Center for Biomedical Research Excellence (COBRE) is contributing raw
-anatomical and functional MR data from 72 patients with Schizophrenia and
-75 healthy controls (ages ranging from 18 to 65 in each group). All subjects
-were screened and excluded if they had; history of neurological disorder,
-history of mental retardation, history of severe head trauma with more than
-5 minutes loss of consciousness, history of substance abuse or dependence
-within the last 12 months. Diagnostic information was collected using the
-Structured Clinical Interview used for DSM Disorders (SCID).
+### Summary
 
-A multi-echo MPRAGE (MEMPR) sequence was used with the following parameters:
+COBRE shares raw anatomical and resting-state functional MRI of 72
+patients with schizophrenia and 75 healthy controls, aged 18 to 65 in both
+groups. Participants were excluded for a history of neurological
+disorder, intellectual disability, severe head trauma (loss of
+consciousness of more than 5 minutes) or substance abuse or dependence in
+the past 12 months. Diagnoses were made with the Structured Clinical
+Interview for DSM disorders (SCID).
+
+The anatomical scan is a multi-echo MPRAGE (MEMPR), whose contrast
+between grey matter, white matter and CSF is close to that of a
+conventional MPRAGE:
 
 * TR/TE/TI = 2530/[1.64, 3.5, 5.36, 7.22, 9.08]/900 ms
 * flip angle = 7°, FOV = 256x256 mm
-* Slab thickness = 176 mm
-* Matrix = 256x256x176
-* Voxel size =1x1x1 mm
-* Number of echos = 5
-* Pixel bandwidth =650 Hz
-* Total scan time = 6 min.
+* slab thickness = 176 mm
+* matrix = 256x256x176
+* voxel size = 1x1x1 mm
+* 5 echoes
+* pixel bandwidth = 650 Hz
+* scan time = 6 min
 
-With 5 echoes, the TR, TI and time to encode partitions for the MEMPR are
-similar to that of a conventional MPRAGE, resulting in similar
-GM/WM/CSF contrast.
-
-Rest data was collected with single-shot full k-space echo-planar imaging
-(EPI) with ramp sampling correction using the intercomissural line (AC-PC)
-as a reference:
+The resting-state scan is a single-shot, full k-space echo-planar
+sequence with ramp-sampling correction, positioned on the AC-PC line:
 
 * TR: 2 s
 * TE: 29 ms
-* matrix size: 64x64
+* matrix: 64x64
 * 32 slices
 * voxel size: 3x3x4 mm3
 
-### Slice Acquisition Order:
+### Slice acquisition order
 
-* Rest scan - collected in the Axial plane - series ascending - multi slice mode - interleaved
-* MPRAGE - collected in the Sag plane - series interleaved - multi slice mode - single shot
+* Rest: axial, ascending, interleaved, multi-slice
+* MPRAGE: sagittal, interleaved, multi-slice, single shot
 
-The following data are released for every participant:
-
-* Resting fMRI
-* Anatomical MRI
-* Phenotypic data for every participant including:
-  gender, age, handedness and diagnostic information.
+Each participant has a resting-state fMRI, an anatomical MRI, and
+phenotypic data: sex, age, handedness and diagnosis.
 
 ### Investigators
 
@@ -65,15 +60,14 @@ The following data are released for every participant:
 
 ### Funding
 
-The imaging data and phenotypic information was collected and shared by
-the Mind Research Network and the University of New Mexico funded by a
-National Institute of Health Center of Biomedical Research Excellence
-(COBRE) grant 1P20RR021938-01A2
+The Mind Research Network and the University of New Mexico collected and
+shared the imaging and phenotypic data, with the funding of a National
+Institutes of Health Center of Biomedical Research Excellence (COBRE)
+grant, 1P20RR021938-01A2.
 
 ### Publications
 
-The following are a selection of representative publications from the
-COBRE group:
+Selected publications of the COBRE group:
 
 * A. R. Mayer, D. Ruhl, F. Merideth, J. Ling, F. M. Hanlon, J. Bustillo, and J. Canive,
   "Functional imaging of the hemodynamic sensory gating response in schizophrenia,"

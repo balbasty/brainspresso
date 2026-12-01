@@ -33,7 +33,7 @@ source distributes scans incompletely (no MPRAGE for many subjects, see
 `participants.tsv`): a missing scan is an error only when `--keys`
 names its key (or a group above it). The participants table
 (transcribed from the PDF of the dataset; in the brainspresso-data-nc
-package, `data-nc` extra, as its terms are not verified) is written
+package, `data-nc` extra, as its dataset states no licence) is written
 complete to `.brainspresso/orig/` and trimmed to the subjects on disk;
 without the package (a note), it lists the subjects on disk only. DTI
 is not converted (no gradient table).

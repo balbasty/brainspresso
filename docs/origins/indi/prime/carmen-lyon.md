@@ -16,7 +16,7 @@ The PREMISE database: structural (T1w, T2w, T2*w, FLAIR, TOF), diffusion and per
 | Scanner | Siemens Biograph mMR PET-MRI 3 T, 6-channel phased-array head coil and two 110 mm loop coils |
 | Access | Encrypted archive (a password from INDI) |
 | Archive | `carmen_lyon_encrypted.tar.gz` (11.4 GB) |
-| License | Custom data usage agreement (INDI) |
+| License | Custom data usage agreement (INDI) ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/PRIME/carmen-lyon.html> |
 
 </div>
@@ -47,6 +47,10 @@ openssl aes-256-cbc -d -a -in PRIME-DE/carmen-lyon/sourcedata/carmen_lyon_encryp
 See [PRIME-DE](index.md#conversion). Its subject labels are two digits (`sub-01`), and its page table gives the weight of each of two sessions (`weight_ses01`, `weight_ses02`; a weight of 0 in the table, no second session, is `n/a`) and the year of the study. Its PET, perfusion, TOF, T2*w and FLAIR images (the page) have no key: the roast keeps the images of the keys of the table of collections only when `--keys` names some.
 
 The participants table is the table of the INDI page ([`carmen-lyon_participants.csv`](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/carmen-lyon_participants.csv)), with the columns `weight_ses01`, `weight_ses02`, `study_year` besides `species`, `sex`, `age`, `weight`.
+
+## License
+
+The data is not under a public license: it is shared under the data usage agreement of the collection ([agreement](https://fcon_1000.projects.nitrc.org/indi/PRIME/files/DUA_PRIME_CARMEN_LYON.docx)), which is completed to obtain the password of the archive (see [Access](#access)). Its terms bind every use of the data.
 
 ## How to cite
 

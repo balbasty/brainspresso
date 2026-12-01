@@ -1,6 +1,7 @@
 {
   "Name": "UNC-Wisconsin Rhesus Macaque Neurodevelopment Database",
   "BIDSVersion": "1.8.0",
+  "License": "Unclear (treat as non-commercial)",
   "DatasetType": "raw",
   "HowToAcknowledge": "Please cite: The UNC-Wisconsin Rhesus Macaque Neurodevelopment Database: A Structural MRI and DTI Database of Early Postnatal Development. Frontiers in Neuroscience, 2017. https://doi.org/10.3389/fnins.2017.00029",
   "Funding": ["NIH 5R01MH091645"],

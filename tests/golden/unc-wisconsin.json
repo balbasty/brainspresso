@@ -5,7 +5,7 @@
    ".brainspresso/orig/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "a6e6c36ff4bb4195a317cfe45710e7ec4aab5b0dbed26183e0a109de43d9c1de",
@@ -47,7 +47,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "derivatives/unc-wisconsin/.bidsignore": {
      "origin": "converted",
@@ -274,7 +274,7 @@
    ".brainspresso/orig/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "a6e6c36ff4bb4195a317cfe45710e7ec4aab5b0dbed26183e0a109de43d9c1de",
@@ -316,7 +316,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "derivatives/unc-wisconsin/.bidsignore": {
      "origin": "converted",
@@ -660,7 +660,7 @@
    ".brainspresso/orig/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "participants.json": "d8c3e625bd7859640d17355e5a91257fbc3a656eca7108df13b4883eb356c36d",
    "participants.tsv": "8b4d795bc414ec4d21e4ee2c1cb10ded4bd81ba3341d30b075511446d140114f",
    "sessions.json": "a64a3d095a5a7948537120fc74137b4cb93ef0789757c7289f2c234fd225d665"
@@ -673,7 +673,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "participants.json": {
      "origin": "converted",
@@ -776,7 +776,7 @@
    ".brainspresso/orig/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "a6e6c36ff4bb4195a317cfe45710e7ec4aab5b0dbed26183e0a109de43d9c1de",
@@ -818,7 +818,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "derivatives/unc-wisconsin/.bidsignore": {
      "origin": "converted",
@@ -1108,7 +1108,7 @@
    ".brainspresso/orig/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "a6e6c36ff4bb4195a317cfe45710e7ec4aab5b0dbed26183e0a109de43d9c1de",
@@ -1130,7 +1130,7 @@
     },
     "dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "derivatives/unc-wisconsin/.bidsignore": {
      "origin": "converted",
@@ -1309,7 +1309,7 @@
    ".brainspresso/orig/rawbids/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/rawbids/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "cc7f7fecb9403b6176eb877a3363d52291bf61b9bf0124b39a66d1c6267ea769",
-   "dataset_description.json": "6c5893e2d0ba8c0244b30bcb11afcd1cdf867adfe014ab08d322d0b006c10119",
+   "dataset_description.json": "d0277119d1dc4836f6ecf409de83ba4897f7a12548852fbaed7f0afd57e9bb07",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "28e5f6b4abc161a37f4c9e8dc7377ce68431adfdb8cc88ccb565766c26573080",
@@ -1326,7 +1326,7 @@
    "derivatives/unc-wisconsin/sub-002/ses-12months/dwi/sub-002_ses-12months_model-tensor_param-fa_desc-autoqc_dwimap.json": "712a5cc49f8cfadc094e7697e54560894375206126275b55175cbb5a049a4bf3",
    "derivatives/unc-wisconsin/sub-002/ses-12months/dwi/sub-002_ses-12months_model-tensor_param-fa_desc-autoqc_dwimap.nii.gz": "gz:52a090e7c29dc01410a64e47a0b7a4fa465ee4d9a5ffebea8be275c1f6177e74",
    "rawbids/README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "rawbids/dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "rawbids/dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "rawbids/participants.json": "d8c3e625bd7859640d17355e5a91257fbc3a656eca7108df13b4883eb356c36d",
    "rawbids/participants.tsv": "aaf00d31a9e3d46385accd34106c788c232558e38cc910011b2556a72af1d932",
    "rawbids/sessions.json": "a64a3d095a5a7948537120fc74137b4cb93ef0789757c7289f2c234fd225d665",
@@ -1393,7 +1393,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -1590,7 +1590,7 @@
    ".brainspresso/orig/rawbids/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/rawbids/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "cc7f7fecb9403b6176eb877a3363d52291bf61b9bf0124b39a66d1c6267ea769",
-   "dataset_description.json": "6c5893e2d0ba8c0244b30bcb11afcd1cdf867adfe014ab08d322d0b006c10119",
+   "dataset_description.json": "d0277119d1dc4836f6ecf409de83ba4897f7a12548852fbaed7f0afd57e9bb07",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "28e5f6b4abc161a37f4c9e8dc7377ce68431adfdb8cc88ccb565766c26573080",
@@ -1607,7 +1607,7 @@
    "derivatives/unc-wisconsin/sub-002/ses-12months/dwi/sub-002_ses-12months_model-tensor_param-fa_desc-autoqc_dwimap.json": "712a5cc49f8cfadc094e7697e54560894375206126275b55175cbb5a049a4bf3",
    "derivatives/unc-wisconsin/sub-002/ses-12months/dwi/sub-002_ses-12months_model-tensor_param-fa_desc-autoqc_dwimap.nii.gz": "gz:52a090e7c29dc01410a64e47a0b7a4fa465ee4d9a5ffebea8be275c1f6177e74",
    "rawbids/README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "rawbids/dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "rawbids/dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "rawbids/participants.json": "d8c3e625bd7859640d17355e5a91257fbc3a656eca7108df13b4883eb356c36d",
    "rawbids/participants.tsv": "aaf00d31a9e3d46385accd34106c788c232558e38cc910011b2556a72af1d932",
    "rawbids/sessions.json": "a64a3d095a5a7948537120fc74137b4cb93ef0789757c7289f2c234fd225d665",
@@ -1674,7 +1674,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -2001,9 +2001,9 @@
    ".brainspresso/orig/rawbids/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/rawbids/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "cc7f7fecb9403b6176eb877a3363d52291bf61b9bf0124b39a66d1c6267ea769",
-   "dataset_description.json": "6c5893e2d0ba8c0244b30bcb11afcd1cdf867adfe014ab08d322d0b006c10119",
+   "dataset_description.json": "d0277119d1dc4836f6ecf409de83ba4897f7a12548852fbaed7f0afd57e9bb07",
    "rawbids/README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "rawbids/dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "rawbids/dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "rawbids/participants.json": "d8c3e625bd7859640d17355e5a91257fbc3a656eca7108df13b4883eb356c36d",
    "rawbids/participants.tsv": "8b4d795bc414ec4d21e4ee2c1cb10ded4bd81ba3341d30b075511446d140114f",
    "rawbids/sessions.json": "a64a3d095a5a7948537120fc74137b4cb93ef0789757c7289f2c234fd225d665"
@@ -2020,7 +2020,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -2129,7 +2129,7 @@
    ".brainspresso/orig/rawbids/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/rawbids/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "cc7f7fecb9403b6176eb877a3363d52291bf61b9bf0124b39a66d1c6267ea769",
-   "dataset_description.json": "6c5893e2d0ba8c0244b30bcb11afcd1cdf867adfe014ab08d322d0b006c10119",
+   "dataset_description.json": "d0277119d1dc4836f6ecf409de83ba4897f7a12548852fbaed7f0afd57e9bb07",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "28e5f6b4abc161a37f4c9e8dc7377ce68431adfdb8cc88ccb565766c26573080",
@@ -2146,7 +2146,7 @@
    "derivatives/unc-wisconsin/sub-002/ses-12months/dwi/sub-002_ses-12months_model-tensor_param-fa_desc-autoqc_dwimap.json": "712a5cc49f8cfadc094e7697e54560894375206126275b55175cbb5a049a4bf3",
    "derivatives/unc-wisconsin/sub-002/ses-12months/dwi/sub-002_ses-12months_model-tensor_param-fa_desc-autoqc_dwimap.nii.gz": "gz:52a090e7c29dc01410a64e47a0b7a4fa465ee4d9a5ffebea8be275c1f6177e74",
    "rawbids/README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "rawbids/dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "rawbids/dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "rawbids/participants.json": "d8c3e625bd7859640d17355e5a91257fbc3a656eca7108df13b4883eb356c36d",
    "rawbids/participants.tsv": "aaf00d31a9e3d46385accd34106c788c232558e38cc910011b2556a72af1d932",
    "rawbids/sessions.json": "a64a3d095a5a7948537120fc74137b4cb93ef0789757c7289f2c234fd225d665",
@@ -2213,7 +2213,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "rawbids/participants.json": {
      "origin": "converted",
@@ -2479,7 +2479,7 @@
    ".brainspresso/orig/rawbids/sub-001/sub-001_sessions.tsv": "c843e46c13462eaca277d3f78c6494d8c9a7621ef26aeec9420b43edb72a4fcb",
    ".brainspresso/orig/rawbids/sub-002/sub-002_sessions.tsv": "7d9d5d89ed4b8d398c53106af8d361133744a040b9a0646ae766f3f999d546e6",
    "README": "cc7f7fecb9403b6176eb877a3363d52291bf61b9bf0124b39a66d1c6267ea769",
-   "dataset_description.json": "6c5893e2d0ba8c0244b30bcb11afcd1cdf867adfe014ab08d322d0b006c10119",
+   "dataset_description.json": "d0277119d1dc4836f6ecf409de83ba4897f7a12548852fbaed7f0afd57e9bb07",
    "derivatives/unc-wisconsin/.bidsignore": "0725cafd73199fa6771f88665ab13383807da4812348cc1580d3fbb345abf8ad",
    "derivatives/unc-wisconsin/README": "9eca2e61d5cad342619f3b306e1a41a53bcca24b0481088731be2f2bcabc4521",
    "derivatives/unc-wisconsin/dataset_description.json": "28e5f6b4abc161a37f4c9e8dc7377ce68431adfdb8cc88ccb565766c26573080",
@@ -2490,7 +2490,7 @@
    "derivatives/unc-wisconsin/sub-002/ses-12months/anat/sub-002_ses-12months_space-UNCEmoryWisconsin12mo_T1w.json": "6f7d3bb850eae2ebb0e84f303eefad6f8814a370b3d6230abd3d14b997038eca",
    "derivatives/unc-wisconsin/sub-002/ses-12months/dwi/sub-002_ses-12months_model-tensor_param-fa_desc-autoqc_dwimap.json": "712a5cc49f8cfadc094e7697e54560894375206126275b55175cbb5a049a4bf3",
    "rawbids/README": "119f5f2dc1ab8b15e8d34d6253b24cb800055e2b100fa5c08f241b5135a79012",
-   "rawbids/dataset_description.json": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea",
+   "rawbids/dataset_description.json": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706",
    "rawbids/participants.json": "d8c3e625bd7859640d17355e5a91257fbc3a656eca7108df13b4883eb356c36d",
    "rawbids/participants.tsv": "8b4d795bc414ec4d21e4ee2c1cb10ded4bd81ba3341d30b075511446d140114f",
    "rawbids/sessions.json": "a64a3d095a5a7948537120fc74137b4cb93ef0789757c7289f2c234fd225d665"
@@ -2543,7 +2543,7 @@
     },
     "rawbids/dataset_description.json": {
      "origin": "converted",
-     "sha256": "ef0b37b4a4c23d1d5ef9a1aeefd5116f4d4afb558a7836768b08bb36114499ea"
+     "sha256": "ec77e0477270ec34b31646fd1540c06ba05e16751d221ab7fd398f034d966706"
     },
     "rawbids/participants.json": {
      "origin": "converted",

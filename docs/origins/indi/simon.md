@@ -18,6 +18,7 @@ same brain, which makes it useful to calibrate multi-site studies.
 | Size | 9 GB |
 | Access | Open, no registration |
 | Host | `s3://fcp-indi` |
+| License | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/retro/SIMON.html> |
 
 </div>

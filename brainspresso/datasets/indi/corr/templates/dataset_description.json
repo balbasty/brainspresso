@@ -1,6 +1,7 @@
 {
   "Name": "CoRR",
   "BIDSVersion": "1.8.0",
+  "License": "Non-commercial research use (1000 Functional Connectomes Project policy)",
   "Authors": [
     "Anderson, JS",
     "Bellec, P",

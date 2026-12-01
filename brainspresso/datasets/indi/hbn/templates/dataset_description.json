@@ -1,6 +1,7 @@
 {
   "Name": "Healthy Brain Network (HBN), MRI",
   "BIDSVersion": "1.9.0",
+  "License": "CC BY 4.0; some participants CC BY-NC-SA (see Commercial_Use in participants.tsv)",
   "DatasetType": "raw",
   "Authors": ["Child Mind Institute Healthy Brain Network"],
   "HowToAcknowledge": "Cite Alexander et al. (2017), An open resource for transdiagnostic research in pediatric mental health and learning disorders, Scientific Data 4:170181.",

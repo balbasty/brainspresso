@@ -61,6 +61,7 @@ from typing import Iterable, Iterator
 from brainspresso.bids.harvest import InlineEntry
 from brainspresso.bids.hosted import (
     FILL_FILE,
+    DescriptionDefault,
     FillTemplate,
     fill_files,
     read_fill_templates,
@@ -178,6 +179,9 @@ class Project:
     # files outside of the sites {local path: key (relative to
     # data/Projects)}, always selected
     extra_files: dict[str, str] = {}
+    # `License` of the hosted dataset_description.json when the
+    # provider's is missing or empty (`bids.hosted.describe_defaults`)
+    license: str = ""
 
     # ------------------------------------------------------------------
     @property
@@ -300,6 +304,7 @@ class Project:
                 "Name": f"{self.title}: {site.name}",
                 "BIDSVersion": "1.9.0",
                 "DatasetType": "raw",
+                **({"License": self.license} if self.license else {}),
             })))
         parent = getattr(self, "parent_dir", "..").rstrip("/")
         out.append(InlineEntry("README", (
@@ -354,18 +359,23 @@ class Project:
         See `bids.hosted` for the convention: `[<site>/]<name>.json`,
         `<site>` a `Site.name` of the project.
 
+        The `License` default of the project (`license`), if any, comes
+        last, as a `DescriptionDefault`.
+
         Returns
         -------
-        list[FillTemplate]
+        list[FillTemplate | DescriptionDefault]
         """
         parent = getattr(self, "parent", None)
         sites = (parent or self).sites
+        default = [DescriptionDefault({"License": self.license})] \
+            if self.license else []
         return [
             dataclasses.replace(t, previous=PREVIOUS_TEMPLATES.get(
                 f"{self.name}/{t.id}", ()))
             for t in read_fill_templates(self.template_dir,
                                          [s.name for s in sites if s.name])
-        ]
+        ] + default
 
     # ------------------------------------------------------------------
     #   Layout "sites": one BIDS dataset per site

@@ -23,6 +23,7 @@ SIMON: one healthy individual scanned in ~70 sessions at many sites
 * **Populations**   1 healthy male (29 to 46 years over the sessions)
 * **Host**          s3://fcp-indi (INDI), no login needed
 """
+    license = "CC BY-SA 4.0"
     sites = (
         Site("", "INDI/SIMON/rawdata"),
         Site("", "INDI/SIMON/derivatives", target="derivatives/niak",

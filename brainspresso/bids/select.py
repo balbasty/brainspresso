@@ -715,6 +715,27 @@ def _claim(parts: tuple[str, ...]) -> tuple[str, frozenset, bool, str]:
     return prefix, frozenset(entities), datatype, suffix
 
 
+#: Extensions of the companions named like data files (MEG calibration and
+#: crosstalk files) or of tables: `_names_data`
+_COMPANION_EXTENSIONS = (".dat", ".fif", ".tsv", ".tsv.gz")
+
+
+def _names_data(parts: tuple[str, ...]) -> bool:
+    """
+    Whether a claim with a suffix names data files only (`*_T1w`, `*_bold`).
+
+    Not a claim of companions (`*_events`, `*_headshape`, the MEG
+    `*_acq-calibration_meg`), whose files may apply to kept data whatever
+    their suffix.
+    """
+    from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
+
+    stem = "/".join((*parts[:-1], parts[-1].partition(".")[0]))
+    return PureBidsPath(stem + ".nii.gz").kind == "data" and not any(
+        PureBidsPath(stem + e).kind == "companion"
+        for e in _COMPANION_EXTENSIONS)
+
+
 def _could_keep(sel: Selection, prefix: str) -> bool:
     """
     Whether a file below a claim may be kept.
@@ -742,7 +763,9 @@ def _could_keep(sel: Selection, prefix: str) -> bool:
         return False
     start, entities, datatype, suffix = _claim(parts)
     if suffix is not None and sel.suffix and \
-            not _label_in(suffix, sel.suffix):
+            not _label_in(suffix, sel.suffix) and _names_data(parts):
+        # (a claim of companions, `*_events`, may hold files that apply
+        # to kept data: their suffix does not rule them out)
         return False
     f = _filter_for(_key(sel), include=False, only=entities,
                     datatype=datatype, suffix=False)

@@ -429,6 +429,13 @@ def test_keeps_claims():
     assert sel.could_keep("derivatives/fs") is not False
     assert Selection().could_keep("derivatives/fs") is False
     assert Selection().could_keep("") is True
+    # a claim of companions: their suffix rules none out (they may apply
+    # to kept data), a claim of data files: it does
+    sel = Selection(suffix=["eeg"])
+    events = "sub-01/eeg/sub-01_task-rest_events"
+    assert sel.keeps(events + ".tsv") and sel.could_keep(events)
+    assert sel.could_keep("sub-01/meg/sub-01_acq-calibration_meg")
+    assert sel.could_keep("sub-01/anat/sub-01_T1w") is False
 
 
 # ----------------------------------------------------------------------

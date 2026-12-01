@@ -138,6 +138,10 @@ CLAIMS = [
     "sub-03/func/sub-03_task-rest_run-1_bold",
     "sub-03/eeg/sub-03_task-oddball_", "sub-01/meg/sub-01_task-rest_meg",
     "derivatives/fs", "derivatives/fs/sub-03", "sourcedata/sub-03",
+    # claims of companions (review of #9: their suffix rules none out)
+    "sub-01/eeg/sub-01_task-rest_events",
+    "sub-01/func/sub-01_task-rest_events",
+    "sub-01/meg/sub-01_task-rest_channels", "sub-03/perf/sub-03_aslcontext",
     "phenotype", "README",
 ]
 
@@ -572,6 +576,15 @@ def test_invariants(chunk):
         for path in kept:
             assert sel.keeps(path) or _added_data(sel, path) \
                 or _inherited(path, kept), (i, kwargs, path)
+        # a file that `keeps` keeps is in no claim ruled out: its folder,
+        # nor the start of its name
+        for path in listing:
+            parts = path.split("/")
+            if parts[0].startswith("sub-") and len(parts) > 2 \
+                    and sel.keeps(path):
+                stem = path.partition(".")[0]
+                for claim in ("/".join(parts[:-1]), stem):
+                    assert sel.could_keep(claim), (i, kwargs, path, claim)
         # nothing is selected below a folder ruled out
         for folder in _folders(listing):
             if folder and not sel.could_keep(folder):

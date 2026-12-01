@@ -17,7 +17,7 @@ The MADI@700 dataset: anatomical (T1w, T2w) and submillimeter (0.7 mm) diffusion
 | Scanner | Siemens Prisma 3 T, 64-channel head coil |
 | Access | Open (S3) |
 | Archive | `bordeaux24.tar.gz` (13.9 GB) |
-| License | CC BY-SA 4.0 |
+| License | CC BY-SA 4.0 ([below](#license)) |
 | Website | <https://fcon_1000.projects.nitrc.org/indi/PRIME/MADI@700.html> |
 
 </div>

@@ -558,8 +558,11 @@ def test_cobre_corrupt_tarball(tmp_path):
     report = roast_cobre(root, keys=["T1w"], json="no", display=False)
     # (and the member that the truncation cut, an error of its output)
     assert report.counts["scans"] == {"error": 1}
-    assert [e[1] for e in report.errors if "cannot be read" in e[2]] == [
+    assert [e[1] for e in report.errors if e[0] == "scans"] == [
         "COBRE_scan_data.tgz"]
+    # (both name the archive)
+    assert all("COBRE_scan_data.tgz: cannot be read" in e[2]
+               for e in report.errors)
     assert any(e[2].startswith("COBRE_scan_data.tgz: cannot be read (EOF")
                for e in report.errors)
 

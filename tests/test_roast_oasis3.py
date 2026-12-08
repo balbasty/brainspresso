@@ -545,3 +545,26 @@ def test_freesurfer_listing_corrupt_tarball(root):
     report = roast(root, keys={"fs"}, json="only", display=False)
     assert [(e[1], "cannot be read" in e[2]) for e in report.errors] == [
         ("OAS30001_Freesurfer53_d0129.tar.gz", True)]
+
+
+def test_swi_images_are_not_T1w(root):
+    """The minIP and GRE images of the SWI series follow the key `swi`"""
+    b = "sub-OAS30001_ses-d0129"
+    make_tar(root / "sourcedata" / "OAS30001_MR_d0129" / "swi1.tar.gz", {
+        f"x/{b}_{suffix}.{ext}": b"x" for suffix in ("swi", "minIP", "GRE")
+        for ext in ("nii.gz", "json")})
+    roast(root, keys=["T1w"], sub=[1], display=False)
+    assert not [p for p in raw_tree(root) if "minIP" in p or "GRE" in p]
+    roast(root, keys=["swi"], sub=[1], display=False)
+    found = {p.split("_")[-1] for p in raw_tree(root)}
+    assert {"swi.nii.gz", "minIP.nii.gz", "GRE.json"} <= found
+
+
+def test_corrupt_tarball_is_named(root):
+    """An image tarball that cannot be read: the error names it"""
+    path = root / "sourcedata" / "OAS30001_MR_d0129" / "func3.tar.gz"
+    path.write_bytes(b"")
+    report = roast(root, keys=["bold"], sub=[1], display=False)
+    assert len(report.errors) == 1
+    assert "OAS30001_MR_d0129/func3.tar.gz: cannot be read" in \
+        report.errors[0][2]

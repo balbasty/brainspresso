@@ -107,7 +107,8 @@ KEYS = KeyAliases({"all": {**allkeys, "meta": {"meta", "pheno"}}}, bids={
     "FLAIR": _anat("FLAIR"),
     "T2star": _anat("t2starw", "T2starw", "T2star"),
     "angio": _anat("angio"),
-    "swi": _anat("swi"),
+    # (with the other images of the SWI series)
+    "swi": _anat("swi", "minIP", "GRE"),
     "bold": {"datatype": ["func"], "suffix": ["bold"]},
     "pasl": {"datatype": ["perf"], "suffix": ["pasl"]},
     "asl": {"datatype": ["perf"], "suffix": ["asl"]},

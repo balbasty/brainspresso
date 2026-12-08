@@ -12,7 +12,9 @@ drops, and `member_path` the name it gives to `rename`.
 """
 from __future__ import annotations
 
+import gzip
 import tarfile
+import zlib
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import IO
 
@@ -138,6 +140,23 @@ class FolderArchive:
 
     def __exit__(self, *args) -> None:
         pass
+
+
+#: What reading a corrupt or truncated archive raises
+READ_ERRORS = (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile)
+
+
+class ArchiveReadError(Exception):
+    """A corrupt or truncated archive; the message names it"""
+
+    def __init__(self, path: str | Path, cause: BaseException):
+        self.path, self.cause = Path(path), cause
+        super().__init__(path, cause)
+
+    def __str__(self) -> str:
+        message = " ".join(str(self.cause).split())
+        return (f"{self.path.parent.name}/{self.path.name}: cannot be read "
+                f"({type(self.cause).__name__}: {message})")
 
 
 class TarArchive:

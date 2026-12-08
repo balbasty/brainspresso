@@ -36,7 +36,7 @@ The [International Neuroimaging Data-sharing Initiative](indi/index.md).
 | [`abide1`](indi/abide1.md) | Autism Brain Imaging Data Exchange I | ASD and controls | converted | Open (S3), NITRC | CC BY-NC-SA |
 | [`abide2`](indi/abide2.md) | Autism Brain Imaging Data Exchange II | ASD and controls | converted | NITRC | CC BY-NC-SA |
 | [`acpi`](indi/acpi.md) | Addiction Connectome Preprocessed Initiative | Substance use | hosted | Open | CC BY-NC |
-| [`adhd200`](indi/adhd200.md) | ADHD-200 | ADHD and controls | download only | Open | CC BY-NC |
+| [`adhd200`](indi/adhd200.md) | ADHD-200 | ADHD and controls | converted | Open | CC BY-NC |
 | [`cobre`](indi/cobre.md) | COBRE | Schizophrenia and controls | converted | NITRC | CC BY-NC |
 | [`corr`](indi/corr.md) | Consortium for Reliability and Reproducibility | Healthy, test-retest | download only | Open (S3), NITRC | Non-commercial research |
 | [`fcon1000`](indi/fcon1000.md) | 1000 Functional Connectomes Project | Mostly healthy | hosted | Open | CC BY-NC |

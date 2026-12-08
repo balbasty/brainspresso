@@ -1,4 +1,5 @@
 """`bx adhd200`: ADHD-200."""
+from pathlib import Path
 from typing import Annotated
 
 from cyclopts import Parameter
@@ -6,6 +7,8 @@ from cyclopts import Parameter
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.adhd200.harvest import S3
 from brainspresso.datasets.indi.adhd200.keys import allkeys
+from brainspresso.datasets.indi.adhd200.roaster import KEYS as ROAST_ALIASES
+from brainspresso.datasets.indi.adhd200.roaster import roast_adhd200
 from brainspresso.datasets.options import (
     OptionGroup,
     deprecated,
@@ -59,6 +62,14 @@ class ADHD200(Dataset):
     subject_width = 7
     has_sites = True
     download = {"path": "full", "on_error": "raise"}
+    template_dir = Path(__file__).parent / "templates"
+    roaster = staticmethod(roast_adhd200)
+
+    def keys_for(self, command):
+        """Roast keys: those of the roaster."""
+        if command == "roast":
+            return KeySpec(ROAST_ALIASES)
+        return self.keys
 
     def options(self, command):
         """`--bids` (harvest)."""

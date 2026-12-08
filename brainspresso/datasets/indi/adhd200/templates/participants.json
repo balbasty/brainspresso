@@ -1,0 +1,165 @@
+{
+  "site": {
+    "Description": "Site (the three samples of Peking University are Peking_1, Peking_2 and Peking_3)"
+  },
+  "age": {
+    "Description": "Age of the participant",
+    "Units": "year"
+  },
+  "sex": {
+    "Description": "Sex of the participant",
+    "Levels": {
+      "M": "male",
+      "F": "female"
+    }
+  },
+  "handedness": {
+    "Description": "Handedness of the participant (n/a at NYU, see handedness_score)",
+    "Levels": {
+      "L": "left",
+      "R": "right",
+      "A": "ambidextrous"
+    }
+  },
+  "handedness_score": {
+    "Description": "Handedness score, NYU only (negative: left, positive: right)"
+  },
+  "group": {
+    "Description": "Diagnosis",
+    "Levels": {
+      "TDC": "typically developing",
+      "ADHD-C": "ADHD, combined type",
+      "ADHD-H": "ADHD, hyperactive/impulsive type",
+      "ADHD-I": "ADHD, inattentive type"
+    }
+  },
+  "secondary_dx": {
+    "Description": "Secondary diagnosis, as written by the site"
+  },
+  "medication_naive": {
+    "Description": "Whether the participant has never taken medication for ADHD",
+    "Levels": {
+      "Y": "yes",
+      "N": "no"
+    }
+  },
+  "adhd_measure": {
+    "Description": "Scale of adhd_index, inattentive and hyper_impulsive",
+    "Levels": {
+      "ADHD-RS": "ADHD Rating Scale IV",
+      "CPRS-LV": "Conners' Parent Rating Scale-Revised, long version",
+      "CRS-3E": "Conners' Rating Scale, 3rd edition"
+    }
+  },
+  "adhd_index": {
+    "Description": "ADHD index (scale: adhd_measure)"
+  },
+  "inattentive": {
+    "Description": "Inattention score (scale: adhd_measure)"
+  },
+  "hyper_impulsive": {
+    "Description": "Hyperactivity and impulsivity score (scale: adhd_measure)"
+  },
+  "iq_measure": {
+    "Description": "Intelligence test",
+    "Levels": {
+      "WISC-IV": "Wechsler Intelligence Scale for Children, 4th edition",
+      "WASI": "Wechsler Abbreviated Scale of Intelligence",
+      "WISCC-R": "Wechsler Intelligence Scale for Chinese Children-Revised",
+      "WASI-2": "Two subtests of the WASI",
+      "WISC-WAIS-2": "Two subtests (block design, vocabulary) of the WISC or WAIS"
+    }
+  },
+  "viq": {
+    "Description": "Verbal IQ"
+  },
+  "piq": {
+    "Description": "Performance IQ"
+  },
+  "fiq2": {
+    "Description": "Full-scale IQ, from two subtests"
+  },
+  "fiq4": {
+    "Description": "Full-scale IQ, from four subtests"
+  },
+  "disclaimer": {
+    "Description": "Restriction stated by the site for this participant"
+  },
+  "qc_anat_1": {
+    "Description": "Quality control by the site: first anatomical scan (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_anat_2": {
+    "Description": "Quality control by the site: second anatomical scan (not distributed) (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_rest_1": {
+    "Description": "Quality control by the site: resting-state run 1 (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_rest_2": {
+    "Description": "Quality control by the site: resting-state run 2 (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_rest_3": {
+    "Description": "Quality control by the site: resting-state run 3 (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_rest_4": {
+    "Description": "Quality control by the site: resting-state run 4 (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_rest_5": {
+    "Description": "Quality control by the site: resting-state run 5 (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_rest_6": {
+    "Description": "Quality control by the site: resting-state run 6 (WashU: of the first session)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_ses2_anat": {
+    "Description": "Quality control by the site: anatomical scan of the second session (WashU only)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_ses2_rest_1": {
+    "Description": "Quality control by the site: resting-state run 1 of the second session (WashU only)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  },
+  "qc_ses2_rest_2": {
+    "Description": "Quality control by the site: resting-state run 2 of the second session (WashU only)",
+    "Levels": {
+      "pass": "pass",
+      "questionable": "questionable"
+    }
+  }
+}

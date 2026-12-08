@@ -54,7 +54,7 @@ each subject needs its own gradient table (NITRC-IR has one per subject).
   subjects, so it is written once at the top of the dataset (`dwi.bval`,
   `dwi.bvec`) and inherited. A subject whose table differs gets its own.
 * At the two Philips sites, a 17th volume holds an isotropic image computed by
-  the scanner. Roast identifies it and writes it to
+  the scanner (the mean of the first 3 diffusion-weighted volumes). Roast identifies it and writes it to
   `derivatives/ixi-scanner/`, as `desc-trace` (geometric mean) or
   `desc-powderavg` (arithmetic mean). It is not part of the raw series.
 * Sidecars come from per-site templates: manufacturer, field strength, echo

@@ -209,6 +209,8 @@ DERIV_NAME = "ixi-scanner"
 # scanner-derived isotropic image (17th volume): mean type -> desc
 DERIVED_DESC = {"geometric": "trace", "arithmetic": "powderavg"}
 MIN_CORRELATION = 0.95
+# numbers of (first) DW volumes that the scanner may have averaged
+DERIVED_FROM = (NDIR - 1, 3)
 
 
 def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
@@ -350,10 +352,10 @@ def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
     want_map = want_trace and all(
         needed(ctx, out / f"sub-{sub}_desc-{d}_dwimap.nii.gz")
         for d in DERIVED_DESC.values())
-    desc = None
+    desc = ndw = None
     if count == NDIR + 1 and (want_nii or want_map):
         vols = [load_volume(archive, archive.getmember(n)) for n in names]
-        desc = classify_derived(vols)
+        desc, ndw = classify_derived(vols)
         if desc is None:
             yield Fail(f"sub-{sub}: unrecognised DWI volume layout "
                        f"(volume {NDIR} is not a mean of the DW volumes)",
@@ -404,7 +406,8 @@ def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
         if not described:
             described.append(True)
             yield from derivative_description(drv)
-        yield from roast_dwi_map(archive, out, sub, base, desc, names)
+        yield from roast_dwi_map(archive, out, sub, base, desc, ndw,
+                                 names)
 
 
 def roast_dwi_raw(ctx, archive, dwi, base, site, names, tables):
@@ -421,7 +424,7 @@ def roast_dwi_raw(ctx, archive, dwi, base, site, names, tables):
 
 
 
-def roast_dwi_map(archive, out, sub, base, desc, names):
+def roast_dwi_map(archive, out, sub, base, desc, ndw, names):
     stem = f"sub-{sub}_desc-{desc}_dwimap"
     yield Action(
         archive.sources(names[-1]), out / f"{stem}.nii.gz",
@@ -431,7 +434,8 @@ def roast_dwi_map(archive, out, sub, base, desc, names):
     mean = "geometric" if desc == "trace" else "arithmetic"
     yield WriteJSON({
         "Description": f"Scanner-derived isotropic DWI ({mean} mean "
-                       f"of the {NDIR - 1} b=1000 volumes), "
+                       f"of the {'first ' if ndw < NDIR - 1 else ''}{ndw} "
+                       f"b=1000 volumes), "
                        f"volume {NDIR} of the IXI DTI series",
         "Sources": [f"bids:raw:sub-{sub}/dwi/{base}.nii.gz"],
         "SkullStripped": False,
@@ -484,23 +488,43 @@ def correlation(x: np.ndarray, y: np.ndarray) -> float:
     return float(np.corrcoef(x, y)[0, 1])
 
 
-def classify_derived(vols: list[np.ndarray]) -> str | None:
-    """`desc` of the 17th volume if it is the geometric ("trace") or
-    arithmetic ("powderavg") mean of the DW volumes 1..15, else None"""
+def classify_derived(vols: list[np.ndarray]
+                     ) -> tuple[str, int] | tuple[None, None]:
+    """
+    What the 17th volume is a mean of.
+
+    The series is recognised if that volume correlates with the geometric
+    or arithmetic mean of *all* the DW volumes (1..15), which also checks
+    that they are aligned with each other. The mean that fits it best is
+    then that of all the DW volumes, or of the first 3 only (what the IXI
+    scanners computed).
+
+    Returns
+    -------
+    desc : str | None
+        "trace" (geometric mean), "powderavg" (arithmetic mean), or None
+        if the series is not recognised
+    ndw : int | None
+        Number of (first) DW volumes averaged
+    """
     if len({v.shape for v in vols}) > 1:
-        return None
+        return None, None
     b0, dw, extra = vols[0], np.stack(vols[1:NDIR]), vols[NDIR]
     mask = b0 > np.percentile(b0, 60)
     if mask.sum() < 3:
         mask = np.ones_like(b0, dtype=bool)
-    means = {
-        "geometric": np.exp(np.log(np.maximum(dw, 1e-3)).mean(0)),
-        "arithmetic": dw.mean(0),
-    }
-    corr = {k: correlation(extra[mask], m[mask]) for k, m in means.items()}
-    best = max(corr, key=corr.get)
+    dw, extra = dw[:, mask], extra[mask]
+    log = np.log(np.maximum(dw, 1e-3))
+    corr = {}
+    for n in DERIVED_FROM:
+        corr["geometric", n] = correlation(extra, np.exp(log[:n].mean(0)))
+        corr["arithmetic", n] = correlation(extra, dw[:n].mean(0))
     lg.debug(f"correlation of volume {NDIR} with means: {corr}")
-    return DERIVED_DESC[best] if corr[best] >= MIN_CORRELATION else None
+    if max(c for (_, n), c in corr.items()
+           if n == NDIR - 1) < MIN_CORRELATION:
+        return None, None
+    mean, n = max(corr, key=corr.get)
+    return DERIVED_DESC[mean], n
 
 
 def direction(name: str) -> int:

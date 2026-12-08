@@ -743,7 +743,9 @@ def write_volumes(src: Path, start: int, stop: int, path: str, *,
     head = header.binaryblock
     out = head + raw[len(head):offset] + \
         raw[offset + start * size:offset + stop * size]
-    Path(path).write_bytes(gzip.compress(out, mtime=0) if zipped else out)
+    # (level 9, the default, takes half a minute for a series of BNI)
+    Path(path).write_bytes(
+        gzip.compress(out, compresslevel=6, mtime=0) if zipped else out)
 
 
 def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:

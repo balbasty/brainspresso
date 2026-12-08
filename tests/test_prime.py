@@ -1251,7 +1251,7 @@ def test_harvest_page_table_missing(tmp_path, host, caplog):
     """A page table that cannot be fetched: a failed download, the
     archive is harvested; the roast uses the bundled table"""
     host.put("ecnu.tar.gz", archive_bytes(tmp_path))
-    bx("prime-ecnu", "harvest", tmp_path)
+    bx("prime-ecnu", "harvest", tmp_path, fails=True)
     root = tmp_path / "PRIME-DE" / "ecnu"
     assert (root / "sourcedata" / "ecnu.tar.gz").exists()
     assert not (root / "sourcedata" / "phenotype" / "ecnu-kwok.csv").exists()
@@ -1601,7 +1601,7 @@ def test_tables_archive_missing(tmp_path, monkeypatch, capsys):
     root = tmp_path / "PRIME-DE" / "ecnu"
     init_layout(root, "flat")
     make_source(root)
-    bx("prime-ecnu", "roast", "--out", root)
+    bx("prime-ecnu", "roast", "--out", root, fails=True)
     out = capsys.readouterr().out
     assert "tables.tar.gz not found in sourcedata/" in out
     assert "`--keys raw meta`" in out
@@ -2383,7 +2383,7 @@ def test_uwmadison_meta_alone_without_indexes(tmp_path, host, uwmadison,
     assert (src / "phenotype" / "uwmadison.csv").is_file()
     assert "harvest with `--keys raw meta` (or no `--keys`)" in caplog.text
     capsys.readouterr()
-    bx("prime-uwmadison", "roast", tmp_path, "--keys", "meta")
+    bx("prime-uwmadison", "roast", tmp_path, "--keys", "meta", fails=True)
     out = capsys.readouterr().out
     assert "harvest with `--keys raw meta` (or no `--keys`) and the same " \
         "--sub" in out

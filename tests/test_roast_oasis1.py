@@ -553,8 +553,8 @@ def test_category_keys_open_no_image_disc(root, monkeypatch, keys):
 #   Command line
 # ----------------------------------------------------------------------
 
-def cli(root, *args):
-    bx("oasis1", "roast", "--out", root, *args)
+def cli(root, *args, **kwargs):
+    bx("oasis1", "roast", "--out", root, *args, **kwargs)
 
 
 def test_cli_keys_and_subjects(root):
@@ -602,7 +602,8 @@ def test_discs_out_of_range(root, discs):
 
 
 def test_cli_discs(root):
-    cli(root, "--keys", "raw", "--discs", "2")
+    # (missing: an error, and a non-zero exit status)
+    cli(root, "--keys", "raw", "--discs", "2", fails=True)
     assert raw_tree(root) == set()
     image_disc(root / "sourcedata", disc=2, ids=(3,))
     cli(root, "--keys", "raw", "--discs", "2")

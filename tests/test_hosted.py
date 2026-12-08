@@ -57,11 +57,14 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from cli_snapshot import flags as command_flags  # noqa: E402
 
 
-def bx(*args):
+def bx(*args, fails=False):
+    """Run `bx *args` (its exit status must be 0, or not if `fails`)."""
+    code = 0
     try:
         app([str(a) for a in args])
     except SystemExit as e:
-        assert not e.code, e.code
+        code = e.code
+    assert bool(code) is fails, code
 
 
 def read_json(path: Path):
@@ -1262,7 +1265,7 @@ def test_no_trim_without_pristine_copy_keeps_every_row(tmp_path, openneuro):
     # the pristine table cannot be fetched again
     ON_FAIL.add(f"{DS}/participants.tsv")
     bx("openneuro", "harvest", DS, tmp_path, "--source", "s3", "--sub",
-       "01", "--no-trim")
+       "01", "--no-trim", fails=True)
     # no base: the table is frozen (nothing written from a partial copy)
     assert table_rows(table) == ["sub-01"]
     ON_FAIL.clear()

@@ -113,9 +113,9 @@ def corrupt(path):
     path.write_bytes(head + b"ElementDataFile = LOCAL\nnot zlib data")
 
 
-def roast(root, *flags):
+def roast(root, *flags, **kwargs):
     """`bx bullitt roast <tmp> <flags>`."""
-    bx("bullitt", "roast", root.parent, *flags)
+    bx("bullitt", "roast", root.parent, *flags, **kwargs)
 
 
 def deriv_tree(root) -> set[str]:
@@ -205,7 +205,7 @@ def test_sidecars_and_templates(root):
 
 
 def test_keys(root):
-    roast(root, "--keys", "T2w", "--sidecars", "no")
+    roast(root, "--keys", "T2w", "--sidecars", "no", fails=True)
     assert raw_tree(root) == {"sub-001/anat/sub-001_T2w.nii.gz",
                               "sub-002/anat/sub-002_T2w.nii.gz"}
     assert not (root / "derivatives").exists()
@@ -230,7 +230,7 @@ def test_subjects(root, subs):
 
 
 def test_exclude_subjects(root):
-    roast(root, "--keys", "mprage", "--exclude-sub", "1")
+    roast(root, "--keys", "mprage", "--exclude-sub", "1", fails=True)
     assert raw_tree(root) == anat("003", "acq-mprage_T1w")
 
 
@@ -244,7 +244,7 @@ def test_corrupt_image(root):
     """A corrupt image is an error of its own output; the rest is
     written."""
     corrupt(root / "sourcedata" / "Normal-001/T2/Normal001-T2.mha")
-    roast(root)
+    roast(root, fails=True)
     assert raw_tree(root) == META | (RAW - {"sub-001/anat/sub-001_T2w.nii.gz"})
     assert deriv_tree(root) == DERIV_META | DERIV
 
@@ -316,7 +316,7 @@ def test_sidecars_only_never_writes_images(root):
 def test_sidecars_no_derivatives(root):
     """Legacy: `--sidecars no` wrote the sidecar of the skull-stripped
     image"""
-    roast(root, "--keys", "skullstripped", "--sidecars", "no")
+    roast(root, "--keys", "skullstripped", "--sidecars", "no", fails=True)
     assert {p for p in deriv_tree(root) if p.startswith("sub-")} == {
         f"{BRAIN}.nii.gz"}
 
@@ -324,7 +324,7 @@ def test_sidecars_no_derivatives(root):
 def test_derivatives_without_meta(root):
     """Legacy: the derivative dataset files were only written with the
     meta key"""
-    roast(root, "--keys", "skullstripped", "vessels")
+    roast(root, "--keys", "skullstripped", "vessels", fails=True)
     assert deriv_tree(root) == DERIV_META | DERIV
     assert raw_tree(root) == set()
 
@@ -443,7 +443,7 @@ def test_missing_scans_named_by_cli_keys(root, caplog, keys, missing):
     """`--keys` that cover every key name them (only the CLI default,
     or no `--keys`, names nothing)"""
     caplog.clear()
-    roast(root, *(["--keys", *keys] if keys else []))
+    roast(root, *(["--keys", *keys] if keys else []), fails=bool(missing))
     assert errors(caplog) == missing
 
 
@@ -452,7 +452,7 @@ def test_named_keys_rerun_shards(root, caplog):
     run (`named` is part of the shard signature)"""
     roast(root, "--exclude-keys", "meta")
     assert errors(caplog) == []
-    roast(root, "--keys", "raw", "derivatives")
+    roast(root, "--keys", "raw", "derivatives", fails=True)
     assert "sub-002_acq-mprage_T1w.nii.gz" in errors(caplog)
 
 

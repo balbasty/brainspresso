@@ -34,6 +34,7 @@ from brainspresso.bids.layout import LayoutError
 from brainspresso.config import OUT, PATH, OptionInfo
 from brainspresso.datasets import options as opt
 from brainspresso.datasets.base import Dataset
+from brainspresso.download.manager import collect_failures
 from brainspresso.errors import UsageError
 from brainspresso.sources.base import SourceUnavailable
 from brainspresso.sources.credentials import CredentialsError
@@ -86,6 +87,30 @@ def user_errors(func: Callable) -> Callable:
             _log_traceback(e)
             raise
     return wrapper
+
+
+def roast_errors(result) -> int:
+    """
+    Count the errors of a roast.
+
+    Parameters
+    ----------
+    result : RoastReport | list | dict | None
+        What `Dataset.execute("roast")` returned (a list or a dict: one
+        result per site)
+
+    Returns
+    -------
+    int
+        Number of errors (at least 1 for a report that is not complete)
+    """
+    if isinstance(result, dict):
+        result = list(result.values())
+    if isinstance(result, (list, tuple)):
+        return sum(map(roast_errors, result))
+    if getattr(result, "status", "complete") == "complete":
+        return 0
+    return max(1, len(getattr(result, "errors", ())))
 
 
 def _docstring(dataset: Dataset, command: str) -> str:
@@ -294,7 +319,18 @@ def build_command(dataset: Dataset, command: str) -> Callable:
         # nothing is returned: cyclopts >= 4 prints what a command
         # returns, and the console script (`sys.exit(main())`) of
         # cyclopts 3 would print it and exit 1 (`execute` returns it)
-        dataset.execute(command, *arguments, path=path, out=out, **groups)
+        with collect_failures() as failures:
+            result = dataset.execute(command, *arguments, path=path,
+                                     out=out, **groups)
+        if failures:
+            print(f"Error: {len(failures)} download(s) failed",
+                  file=sys.stderr)
+        errors = roast_errors(result) if command == "roast" else 0
+        if errors:
+            print(f"Error: the roast is not complete ({errors} error(s))",
+                  file=sys.stderr)
+        if failures or errors:
+            sys.exit(1)
 
     run.__name__ = run.__qualname__ = command.replace("-", "_")
     run.__signature__ = signature

@@ -1,12 +1,15 @@
 """Parallel execution of downloads, with a progress table."""
-__all__ = ["DownloadManager", "DownloadTable", "DEFAULT_JOBS"]
+__all__ = ["DownloadManager", "DownloadTable", "DEFAULT_JOBS",
+           "collect_failures"]
 import asyncio
 import time
 import warnings
 from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
 from logging import getLogger
 from pathlib import Path
-from typing import Iterable, Literal
+from typing import Iterable, Iterator, Literal
 
 import aiohttp
 
@@ -22,6 +25,28 @@ DEFAULT_JOBS = 4
 
 # Keys of "progress" statuses, which are rate-limited before display
 _PROGRESS_KEYS = frozenset({"done", "done%", "dspeed", "wspeed", "tspeed"})
+
+
+_failures: ContextVar[list | None] = ContextVar("failures", default=None)
+
+
+@contextmanager
+def collect_failures() -> Iterator[list[str]]:
+    """
+    Collect the downloads that fail inside the context.
+
+    Yields
+    ------
+    list[str]
+        Paths (as displayed) of the failed downloads, filled as the
+        managers run
+    """
+    failures: list[str] = []
+    token = _failures.set(failures)
+    try:
+        yield failures
+    finally:
+        _failures.reset(token)
 
 
 class DownloadTable(LogSafeTabular):
@@ -145,7 +170,11 @@ class DownloadManager:
         last_emit: dict[str, float] = {}
         pending: dict[str, dict] = {}
 
+        failures = _failures.get()
+
         def emit(path, status):
+            if failures is not None and status.get("status") == "error":
+                failures.append(path)
             # Progress statuses are rate-limited: rendering the table
             # at every chunk would slow down the downloads.
             now = time.monotonic()

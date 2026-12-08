@@ -1131,7 +1131,7 @@
      "mprage",
      "vessels"
     ],
-    "exit": 0,
+    "exit": 1,
     "report": {
      "counts": {
       "derivatives": {
@@ -3566,7 +3566,7 @@
      "mprage",
      "vessels"
     ],
-    "exit": 0,
+    "exit": 1,
     "report": {
      "counts": {
       "derivatives": {

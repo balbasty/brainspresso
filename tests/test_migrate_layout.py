@@ -330,3 +330,56 @@ def test_hidden_root_files_stay(tmp_path):
     assert (ds / ".foo.json").is_file() and (ds / ".foo.tsv").is_file()
     assert (ds / "rawbids" / ".bidsignore").is_file()
     assert not (ds / "rawbids" / ".foo.json").exists()
+
+
+@pytest.mark.parametrize("kind", ["study", "flat"])
+def test_links_to_root_files_dropped(tmp_path, kind):
+    """OASIS-III: `rawdata/participants.tsv -> ../participants.tsv`."""
+    ds = tmp_path / "DS"
+    oasis3(ds)
+    names = ["participants.tsv", "participants.json", "sessions.json"]
+    before = {n: (ds / n).read_bytes() for n in names}
+    for n in names:
+        (ds / "rawdata" / n).symlink_to(Path("..") / n)
+    assert mig.main([str(ds), "--layout", kind, "--apply"]) == 0
+    raw = Layout.detect(ds).raw
+    for n in names:
+        assert not (raw / n).is_symlink()
+        assert (raw / n).read_bytes() == before[n]
+    assert not (ds / ".brainspresso" / "migrate-trash").exists()
+    assert not (ds / "rawdata").exists()
+
+
+def test_links_restored_on_failure(tmp_path, monkeypatch):
+    ds = tmp_path / "DS"
+    oasis3(ds)
+    link = ds / "rawdata" / "participants.tsv"
+    link.symlink_to("../participants.tsv")
+    before = snapshot(ds)
+
+    def fail(self):
+        raise OSError("boom")
+
+    with monkeypatch.context() as m:
+        m.setattr(Path, "rmdir", fail)
+        with pytest.raises(OSError):
+            mig.migrate(ds, "study", apply=True)
+    assert link.is_symlink()
+    assert snapshot(ds) == before
+
+
+def test_refuse_link_elsewhere(tmp_path):
+    ds = tmp_path / "DS"
+    ixi(ds)
+    write(ds / "sourcedata" / "p.tsv", "other")
+    (ds / "rawdata" / "participants.tsv").symlink_to("../sourcedata/p.tsv")
+    _refused(ds)
+
+
+@pytest.mark.parametrize("kind", ["study", "flat"])
+def test_root_logs_stay(tmp_path, kind):
+    ds = tmp_path / "DS"
+    ixi(ds)
+    write(ds / "log.txt", "log")
+    assert mig.main([str(ds), "--layout", kind, "--apply"]) == 0
+    assert (ds / "log.txt").read_text() == "log"

@@ -46,6 +46,11 @@ one is kept (it is the one that the legacy roasters wrote from the template
 for the whole dataset) and the `rawdata/` copy is saved as
 `.brainspresso/orig/rawdata_dataset_description.json`, with a warning.
 
+Links in `rawdata/` to the root file of the same name (OASIS-III:
+`rawdata/participants.tsv -> ../participants.tsv`) are deleted: the file
+itself takes their place. Log files at the root (`log*.txt`, `*.log`)
+stay there.
+
 Refusals (non-zero exit, nothing changed in that dataset): no
 `rawdata/`; `rawbids/` or `sub-*` at the root, or a layout already
 recorded in the manifest (already migrated / mixed); an unparsable
@@ -82,6 +87,8 @@ RAW_FILE_PATTERNS = (
     "sessions.*", "*.json", "*.tsv", ".bidsignore",
 )
 RAW_DIRS = ("phenotype",)
+# Root files that belong to no dataset: they stay at the root
+LOG_PATTERNS = ("log*.txt", "*.log")
 BIDS_VERSION = "1.11.2"
 STUDY_FIELDS = (
     "License", "Authors", "Acknowledgements", "HowToAcknowledge",
@@ -109,6 +116,11 @@ def _is_raw_root_entry(path: Path) -> bool:
     return any(fnmatch.fnmatch(path.name, p) for p in RAW_FILE_PATTERNS)
 
 
+def _is_log(path: Path) -> bool:
+    return path.is_file() and \
+        any(fnmatch.fnmatch(path.name, p) for p in LOG_PATTERNS)
+
+
 def plan(ds: Path, layout: str) -> tuple[list, list, list]:
     """
     Plan the migration of one dataset, checking every conflict.
@@ -125,7 +137,7 @@ def plan(ds: Path, layout: str) -> tuple[list, list, list]:
     moves : list[tuple[Path, Path]]
         Renames (source, destination), in order.
     drops : list[Path]
-        Identical duplicates to delete.
+        Identical duplicates (or links to the root file) to delete.
     warnings : list[str]
         Messages to show.
 
@@ -161,7 +173,7 @@ def plan(ds: Path, layout: str) -> tuple[list, list, list]:
 
     root_raw, unknown = [], []
     for p in sorted(ds.iterdir()):
-        if p.name in STAYING:
+        if p.name in STAYING or _is_log(p):
             continue
         if _is_raw_root_entry(p):
             root_raw.append(p)
@@ -184,6 +196,10 @@ def plan(ds: Path, layout: str) -> tuple[list, list, list]:
             target if layout == "flat" and target.exists() else None)
         if twin is None:
             moves.append((p, target))
+            continue
+        if p.is_symlink() and p.resolve() == twin.resolve() \
+                and not twin.is_symlink():
+            drops.append(p)
             continue
         if p.name == DESCRIPTION and p.is_file() and twin.is_file():
             if filecmp.cmp(p, twin, shallow=False):

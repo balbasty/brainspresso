@@ -5,9 +5,10 @@ allkeys: dict = {
         "meta": {"pheno"},
         "raw": {
             "mri": {
-                "anat": {"T1w"},
+                "anat": {"T1w", "T2w", "FLAIR"},  # T2w: UCLA hi-res
                 "func": {"bold": {"rest"}},
                 "dwi": {"dti"},
+                "fmap": {},                       # NYU (of the DWI)
             },
         },
     }

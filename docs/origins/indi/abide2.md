@@ -15,7 +15,7 @@ apart.
 | Command | `bx abide2` |
 | Folder | `ABIDE-2/` |
 | Population | Autism spectrum disorder and controls, 5–64 years, 19 sites |
-| Modalities | T1w, resting-state fMRI, DWI (some sites) |
+| Modalities | T1w, resting-state fMRI; DWI, FLAIR and high-resolution T2w at some sites |
 | Access | NITRC account |
 | Hosts | NITRC; `s3://fcp-indi` (raw images, download only) |
 | License | CC BY-NC-SA, non-commercial use |
@@ -28,8 +28,11 @@ apart.
 | Key | BIDS files |
 |-----|------------|
 | `T1w` | `sub-<label>/ses-<n>/anat/*_T1w.nii.gz` |
+| `T2w` | `sub-<label>/ses-<n>/anat/*_acq-hires_T2w.nii.gz` (UCLA only) |
+| `FLAIR` | `sub-<label>/ses-<n>/anat/*_FLAIR.nii.gz` (BNI only) |
 | `rest` | `sub-<label>/ses-<n>/func/*_task-rest_bold.nii.gz` |
 | `dti` | `sub-<label>/ses-<n>/dwi/*_dwi.nii.gz`, with `bval`/`bvec` |
+| `fmap` | `sub-<label>/ses-<n>/fmap/*_{magnitude1,magnitude2,phasediff}.nii.gz` (NYU only) |
 | `pheno` | `participants.tsv`; `phenotype/*.tsv` (ADI-R, ADOS-2, SRS, ...) |
 
 On harvest, the keys are only `raw` and `meta`, since each tarball contains all
@@ -45,11 +48,21 @@ missing from the bucket and are always fetched from NITRC.
 
 ## Conversion
 
-* Sessions become `ses-01` and `ses-02`. When a session has several scans of
+* Sessions become `ses-01` and `ses-02` (`baseline` and `followup_1` in the
+  longitudinal collections). When a session has several scans of
   the same kind, each gets a `run-<n>` entity.
 * The sidecars come from the sites' protocol printouts. The SU and U_MIA sites
   did not provide any, so their images are written without sidecars, with a
   warning.
+* Gradient tables are written next to each diffusion scan. SDSU has one table
+  for all its scans. The NYU table is in scanner coordinates, and is converted
+  to the axes of each image. The `bval` files of IP hold directions: its
+  b-values come from the scan parameters of the site, and the few scans without
+  a table have that of the others (it is the same for all).
+* The diffusion series of BNI and IP end with an average computed by the
+  scanner, which the gradient tables do not describe. It is not written.
+* The NYU field maps are those of the diffusion scans. Two subjects (29162 and
+  29170) have no usable phase image, and no field map.
 * In the phenotype tables, `-9999` becomes `n/a`, and handedness is coded
   `L`, `R` or `B`.
 * The data dictionaries of the phenotype tables (`phenotype/*.json`, from the

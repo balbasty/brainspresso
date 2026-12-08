@@ -36,9 +36,12 @@ YES_NO = {'0': 'N', '1': 'Y'}
 #: longitudinal samples, `*_Long.csv`: baseline and follow-up)
 BASELINE = 'AGE_AT_SCAN'
 
-#: Handedness categories (`participants.json`: L, R, B)
+#: Handedness categories (`participants.json`: L, R, B). The numbers were
+#: checked against HANDEDNESS_SCORES: 1 is positive (493 of 493), 2
+#: negative (29 of 29), 3 in between
 HANDEDNESS = {'r': 'R', 'right': 'R', 'l': 'L', 'left': 'L',
-              'ambi': 'B', 'mixed': 'B', 'b': 'B'}
+              'ambi': 'B', 'mixed': 'B', 'b': 'B',
+              '1': 'R', '2': 'L', '3': 'B'}
 
 _warned: set = set()
 
@@ -50,14 +53,13 @@ def handedness(value: str) -> str:
     Parameters
     ----------
     value : str
-        `R`, `L`, `Ambi`, `Mixed` (any case)
+        `R`, `L`, `Ambi`, `Mixed` (any case), `1`, `2`, `3`
 
     Returns
     -------
     str
-        `R`, `L` or `B`; other values as they are, numbers included (a
-        code that the legend of the legacy roaster does not give: warned
-        once, kept until the codes are checked)
+        `R`, `L` or `B`; other values as they are (other numbers: warned
+        once)
     """
     out = HANDEDNESS.get(value.strip().lower())
     if out is not None:

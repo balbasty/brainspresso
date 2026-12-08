@@ -31,6 +31,7 @@ class Freesurfer2Gifti(Action):
         mtime: datetime = None,
         digests: dict = None,
         compare: bool | None = None,
+        offset: int = 0,
     ):
         """
         Build the action.
@@ -64,7 +65,10 @@ class Freesurfer2Gifti(Action):
         compare : bool | None
             Regenerate and compare the output under "different"
             (`Action`; default: set by the layer that runs it)
+        offset : int
+            Added to the labels of an annotation
         """
+        self.offset = offset
         super().__init__(
             src=src,
             dst=dst,
@@ -83,4 +87,4 @@ class Freesurfer2Gifti(Action):
 
     def action(self, path: Path):
         """Write the output (the actor of the action)."""
-        return nibabel_fs2gii(self.src, path)
+        return nibabel_fs2gii(self.src, path, offset=self.offset)

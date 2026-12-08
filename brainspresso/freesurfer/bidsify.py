@@ -87,8 +87,8 @@ bidsifiable_surf_outputs = (
     'surf/{hemi}h.area',
     'surf/{hemi}h.area.pial',
     'label/{hemi}h.aparc.annot',
-    'label/{hemi}h.aparca2005s.annot',
-    'label/{hemi}h.aparca2009s.annot',
+    'label/{hemi}h.aparc.a2005s.annot',
+    'label/{hemi}h.aparc.a2009s.annot',
 )
 
 bidsifiable_outputs = (
@@ -231,8 +231,9 @@ def bidsify(
     def make_nii(pathmgz: Path, pathnii: Path, json: dict):
         yield from make_base(BabelConvert, pathmgz, pathnii, json)
 
-    def make_gii(pathfs: Path, pathgii: Path, json: dict):
-        yield from make_base(Freesurfer2Gifti, pathfs, pathgii, json)
+    def make_gii(pathfs: Path, pathgii: Path, json: dict, offset: int = 0):
+        yield from make_base(partial(Freesurfer2Gifti, offset=offset),
+                             pathfs, pathgii, json)
 
     # --- average in native space --------------------------------------
     # this is specific to OASIS (I think)
@@ -460,11 +461,13 @@ def bidsify(
                 "Sources": [
                     f'bids::{sub}/anat/{sub}_hemi-{hemi}_smoothwm.surf.gii',
                 ]
-            }
+            },
+            # (the indices of atlas-DesikanKilliany_dseg.tsv)
+            offset={'L': 1000, 'R': 2000}[hemi],
         )
         # --- Destrieux2005 --------------------------------------------
         yield from make_gii(
-            label / f'{hemi.lower()}h.a2005s.annot',
+            label / f'{hemi.lower()}h.aparc.a2005s.annot',
             anat / f'{sub}_hemi-{hemi}_atlas-Destrieux_dseg.label.gii',
             {
                 "Description":
@@ -477,7 +480,7 @@ def bidsify(
         )
         # --- Destrieux2009 --------------------------------------------
         yield from make_gii(
-            label / f'{hemi.lower()}h.a2009s.annot',
+            label / f'{hemi.lower()}h.aparc.a2009s.annot',
             anat / f'{sub}_hemi-{hemi}_atlas-Destrieux_dseg.label.gii',
             {
                 "Description":

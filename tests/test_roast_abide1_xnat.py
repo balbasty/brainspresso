@@ -726,3 +726,18 @@ def test_help_wording(capsys):
         pass
     out = " ".join(capsys.readouterr().out.split())
     assert "not selected by default" in out
+
+
+@pytest.mark.parametrize("runs", [("rest",), ("rest_1", "rest_2"),
+                                  ("rest", "rest_2", "rest_3")])
+def test_ohsu_runs(root, runs):
+    """The resting-state scans of OHSU are runs (`run-<n>` if several)"""
+    for run in runs:
+        make_tar(root / "sourcedata" / "OHSU_50142" / f"{run}.tar.gz", {
+            f"{run}/NIfTI/rest.nii.gz": nii_bytes((2, 2, 2, 3))})
+    report = xnat(root, keys={"rest"}, sub=[50142], json="no")
+    assert not report.errors, report.errors
+    names = ["task-rest"] if len(runs) == 1 else [
+        f"task-rest_run-{i + 1}" for i in range(len(runs))]
+    assert raw_tree(root) == {
+        f"sub-50142/func/sub-50142_{name}_bold.nii.gz" for name in names}

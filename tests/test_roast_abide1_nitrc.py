@@ -383,6 +383,29 @@ def test_hires_anatomical(root):
     assert img.get_fdata().max() == 2
 
 
+@pytest.mark.parametrize("keys", [{"rest"}, {"T1w", "rest"}])
+def test_ohsu_runs(root, keys):
+    """OHSU has several resting-state scans: `run-<n>` for the subjects
+    with more than one, whatever the order of the members"""
+    b = "OHSU/00501{}/session_1"
+    make_tar(root / "sourcedata" / "OHSU.tgz", {
+        f"{b.format(42)}/rest_2/rest.nii.gz": nii_bytes((2, 2, 2, 3)),
+        f"{b.format(42)}/anat_1/mprage.nii.gz": nii_bytes(),
+        f"{b.format(43)}/rest_1/rest.nii.gz": nii_bytes((2, 2, 2, 3)),
+        f"{b.format(42)}/rest_1/rest.nii.gz": nii_bytes((2, 2, 2, 4)),
+    })
+    report = roast(root, keys=keys, sub=[50142, 50143], display=False)
+    assert not report.errors, report.errors
+    func = {p for p in raw_tree(root) if "/func/" in p}
+    assert func == {f"sub-{name}_bold.{ext}" for ext in ("nii.gz", "json")
+                    for name in ("50142/func/sub-50142_task-rest_run-1",
+                                 "50142/func/sub-50142_task-rest_run-2",
+                                 "50143/func/sub-50143_task-rest")}
+    img = nib.load(raw_file(
+        root, "sub-50142/func/sub-50142_task-rest_run-1_bold.nii.gz"))
+    assert img.shape == (2, 2, 2, 4)
+
+
 def test_unknown_scans_skipped(root, caplog):
     """Scans without a BIDS name (another session, a second rest) are
     skipped with a warning, never written over the first one"""

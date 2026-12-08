@@ -30,7 +30,7 @@ ADI-R and ADOS, and cognitive and behavioural scales.
 |-----|------------|
 | `T1w` | `sub-<label>/anat/sub-<label>_T1w.nii.gz` |
 | `T2w` | `sub-<label>/anat/sub-<label>_acq-hires_T2w.nii.gz` (UCLA only) |
-| `rest` | `sub-<label>/func/sub-<label>_task-rest_bold.nii.gz` |
+| `rest` | `sub-<label>/func/sub-<label>_task-rest[_run-<n>]_bold.nii.gz` |
 | `pheno` | `participants.tsv`; `phenotype/{adir,ados,ados_gotham,srs,vineland,wisc_iv}.tsv` |
 | `fs` | `derivatives/abide-freesurfer/`: FreeSurfer outputs that BIDS describes, with `dseg.tsv` lookup tables |
 | `fs-all` | as `fs`, plus every other FreeSurfer file (not selected by default) |
@@ -63,6 +63,8 @@ See [INDI](index.md#access) for credentials and the INDI terms of use.
   the NIfTI header.
 * The second, high-resolution anatomical scan of the UCLA sites is a T2-weighted
   image and is written as `acq-hires_T2w`.
+* Most OHSU subjects have three resting-state scans, written as `run-1` to
+  `run-3`. The other sites have a single one, without a `run` entity.
 * `participants.tsv` keeps the age at the time of the functional scan
   (`AGE_AT_SCAN`).
 * Each tarball is read once. A corrupted archive fails only the subjects it

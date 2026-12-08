@@ -215,7 +215,7 @@ nii = "UCLA_1/nii/T1w.nii"
 [[sidecar]]
 output = "UCLA/1/acq-hires_T2w.json"
 manual = true
-note = "no printout: that of ABIDE-I (UCLA_1, same matrix and slices), without its SoftwareVersions"
+note = "no ABIDE-II printout: copy of the ABIDE-I sidecar (UCLA_1/acq-hires_T2w.json) without SoftwareVersions; the matrix, voxel size and TR of nii/acq-hires_T1w.nii are the same, the other parameters (TE, echo spacing...) are assumed to be"
 
 [[sidecar]]
 output = "UCLA/1/bold.json"
@@ -240,7 +240,7 @@ nii = "UCLA_Long/nii/T1w.nii"
 [[sidecar]]
 output = "UCLA/Long/acq-hires_T2w.json"
 manual = true
-note = "no printout: that of ABIDE-I (UCLA_1, same matrix and slices), without its SoftwareVersions"
+note = "no ABIDE-II printout: copy of the ABIDE-I sidecar (UCLA_1/acq-hires_T2w.json) without SoftwareVersions; the matrix, voxel size and TR of nii/acq-hires_T1w.nii are the same, the other parameters (TE, echo spacing...) are assumed to be"
 
 [[sidecar]]
 output = "UCLA/Long/bold.json"

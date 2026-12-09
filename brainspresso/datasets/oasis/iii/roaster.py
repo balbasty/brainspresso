@@ -168,7 +168,60 @@ def fix_name(name: str, sub: str) -> str:
     }
     for old, new in substitutions.items():
         name = name.replace(old, new)
-    return name
+    return bids_order(name)
+
+
+#: Order of the BIDS entities (those that OASIS-III names use)
+ENTITIES = ("sub", "ses", "task", "acq", "ce", "rec", "dir", "run", "echo",
+            "part")
+
+
+def bids_order(name: str) -> str:
+    """
+    Put the entities of a name in the BIDS order.
+
+    The source names some files `..._echo-1_run-01_fieldmap` (run after
+    echo), `..._fieldmap_echo-1` (an entity after the suffix) and
+    `..._echo-2_run-01_fieldmap_e2_Eq_` (the equidistant copy of
+    dcm2niix: `rec-Eq`).
+
+    Parameters
+    ----------
+    name : str
+        File name
+
+    Returns
+    -------
+    str
+        `..._run-01_echo-1_fieldmap`, `..._echo-1_fieldmap`,
+        `..._rec-Eq_run-01_echo-2_fieldmap`; other names as they are
+    """
+    stem, dot, ext = name.partition(".")
+    parts = stem.split("_")
+    if not parts[0].startswith("sub-"):
+        return name
+    entities, suffix, extra = [], None, []
+    for part in parts:
+        if suffix is None and "-" in part and part.split("-")[0] in ENTITIES:
+            entities.append(part)
+        elif suffix is None:
+            suffix = part
+        else:
+            extra.append(part)
+    if suffix is None:
+        return name
+    for part in extra:
+        if part == "Eq":
+            entities.append("rec-Eq")
+        elif "-" in part and part.split("-")[0] in ENTITIES:
+            entities.append(part)
+        elif part and not re.fullmatch(r"e\d+", part):
+            return name                 # (unknown: left as it is)
+    keys = [e.split("-")[0] for e in entities]
+    if len(set(keys)) != len(keys):
+        return name
+    entities.sort(key=lambda e: ENTITIES.index(e.split("-")[0]))
+    return "_".join([*entities, suffix]) + dot + ext
 
 
 # ----------------------------------------------------------------------

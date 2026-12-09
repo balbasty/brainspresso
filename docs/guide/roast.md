@@ -24,6 +24,9 @@ with `--keys`.
 
 `--jobs` runs the conversion in several processes.
 
+An error does not stop the roast: the other files are written. The exit status is
+non-zero if anything failed, and the summary lists the errors.
+
 ## What roast writes
 
 The details depend on the dataset and are described on each

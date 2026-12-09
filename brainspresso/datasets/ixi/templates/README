@@ -122,7 +122,8 @@ by all subjects), and `sub-*_dwi.bval`/`sub-*_dwi.bvec` exist only for
 subjects whose own (NITRC) table differs from it.
 
 Most series (Philips sites: Guys and HH) have a 17th volume (`-DTI-16`):
-an isotropic image computed by the scanner from the 15 DW volumes. It is
+an isotropic image computed by the scanner from the DW volumes (the
+geometric mean of the first 3, in the series checked). It is
 not part of the raw series; when recognised on the data (correlation
 with the geometric or arithmetic mean of the DW volumes), it is written
 to `derivatives/ixi-scanner/` as `*_desc-trace_dwimap.nii.gz`

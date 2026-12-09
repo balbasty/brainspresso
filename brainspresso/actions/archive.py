@@ -14,7 +14,12 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 from brainspresso.actions.action import Action, Claim, Kind
-from brainspresso.utils.archive import TarArchive, member_path
+from brainspresso.utils.archive import (
+    READ_ERRORS,
+    ArchiveReadError,
+    TarArchive,
+    member_path,
+)
 from brainspresso.utils.io import copy_from_buffer
 
 lg = getLogger(__name__)
@@ -62,8 +67,11 @@ class ExtractMember(Action):
 
     def extract(self, file) -> None:
         """Copy the member into an opened output file."""
-        with self.archive.extractfile(self.member) as f:
-            copy_from_buffer(f, file)
+        try:
+            with self.archive.extractfile(self.member) as f:
+                copy_from_buffer(f, file)
+        except READ_ERRORS as e:
+            raise ArchiveReadError(self.archive.name, e) from e
 
 
 class ExtractMembers(Action):
@@ -154,6 +162,8 @@ class ExtractMembers(Action):
                         archive, member, dst, tag=self.tag,
                         staging=self.staging, **self.kwargs
                     )
+        except READ_ERRORS as e:
+            raise ArchiveReadError(self.archive, e) from e
         finally:
             if unsafe:
                 lg.warning(f"{self.archive.name}: {len(unsafe)} member(s) "

@@ -320,8 +320,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -434,8 +437,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -443,8 +449,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -459,7 +468,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -625,8 +634,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -634,8 +646,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -651,7 +666,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -980,8 +995,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -1097,8 +1115,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -1106,8 +1127,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -1122,7 +1146,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -1288,8 +1312,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -1297,8 +1324,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -1314,7 +1344,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -1418,8 +1448,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -1441,7 +1474,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -1545,8 +1578,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -1569,7 +1605,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -2191,8 +2227,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -2220,8 +2259,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -2360,8 +2402,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -2369,8 +2414,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -2385,7 +2433,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -2551,8 +2599,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -2560,8 +2611,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -2577,7 +2631,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -2898,8 +2952,11 @@
      },
      "json": "only",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -3001,8 +3058,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -3010,8 +3070,11 @@
        "json": "only"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -3026,7 +3089,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -3150,8 +3213,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -3159,8 +3225,11 @@
        "json": "only"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -3176,7 +3245,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -3514,8 +3583,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -3631,8 +3703,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -3640,8 +3715,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -3656,7 +3734,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -3822,8 +3900,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -3831,8 +3912,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -3848,7 +3932,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -4186,8 +4270,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -4306,8 +4393,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -4315,8 +4405,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -4331,7 +4424,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -4497,8 +4590,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -4506,8 +4602,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -4523,7 +4622,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -4639,8 +4738,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -4662,7 +4764,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -4766,8 +4868,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -4790,7 +4895,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -5433,8 +5538,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -5465,8 +5573,11 @@
      },
      "json": "yes",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -5611,8 +5722,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -5620,8 +5734,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -5636,7 +5753,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -5802,8 +5919,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -5811,8 +5931,11 @@
        "json": "yes"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -5828,7 +5951,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",
@@ -6158,8 +6281,11 @@
      },
      "json": "only",
      "keys": [
+      "FLAIR",
       "T1w",
+      "T2w",
       "dti",
+      "fmap",
       "meta",
       "pheno",
       "rest"
@@ -6264,8 +6390,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -6273,8 +6402,11 @@
        "json": "only"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -6289,7 +6421,7 @@
       "29100"
      ]
     },
-    "signature": "b0b089f9e14c39d73296ba942a199f1432c917a2e1405766d12d2f23b62df60f",
+    "signature": "96ebfb1f3ff59ea04485a7303c1c6bd7bed1c4a2e205fe1b4eff3eb324c723e4",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-KUL_3.tar.gz",
@@ -6413,8 +6545,11 @@
        },
        "declared": {
         "keys": [
+         "FLAIR",
          "T1w",
+         "T2w",
          "dti",
+         "fmap",
          "rest"
         ],
         "sub": "seen"
@@ -6422,8 +6557,11 @@
        "json": "only"
       },
       "keys": [
+       "FLAIR",
        "T1w",
+       "T2w",
        "dti",
+       "fmap",
        "rest"
       ],
       "mode": "all",
@@ -6439,7 +6577,7 @@
       "29002"
      ]
     },
-    "signature": "bdbecd45a27e2954ed3871af25b25ed591d8ecf9f983c9c58a4288f93d9a5b3d",
+    "signature": "4838ffe2bbd301a6f932b2272fa78506bd2dee08dffa1d6fe1f157b70e682628",
     "stage": "roast",
     "status": "done",
     "task": "roast/raw/ABIDEII-NYU_1.tar.gz",

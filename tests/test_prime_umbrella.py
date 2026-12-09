@@ -1092,7 +1092,7 @@ def test_corrupt_archive_is_reported_not_a_missing_subject(tmp_path,
     top = sites_source(tmp_path / "PRIME-DE", ecnu=False)
     archive = top / "ecnu-chen" / "sourcedata" / "ecnu-chen.tar.gz"
     archive.write_bytes(b"not an archive" * 64)
-    bx("prime", "roast", "--out", top, "--sub", C1)
+    bx("prime", "roast", "--out", top, "--sub", C1, fails=True)
     out = capsys.readouterr().out
     assert "ecnu-chen.tar.gz: cannot be read" in out
     # (in the notes of the summary)
@@ -1103,7 +1103,8 @@ def test_corrupt_archive_is_reported_not_a_missing_subject(tmp_path,
         Layout.detect(top / "ecnu-chen")) == ["ecnu-chen.tar.gz"]
     # the collection alone, and from its Python API: the same (no
     # `SubjectsNotFound`), the note in the report
-    bx("prime-ecnu-chen", "roast", "--out", top / "ecnu-chen", "--sub", C1)
+    bx("prime-ecnu-chen", "roast", "--out", top / "ecnu-chen", "--sub", C1,
+       fails=True)
     assert "--sub is not checked" in capsys.readouterr().out
     report = roaster_module.python_roast("ecnu-chen")(
         top / "ecnu-chen", sub=[C1], display=False)

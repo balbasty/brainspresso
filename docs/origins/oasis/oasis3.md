@@ -33,7 +33,7 @@ Sessions are labelled by the number of days since entry: `ses-d0000`,
 
 | Key | BIDS files |
 |-----|------------|
-| `T1w`, `T2w`, `TSE`, `FLAIR`, `T2star`, `swi`, `angio` | `anat/` |
+| `T1w`, `T2w`, `TSE`, `FLAIR`, `T2star`, `swi` (with its `minIP` and `GRE` images), `angio` | `anat/` |
 | `bold` | `func/*_task-rest_bold` (and `task-rest_acq-MB4` for the multiband runs) |
 | `asl`, `pasl` | `perf/`, with `m0scan` and `aslcontext` |
 | `dwi` | `dwi/`, with `bval`/`bvec` |

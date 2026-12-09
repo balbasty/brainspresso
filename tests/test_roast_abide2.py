@@ -273,9 +273,11 @@ def test_runs_and_sessions(root):
         "ABIDEII-ONRC_2/29201/session_1/dti_1/dti.nii.gz":
             nii_bytes((2, 2, 2, 3)),
         "ABIDEII-ONRC_2/29201/session_1/dti_1/dti.bval": BVAL,
+        "ABIDEII-ONRC_2/29201/session_1/dti_1/dti.bvec": BVEC,
         "ABIDEII-ONRC_2/29201/session_1/dti_2/dti.nii.gz":
             nii_bytes((2, 2, 2, 3)),
         "ABIDEII-ONRC_2/29201/session_1/dti_2/dti.bval": BVAL,
+        "ABIDEII-ONRC_2/29201/session_1/dti_2/dti.bvec": BVEC,
     })
     report = roast(root, keys=["T1w", "rest", "dti"],
                    sub=["29200", "29201"], json="no", display=False)
@@ -289,8 +291,10 @@ def test_runs_and_sessions(root):
         "sub-29201/ses-01/func/sub-29201_ses-01_task-rest_bold.nii.gz",
         "sub-29201/ses-01/dwi/sub-29201_ses-01_run-1_dwi.nii.gz",
         "sub-29201/ses-01/dwi/sub-29201_ses-01_run-1_dwi.bval",
+        "sub-29201/ses-01/dwi/sub-29201_ses-01_run-1_dwi.bvec",
         "sub-29201/ses-01/dwi/sub-29201_ses-01_run-2_dwi.nii.gz",
         "sub-29201/ses-01/dwi/sub-29201_ses-01_run-2_dwi.bval",
+        "sub-29201/ses-01/dwi/sub-29201_ses-01_run-2_dwi.bvec",
     }
     img = nib.load(raw_file(
         root, "sub-29200/ses-01/anat/sub-29200_ses-01_run-2_T1w.nii.gz"))
@@ -457,7 +461,8 @@ def test_scope_of_tarballs(root, monkeypatch, scenario):
 def test_keys_of_tarballs(root):
     """Adding a key that a tarball shard reads re-runs it"""
     check_keys_rerun(root, lambda **kw: roast(root, display=False, **kw),
-                     {"meta", "pheno", "T1w", "rest", "dti"},
+                     {"meta", "pheno", "T1w", "T2w", "FLAIR", "rest", "dti",
+                      "fmap"},
                      {"roast/raw/": roaster.RAW_KEYS})
 
 
@@ -478,6 +483,208 @@ def test_hires_not_a_run(root, caplog):
     assert "high-resolution" in caplog.text
 
 
+def test_flair_and_hires(root):
+    """BNI `flair_1` and UCLA `anat_hires_1` (a spin-echo EPI: T2w)"""
+    src = root / "sourcedata"
+    make_tar(src / "ABIDEII-BNI_1.tar.gz", {
+        "ABIDEII-BNI_1/29010/session_1/flair_1/flair.nii.gz": nii_bytes()})
+    make_tar(src / "ABIDEII-UCLA_Long.tar.gz", {
+        "ABIDEII-UCLA_Long/29300/session_1/anat_hires_1/anat_hires.nii.gz":
+            nii_bytes()})
+    report = roast(root, keys=["FLAIR", "T2w"], display=False)
+    assert not report.errors, report.errors
+    flair = "sub-29010/ses-01/anat/sub-29010_ses-01_FLAIR"
+    hires = "sub-29300/ses-01/anat/sub-29300_ses-01_acq-hires_T2w"
+    assert raw_tree(root) == {f"{stem}{ext}" for stem in (flair, hires)
+                              for ext in (".nii.gz", ".json")}
+    assert sidecar(root, f"{flair}.json") == json.loads(
+        (TEMPLATES / "BNI/1/FLAIR.json").read_text())
+
+
+@pytest.mark.parametrize("site", ["ABIDEII-UPSM_Long/", ""])
+def test_longitudinal_sessions(root, caplog, site):
+    """`baseline` and `followup_1` are sessions 1 and 2; an image in
+    another folder is never skipped silently. UPSM_Long has no site
+    folder: the site is that of the tarball"""
+    b = f"{site}50003"
+    make_tar(root / "sourcedata" / "ABIDEII-UPSM_Long.tar.gz", {
+        f"{b}/baseline/anat_1/anat.nii.gz": nii_bytes(),
+        f"{b}/followup_1/anat_1/anat.nii.gz": nii_bytes(value=2),
+        f"{b}/other/anat_1/anat.nii.gz": nii_bytes(),
+    })
+    with caplog.at_level(logging.WARNING):
+        report = roast(root, keys="T1w", sub=[50003], json="no",
+                       display=False)
+    assert not report.errors, report.errors
+    assert raw_tree(root) == {
+        f"sub-50003/ses-{s}/anat/sub-50003_ses-{s}_T1w.nii.gz"
+        for s in ("01", "02")}
+    img = nib.load(raw_file(
+        root, "sub-50003/ses-02/anat/sub-50003_ses-02_T1w.nii.gz"))
+    assert img.get_fdata().max() == 2
+    assert "images outside a scan folder (1 files)" in caplog.text
+
+
+def dwi_bytes(affine, volumes=3):
+    """A compressed DWI with an affine."""
+    img = nib.Nifti1Image(np.ones((2, 2, 2, volumes), "int16"), affine)
+    return gzip.compress(img.to_bytes())
+
+
+@pytest.mark.parametrize("json_policy", ["yes", "only"])
+def test_session_gradients(root, json_policy):
+    """NYU_2: the directions of `dti_fieldmap/`, in scanner coordinates,
+    are converted to the axes of each image"""
+    b = "ABIDEII-NYU_2/29150/session_1"
+    absolute = np.array([[0, .6, 0], [0, .8, 0], [0, 0, 1]])
+    make_tar(root / "sourcedata" / "ABIDEII-NYU_2.tar.gz", {
+        f"{b}/dti_2/dti.nii.gz": dwi_bytes(np.diag([3, 3, 3, 1])),
+        f"{b}/dti_fieldmap/dti.bvals": b" 0 1000 1000",
+        f"{b}/dti_fieldmap/dti.bvecs_image": b"9 9 9\n9 9 9\n9 9 9",
+        f"{b}/dti_fieldmap/dti.bvecs_absolute":
+            "\n".join(" ".join(map(str, r)) for r in absolute).encode(),
+        f"{b}/dti_fieldmap/dti_fieldmap_1.nii.gz": nii_bytes(),
+        f"{b}/dti_1/dti.nii.gz": dwi_bytes(np.diag([-3, 3, 3, 1])),
+    })
+    report = roast(root, keys="dti", sub=[29150], json=json_policy,
+                   display=False)
+    assert not report.errors, report.errors
+    stem = "sub-29150/ses-01/dwi/sub-29150_ses-01_run-{}_dwi"
+    for run in (1, 2):
+        # LAS: the first axis points left; RAS: FSL flips it. Same table.
+        file = raw_file(root, f"{stem.format(run)}.bvec")
+        assert np.allclose(np.loadtxt(file), absolute * [[-1], [1], [1]])
+        file = raw_file(root, f"{stem.format(run)}.bval")
+        assert file.read_bytes() == b"0 1000 1000\n"
+
+
+def test_image_bvecs_oblique():
+    """The image axes are those of the affine, not the closest ones"""
+    c, s = np.cos(.3), np.sin(.3)
+    affine = np.eye(4)
+    affine[:3, :3] = np.array([[-1, 0, 0], [0, c, -s], [0, s, c]]) * 2
+    header = nib.Nifti1Image(np.zeros((2, 2, 2), "int16"), affine).header
+    table = roaster.image_bvecs(b"0\n0\n1\n", header)
+    assert np.allclose(np.loadtxt(io.BytesIO(table)), [0, s, c], atol=1e-5)
+
+
+def test_shared_gradients(root):
+    """SDSU: one table in the tarball, after some of the images; a table
+    of another length is an error"""
+    b = "ABIDEII-SDSU_1"
+    make_tar(root / "sourcedata" / f"{b}.tar.gz", {
+        f"{b}/28853/session_1/dti_1/dti.nii.gz": dwi_bytes(np.eye(4)),
+        f"{b}/bvals": BVAL,
+        f"{b}/bvecs": BVEC,
+        f"{b}/28854/session_1/dti_1/dti.nii.gz": dwi_bytes(np.eye(4), 5),
+    })
+    report = roast(root, keys="dti", sub=[28853, 28854], display=False)
+    stem = "sub-28853/ses-01/dwi/sub-28853_ses-01_dwi"
+    assert raw_file(root, f"{stem}.bval").read_bytes() == BVAL
+    assert raw_file(root, f"{stem}.bvec").read_bytes() == BVEC
+    assert [e[1] for e in report.errors] == ["sub-28854_ses-01_dwi.bvec"]
+    assert "expected (1, 5)" in report.errors[0][2]
+
+
+def series(volumes, axcodes=-1):
+    """A compressed DWI whose volume `i` is filled with `i`."""
+    data = np.broadcast_to(np.arange(volumes, dtype="int16"),
+                           (2, 2, 2, volumes))
+    img = nib.Nifti1Image(data, np.diag([axcodes, 1, 1, 1]))
+    return gzip.compress(img.to_bytes())
+
+
+def test_derived_volume(root):
+    """BNI: the mean that ends the series is dropped; IP: so is it, its
+    b-values are not in its `.bval` files, and the scans without a table
+    have that of the others"""
+    src = root / "sourcedata"
+    bvecs = np.eye(3)[:, np.arange(33) % 3] * (np.arange(33) > 0)
+    bvecs = "\n".join(" ".join(f"{x:g}" for x in r) for r in bvecs).encode()
+    make_tar(src / "ABIDEII-BNI_1.tar.gz", {
+        "ABIDEII-BNI_1/29006/session_1/dti_1/dti.nii.gz": series(4),
+        "ABIDEII-BNI_1/29006/session_1/dti_1/dti.bval": BVAL,
+        "ABIDEII-BNI_1/29006/session_1/dti_1/dti.bvec": BVEC})
+    ip = "ABIDEII-IP_1/{}/session_1/dti_1/dti.{}"
+    make_tar(src / "ABIDEII-IP_1.tar.gz", {
+        ip.format(29611, "nii.gz"): series(34),
+        ip.format(29613, "nii.gz"): series(34),
+        ip.format(29613, "bval"): bvecs,
+        ip.format(29613, "bvec"): bvecs})
+    report = roast(root, keys="dti", sub=[29006, 29611, 29613],
+                   display=False)
+    assert not report.errors, report.errors
+    for sub, n in ((29006, 3), (29611, 33), (29613, 33)):
+        stem = f"sub-{sub}/ses-01/dwi/sub-{sub}_ses-01_dwi"
+        img = nib.load(raw_file(root, f"{stem}.nii.gz"))
+        assert img.shape == (2, 2, 2, n)
+        assert img.get_fdata()[0, 0, 0].tolist() == list(range(n))
+        bval = np.loadtxt(raw_file(root, f"{stem}.bval"))
+        assert bval.tolist() == [0] + [1000] * (n - 1)
+        assert np.loadtxt(raw_file(root, f"{stem}.bvec")).shape == (3, n)
+        if n == 33:
+            assert raw_file(root, f"{stem}.bvec").read_bytes() == bvecs
+
+
+def test_gradient_table_length(root):
+    """A table that does not match its image is an error"""
+    b = "ABIDEII-TCD_1/29100/session_1/dti_1/dti"
+    make_tar(root / "sourcedata" / "ABIDEII-TCD_1.tar.gz", {
+        f"{b}.nii.gz": series(4), f"{b}.bval": BVAL, f"{b}.bvec": BVEC})
+    report = roast(root, keys="dti", sub=[29100], display=False)
+    assert ["expected (1, 4)" in e[2] for e in report.errors] == [True]
+
+
+@pytest.mark.parametrize("keys", [["fmap"], ["fmap", "dti"]])
+def test_fieldmap(root, keys, caplog):
+    """NYU_2: the field map of the DWI; its sidecar does not depend on
+    the keys; other images in its place are skipped"""
+    b = "ABIDEII-NYU_2/{}/session_1"
+    maps = b + "/dti_fieldmap/dti_fieldmap_{}.nii.gz"
+    phase = gzip.compress(nib.Nifti1Image(
+        np.full((2, 2, 2), 7, "int16"), np.diag([-1, 1, 1, 1])).to_bytes())
+    tables = {"dti.bvals": BVAL, "dti.bvecs_absolute": BVEC}
+    make_tar(root / "sourcedata" / "ABIDEII-NYU_2.tar.gz", {
+        maps.format(29150, 1): series(2),
+        maps.format(29150, 2): phase,
+        **{f"{b.format(29150)}/dti_{i}/dti.nii.gz": series(3)
+           for i in (2, 1)},
+        **{f"{b.format(29150)}/dti_fieldmap/{k}": v
+           for k, v in tables.items()},
+        maps.format(29162, 1): series(2),
+        maps.format(29162, 2): series(65),
+    })
+    with caplog.at_level(logging.WARNING):
+        report = roast(root, keys=keys, sub=[29150, 29162], display=False)
+    assert not report.errors, report.errors
+    stem = "sub-29150/ses-01/fmap/sub-29150_ses-01"
+    assert {p for p in raw_tree(root) if "/fmap/" in p} == {
+        f"{stem}_{suffix}.{ext}" for ext in ("nii.gz", "json")
+        for suffix in ("magnitude1", "magnitude2", "phasediff")}
+    for suffix, value in (("magnitude1", 0), ("magnitude2", 1),
+                          ("phasediff", 7)):
+        img = nib.load(raw_file(root, f"{stem}_{suffix}.nii.gz"))
+        assert img.shape == (2, 2, 2)
+        assert (img.get_fdata() == value).all()
+    meta = sidecar(root, f"{stem}_phasediff.json")
+    assert (meta["EchoTime1"], meta["EchoTime2"]) == (0.00523, 0.00769)
+    assert meta["IntendedFor"] == [
+        f"bids::sub-29150/ses-01/dwi/sub-29150_ses-01_run-{i}_dwi.nii.gz"
+        for i in (1, 2)]
+    assert sidecar(root, f"{stem}_magnitude2.json")["EchoTime"] == 0.00769
+    assert "sub-29162 ses-01: not the two magnitudes" in caplog.text
+
+
+def test_no_gradients_warns(root, caplog):
+    """A DWI without any gradient table is written, with a warning"""
+    make_tar(root / "sourcedata" / "ABIDEII-TCD_1.tar.gz", {
+        "ABIDEII-TCD_1/29600/session_1/dti_1/dti.nii.gz": nii_bytes()})
+    with caplog.at_level(logging.WARNING):
+        report = roast(root, keys="dti", sub=[29600], display=False)
+    assert not report.errors, report.errors
+    assert "no gradient table" in caplog.text
+
+
 def test_unknown_scans_skipped(root, caplog):
     """Scans without a BIDS name are skipped, with one warning per
     tarball; a second image of a scan is skipped with a warning"""
@@ -485,8 +692,8 @@ def test_unknown_scans_skipped(root, caplog):
     make_tar(root / "sourcedata" / "ABIDEII-BNI_1.tar.gz", {
         f"{b}/anat_1/anat_copy.nii.gz": nii_bytes(value=2),
         f"{b}/anat_1/anat.nii.gz": nii_bytes(),
-        f"{b}/flair_1/flair.nii.gz": nii_bytes(),
-        f"{b}/flair_2/flair.nii.gz": nii_bytes(),
+        f"{b}/swi_1/swi.nii.gz": nii_bytes(),
+        f"{b}/swi_2/swi.nii.gz": nii_bytes(),
         f"{b}/dti_1/dti.txt": b"x",
         f"{b}/anat_1/notes.txt": b"x",
         "ABIDEII-BNI_1/README.txt": b"x",
@@ -497,7 +704,7 @@ def test_unknown_scans_skipped(root, caplog):
     assert {p for p in raw_tree(root) if p.startswith("sub-")} == {
         "sub-29010/ses-01/anat/sub-29010_ses-01_T1w.nii.gz"}
     assert caplog.text.count("no BIDS name") == 1
-    assert "flair_<n> (2 files)" in caplog.text
+    assert "swi_<n> (2 files)" in caplog.text
     assert "2 files for .nii.gz" in caplog.text
     img = nib.load(raw_file(
         root, "sub-29010/ses-01/anat/sub-29010_ses-01_T1w.nii.gz"))
@@ -793,7 +1000,7 @@ def test_shard_config_has_templates(root):
     config = roaster.template_config(
         ctx, root / "sourcedata" / "ABIDEII-NYU_1.tar.gz")
     assert config["site"] == "NYU/1"
-    assert set(config["templates"]) == {"T1w.json", "bold.json", "dwi.json"}
+    assert set(config["templates"]) == set(roaster.TEMPLATE_NAMES)
     path, sha = config["templates"]["dwi.json"]
     assert path.endswith("NYU/1/dwi.json") and len(sha) == 64
     # no site in the name: every site's templates
@@ -1206,12 +1413,12 @@ def test_absent_column_warned_once_per_table(root, caplog):
 
 
 def test_handedness(tmp_path, caplog):
-    """Categories R, L, B; numeric codes (not in the legend of the legacy
-    roaster) are kept, with one warning, until the codes are checked"""
+    """Categories R, L, B, also from their numeric codes; other numbers
+    are kept, with one warning"""
     root = tmp_path / "ABIDE-2"
     src = root / "sourcedata"
     src.mkdir(parents=True)
-    values = ["R", "l", "Ambi", "Mixed", "1", "2", "3"]
+    values = ["R", "l", "Ambi", "Mixed", "1", "2", "3", "4", "5"]
     write_csv(src / "ABIDEII-GU_1.csv",
               [{"SUB_ID": str(29001 + i), "HANDEDNESS_CATEGORY": v}
                for i, v in enumerate(values)],
@@ -1220,7 +1427,7 @@ def test_handedness(tmp_path, caplog):
         roast(root, keys="meta", display=False)
     rows = read_tsv(original(root))
     got = [dict(zip(rows[0], r))["handedness"] for r in rows[1:]]
-    assert got == ["R", "L", "B", "B", "1", "2", "3"]
+    assert got == ["R", "L", "B", "B", "R", "L", "B", "4", "5"]
     assert caplog.text.count("HANDEDNESS_CATEGORY: numeric") == 1
 
 

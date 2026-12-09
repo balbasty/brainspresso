@@ -1,8 +1,12 @@
 import itertools
 import os
+import warnings
+from logging import getLogger
 
 import nibabel
 import numpy as np
+
+lg = getLogger(__name__)
 
 
 def closest_orientation(lin):
@@ -36,9 +40,13 @@ def fs_surf2geom(meta):
     -------
     aff : ndarray
         vertex-to-RAS orientation matrix
-    shape : ndarray
-        shape of the original
+    shape : list[int] | None
+        shape of the original (None if the surface has no volume
+        information: the affine is then the identity, which is that of
+        FreeSurfer's default geometry)
     """
+    if 'volume' not in meta:
+        return np.eye(4), None
     shape = np.asarray(meta['volume'])
     vx = np.asarray(meta['voxelsize'])
 
@@ -64,7 +72,7 @@ def fs_surf2geom(meta):
 # --------------------------------
 
 
-def nibabel_fs2gii(src, dst, remove=False):
+def nibabel_fs2gii(src, dst, remove=False, offset=0):
     src = str(src)
     dst = str(dst)
     if dst.endswith('.surf.gii'):
@@ -72,7 +80,7 @@ def nibabel_fs2gii(src, dst, remove=False):
     if dst.endswith('.shape.gii'):
         return nibabel_fs2gii_shape(src, dst, remove)
     if dst.endswith('.label.gii'):
-        return nibabel_fs2gii_shape(src, dst, remove)
+        return nibabel_fs2gii_label(src, dst, remove, offset)
     raise NotImplementedError('converter for output', os.path.basename(dst))
 
 
@@ -80,7 +88,13 @@ def nibabel_fs2gii_surf(src, dst, remove=False):
     """
     Convert a surface from FS to gifti
     """
-    v, f, meta = nibabel.freesurfer.read_geometry(src, read_metadata=True)
+    with warnings.catch_warnings():
+        # (no volume information: logged below, with the file name)
+        warnings.filterwarnings("ignore", message="No volume information")
+        v, f, meta = nibabel.freesurfer.read_geometry(
+            src, read_metadata=True)
+    if 'volume' not in meta:
+        lg.warning(f'{src}: no volume information, default geometry used')
 
     coord = nibabel.gifti.GiftiCoordSystem(xform=fs_surf2geom(meta)[0])
 
@@ -111,15 +125,31 @@ def nibabel_fs2gii_shape(src, dst, remove=False):
         os.remove(src)
 
 
-def nibabel_fs2gii_label(src, dst, remove=False):
+def nibabel_fs2gii_label(src, dst, remove=False, offset=0):
     """
-    Convert a surface label from FS to gifti
+    Convert a surface annotation from FS to gifti
+
+    The value of a vertex is the index of its label in the colour table
+    of the annotation, plus `offset` (the FreeSurfer lookup table numbers
+    the Desikan-Killiany labels from 1000 in the left hemisphere, and
+    from 2000 in the right one); 0 ("Unknown") if it has none.
     """
     labels, colors, names = nibabel.freesurfer.read_annot(src)
 
+    # (vertices without a label are -1 in nibabel)
+    labels = np.where(labels < 0, 0, labels + offset).astype('int32')
+
     table = nibabel.gifti.GiftiLabelTable()
-    for k, c in enumerate(colors):
-        table.labels.append(nibabel.gifti.GiftiLabel(k, c[0], c[1], c[2]))
+    if offset:
+        label = nibabel.gifti.GiftiLabel(0, 0., 0., 0., 0.)
+        label.label = 'Unknown'
+        table.labels.append(label)
+    for k, (c, name) in enumerate(zip(colors, names)):
+        # (FreeSurfer stores the transparency: 0 is opaque)
+        r, g, b, t = (float(x) / 255 for x in c[:4])
+        label = nibabel.gifti.GiftiLabel(k + offset, r, g, b, 1 - t)
+        label.label = name.decode() if isinstance(name, bytes) else name
+        table.labels.append(label)
 
     gii = nibabel.GiftiImage(labeltable=table)
     gii.add_gifti_data_array(nibabel.gifti.GiftiDataArray(

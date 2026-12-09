@@ -24,7 +24,7 @@
 # scan table (`fill_from`).
 # Extra templates not read by the roast yet: KKI/1/acq-rc{8,32}chan_*
 # (8- and 32-channel head coil acquisitions; the roast reads their common
-# keys, `KKI/1/{T1w,bold}.json`), NYU/{1,2}/fieldmap.json.
+# keys, `KKI/1/{T1w,bold}.json`).
 
 [[sidecar]]
 output = "BNI/1/FLAIR.json"
@@ -213,6 +213,11 @@ printout = "UCLA_1/T1w.pdf"
 nii = "UCLA_1/nii/T1w.nii"
 
 [[sidecar]]
+output = "UCLA/1/acq-hires_T2w.json"
+manual = true
+note = "no ABIDE-II printout: copy of the ABIDE-I sidecar (UCLA_1/acq-hires_T2w.json) without SoftwareVersions; the matrix, voxel size and TR of nii/acq-hires_T1w.nii are the same, the other parameters (TE, echo spacing...) are assumed to be"
+
+[[sidecar]]
 output = "UCLA/1/bold.json"
 printout = "UCLA_1/bold.pdf"
 nii = "UCLA_1/nii/bold.nii"
@@ -231,6 +236,11 @@ note = "no printout available"
 output = "UCLA/Long/T1w.json"
 printout = "UCLA_Long/T1w.pdf"
 nii = "UCLA_Long/nii/T1w.nii"
+
+[[sidecar]]
+output = "UCLA/Long/acq-hires_T2w.json"
+manual = true
+note = "no ABIDE-II printout: copy of the ABIDE-I sidecar (UCLA_1/acq-hires_T2w.json) without SoftwareVersions; the matrix, voxel size and TR of nii/acq-hires_T1w.nii are the same, the other parameters (TE, echo spacing...) are assumed to be"
 
 [[sidecar]]
 output = "UCLA/Long/bold.json"

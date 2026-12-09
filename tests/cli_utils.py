@@ -2,12 +2,14 @@
 from brainspresso.cli import main
 
 
-def bx(*args):
-    """Run `bx *args` (fails the test on a non-zero exit status)."""
+def bx(*args, fails=False):
+    """Run `bx *args` (its exit status must be 0, or not if `fails`)."""
+    code = 0
     try:
-        main([str(a) for a in args])
+        code = main([str(a) for a in args])
     except SystemExit as e:
-        assert not e.code, e.code
+        code = e.code
+    assert bool(code) is fails, code
 
 
 def flags(**options) -> list[str]:

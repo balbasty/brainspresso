@@ -538,6 +538,12 @@
                 "version": "0.0.0",
                 "commit": "198706288dedb5c415a60516044ce1f09c352deb"
             }
+        },
+        "UCLA/1/acq-hires_T2w.json": {
+            "manual": true
+        },
+        "UCLA/Long/acq-hires_T2w.json": {
+            "manual": true
         }
     }
 }

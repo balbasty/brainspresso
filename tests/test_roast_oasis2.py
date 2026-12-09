@@ -611,8 +611,8 @@ def test_roast_parts_in_processes(root):
 #   Command line
 # ----------------------------------------------------------------------
 
-def cli(root, *args):
-    bx("oasis2", "roast", "--out", root, *args)
+def cli(root, *args, **kwargs):
+    bx("oasis2", "roast", "--out", root, *args, **kwargs)
 
 
 def test_cli_keys_and_subjects(root):
@@ -646,7 +646,8 @@ def test_cli_sessions(root):
 
 
 def test_cli_parts(root):
-    cli(root, "--keys", "raw", "--parts", "2")
+    # (missing: an error, and a non-zero exit status)
+    cli(root, "--keys", "raw", "--parts", "2", fails=True)
     assert raw_tree(root) == set()
     part(root / "sourcedata", 2, scans=[(3, 1, 1)])
     cli(root, "--keys", "raw", "--parts", "2")

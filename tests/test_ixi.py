@@ -12,6 +12,7 @@ import socket
 import tarfile
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import nibabel as nib
 import numpy as np
@@ -461,6 +462,35 @@ def test_dwi_derived_volume(tmp_path, layout, extra, desc):
         (DATA / "bvals.txt").read_bytes()
 
 
+@pytest.mark.parametrize("extra, text", [
+    ("geometric", "(geometric mean of the 15 b=1000"),
+    ("geometric3", "(geometric mean of the first 3 b=1000")])
+def test_derived_volume_description(extra, text):
+    """The sidecar says which volumes the scanner averaged (IXI: 3)"""
+    rng = np.random.default_rng(0)
+    # (close ADCs: the mean of 3 also looks like that of the 15)
+    b0 = rng.uniform(100, 3000, (8, 8, 8))
+    dw = b0 * np.exp(-rng.uniform(.6, .8, (15, 8, 8, 8)))
+    n = 3 if extra == "geometric3" else 15
+    vols = [b0, *dw, np.exp(np.log(dw[:n]).mean(0))]
+    assert roaster.classify_derived(vols) == ("trace", n)
+    archive = SimpleNamespace(sources=lambda *names: [])
+    *_, sidecar = roaster.roast_dwi_map(
+        archive, Path("out"), "002", "sub-002_dwi", "trace", n, ["x"])
+    assert text in sidecar.json["Description"]
+
+
+def test_derived_volume_misaligned():
+    """DW volumes that do not match each other are not recognised, even
+    if the first 3 do match the mean (IXI247)"""
+    rng = np.random.default_rng(0)
+    b0 = rng.uniform(100, 3000, (8, 8, 8))
+    dw = b0 * np.exp(-rng.uniform(.6, .8, (15, 8, 8, 8)))
+    mean = np.exp(np.log(dw[:3]).mean(0))
+    dw[3:] = np.roll(dw[3:], 1, axis=-1)
+    assert roaster.classify_derived([b0, *dw, mean]) == (None, None)
+
+
 def test_dwi_unrecognised_extra_volume(tmp_path):
     root = tmp_path / "IXI"
     make_dti(root, dti_files(extra="random"))
@@ -721,7 +751,7 @@ def test_missing_tarballs_cli(tmp_path, named):
     root = tmp_path / "IXI"
     write_tarballs(root / "sourcedata")
     keys = ["--keys", "T1w", "angio"] if named else []
-    bx("ixi", "roast", "--out", root, *keys)
+    bx("ixi", "roast", "--out", root, *keys, fails=named)
     layout = Layout.detect(root)
     run = json.loads((layout.state / "manifest.json").read_text())["runs"][-1]
     assert run["status"] == ("partial" if named else "complete")

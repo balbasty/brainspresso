@@ -346,7 +346,7 @@ def test_roast_decrypted_option(tmp_path, no_prompt, caplog):
                                "n/a", "7.55", "n/a", "2016"]
     # a missing path: the error names it
     bx("prime-carmen-lyon", "roast", "--out", root, "--decrypted",
-       tmp_path / "nope.tar.gz", "--keys", "T1w")
+       tmp_path / "nope.tar.gz", "--keys", "T1w", fails=True)
     assert f"{tmp_path / 'nope.tar.gz'} not found: roast reads the copy " \
         f"of carmen_lyon_encrypted.tar.gz that you decrypted" in caplog.text
 

@@ -16,6 +16,13 @@ ABIDE-2/sourcedata/
             anat_<n>/anat.nii.gz
             rest_<n>/rest.nii.gz
             dti_<n>/dti.{nii.gz,bval,bvec}
+            flair_<n>/flair.nii.gz              (BNI)
+            anat_hires_<n>/anat_hires.nii.gz    (UCLA_Long)
+            dti_fieldmap/dti.{bvals,bvecs_absolute}     (NYU_2)
+            dti_fieldmap/dti_fieldmap_{1,2}.nii.gz      (NYU_2)
+        ABIDEII-SDSU_1/{bvals,bvecs}            (of every DWI of SDSU)
+        ABIDEII-UCLA_Long/<id>/{baseline,followup_1}/...
+        <id>/{baseline,followup_1}/...          (UPSM_Long)
 
 Output (study layout)
 ---------------------
@@ -26,10 +33,15 @@ ABIDE-2/
         phenotype/<name>.{tsv,json}             (adir, ados_2, srs...)
         sub-<id>/ses-<ss>/
             anat/sub-<id>_ses-<ss>[_run-<n>]_T1w.{nii.gz,json}
+            anat/sub-<id>_ses-<ss>[_run-<n>]_FLAIR.{nii.gz,json}
+            anat/sub-<id>_ses-<ss>_acq-hires[_run-<n>]_T2w.{nii.gz,json}
             func/sub-<id>_ses-<ss>_task-rest[_run-<n>]_bold.{nii.gz,json}
             dwi/sub-<id>_ses-<ss>[_run-<n>]_dwi.{nii.gz,json,bval,bvec}
+            fmap/sub-<id>_ses-<ss>_{magnitude1,magnitude2,phasediff}.{nii.gz,json}
 
-`<id>` has 5 digits, `<ss>` 2 (`session_1` is `ses-01`). Runs (owner
+`<id>` has 5 digits, `<ss>` 2 (`session_1` is `ses-01`; in the
+longitudinal samples, `baseline` is `ses-01` and `followup_1` `ses-02`).
+Runs (owner
 decision): a subject whose session has several scans of a kind
 (`rest_1`, `rest_2`) has `run-<n>` on every one of them (`<n>` the
 number of the folder), a subject with a single scan of that kind has no
@@ -38,7 +50,24 @@ run entity. With `--layout flat`, the content of `rawbids/` is in
 complete (every subject of the CSV files) to `.brainspresso/orig/` and
 trimmed to the subjects on disk.
 
-Each tarball is one shard, decompressed once, read lazily in archive
+Gradient tables: those of the scan folder, else (NYU_2) those of the
+`dti_fieldmap/` folder of the session, else (SDSU) those of the tarball.
+`dti.bvecs_absolute` (NYU_2) is in scanner coordinates: it is converted
+to the image axes of each scan. `dti.bvecs_image` is not used: it is in
+the axes of the original images, which were reoriented since (checked on
+the data, by the coherence of the fibre directions). The field maps of
+that folder are those of the DWI: the two magnitude images, and the
+phase difference (two subjects have another image instead: skipped).
+
+The DWI of BNI and IP end with a volume that their tables do not have:
+the mean of the first 3 directions, computed by the scanner (correlation
+> 0.997 in every scan). It is not written. The `.bval` files of IP are
+copies of its `.bvec`: the b-values are those of its scan table
+(`BVALS`). The `.bvec` files of IP are the same for every subject, and
+used for the 5 scans that have none.
+
+Each tarball is one shard, decompressed once (SDSU, IP: up to the shared
+gradient tables first, which may be after some images), read lazily in archive
 order. Names are only known once every scan of a subject's session has
 been read (a tarball lists a subject's folders together): the selected
 images of a session are spooled to a temporary folder of the dataset
@@ -47,9 +76,10 @@ the next session starts (or the tarball ends). The sidecar templates
 that a shard may use (paths, hashes) are its `Shard.config`. A corrupt
 or truncated tarball fails its shard only (the session it was reading
 is not written).
-"""
+"""  # noqa: E501
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import re
@@ -61,7 +91,10 @@ from logging import getLogger
 from pathlib import Path, PurePosixPath
 from typing import Iterator, NamedTuple
 
-from brainspresso.actions import Action, Fail
+import nibabel as nib
+import numpy as np
+
+from brainspresso.actions import Action, Fail, WriteJSON
 from brainspresso.bids.harvest import update_files
 from brainspresso.bids.keys import KeyAliases
 from brainspresso.bids.tables import trim_tables
@@ -109,8 +142,11 @@ KEYS = KeyAliases(
     {"all": {**allkeys["all"], "meta": {"meta", "pheno"}}},
     bids={
         "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
+        "T2w": {"datatype": ["anat"], "suffix": ["T2w"]},
+        "FLAIR": {"datatype": ["anat"], "suffix": ["FLAIR"]},
         "rest": {"datatype": ["func"], "suffix": ["bold"]},
         "dti": {"datatype": ["dwi"], "suffix": ["dwi"]},
+        "fmap": {"datatype": ["fmap"]},
     },
     folders={"pheno": ["phenotype"]},
 )
@@ -119,7 +155,8 @@ KEYS = KeyAliases(
 ROAST_SPEC = KeySpec(KEYS)
 
 #: Sidecar templates of a site and sample (`templates/<SITE>/<sample>/`)
-TEMPLATE_NAMES = ("T1w.json", "bold.json", "dwi.json")
+TEMPLATE_NAMES = ("T1w.json", "acq-hires_T2w.json", "FLAIR.json",
+                  "bold.json", "dwi.json", "fieldmap.json")
 
 #: Sites whose `anat_<n>` (n > 1) may be a high-resolution scan of
 #: another kind (the bucket's `acq-hires`), which has no template: not
@@ -130,6 +167,27 @@ HIRES_SITES = ("UCLA",)
 #: extension
 GRADIENTS = {".bval": ".bval", ".bvals": ".bval",
              ".bvec": ".bvec", ".bvecs": ".bvec"}
+
+#: Folder of a session that holds the gradient tables of its DWI (NYU_2),
+#: and its tables (b-values; directions in scanner coordinates)
+SESSION_GRADIENTS = "dti_fieldmap"
+SESSION_TABLES = {"dti.bvals": "bval", "dti.bvecs_absolute": "absolute"}
+
+#: Sites whose tarball holds one gradient table for every DWI
+#: (`<root>/bvals`, `<root>/bvecs`)
+SHARED_GRADIENTS = ("SDSU",)
+
+#: Sites whose DWI end with a mean of the scanner (not in their tables)
+DERIVED_VOLUME = ("BNI", "IP")
+
+#: b-values of the sites without `.bval` (IP: from its scan table; its
+#: `.bval` files hold the directions)
+BVALS = {"IP": b"0" + b" 1000" * 32 + b"\n"}
+
+#: Field maps of `SESSION_GRADIENTS`: echo times of `gre_field_mapping`
+#: (printouts NYU_1, NYU_2), in seconds
+FIELDMAP = re.compile(r"dti_fieldmap_(?P<n>[12])\.nii(\.gz)?", re.IGNORECASE)
+ECHO_TIMES = (0.00523, 0.00769)
 
 #: Bytes of a member read for its NIfTI header (`--sidecars only`)
 HEADER_BYTES = 65536
@@ -172,16 +230,44 @@ class Kind(NamedTuple):
 #: Scan folders (`anat_1`, `rest_2`, `dti_1`) -> kind
 KINDS = {
     "anat": Kind("T1w", "anat", "", "T1w", "T1w.json"),
+    # (the sequence of ABIDE-I's UCLA `anat_2`: a 2D spin-echo EPI)
+    "anat_hires": Kind("T2w", "anat", "acq-hires_", "T2w",
+                       "acq-hires_T2w.json"),
+    "flair": Kind("FLAIR", "anat", "", "FLAIR", "FLAIR.json"),
     "rest": Kind("rest", "func", "task-rest_", "bold", "bold.json"),
     "dti": Kind("dti", "dwi", "", "dwi", "dwi.json"),
     "dwi": Kind("dti", "dwi", "", "dwi", "dwi.json"),
 }
 
 #: Keys of the raw scans (`roast.scope` of the tarball shards)
-RAW_KEYS = tuple(sorted({kind.key for kind in KINDS.values()}))
+RAW_KEYS = tuple(sorted({*(kind.key for kind in KINDS.values()), "fmap"}))
 
-SCAN_FOLDER = re.compile(r"(?P<kind>[A-Za-z]+)_(?P<n>\d+)")
-SESSION_FOLDER = re.compile(r"session_(?P<n>\d+)", re.IGNORECASE)
+SCAN_FOLDER = re.compile(r"(?P<kind>[A-Za-z]+(?:_[A-Za-z]+)*)_(?P<n>\d+)")
+SESSION_FOLDER = re.compile(
+    r"session_(?P<n>\d+)|baseline|followup_(?P<followup>\d+)", re.IGNORECASE)
+
+
+def session_number(folder: str) -> int | None:
+    """
+    Session of a folder.
+
+    Parameters
+    ----------
+    folder : str
+        `session_<n>`; `baseline` (1) and `followup_<n>` (n + 1) in the
+        longitudinal samples
+
+    Returns
+    -------
+    int | None
+        None if it is not a session folder
+    """
+    match = SESSION_FOLDER.fullmatch(folder)
+    if match is None:
+        return None
+    if match["n"]:
+        return int(match["n"])
+    return 1 + int(match["followup"] or 0)
 
 
 # ----------------------------------------------------------------------
@@ -222,7 +308,7 @@ def tarballs(source: Path) -> list[Path]:
 
 def wants_raw(ctx: RoastContext) -> bool:
     """Whether any raw scan is wanted."""
-    return any(ctx.wants(kind.key) for kind in KINDS.values())
+    return ctx.wants_any(RAW_KEYS)
 
 
 def tarball_site(path: Path) -> tuple[str, str | None] | None:
@@ -451,12 +537,15 @@ def parse_member(parts: tuple[str, ...],
         (subject ids that are not numbers are logged)
     """
     name = "/".join(parts)
+    if len(parts) == 4:
+        parts = ("", *parts)    # (no site folder: UPSM_Long)
     if len(parts) < 5:
         return None
     root, sub, ses, folder, file = parts[-5:]
-    ses_match = SESSION_FOLDER.fullmatch(ses)
+    session = session_number(ses)
     scan_match = SCAN_FOLDER.fullmatch(folder)
-    if not (ses_match and scan_match):
+    gradients = folder.lower() == SESSION_GRADIENTS
+    if session is None or not (scan_match or gradients):
         return None
     try:
         site, sample = parse_site(root)
@@ -468,9 +557,10 @@ def parse_member(parts: tuple[str, ...],
     if not sub.isdigit():
         lg.warning(f"{name}: subject {sub!r} is not a number: skipped")
         return None
+    kind, run = (SESSION_GRADIENTS, 1) if gradients else \
+        (scan_match["kind"].lower(), int(scan_match["n"]))
     return Member(site, sample, participant_label(sub),
-                  f"{int(ses_match['n']):02d}",
-                  scan_match["kind"].lower(), int(scan_match["n"]), file)
+                  f"{session:02d}", kind, run, file)
 
 
 @dataclass
@@ -544,6 +634,120 @@ def preferred(folder: str, name: str, ext: str) -> bool:
     return stem in kinds
 
 
+def shared_gradients(path: Path) -> dict[str, bytes]:
+    """
+    Read the gradient tables that a tarball shares between its DWI.
+
+    Parameters
+    ----------
+    path : Path
+        Tarball
+
+    Returns
+    -------
+    dict[str, bytes]
+        `{".bval": ..., ".bvec": ...}` (empty if it is not a tarball of
+        `SHARED_GRADIENTS` or `BVALS`, which is then not read). `BVALS`
+        (IP): its b-values, and the directions of the first scan that
+        has some
+
+    Raises
+    ------
+    roast.archives.ArchiveError
+        If the tarball cannot be read
+    """
+    site = tarball_site(path)
+    out: dict[str, bytes] = {}
+    if site is None or site[0] not in (*SHARED_GRADIENTS, *BVALS):
+        return out
+    bvals = BVALS.get(site[0])
+    if bvals is not None:
+        out[".bval"] = bvals
+    with archives.reading(path, opener=TarArchive) as archive:
+        for member in archive:
+            if bvals is not None:
+                ext = ".bvec" if member.name.endswith("/dti.bvec") else None
+            else:
+                ext = GRADIENTS.get(f".{member.parts[-1].lower()}") \
+                    if len(member.parts) == 2 else None
+            if ext is not None:
+                out[ext] = member.read()
+                if len(out) == 2:
+                    break
+    return out
+
+
+def image_bvecs(data: bytes, header: nib.Nifti1Header) -> bytes:
+    """
+    Convert gradient directions from scanner coordinates to image axes.
+
+    Parameters
+    ----------
+    data : bytes
+        Directions (3 rows), in scanner (RAS) coordinates
+    header : nibabel.Nifti1Header
+        Header of the image
+
+    Returns
+    -------
+    bytes
+        A BIDS (FSL) `.bvec` table: along the axes of the image, the
+        first one flipped if its affine has a positive determinant
+    """
+    bvecs = np.loadtxt(io.BytesIO(data), ndmin=2)
+    axes = header.get_best_affine()[:3, :3]
+    axes = axes / np.linalg.norm(axes, axis=0)
+    bvecs = axes.T @ bvecs
+    if np.linalg.det(axes) > 0:
+        bvecs[0] *= -1
+    bvecs += 0.                 # (no negative zeros)
+    return "".join(" ".join(f"{x:.6g}" for x in row) + "\n"
+                   for row in bvecs).encode()
+
+
+def read_header(image: Candidate) -> nib.Nifti1Header:
+    """Read the NIfTI header of an image (spooled, or its first bytes)."""
+    file = open(image.spool, "rb") if image.spool is not None else \
+        io.BytesIO(image.data or b"")
+    with file:
+        if image.ext.endswith(".gz"):
+            return nib.Nifti1Header.from_fileobj(gzip.GzipFile(fileobj=file))
+        return nib.Nifti1Header.from_fileobj(file)
+
+
+def write_volumes(src: Path, start: int, stop: int, path: str, *,
+                  squeeze: bool = False) -> None:
+    """
+    Write some volumes of a 4D NIfTI image (the stored values, as is).
+
+    Parameters
+    ----------
+    src : Path
+        A `.nii` or `.nii.gz` image
+    start, stop : int
+        Volumes `start:stop`
+    path : str
+        Output image, compressed as `src`
+    squeeze : bool
+        Write a single volume as a 3D image
+    """
+    zipped = src.name.endswith(".gz")
+    raw = src.read_bytes()
+    raw = gzip.decompress(raw) if zipped else raw
+    header = nib.Nifti1Header.from_fileobj(io.BytesIO(raw))
+    shape = header.get_data_shape()
+    size = int(np.prod(shape[:3])) * header.get_data_dtype().itemsize
+    offset = int(header["vox_offset"])
+    header.set_data_shape(shape[:3] if squeeze
+                          else (*shape[:3], stop - start))
+    head = header.binaryblock
+    out = head + raw[len(head):offset] + \
+        raw[offset + start * size:offset + stop * size]
+    # (level 9, the default, takes half a minute for a series of BNI)
+    Path(path).write_bytes(
+        gzip.compress(out, compresslevel=6, mtime=0) if zipped else out)
+
+
 def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     """
     Convert the scans of one tarball (a shard).
@@ -584,12 +788,17 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
         current = None          # (sub, ses) of the member being read
         done = set()
         try:
+            shared = shared_gradients(path) if ctx.wants("dti") else {}
             with archives.reading(path, opener=TarArchive) as archive:
                 for member in archive:
                     parsed = parse_member(member.parts, default)
                     if parsed is None:
+                        if image_ext(member.name) is not None:
+                            unknown["images outside a scan folder"] += 1
                         continue
-                    kind = KINDS.get(parsed.folder)
+                    kind = KINDS["dti"] \
+                        if parsed.folder == SESSION_GRADIENTS \
+                        else KINDS.get(parsed.folder)
                     if kind is None:
                         unknown[f"{parsed.folder}_<n>"] += 1
                         continue
@@ -602,7 +811,10 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                             session = None
                         done.add(current)
                     current = key
-                    if not (kept and ctx.wants(kind.key)):
+                    # (the field maps list the DWI they are for)
+                    wanted = ctx.wants(kind.key) or \
+                        kind.key == "dti" and ctx.wants("fmap")
+                    if not (kept and wanted):
                         continue
                     if key in done:
                         if key not in notes:
@@ -617,7 +829,7 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                                 tag=kind.key)
                         continue
                     if session is None:
-                        session = Session(key, Path(tmp))
+                        session = Session(key, Path(tmp), shared)
                     session.add(ctx, path, archive, member, parsed, kind,
                                 unknown)
                 if session is not None:
@@ -644,10 +856,18 @@ class Session:
         Subject and session labels
     tmp : Path
         Spool folder of the shard
+    shared : dict[str, bytes]
+        Gradient tables of the tarball (`shared_gradients`)
     """
 
-    def __init__(self, key: tuple[str, str], tmp: Path):
+    def __init__(self, key: tuple[str, str], tmp: Path,
+                 shared: dict[str, bytes] | None = None):
         self.key = key
+        self.shared = shared or {}
+        self.tables: dict[str, bytes] = {}      # (`SESSION_TABLES`)
+        self.fieldmap: dict[int, Candidate] = {}
+        self.dwi: dict[int, str] = {}           # run -> extension
+        self.site: tuple = ()
         self.tmp = tmp
         self.scans: dict[tuple[str, int], Scan] = {}
         self.spooled: list[Path] = []
@@ -679,6 +899,23 @@ class Session:
         if name.startswith("."):
             unknown["hidden files"] += 1      # (`._anat.nii.gz`: macOS)
             return
+        if parsed.folder == SESSION_GRADIENTS:
+            if name.lower() in SESSION_TABLES:
+                self.tables[SESSION_TABLES[name.lower()]] = member.read()
+            elif FIELDMAP.fullmatch(name):
+                if ctx.wants("fmap"):
+                    ext = image_ext(name)
+                    image = Candidate(member.name, ext, True)
+                    image.spool = self.tmp / f"{len(self.spooled)}{ext}"
+                    self.spooled.append(image.spool)
+                    with member.open() as src:
+                        image.error = spool(src, image.spool)
+                    n = int(FIELDMAP.fullmatch(name)["n"])
+                    self.fieldmap[n] = image
+                    self.site = (parsed.site, parsed.sample)
+            elif name.lower() != "dti.bvecs_image":
+                unknown[f"{parsed.folder}/{name}"] += 1
+            return
         if kind.key == "T1w" and parsed.run > 1 and \
                 parsed.site in HIRES_SITES:
             lg.warning(f"{path.name}: {member.name}: {parsed.site} "
@@ -688,6 +925,11 @@ class Session:
         scan = self.scans.setdefault((kind.key, parsed.run),
                                      Scan(parsed, kind))
         ext = image_ext(name)
+        if kind.key == "dti":
+            if ext is not None:
+                self.dwi[parsed.run] = ext
+            if not ctx.wants("dti"):
+                return
         if ext is not None:
             candidate = Candidate(member.name, ext,
                                   preferred(parsed.folder, name, ext))
@@ -800,6 +1042,13 @@ class Session:
                     / kind.datatype / kind.name(m.sub, m.ses, run))
             image = scan.chosen(scan.images, path)
             dst = Path(f"{stem}{image.ext}")
+            gradients, volumes, error = {}, None, None
+            if kind.datatype == "dwi":
+                # (before the spooled image is moved)
+                try:
+                    gradients, volumes = self.gradients(scan, image, path)
+                except Exception as e:
+                    error = f"{type(e).__name__}: {e}"
             if image.error is not None:
                 yield Fail(f"{PurePosixPath(image.name).name}: cannot be "
                            f"spooled ({image.error})", name=dst.name,
@@ -816,15 +1065,162 @@ class Session:
                            tag=kind.key)
             elif image.spool is not None or ctx.accepts("data"):
                 # (not spooled: it is there, and the action skips it)
-                yield Action(path, dst, partial(place, image.spool),
-                             input="path", kind="data", tag=kind.key)
+                action = partial(place, image.spool)
+                if volumes is not None and image.spool is not None:
+                    action = partial(write_volumes, image.spool, 0, volumes)
+                yield Action(path, dst, action, input="path", kind="data",
+                             tag=kind.key)
             yield from sidecar_actions(ctx, path, scan, stem, dst, image,
                                        notes)
-            for ext, candidates in sorted(scan.gradients.items()):
-                table = scan.chosen(candidates, path)
-                yield Action(path, f"{stem}{ext}",
-                             partial(write_bytes, table.data),
+            if error is not None:
+                yield Fail(f"{image.name}: gradient table: {error}",
+                           name=f"{stem.name}.bvec", tag=kind.key)
+            for ext, data in gradients.items():
+                yield Action(path, f"{stem}{ext}", partial(write_bytes, data),
                              tag=kind.key)
+        if self.fieldmap:
+            yield from self.fieldmap_actions(ctx, path)
+
+    def fieldmap_actions(self, ctx: RoastContext, path: Path
+                         ) -> Iterator[Action]:
+        """
+        Convert the field map of the DWI of the session.
+
+        Parameters
+        ----------
+        ctx : RoastContext
+            Context of the roast
+        path : Path
+            Tarball
+
+        Yields
+        ------
+        Action
+            The magnitude image of each echo, the phase difference, and
+            their sidecars; nothing (a warning) if the images are not
+            those of a field map
+        """
+        sub, ses = self.key
+        folder = ctx.layout.raw / f"sub-{sub}" / f"ses-{ses}"
+        stem = folder / "fmap" / f"sub-{sub}_ses-{ses}"
+        error = next((i.error for i in self.fieldmap.values() if i.error),
+                     None)
+        if error is not None:
+            yield Fail(f"field map: cannot be spooled ({error})",
+                       name=f"{stem.name}_phasediff.nii.gz", tag="fmap")
+            return
+        try:
+            shapes = {n: read_header(image).get_data_shape()
+                      for n, image in sorted(self.fieldmap.items())}
+        except Exception as e:
+            yield Fail(f"field map: {type(e).__name__}: {e}",
+                       name=f"{stem.name}_phasediff.nii.gz", tag="fmap")
+            return
+        grid = shapes.get(1, ())[:3]
+        if shapes != {1: (*grid, 2), 2: grid}:
+            lg.warning(f"{path.name}: sub-{sub} ses-{ses}: not the two "
+                       f"magnitudes and the phase difference of a field "
+                       f"map (shapes {list(shapes.values())}): skipped")
+            return
+        magnitude, phase = self.fieldmap[1], self.fieldmap[2]
+        for i in (0, 1):
+            yield Action(path, f"{stem}_magnitude{i + 1}{magnitude.ext}",
+                         partial(write_volumes, magnitude.spool, i, i + 1,
+                                 squeeze=True),
+                         input="path", kind="data", tag="fmap")
+        yield Action(path, f"{stem}_phasediff{phase.ext}",
+                     partial(place, phase.spool), input="path", kind="data",
+                     tag="fmap")
+        if not ctx.accepts("sidecar"):
+            return
+        name = f"{stem.name}_phasediff.json"
+        try:
+            template = site_template(*self.site, "fieldmap.json",
+                                     ctx.resource)
+        except TemplateError as e:
+            yield Fail(f"field map: {e}", name=name, tag="fmap")
+            return
+        content, error = sidecars.read_template(
+            template, Path(f"{stem}_phasediff"), "fmap")
+        if error is not None:
+            yield error
+            return
+        for i, echo in enumerate(ECHO_TIMES):
+            yield WriteJSON({**content, "EchoTime": echo},
+                            f"{stem}_magnitude{i + 1}.json", src=template,
+                            tag="fmap")
+        dwi = KINDS["dti"]
+        yield WriteJSON({
+            **content,
+            "EchoTime1": ECHO_TIMES[0],
+            "EchoTime2": ECHO_TIMES[1],
+            "IntendedFor": [
+                f"bids::sub-{sub}/ses-{ses}/dwi/"
+                + dwi.name(sub, ses, run if len(self.dwi) > 1 else None)
+                + ext for run, ext in sorted(self.dwi.items())],
+        }, f"{stem}_phasediff.json", src=template, tag="fmap")
+
+    def gradients(self, scan: Scan, image: Candidate, path: Path
+                  ) -> tuple[dict[str, bytes], int | None]:
+        """
+        Return the gradient tables of a DWI, and the volumes they describe.
+
+        The tables are those of its folder, else of its session, else of
+        the tarball; a warning if there are none.
+
+        Parameters
+        ----------
+        scan : Scan
+            The scan
+        image : Candidate
+            Its image (not moved into place yet)
+        path : Path
+            Tarball
+
+        Returns
+        -------
+        tables : dict[str, bytes]
+            By extension
+        volumes : int | None
+            Number of (first) volumes to keep (None: all)
+
+        Raises
+        ------
+        ValueError, OSError, EOFError
+            If the tables do not have one entry per volume, or if they or
+            the header cannot be read
+        """
+        site = scan.member.site
+        tables = {ext: scan.chosen(candidates, path).data
+                  for ext, candidates in sorted(scan.gradients.items())}
+        if site in BVALS:
+            # (`.bval`: from the scan table, not from its folder)
+            tables = {**self.shared, **tables, ".bval": BVALS[site]}
+            if ".bvec" not in tables:
+                tables = {}
+        tables = tables or self.shared
+        header = None
+        if not tables and {"bval", "absolute"} <= set(self.tables):
+            header = read_header(image)
+            tables = {".bval": self.tables["bval"].strip() + b"\n",
+                      ".bvec": image_bvecs(self.tables["absolute"], header)}
+        if not tables:
+            lg.warning(f"{path.name}: {image.name}: no gradient table "
+                       f"(.bval, .bvec)")
+            return {}, None
+        shape = (header or read_header(image)).get_data_shape()
+        volumes = shape[3] if len(shape) > 3 else 1
+        counts = {ext: np.loadtxt(io.BytesIO(data), ndmin=2).shape
+                  for ext, data in tables.items()}
+        keep = None
+        if site in DERIVED_VOLUME and \
+                counts.get(".bval") == (1, volumes - 1):
+            keep = volumes = volumes - 1
+        for ext, rows in ((".bval", 1), (".bvec", 3)):
+            if counts.get(ext) != (rows, volumes):
+                raise ValueError(f"{ext} table of shape {counts.get(ext)}, "
+                                 f"expected {(rows, volumes)}")
+        return tables, keep
 
     def close(self) -> None:
         """Remove the spooled files that were not moved into place."""

@@ -31,7 +31,7 @@ ABIDE-1/
         phenotype/{adir,ados,ados_gotham,srs,vineland,wisc_iv}.{tsv,json}
         sub-{05d}/anat/sub-{05d}_T1w.{nii.gz,json}
         sub-{05d}/anat/sub-{05d}_acq-hires_T2w.{nii.gz,json}   (UCLA)
-        sub-{05d}/func/sub-{05d}_task-rest_bold.{nii.gz,json}
+        sub-{05d}/func/sub-{05d}_task-rest[_run-<n>]_bold.{nii.gz,json}
     derivatives/abide-freesurfer/   (xnat, keys `fs`, `fs-all`)
         atlas-*_dseg.tsv
         sourcedata/sub-{05d}/{mri,surf,label,...}/   (unpacked)
@@ -41,7 +41,12 @@ With `--layout flat`, the content of `rawbids/` is in `ABIDE-1/` itself.
 The participants table is written complete (every subject of the CSV
 files) to `.brainspresso/orig/` and trimmed to the subjects on disk.
 
-Each gzip archive is decompressed once per run: a NITRC tarball (or a
+Runs: a subject of OHSU with several resting-state scans (`rest_1`,
+`rest_2`, `rest_3`) has `run-<n>` on every one of them, a subject with a
+single one has no run entity (as in ABIDE-II).
+
+Each gzip archive is decompressed once per run (twice for OHSU, whose
+runs are listed first: names depend on them): a NITRC tarball (or a
 site folder of the bucket copy) is one shard, which reads its members
 lazily, in archive order, and extracts each selected one when it is
 reached; an XNAT subject (one small archive per scan) is one shard. The
@@ -55,7 +60,7 @@ from contextlib import nullcontext
 from functools import partial
 from logging import getLogger
 from pathlib import Path, PurePosixPath
-from typing import Callable, Iterator
+from typing import Callable, Collection, Iterable, Iterator
 
 from brainspresso.actions import Action, CopyBytes, Fail, WriteJSON
 from brainspresso.actions.archive import ExtractMember
@@ -140,6 +145,9 @@ FS_KEYS = ("fs", "fs-all")
 #: ("Matched Bandwidth HiRes"), so `acq-hires_T2w` (owner decision)
 HIRES_SITES = ("UCLA",)
 
+#: Sites with several resting-state scans per subject
+MULTIRUN_SITES = ("OHSU",)
+
 
 # ----------------------------------------------------------------------
 #   Options of the roasters
@@ -192,7 +200,15 @@ def roast_meta(ctx: RoastContext, csvs: list[Path],
                                 PHENOTYPES)
 
 
-def scan_name(site: str, mod: str, number: int
+def in_sites(site: str, sites: tuple[str, ...]) -> bool:
+    """Whether a site name, in the spelling of the data, is in `sites`."""
+    try:
+        return parse_site(site)[0] in sites
+    except TemplateError:
+        return False
+
+
+def scan_name(site: str, mod: str, number: int, runs: Collection[int] = ()
               ) -> tuple[str, str, str, str] | None:
     """
     BIDS name of a scan.
@@ -205,6 +221,9 @@ def scan_name(site: str, mod: str, number: int
         Kind of scan
     number : int
         Its number (`anat_2`: 2)
+    runs : collection[int]
+        Numbers of all the resting-state scans of the subject
+        (`MULTIRUN_SITES`)
 
     Returns
     -------
@@ -214,13 +233,11 @@ def scan_name(site: str, mod: str, number: int
     """
     if mod == "anat" and number == 1:
         return "T1w", "anat", "T1w", "T1w.json"
-    if mod == "anat" and number == 2:
-        try:
-            hires = parse_site(site)[0] in HIRES_SITES
-        except TemplateError:
-            hires = False
-        if hires:
-            return "T2w", "anat", "acq-hires_T2w", "acq-hires_T2w.json"
+    if mod == "anat" and number == 2 and in_sites(site, HIRES_SITES):
+        return "T2w", "anat", "acq-hires_T2w", "acq-hires_T2w.json"
+    if mod == "rest" and in_sites(site, MULTIRUN_SITES):
+        run = f"run-{number}_" if len(set(runs)) > 1 else ""
+        return "rest", "func", f"task-rest_{run}bold", "bold.json"
     if mod == "rest" and number == 1:
         return "rest", "func", "task-rest_bold", "bold.json"
     return None
@@ -435,6 +452,37 @@ def iter_members(path: Path, tar: archives.Reader | None) -> Iterator[tuple]:
                member.open)
 
 
+def rest_runs(path: Path) -> dict[str, set[int]]:
+    """
+    List the resting-state scans of an archive of `MULTIRUN_SITES`.
+
+    Parameters
+    ----------
+    path : Path
+        Tarball, or site folder of `RawData/`
+
+    Returns
+    -------
+    dict[str, set[int]]
+        `{subject: numbers}`, of every subject (names do not depend on
+        the selection); empty for the other sites (not read)
+
+    Raises
+    ------
+    roast.archives.ArchiveError
+        If the tarball cannot be read
+    """
+    runs: dict[str, set[int]] = {}
+    if not in_sites(path.name.split(".")[0], MULTIRUN_SITES):
+        return runs
+    with open_source(path) as tar:
+        for name, _, _ in iter_members(path, tar):
+            parsed = parse_member(name)
+            if parsed is not None and parsed[2] == "rest":
+                runs.setdefault(parsed[1], set()).add(parsed[3])
+    return runs
+
+
 def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     """
     Convert the scans of one tarball or `RawData/` site folder (a shard).
@@ -460,6 +508,7 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     """
     seen = set()
     try:
+        runs = rest_runs(path) if ctx.wants("rest") else {}
         with open_source(path) as tar:
             for name, extract, open_image in iter_members(path, tar):
                 parsed = parse_member(name)
@@ -468,7 +517,7 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 site, sub, mod, number, ext = parsed
                 # (every subject is reported, before anything prunes it)
                 kept = ctx.keeps_subject(sub)
-                scan = scan_name(site, mod, number)
+                scan = scan_name(site, mod, number, runs.get(sub, ()))
                 if scan is None:
                     lg.warning(f"{path.name}: {name}: no BIDS name for "
                                f"{mod}_{number}: skipped")
@@ -675,7 +724,16 @@ def scan_archives(folder: Path) -> list[Path]:
             if not is_freesurfer(a)]
 
 
-def xnat_scan(site: str, archive: Path) -> tuple | None:
+def xnat_runs(archives_: Iterable[Path]) -> set[int]:
+    """Numbers of the resting-state scans among the archives."""
+    matches = (SCAN_ID.fullmatch(a.name[:-len(".tar.gz")])
+               for a in archives_)
+    return {int(m["n"] or 1) for m in matches
+            if m and m["mod"].lower() == "rest"}
+
+
+def xnat_scan(site: str, archive: Path,
+              runs: Collection[int] = ()) -> tuple | None:
     """
     BIDS name of the scan of an archive (`<scan id>.tar.gz`).
 
@@ -685,6 +743,8 @@ def xnat_scan(site: str, archive: Path) -> tuple | None:
         Site name, in the spelling of the data
     archive : Path
         The archive
+    runs : collection[int]
+        Numbers of the resting-state scans of the subject
 
     Returns
     -------
@@ -700,7 +760,8 @@ def xnat_scan(site: str, archive: Path) -> tuple | None:
     number = int(match["n"] or 1)
     if mod in ("hires", "anat_hires"):
         mod, number = "anat", 2
-    scan = scan_name(site, "rest" if mod == "rest" else "anat", number)
+    scan = scan_name(site, "rest" if mod == "rest" else "anat", number,
+                     runs)
     if scan is None:
         lg.warning(f"{archive}: no BIDS name for scan {stem!r}: skipped")
     return scan
@@ -726,10 +787,11 @@ def roast_xnat_subject(ctx: RoastContext, sub: str,
         Per wanted scan: its image, then its sidecar
     """
     seen = set()
+    runs = xnat_runs(a for f in folders for a in scan_archives(f))
     for folder in folders:
         site = folder_site(folder)
         for archive in scan_archives(folder):
-            scan = xnat_scan(site, archive)
+            scan = xnat_scan(site, archive, runs)
             if scan is None:
                 continue
             if not ctx.wants(scan[0]) or scan[2] in seen:

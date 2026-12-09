@@ -19,6 +19,7 @@ lg = getLogger(__name__)
 DATA = "ADHD200/RawData"
 PROC = "ADHD200/Outputs"
 SURF = "ADHD200/surfaces"
+BIDS = "RawDataBIDS"    # (relative to ADHD200/)
 
 PROC_KEYS = (
     "cpa", "denoise", "fmriprep", "mindboggle", "mriqc",
@@ -37,6 +38,11 @@ class S3(FCP):
     * phenotypes (`RawData/*.csv`), FreeSurfer (`surfaces/freesurfer/`,
       as `freesurfer-<version>/<sub>/`) and pipeline outputs
       (`Outputs/<pipeline>/`) go to `sourcedata/`;
+    * so do the phenotypes that only the site folders have
+      (`RawData/<site>/*.csv`, as `<site>/*.csv`: WashU, some test
+      releases), and the tables and sidecars of the BIDS copy
+      (`RawDataBIDS/<site>/`, key `meta`: the only phenotypes of Peking_2
+      and Peking_3, and the scan parameters of every site);
     * `sourcedata/sub2site.json` maps subjects to sites.
 
     Per-run options: `site`, `exclude_site`, `bidsify`.
@@ -81,6 +87,18 @@ class S3(FCP):
                 parts = e.relpath.parts[1:]
                 if len(parts) == 1 and parts[0].endswith(".csv"):
                     out.append(self._local(e, parts[0]))
+                elif len(parts) == 2 and parts[1].endswith(".csv") and \
+                        self.keep_site(parts[0]):
+                    out.append(self._local(e, "/".join(parts)))
+            for e in self.entries(f"{BIDS}/"):
+                parts = e.relpath.parts[1:]
+                if len(parts) < 2 or not self.keep_site(parts[0]) or \
+                        parts[-1].split(".")[-1] not in ("tsv", "json"):
+                    continue
+                if parts[1].startswith("sub-") and \
+                        not keep_sub(parts[1][4:], parts[0]):
+                    continue
+                out.append(self._local(e, "/".join([BIDS, *parts])))
 
         if wants("raw"):
             for e in raw_entries:

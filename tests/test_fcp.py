@@ -42,6 +42,13 @@ KEYS = [
     f"{P}/CORR/RawData/IBA_TRT/0027223/session_1/anat_1/anat.nii.gz",
     # ADHD-200
     f"{P}/ADHD200/RawData/Brown_phenotypic.csv",
+    f"{P}/ADHD200/RawData/Brown/Brown_TestRelease_phenotypic.csv",
+    f"{P}/ADHD200/RawData/KKI/KKI_phenotypic.csv",
+    f"{P}/ADHD200/RawDataBIDS/Brown/participants.tsv",
+    f"{P}/ADHD200/RawDataBIDS/Brown/T1w.json",
+    f"{P}/ADHD200/RawDataBIDS/Brown/sub-0026001/ses-1/anat/"
+    "sub-0026001_ses-1_T1w.nii.gz",
+    f"{P}/ADHD200/RawDataBIDS/KKI/participants.tsv",
     f"{P}/ADHD200/RawData/Brown/0026001/session_1/anat_1/mprage.nii.gz",
     f"{P}/ADHD200/RawData/Brown/0026001/session_1/rest_1/rest.nii.gz",
     f"{P}/ADHD200/RawData/KKI/1018959/session_1/anat_1/mprage.nii.gz",
@@ -228,6 +235,12 @@ def test_adhd200_harvest_s3(tmp_path, layout):
         raw / "sub-0026001/ses-1/anat/sub-0026001_ses-1_T1w.nii.gz",
         "ADHD200/RawData/Brown/0026001/session_1/anat_1/mprage.nii.gz",
     )
-    assert "Brown_phenotypic.csv" in files(root / "sourcedata")
+    # (the tables of the other sites and the images of the BIDS copy are
+    # not downloaded)
+    assert files(root / "sourcedata") == {
+        "sub2site.json", "Brown_phenotypic.csv",
+        "Brown/Brown_TestRelease_phenotypic.csv",
+        "RawDataBIDS/Brown/participants.tsv",
+        "RawDataBIDS/Brown/T1w.json"}
     sub2site = json.loads((root / "sourcedata/sub2site.json").read_text())
     assert sub2site == {"0026001": "Brown", "1018959": "KKI"}

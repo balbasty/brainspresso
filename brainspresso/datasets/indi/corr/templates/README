@@ -1,60 +1,47 @@
-# Autism Brain Imaging Data Exchange II (ABIDE-II)
+# CoRR: Consortium for Reliability and Reproducibility
 
-The establishment of ABIDE I demonstrated the feasibility and utility of
-aggregating MRI data across sites. However, the complexity of the connectome,
-along with the substantial heterogeneity of Autism Spectrum Disorder (ASD) and
-initial results from ABIDE I data analyses underscore the need for even larger
-and better-characterized samples. Accordingly, with support of an award from
-the National Institute of Mental Health (R21MH107045), ABIDE II was established
-to further promote discovery science on the brain connectome in ASD. To date,
-ABIDE II has aggregated over 1000 additional datasets with greater phenotypic
-characterization, particularly in regard to measures of core ASD and associated
-symptoms. In addition, two collections include longitudinal samples of data
-collected from 38 individuals at two time points (1-4 year interval). To date,
-ABIDE II involves 19 sites - ten charter institutions and seven new members -
-overall donating 1114 datasets from 521 individuals with ASD and 593 controls
-(age range: 5-64 years). These data have been openly released to the scientific
-community on June 2016. In accordance with HIPAA guidelines and 1000 Functional
-Connectomes Project / INDI protocols, all datasets are anonymous, with no
-protected health information included.
+https://fcon_1000.projects.nitrc.org/indi/CoRR/html/index.html
 
-## ABIDE II Credits
+CoRR aggregates test-retest MRI from 35 samples of 18 international sites:
+more than 1,600 participants, scanned two or more times, to establish the
+reliability and reproducibility of resting-state functional connectivity and
+of other imaging measures. Most samples have an anatomical and one or more
+resting-state functional scans per session; some also have diffusion, perfusion
+or task scans. Retests were acquired within a session, between sessions, or
+both (`retest_design` in `phenotype/visits.tsv`).
 
-* Project Directors
-    - Adriana Di Martino [1,4]
-    - Michael P Milham [2,3]
-* Coordination
-    - Adriana Di Martino [1,5]
-* Phenotypic Data Aggregation and Organization
-    - Bosi Chen [1]
-    - Tanmay Nath [1]
-    - Adriana Di Martino [1,4]
-* Imaging Data Aggregation and Organization
-    - David O'Connor [2,3]
-    - Michael P Milham [2,3]
-* Website Organization
-    - Tanmay Nath [1]
-    - Bosi Chen [1]
-    - Adriana Di Martino [1,4]
-    - Michael P Milham [2,3]
-* Special thanks to
-    - F. Xavier Castellanos [1,4] for his advisory role and naming of the
-     ABIDE consortium, as well as his continued support for FCP/INDI efforts.
-* Affilitions:
-  1. Affiliation at ABIDE II Release:
-      Autism Spectrum Disorder Research and Clinical Program at the Child Study Center,
-      New York University Langone Medical Center, New York, New York, United States of America.
-  2. Center for Biomedical Imaging and Neuromodulation at the Nathan S. Kline Institute for Psychiatric Research, Orangeburg, New York, United States of America.
-  3. Center for the Developing Brain, at the Child Mind Institute, New York, New York, United States of America.
-  4. Current affiliation: Autism Center, at the Child Mind Institute, New York, New York, United States of America.
+Data usage is unrestricted for non-commercial research purposes, consistent
+with the policies of the 1000 Functional Connectomes Project. Cite Zuo et al.
+(2014), doi:10.1038/sdata.2014.49, and the paper of each sample used.
 
-## ABIDE II Funding Acknowledgements
+## Conversion
 
-Primary support for the work by Adriana Di Martino and her team was provided
-by the National Institute of Mental Health (NIMH 5R21MH107045).
-
-Primary support for the work by Michael P. Milham and his team provided by
-the National Institute of Mental Health (NIMH 5R21MH107045; Nathan S.
-Kline Institute of Psychiatric Research). Additional Support was provided
-by gifts from Joseph P. Healey, Phyllis Green and Randolph Cowen to the
-Child Mind Institute.
+* Subjects keep their CoRR identifier without leading zeros (`0003001` is
+  `sub-3001`; NKI_2 uses its `A000...` identifiers). Sessions are those of the
+  archives (`session_<n>` is `ses-<n>`).
+* The phenotype files list visits (`Baseline`, `Retest_<n>`), which are not
+  always sessions: some samples retested within a session. Every visit is in
+  `phenotype/visits.tsv`; `participants.tsv` keeps the baseline.
+* The codes of the phenotype files are spelt out (they were checked against
+  the BIDS copy of the INDI bucket). The sex codes of NKI_2 are not documented:
+  its `sex` is `n/a`. DC has no phenotype file.
+* Sidecars come from the protocol printouts of each sample, checked against
+  each image (slice spacing, repetition time, slice timing). A sidecar that
+  does not fit its image only describes the scanner. Samples without a
+  printout (UWM) have no sidecar but for functional images, whose task and
+  repetition time (from the image header) are written.
+* SWU_4: where a diffusion folder has both `dti.nii.gz` and
+  `dti_flipped.nii.gz` (35 sessions), the flipped one is used: the other is
+  upside down (it matches neither the other subjects nor its gradient table).
+* MPG (7 T): the MP2RAGE is written as its BIDS images (`T1map`, in ms as
+  distributed; `UNIT1`; both inversions, magnitude and phase). Its field maps
+  are not converted: their echo times are not documented.
+* NKI: the task scans take the labels of NKI-RS (`CHECKERBOARD`, `BREATHHOLD`,
+  `EYEMOVEMENT`) and the sidecar of the resting-state scan with the same TR.
+* IBA_TRT: the MSIT runs have an `events.tsv` made from `behavior.txt` (one
+  trial per volume).
+* HNU_1: the ASL series and the CBF map were computed by the scanner: they are
+  in `derivatives/corr-scanner/`. The order of the two volumes of the ASL
+  series and the labeling parameters are not documented.
+* Not converted: the pCASL scans of NKI_2 and the physiological recordings of
+  Utah (their parameters and timing are not documented).

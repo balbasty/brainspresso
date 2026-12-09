@@ -22,17 +22,20 @@ also acquired diffusion imaging and perfusion data.
 
 </div>
 
-!!! note "Harvest only"
-
-    brainspresso downloads CoRR but does not yet convert it to BIDS. The files
-    are saved in `CoRR/sourcedata/` as distributed.
-
 ## Contents
 
 | Key | Files |
 |-----|-------|
-| `raw` | The images of each site, sample, subject and session (`sourcedata/RawData/`) |
-| `meta` | The phenotype tables |
+| `T1w` | `sub-<label>/ses-<n>/anat/*_T1w.nii.gz` |
+| `mp2rage` | `anat/*_inv-<1,2>_part-<mag,phase>_MP2RAGE`, `*_UNIT1`, `*_T1map` (MPG, 7 T) |
+| `rest` | `func/*_task-rest[_acq-<x>][_run-<n>]_bold.nii.gz` |
+| `task` | `func/*_task-<CHECKERBOARD,BREATHHOLD,EYEMOVEMENT>_acq-<TR>_bold` (NKI), `*_task-msit_bold` and its `events.tsv` (IBA) |
+| `dwi` | `dwi/*_dwi.nii.gz`, with `bval`/`bvec` |
+| `fmap` | `fmap/*_{magnitude1,magnitude2,phasediff}` (Utah_2) |
+| `perf` | `derivatives/corr-scanner/`: the ASL series and CBF map computed by the scanner (HNU_1) |
+| `meta`, `pheno` | `participants.tsv`; `phenotype/visits.tsv` |
+
+On harvest, the keys are `raw` and `meta`.
 
 `--site` selects sites by name (`BNU`, `HNU`, `NKI`, ...). Subjects can be
 given with or without their leading zeros (`3001` or `0003001`).
@@ -43,12 +46,31 @@ The images are on the public INDI bucket (the default, no login). The
 original per-site tarballs are on NITRC (`--source nitrc`), which needs a
 NITRC account.
 
+## Conversion
+
+* Subjects keep their CoRR identifier without leading zeros (`0003001` is
+  `sub-3001`); sessions are those of the archives. A session with several scans
+  of one name has `run-<n>` on all of them.
+* The phenotype files list visits (baseline and retests), which are not always
+  sessions: some samples retested within a session. All of them are in
+  `phenotype/visits.tsv`, the baseline in `participants.tsv`. Codes are spelt
+  out (checked against the BIDS copy of the bucket).
+* Sidecars come from the protocol printouts of each sample, and are checked
+  against each image (slice spacing, repetition time, slice timing). A sidecar
+  that does not fit its image only describes the scanner.
+* SWU_4: where a diffusion folder has both `dti.nii.gz` and `dti_flipped.nii.gz`
+  (35 sessions), the flipped one is used: `dti.nii.gz` is upside down there.
+* Not converted: the field maps of MPG (no echo times), the pCASL scans of
+  NKI_2 and the physiological recordings of Utah (their parameters and timing
+  are not documented).
+
 ## Examples
 
 ```shell
 bx corr info
 bx corr harvest /data --site BNU HNU --dry-run
 bx corr harvest /data --source nitrc --keys meta
+bx corr roast /data --keys T1w rest dwi
 ```
 
 ## License

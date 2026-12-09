@@ -16,7 +16,7 @@ Sample has a category of its own. `bx <dataset> info` shows the category.
 * **Ported datasets** ([ABIDE-I](abide1.md), [ABIDE-II](abide2.md),
   [ADHD-200](adhd200.md), [COBRE](cobre.md)) are distributed as archives (or
   images) and tables, and converted to BIDS by code specific to each dataset.
-  [CoRR](corr.md) is in the same group, but is only harvested for now. The collections of [PRIME-DE](prime/index.md), the
+  [CoRR](corr.md) is in the same group. The collections of [PRIME-DE](prime/index.md), the
   non-human primate resource of INDI, are archives too: one dataset per
   collection (`bx prime-<site>`), and `bx prime` for all of them.
 * **Hosted projects** ([ACPI](acpi.md), [FCON1000](fcon1000.md),

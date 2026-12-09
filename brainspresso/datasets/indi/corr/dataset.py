@@ -1,10 +1,14 @@
 """`bx corr`: Consortium for Reliability and Reproducibility."""
+from pathlib import Path
+
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.corr.harvest import (
     DEFAULTS,
     LABELS,
     sources,
 )
+from brainspresso.datasets.indi.corr.roaster import KEYS as ROAST_ALIASES
+from brainspresso.datasets.indi.corr.roaster import roast_corr
 
 HELP = """
 CoRR dataset (controls)
@@ -34,6 +38,14 @@ class CoRR(Dataset):
     subject_width = 0           # host `0003001` <-> BIDS `3001`
     site_names = SITES
     credentials = "login"
+    template_dir = Path(__file__).parent / "templates"
+    roaster = staticmethod(roast_corr)
+
+    def keys_for(self, command):
+        """Roast keys: those of the roaster."""
+        if command == "roast":
+            return KeySpec(ROAST_ALIASES)
+        return self.keys
 
     @property
     def defaults(self):

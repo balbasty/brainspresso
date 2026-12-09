@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tarfile
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -39,6 +40,7 @@ from brainspresso.roast.policy import SEEN
 from brainspresso.roast.sidecars import template_config
 from brainspresso.utils.archive import (
     FolderArchive,
+    NestedZipArchive,
     TarArchive,
     is_unsafe,
     member_path,
@@ -717,3 +719,34 @@ def test_bullitt_signs_the_templates_it_copies(tmp_path, monkeypatch):
     assert again(json="no") == ["001"]
     (src / "T2w.json").write_text('{"Changed": 2}')
     assert again(json="no") == []
+
+
+def test_nested_zip_archive(tmp_path):
+    """A zip inside a tarball (ABIDE-I FreeSurfer): its members are those
+    of the zip; a tarball without a zip is read as it is"""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        z.writestr("fs/mri/norm.mgz", b"norm")
+        z.writestr("fs/surf/lh.white", b"white")
+    path = tmp_path / "x-fs.tar.gz"
+    with tarfile.open(path, "w:gz") as tar:
+        for name, data in (("x-fs/qa/orig.png", b"png"),
+                           ("x-fs/out/files/fs.zip", buffer.getvalue())):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    with NestedZipArchive(path) as archive:
+        assert archive.getnames() == ["fs/mri/norm.mgz", "fs/surf/lh.white"]
+        member = archive.getmembers()[1]
+        assert member.isfile()
+        with archive.extractfile(member) as f:
+            assert f.read() == b"white"
+        tmp = archive.tmp
+    assert not tmp.exists()
+    plain = tmp_path / "plain.tar.gz"
+    with tarfile.open(plain, "w:gz") as tar:
+        info = tarfile.TarInfo("a/b.txt")
+        info.size = 1
+        tar.addfile(info, io.BytesIO(b"b"))
+    with NestedZipArchive(plain) as archive:
+        assert archive.getnames() == ["a/b.txt"]

@@ -96,7 +96,7 @@ from brainspresso.roast.helpers import (
     named_keys,
 )
 from brainspresso.roast.run import python_api
-from brainspresso.utils.archive import TarArchive
+from brainspresso.utils.archive import NestedZipArchive, TarArchive
 from brainspresso.utils.path import sorted_paths
 
 lg = getLogger(__name__)
@@ -922,12 +922,15 @@ def roast_freesurfer(ctx: RoastContext, sub: str,
         The unpacking (`staging`), then the converted files
     """
     label = f"{archive.parent.name}/{archive.name}"
+    # (the tree is in a zip of the assessor, `.../fs/files/fs.zip`, whose
+    # root, `fs/`, does not name the subject)
     yield from tree_actions(
         ctx, archive, fs_source(ctx, sub),
         ctx.layout.derivative(FS_NAME).root / f"sub-{sub}",
         [f"bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz"],
-        relpath=FreeSurferTree(label, sub).relpath,
-        everything=ctx.wants("fs-all"), label=label)
+        relpath=FreeSurferTree(label).relpath,
+        everything=ctx.wants("fs-all"), label=label,
+        opener=NestedZipArchive)
 
 
 #: Roaster of each source

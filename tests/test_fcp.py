@@ -59,6 +59,10 @@ KEYS = [
     f"{P}/ADHD200/RawData/Brown/0026001/session_1/anat_1/mprage.nii.gz",
     f"{P}/ADHD200/RawData/Brown/0026001/session_1/rest_1/rest.nii.gz",
     f"{P}/ADHD200/RawData/KKI/1018959/session_1/anat_1/mprage.nii.gz",
+    f"{P}/ADHD200/Outputs/mriqc/sub-0026001/ses-1/anat/"
+    "sub-0026001_ses-1_T1w.json",
+    f"{P}/ADHD200/Outputs/fmriprep/sub-0026001/ses-1/anat/"
+    "sub-0026001_ses-1_desc-brain_mask.nii.gz",
 ]
 OBJECTS = {k: blob(k) for k in KEYS}
 #: An object that is a page of the server (an S3 error, saved as the
@@ -277,3 +281,12 @@ def test_adhd200_harvest_s3(tmp_path, layout):
         "RawDataBIDS/Brown/T1w.json"}
     sub2site = json.loads((root / "sourcedata/sub2site.json").read_text())
     assert sub2site == {"0026001": "Brown", "1018959": "KKI"}
+
+
+def test_adhd200_harvest_mriqc_alone(tmp_path):
+    # mriqc is not under `proc`; only the wanted pipeline is listed
+    bx("adhd200", "harvest", tmp_path, "--keys", "mriqc", "--jobs", 2)
+    root = tmp_path / "ADHD-200"
+    assert files(root / "sourcedata") == {
+        "sub2site.json",
+        "mriqc/sub-0026001/ses-1/anat/sub-0026001_ses-1_T1w.json"}

@@ -4,6 +4,7 @@ local fake of s3://fcp-indi, and the generic pieces they rely on (BIDS
 entity order, metadata repair, inline entries, derivative filters).
 """
 import asyncio
+import gzip
 import hashlib
 import importlib
 import json
@@ -59,7 +60,9 @@ P = "data/Projects"
 
 
 def blob(key: str) -> bytes:
-    return hashlib.sha256(key.encode()).digest() * 4
+    data = hashlib.sha256(key.encode()).digest() * 4
+    # (a `.gz` object is a gzip stream: harvest checks it ends)
+    return gzip.compress(data, mtime=0) if key.endswith(".gz") else data
 
 
 def tsv(*rows) -> bytes:

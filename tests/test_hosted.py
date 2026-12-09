@@ -7,6 +7,7 @@ Images are placed directly; metadata goes to `sourcedata/<folder>/`
 under its remote path and is roasted into the dataset; fill-in sidecar
 templates add the keys that hosted sidecars lack.
 """
+import gzip
 import json
 import os
 import re
@@ -967,6 +968,17 @@ INDI.update({
     f"{P}/RocklandSample/RawDataBIDSLatest/sub-A0001/ses-BAS1/anat/"
     f"sub-A0001_ses-BAS1_T1w.nii.gz": b"\x0b" * 32,
 })
+
+
+def _gzip_images(*objects: dict) -> None:
+    """Serve `.gz` objects as gzip streams (harvest checks they end)."""
+    for found in objects:
+        for key, data in found.items():
+            if key.endswith(".gz") and not data.startswith(b"\x1f\x8b"):
+                found[key] = gzip.compress(data, mtime=0)
+
+
+_gzip_images(ON, ON_OBJECTS, INDI)
 
 
 def test_phasediff_of_a_remapped_subject(tmp_path, templates):

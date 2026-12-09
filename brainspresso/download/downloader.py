@@ -6,6 +6,7 @@ import os.path as op
 import random
 import re
 import time
+import zlib
 from enum import Enum as _Enum
 from functools import partial
 from logging import getLogger
@@ -599,6 +600,15 @@ class Downloader:
                 yield {'checksum': '-'}
 
         # File has been renamed to its final name
+        if str(self.dst).lower().endswith(GZIP_SUFFIXES):
+            complete = await run_async(gzip_complete, self.dst)
+            if not complete:
+                # Truncated as served (its size and checksum agree with
+                # the server): kept, reported (`collect_truncated`)
+                lg.warning(f'{self.dst!s}: its gzip stream is truncated or '
+                           f'corrupt (as on the server)')
+                yield {'truncated': True,
+                       'message': 'truncated or corrupt on the server'}
         mtime = self._mtime
         if mtime is not None:
             yield {'status': 'setting mtime'}
@@ -607,6 +617,53 @@ class Downloader:
             await run_async(os.utime, dst, times)
 
         yield {'status': 'done'}
+
+
+#: Downloads whose gzip stream is checked (`gzip_complete`)
+GZIP_SUFFIXES = (".gz", ".tgz")
+
+
+def gzip_complete(path, chunk: int = 1 << 22) -> bool:
+    """
+    Tell whether a gzip file holds complete streams.
+
+    Some objects are truncated on the server itself (their size and
+    checksum agree with the listing): the stream stops before its end
+    marker. Every member (concatenated streams) is decompressed, nothing
+    is kept.
+
+    Parameters
+    ----------
+    path : path
+        The file
+    chunk : int
+        Bytes read at a time
+
+    Returns
+    -------
+    bool
+        False if the file is empty, a stream ends early or the data is
+        corrupted; True otherwise
+    """
+    decomp = None
+    try:
+        with open(path, "rb") as f:
+            while data := f.read(chunk):
+                while data:
+                    if decomp is not None and decomp.eof:
+                        # after a complete stream: another member, else
+                        # padding or garbage (ignored, as `gzip -t` does)
+                        if not data.startswith(b"\x1f\x8b"):
+                            return True
+                        decomp = None
+                    if decomp is None:
+                        decomp = zlib.decompressobj(wbits=31)
+                    decomp.decompress(data, 1 << 20)
+                    data = decomp.unused_data if decomp.eof \
+                        else decomp.unconsumed_tail
+    except (OSError, zlib.error):
+        return False
+    return decomp is not None and decomp.eof
 
 
 #: Bytes of a download kept to tell a page of the server from the file

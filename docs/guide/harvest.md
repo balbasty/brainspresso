@@ -151,6 +151,12 @@ Downloads are written to a partial file and renamed when complete, so an
 interrupted harvest leaves no truncated files. Running the same command again
 resumes the partial downloads.
 
+Some files are truncated on the server itself: their size and checksum
+agree with the listing, but the image cannot be read whole. Every
+downloaded `.gz` file is decompressed once to check that its stream ends.
+The files that do not are kept, and listed in a warning at the end of the
+harvest and in the log.
+
 ## Datasets hosted in BIDS
 
 OpenNeuro datasets and most INDI projects are already in BIDS on their host.

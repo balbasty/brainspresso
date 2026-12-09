@@ -34,7 +34,10 @@ from brainspresso.bids.layout import LayoutError
 from brainspresso.config import OUT, PATH, OptionInfo
 from brainspresso.datasets import options as opt
 from brainspresso.datasets.base import Dataset
-from brainspresso.download.manager import collect_failures
+from brainspresso.download.manager import (
+    collect_failures,
+    collect_truncated,
+)
 from brainspresso.errors import UsageError
 from brainspresso.sources.base import SourceUnavailable
 from brainspresso.sources.credentials import CredentialsError
@@ -319,9 +322,12 @@ def build_command(dataset: Dataset, command: str) -> Callable:
         # nothing is returned: cyclopts >= 4 prints what a command
         # returns, and the console script (`sys.exit(main())`) of
         # cyclopts 3 would print it and exit 1 (`execute` returns it)
-        with collect_failures() as failures:
+        with collect_failures() as failures, \
+                collect_truncated() as truncated:
             result = dataset.execute(command, *arguments, path=path,
                                      out=out, **groups)
+        if truncated:
+            report_truncated(truncated)
         if failures:
             print(f"Error: {len(failures)} download(s) failed",
                   file=sys.stderr)
@@ -337,6 +343,18 @@ def build_command(dataset: Dataset, command: str) -> Callable:
     run.__doc__ = _docstring(dataset, command)
     del run.__wrapped__
     return run
+
+
+def report_truncated(paths: list[str], shown: int = 20) -> None:
+    """Warn about the downloads that are truncated on the server."""
+    print(f"Warning: {len(paths)} downloaded file(s) are truncated or "
+          f"corrupt on the server (their gzip stream does not end); kept, "
+          f"they cannot be read whole:", file=sys.stderr)
+    for path in paths[:shown]:
+        print(f"  {path}", file=sys.stderr)
+    if len(paths) > shown:
+        print(f"  ... and {len(paths) - shown} more (see the log)",
+              file=sys.stderr)
 
 
 def missing_command(dataset: Dataset, command: str,

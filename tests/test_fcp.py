@@ -3,6 +3,7 @@ Harvesting from s3://fcp-indi (ABIDE-I, CoRR, ADHD-200) and roasting the
 result, against a local fake bucket.
 """
 import asyncio
+import gzip
 import hashlib
 import json
 import socket
@@ -21,7 +22,9 @@ P = "data/Projects"
 
 
 def blob(key: str) -> bytes:
-    return hashlib.sha256(key.encode()).digest() * 8
+    data = hashlib.sha256(key.encode()).digest() * 8
+    # (a `.gz` object is a gzip stream: harvest checks it ends)
+    return gzip.compress(data, mtime=0) if key.endswith(".gz") else data
 
 
 KEYS = [
@@ -70,6 +73,9 @@ KEYS = [
 OBJECTS = {k: blob(k) for k in KEYS}
 #: An object that is a page of the server (an S3 error, saved as the
 #: image by older harvests)
+#: An object truncated on the bucket (SIMON, SLIM): its gzip stream stops
+OBJECTS[f"{P}/ABIDE/RawData/Caltech/0051456/session_1/rest_1/rest.nii.gz"] \
+    = gzip.compress(bytes(range(256)) * 64)[:-20]
 OBJECTS[f"{P}/ABIDE/RawData/Olin/0050102/session_1/anat_1/mprage.nii.gz"] = (
     b'<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>NoSuchKey</Code>'
     b'<Message>The specified key does not exist.</Message></Error>')
@@ -185,6 +191,19 @@ def test_abide1_harvest_freesurfer_from_s3(tmp_path):
        "--site", "Caltech")
     assert "freesurfer-5.1/51456/mri/aseg.mgz" in files(
         tmp_path / "ABIDE-1" / "sourcedata")
+
+
+def test_truncated_download_is_kept_and_reported(tmp_path, capsys):
+    """An object truncated on the server (its gzip stream stops early)
+    is kept, and the harvest says so; it does not fail"""
+    bx("abide1", "harvest", tmp_path, "--source", "s3", "--keys", "raw",
+       "--sub", 51456)
+    src = tmp_path / "ABIDE-1" / "sourcedata"
+    rest = "RawData/Caltech/0051456/session_1/rest_1/rest.nii.gz"
+    assert rest in files(src)
+    err = capsys.readouterr().err
+    assert "1 downloaded file(s) are truncated or corrupt" in err
+    assert "rest.nii.gz" in err and "mprage" not in err
 
 
 def test_server_page_is_not_saved(tmp_path, capsys):

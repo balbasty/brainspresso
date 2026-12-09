@@ -581,7 +581,6 @@ def test_cli(tmp_path):
     ({"label": "Caltech_0051456-fs"}, ("fs", "fs-all")),
     ({"label": "Caltech_0051456_FS", "xsiType": "fs:fsData"},
      ("fs", "fs-all")),
-    ({"label": "Caltech_0051456-man_qa"}, ("qa-man",)),
     ({"label": "Caltech_0051456-min_proc"}, ("proc-min",)),
 ])
 def test_harvest_assessor_keys(record, keys):
@@ -591,6 +590,22 @@ def test_harvest_assessor_keys(record, keys):
     for key in keys:
         assert images.keep_assessor({}, {}, record, lambda k, key=key:
                                     k == key)
+
+
+@pytest.mark.parametrize("label, key", [
+    ("Caltech_0051456-man_qa", "qa-man"),
+    ("Caltech_0051456-pcp_qa", "qa-pcp")])
+def test_harvest_qa_not_from_xnat(label, key, caplog):
+    """NITRC-IR lists the QA assessors but does not serve them: skipped,
+    with one warning that names the bucket"""
+    record = {"label": label}
+    assert sources.assessor_keys(record) == (key,)
+    images = sources.XNATImages()
+    with caplog.at_level(logging.WARNING):
+        for _ in range(2):
+            assert not images.keep_assessor({}, {}, record,
+                                            lambda k: k == key)
+    assert caplog.text.count("--source s3") == 1
 
 
 @pytest.mark.parametrize("scan_id, key", [

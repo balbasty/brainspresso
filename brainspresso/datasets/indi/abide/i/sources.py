@@ -17,6 +17,8 @@ are only on xnat (`--source xnat`). s3 and nitrc are roasted by
 """
 from __future__ import annotations
 
+from logging import getLogger
+
 from brainspresso.datasets.indi.abide.i.roaster import (
     HIRES_SITES,
     SCAN_ID,
@@ -34,6 +36,8 @@ from brainspresso.sources.base import (
 from brainspresso.sources.fcp import FCP
 from brainspresso.sources.nitrc import NITRC
 from brainspresso.sources.xnat import XNAT
+
+lg = getLogger(__name__)
 
 PROJECT = "ABIDE"
 
@@ -76,11 +80,25 @@ class SitesOption:
 #   s3://fcp-indi
 # ----------------------------------------------------------------------
 
+#: Quality assessments on the bucket (NITRC-IR lists its QA assessors,
+#: but serves "not found" pages for them): the ratings of the manual QA
+#: are columns of the preprocessed phenotypes, the outputs of the QAP
+#: (PCP) are files of `Outputs/qap/`
+QA_MANUAL = "Phenotypic_V1_0b_preprocessed1.csv"
+QA_PCP = "Outputs/qap/"
+
+
 class S3(SitesOption, FCP):
-    """ABIDE-I raw data and phenotypes from s3://fcp-indi."""
+    """
+    ABIDE-I raw data, phenotypes and quality assessments (s3://fcp-indi).
+
+    The quality assessments (`qa-man`: `Phenotypic_V1_0b_preprocessed1.csv`,
+    whose `qc_*` columns are the ratings of the manual QA; `qa-pcp`:
+    `Outputs/qap/<run>/<id>/...`) are only on the bucket (`--source s3`).
+    """
 
     name = "s3"
-    provides = frozenset({"raw", "meta"})
+    provides = frozenset({"raw", "meta", "derivatives"})
     labels = LABELS
 
     def __init__(self, **kwargs):
@@ -96,8 +114,33 @@ class S3(SitesOption, FCP):
         if wants("raw"):
             out += [e for e in self.entries("RawData/")
                     if self.keep_raw(e, selection, wants)]
+        if wants("qa-man"):
+            out += [e for e in self.entries(QA_MANUAL)
+                    if e.path == QA_MANUAL]
+        if wants("qa-pcp"):
+            sites = self.subject_sites() if self.site else {}
+            out += [e for e in self.entries(QA_PCP)
+                    if self.keep_qap(e, selection, sites)]
         return out
 
+    def subject_sites(self) -> dict[str, str]:
+        """Site of each subject (`RawData/<Site>/<id>/`)."""
+        out = {}
+        for e in self.entries("RawData/"):
+            parts = e.relpath.parts[1:]
+            if len(parts) > 2:
+                out.setdefault(parts[1], _site(parts[0]))
+        return out
+
+    def keep_qap(self, entry: RemoteEntry, selection, sites: dict) -> bool:
+        """Whether to fetch a file of `Outputs/qap/` (a subject's)."""
+        # Outputs/qap/<run>/<id>/session_<n>/<scan>/<output>/<file>
+        parts = entry.relpath.parts[2:]
+        if len(parts) < 3 or not parts[1].isdigit():
+            return False                # (crash files, configurations)
+        if sites and not self.keeps_site(sites.get(parts[1], "")):
+            return False
+        return self.keeps_subject(selection, parts[1])
     def keep_pheno(self, entry: RemoteEntry) -> bool:
         """Whether to fetch a file of `PhenotypicData/`."""
         rel = entry.relpath
@@ -124,7 +167,7 @@ class S3(SitesOption, FCP):
         return self.keeps_subject(selection, sub)
 
     def local_path(self, entry: RemoteEntry) -> str:
-        """Phenotypes at the top of `sourcedata/`, images as listed."""
+        """Phenotypes at the top of `sourcedata/`, the rest as listed."""
         if entry.path.startswith("PhenotypicData/"):
             return entry.name
         return entry.path
@@ -191,6 +234,8 @@ URL_PARAM = 'https://fcon_1000.projects.nitrc.org/indi/abide/scan_params'
 # assessor label suffix -> key
 ASSESSOR_KEYS = {'man_qa': 'qa-man', 'pcp_qa': 'qa-pcp',
                  'min_proc': 'proc-min'}
+#: Keys of the assessors that NITRC-IR lists but does not serve
+UNSERVED = frozenset({'qa-man', 'qa-pcp'})
 
 
 def scan_key(scan: dict) -> str:
@@ -256,6 +301,7 @@ class XNATImages(XNAT):
 
     project = "ABIDE"
     provides = frozenset({"raw", "derivatives"})
+    _unserved = False           # (warned once)
 
     # subject (and experiment) labels end with `_<id>`
     labels = numeric_labels(5)
@@ -273,8 +319,22 @@ class XNATImages(XNAT):
         return wants(scan_key(scan))
 
     def keep_assessor(self, subject, experiment, assessor, wants) -> bool:
-        """Whether an assessor is wanted (`assessor_keys`)."""
-        return any(wants(key) for key in assessor_keys(assessor))
+        """
+        Whether an assessor is wanted (`assessor_keys`).
+
+        The QA assessors are never fetched: NITRC-IR lists them, but
+        serves "not found" pages for them (they are on the bucket:
+        `--source s3`, `S3`).
+        """
+        keys = assessor_keys(assessor)
+        if set(keys) & UNSERVED:
+            if any(wants(key) for key in keys) and not self._unserved:
+                self._unserved = True
+                lg.warning("NITRC-IR does not serve the QA assessors of "
+                           "ABIDE-I (qa-man, qa-pcp) any more: they are on "
+                           "the bucket (--source s3)")
+            return False
+        return any(wants(key) for key in keys)
 
     def local_path(self, entry: RemoteEntry) -> str:
         """

@@ -35,7 +35,7 @@ ADI-R and ADOS, and cognitive and behavioural scales.
 | `fs` | `derivatives/abide-freesurfer/`: FreeSurfer outputs that BIDS describes, with `dseg.tsv` lookup tables |
 | `fs-all` | as `fs`, plus every other FreeSurfer file (not selected by default) |
 | `proc-min`, `ants`, `civet`, `ccs`, `cpac`, `dparsf`, `niak` | Outputs of other pipelines: downloaded to `sourcedata/`, not converted |
-| `qa-man`, `qa-pcp` | Quality assessments: downloaded, not converted |
+| `qa-man`, `qa-pcp` | Quality assessments, on the bucket only (`--source s3`, harvested only when named): the ratings of the manual QA (`Phenotypic_V1_0b_preprocessed1.csv`) and the outputs of the QAP (`Outputs/qap/`). Downloaded, not converted |
 
 The keys are organised in a tree: `raw` (`T1w`, `T2w`, `rest`), `meta`
 (`pheno`), and `derivatives` (`proc`, with the pipelines, and `qa`).

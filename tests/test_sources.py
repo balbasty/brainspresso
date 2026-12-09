@@ -581,8 +581,7 @@ def test_abide1_harvest_xnat(host, nitrc_env, tmp_path, monkeypatch):
     assert files(src) == {
         "Phenotypic_V1_0b.csv", "Caltech/anat.pdf",
         "Caltech_0051456/anat.tar.gz",
-        "Caltech_0051456/Caltech_0051456-man_qa.tar.gz",
-    }
+    }                           # (not the QA assessor: not served)
     assert (src / "Phenotypic_V1_0b.csv").read_bytes() == \
         b"protected:Phenotypic_V1_0b.csv"
     with tarfile.open(src / "Caltech_0051456/anat.tar.gz") as tar:

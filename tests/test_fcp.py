@@ -34,6 +34,13 @@ KEYS = [
     f"{P}/ABIDE/RawData/.DS_Store",
     f"{P}/ABIDE/PhenotypicData/phenotypic_CALTECH.csv",
     f"{P}/ABIDE/PhenotypicData/phenotypic_MAX_MUN.csv",
+    f"{P}/ABIDE/Phenotypic_V1_0b_preprocessed1.csv",
+    f"{P}/ABIDE/Outputs/qap/2015_06_23_abide_anat_spatial/0051456/"
+    "session_1/anat_1/qap_anatomical_spatial/qap.csv",
+    f"{P}/ABIDE/Outputs/qap/2015_06_23_abide_anat_spatial/0051330/"
+    "session_1/anat_1/qap_anatomical_spatial/qap.csv",
+    f"{P}/ABIDE/Outputs/qap/crash-20150623-155211-root-qap_spatial.pklz",
+    f"{P}/ABIDE/RawData/Olin/0050102/session_1/anat_1/mprage.nii.gz",
     # CoRR
     f"{P}/CORR/RawData/CoRR_AggregatedPhenotypicData.csv",
     f"{P}/CORR/RawData/BMB_1/0003001/session_1/anat_1/anat.nii.gz",
@@ -54,6 +61,11 @@ KEYS = [
     f"{P}/ADHD200/RawData/KKI/1018959/session_1/anat_1/mprage.nii.gz",
 ]
 OBJECTS = {k: blob(k) for k in KEYS}
+#: An object that is a page of the server (an S3 error, saved as the
+#: image by older harvests)
+OBJECTS[f"{P}/ABIDE/RawData/Olin/0050102/session_1/anat_1/mprage.nii.gz"] = (
+    b'<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>NoSuchKey</Code>'
+    b'<Message>The specified key does not exist.</Message></Error>')
 
 
 @pytest.fixture(scope="module")
@@ -139,6 +151,27 @@ def test_abide1_harvest_s3(tmp_path):
         src / "RawData/Caltech/0051456/session_1/anat_1/mprage.nii.gz",
         "ABIDE/RawData/Caltech/0051456/session_1/anat_1/mprage.nii.gz",
     )
+
+
+def test_abide1_harvest_qa_from_s3(tmp_path):
+    """The QA of ABIDE-I is on the bucket: the ratings of the manual QA
+    (preprocessed phenotypes) and the outputs of the QAP of a subject"""
+    bx("abide1", "harvest", tmp_path, "--source", "s3", "--keys", "qa-man",
+       "qa-pcp", "--sub", 51456)
+    assert files(tmp_path / "ABIDE-1" / "sourcedata") == {
+        "Phenotypic_V1_0b_preprocessed1.csv",
+        "Outputs/qap/2015_06_23_abide_anat_spatial/0051456/session_1/"
+        "anat_1/qap_anatomical_spatial/qap.csv"}
+
+
+def test_server_page_is_not_saved(tmp_path, capsys):
+    """A page of the server (200, an S3 error) is a failed download, not
+    the file"""
+    bx("abide1", "harvest", tmp_path, "--source", "s3", "--keys", "T1w",
+       "--sub", 50102, fails=True)
+    src = tmp_path / "ABIDE-1" / "sourcedata"
+    assert not [p for p in files(src) if "0050102" in p]
+    assert "download(s) failed" in capsys.readouterr().err
 
 
 def test_abide1_harvest_s3_keys_and_samples(tmp_path):

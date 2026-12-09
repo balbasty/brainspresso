@@ -1019,7 +1019,8 @@ MISSING = frozenset(NANS | {"#", "NoPhenotypicData"})
 #: bucket, `RawDataBIDS/*/participants.tsv`)
 CODES = {
     "sex": {"1": "F", "2": "M"},
-    "handedness": {"R": "R", "L": "L", "A": "A"},
+    "handedness": {"R": "R", "L": "L", "A": "A", "Right": "R", "Left": "L",
+                   "Amb": "A", "N": "n/a"},
     "retest_design": {"1": "within session", "2": "between sessions",
                       "3": "within and between sessions"},
     "preceding_condition": {"0": "no active task", "1": "active task",

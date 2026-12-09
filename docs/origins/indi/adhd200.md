@@ -30,7 +30,7 @@ The INDI bucket also holds the outputs of several preprocessing pipelines.
 | `T1w` | `sub-<label>/ses-<n>/anat/*_T1w.nii.gz` |
 | `rest` | `sub-<label>/ses-<n>/func/*_task-rest_run-<n>_bold.nii.gz` |
 | `pheno` | Phenotype tables, in `sourcedata/`; tables and sidecars of the BIDS copy of the bucket, in `sourcedata/RawDataBIDS/` (the only phenotypes of Peking_2 and Peking_3) |
-| `fs`, `fs-all` | FreeSurfer outputs, in `sourcedata/` |
+| `fs` | FreeSurfer outputs: harvested to `sourcedata/freesurfer-5.3/`, converted by roast to `derivatives/adhd200-freesurfer/` |
 | `cpa`, `denoise`, `fmriprep`, `mindboggle` | Pipeline outputs, in `sourcedata/` |
 | `mriqc` | MRIQC reports, in `sourcedata/` |
 

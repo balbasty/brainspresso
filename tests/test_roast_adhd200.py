@@ -217,3 +217,22 @@ def test_missing_inputs(root):
 def test_number(value, out):
     """Numbers written as text"""
     assert roaster.number(value) == out
+
+
+def test_freesurfer(root):
+    """`freesurfer-5.3/<id>/`: converted to `derivatives/adhd200-freesurfer`,
+    sourced from the first T1w of the subject"""
+    fs = root / "sourcedata" / "freesurfer-5.3" / "0026001" / "mri"
+    fs.mkdir(parents=True)
+    img = nib.MGHImage(np.zeros((4, 4, 4), "float32"), np.eye(4))
+    nib.save(img, fs / "norm.mgz")
+    report = roast(root, keys=["fs"], display=False)
+    assert not report.errors, report.errors
+    drv = root / "derivatives" / "adhd200-freesurfer"
+    out = {p.relative_to(drv).as_posix() for p in drv.rglob("*")
+           if p.is_file()}
+    assert "dataset_description.json" in out
+    norm = "sub-0026001/anat/sub-0026001_desc-norm_T1w"
+    assert {f"{norm}.nii.gz", f"{norm}.json"} <= out
+    side = json.loads((drv / f"{norm}.json").read_text())
+    assert side["SkullStripped"] is True

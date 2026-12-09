@@ -338,7 +338,7 @@ PARTICIPANTS_ROW_MAP = {
     'race_white': lambda x: YES_NO(x, 'n/a'),
     'daddem': lambda x: YES_NO_UNKNOWN(x, 'n/a'),
     'momdem': lambda x: YES_NO_UNKNOWN(x, 'n/a'),
-    'apoe': lambda x: x or 'n/a'
+    'apoe': lambda x: 'n/a' if x in ('', '#N/A') else x,
 }
 
 
@@ -693,6 +693,8 @@ def fix_pheno_row(row: list[str], header: list[str],
         elif column in ('DX1', 'DX2', 'DX3', 'DX4', 'DX5') and \
                 value in ('A', '.'):
             value = 'n/a'
+        elif column.startswith('DRUGID'):
+            value = value.lower()       # (d00426 in its dictionary; D00426 too)
         out.append(value)
     return out
 

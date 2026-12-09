@@ -21,6 +21,10 @@ ADHD-200/rawbids/
     README, dataset_description.json, participants.{tsv,json}
     sub-{07d}/ses-<n>/anat/sub-{07d}_ses-<n>_T1w.{nii.gz,json}
     sub-{07d}/ses-<n>/func/sub-{07d}_ses-<n>_task-rest_run-<n>_bold.{nii.gz,json}
+ADHD-200/derivatives/adhd200-freesurfer/   (key `fs`)
+    atlas-*_dseg.tsv
+    sub-{07d}/anat/...      (`freesurfer.bidsify` of
+                             `sourcedata/freesurfer-5.3/<id>/`)
 
 Participants: `RawDataBIDS/<site>/participants.tsv` (every subject), and
 the CSV files for the values that it lacks (the two never differ).
@@ -42,8 +46,9 @@ from typing import Iterator, Mapping
 
 import nibabel as nib
 
-from brainspresso.actions import Action, CopyBytes, Fail
+from brainspresso.actions import Action, CopyBytes, Fail, WriteJSON
 from brainspresso.bids.keys import KeyAliases
+from brainspresso.freesurfer import bidsify as fs
 from brainspresso.roast import (
     RoastContext,
     copy_templates,
@@ -68,11 +73,16 @@ SITES_JSON = "sub2site.json"
 BIDS = "RawDataBIDS"
 WIDTH = 7               # subject labels: `sub-0026001`
 
+FS_NAME = "adhd200-freesurfer"
+FS_VERSION = (5, 3)
+FS_FOLDER = "freesurfer-5.3"
+
 KEYS = KeyAliases(
-    {"all": {"meta": {"meta", "pheno"}, "raw": {"T1w", "rest"}}}, bids={
+    {"all": {"meta": {"meta", "pheno"}, "raw": {"T1w", "rest"},
+             "derivatives": {"fs"}}}, bids={
         "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
         "rest": {"datatype": ["func"], "suffix": ["bold"]},
-    })
+    }, folders={"fs": [f"derivatives/{FS_NAME}"]})
 
 #: Images: name after `sub-<id>_ses-<n>_` -> key
 IMAGE = re.compile(r"sub-(?P<sub>\d+)_ses-\d+_(?:(?P<T1w>T1w)|task-rest_"
@@ -95,6 +105,8 @@ def roast_adhd200(ctx: RoastContext) -> Iterator:
     """
     if ctx.wants("meta") or ctx.wants("pheno"):
         yield from roast_meta(ctx)
+    if ctx.wants("fs"):
+        yield from roast_freesurfer(ctx)
     if not ctx.wants_any(("T1w", "rest")):
         return
     subjects = find_subjects(ctx)
@@ -559,6 +571,71 @@ def roast_subject(ctx: RoastContext, sub: str,
         yield Action([image, *paths], dst.with_name(name),
                      partial(write_sidecar, image, sub, site, suffix, paths),
                      mode="t", tag=key)
+
+
+# ----------------------------------------------------------------------
+#   FreeSurfer (key `fs`)
+# ----------------------------------------------------------------------
+
+def roast_freesurfer(ctx: RoastContext) -> Iterator:
+    """
+    Convert the FreeSurfer subjects (already unpacked by harvest).
+
+    Parameters
+    ----------
+    ctx : RoastContext
+        Context of the roast
+
+    Yields
+    ------
+    Action | Shard
+        The description and lookup tables of the derivative, then one
+        shard per subject
+    """
+    folder = ctx.source / FS_FOLDER
+    subjects = sorted(p.name for p in folder.iterdir()
+                      if p.is_dir() and p.name.isdigit()) \
+        if folder.is_dir() else []
+    if not subjects:
+        lg.info(f"{FS_FOLDER}/ not found: FreeSurfer not converted "
+                f"(harvest `--keys fs`)")
+        return
+    drv = ctx.layout.derivative(FS_NAME)
+    desc = drv.dataset_description()
+    desc["Name"] = "ADHD-200 - FreeSurfer"
+    desc["License"] = "CC BY-NC"
+    desc["GeneratedBy"] = [{
+        "Name": "FreeSurfer",
+        "Version": ".".join(map(str, FS_VERSION)),
+        "Description": "FreeSurfer outputs distributed with the dataset "
+                       "(s3://fcp-indi/data/Projects/ADHD200/surfaces)."}]
+    yield WriteJSON(desc, drv.description, tag="fs")
+    yield from fs.bidsify_toplevel(drv.root, FS_VERSION)
+    yield from subject_shards(
+        ctx, subjects, roast_freesurfer_subject, tag="fs",
+        inputs=lambda sub: sorted_paths(
+            p for p in (folder / sub).rglob("*") if p.is_file()),
+        scope_keys=("fs",))
+
+
+def roast_freesurfer_subject(ctx: RoastContext,
+                             sub: str) -> Iterator[Action]:
+    """
+    Convert one FreeSurfer subject (a shard).
+
+    Its source image is the T1w of its first session, the one that
+    FreeSurfer was run on if the subject has one (the tree does not say).
+    """
+    drv = ctx.layout.derivative(FS_NAME)
+    t1w = sorted(Path(ctx.layout.raw).glob(
+        f"sub-{sub}/ses-*/anat/sub-{sub}_ses-*_T1w.nii.gz"))
+    sources = [f"bids:raw:{t1w[0].relative_to(ctx.layout.raw).as_posix()}"] \
+        if t1w else []
+    for action in fs.bidsify(ctx.source / FS_FOLDER / sub,
+                             drv.root / f"sub-{sub}", sources,
+                             json=ctx.json):
+        action.tag = "fs"
+        yield action
 
 
 # ----------------------------------------------------------------------

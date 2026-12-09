@@ -300,6 +300,7 @@ def harvest_hosted(
             )
 
     unchanged: dict[Path, tuple] = {}
+    legacies: set[str] = set()      # (older paths of pristine copies)
     touched: set[str] = set()
     fetched_paths = {e.path for e in selected}
     remotes: dict[str, dict] = {}
@@ -357,8 +358,10 @@ def harvest_hosted(
                 raise ValueError(f"Invalid remote path: {path}")
             pristine = layout.source.joinpath(folder, *path.parts)
             if meta.get("pristine") and meta.get("remote"):
-                _move_legacy(layout.source / folder, meta["remote"],
-                             pristine)
+                legacy = _move_legacy(layout.source / folder,
+                                      meta["remote"], pristine)
+                if legacy != pristine:
+                    legacies.add(_rel(layout, legacy))
             # pristine copies follow the listing whatever `--if-exists`
             # says (it governs the visible files): by digest, else by
             # size and mtime, else downloaded again (`unchanged` keeps
@@ -404,7 +407,8 @@ def harvest_hosted(
         "where": list(where or []),
         "sidecars": sidecars,
         "nb_files": len(selected),
-    }, files=files, merge=True)
+    }, files=files, merge=True,
+        deleted=sorted(legacies - set(files)))
     report = roast_hosted(
         layout, fill=fill, site=site, paths=placed, subjects=touched,
         present=present, json=sidecars, repair=repair, ifexists=if_exists,
@@ -445,17 +449,17 @@ def _subject(rel: str) -> str | None:
     return head[4:] if head.startswith("sub-") and "/" in rel else None
 
 
-def _move_legacy(folder: Path, remote: str, pristine: Path) -> None:
+def _move_legacy(folder: Path, remote: str, pristine: Path) -> Path:
     """
     Move a pristine copy from its older path (`<folder>/<remote>`).
 
     Older harvests kept the pristine copies under their whole key
     (`sourcedata/fcp-indi/INDI/SIMON/rawdata/...`); emptied folders are
-    removed.
+    removed. Returns the older path (its manifest entry is dropped).
     """
     legacy = folder.joinpath(*PurePosixPath(remote).parts)
     if legacy == pristine or not legacy.is_file() or pristine.exists():
-        return
+        return legacy
     pristine.parent.mkdir(parents=True, exist_ok=True)
     legacy.replace(pristine)
     parent = legacy.parent
@@ -465,6 +469,7 @@ def _move_legacy(folder: Path, remote: str, pristine: Path) -> None:
         except OSError:
             break
         parent = parent.parent
+    return legacy
 
 
 def _sibling_reader(folder: Path, sources: dict[str, Path]):

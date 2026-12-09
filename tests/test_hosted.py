@@ -562,6 +562,10 @@ def test_pristine_copies_of_older_harvests_are_moved(tmp_path, templates):
     assert new.is_file() and not (folder / "INDI").exists()
     assert new.stat().st_mtime_ns == mtime          # moved, not fetched
     assert not [r for r in INDI_REQUESTS if r.endswith("bold.json")]
+    # the manifest forgets the older path
+    entries = read_manifest(lay.state)["files"]
+    assert not [k for k in entries if "/INDI/" in k]
+    assert "sourcedata/fcp-indi/task-rest_bold.json" in entries
 
 
 def test_sald_hybrid_placement_and_fill_in(tmp_path, templates):

@@ -393,7 +393,11 @@ class Fake(Source):
     def __init__(self, name, provides, fail=False):
         super().__init__(name=name, provides=provides)
         self.fail = fail
+        self.held = False
         self.calls = []
+
+    def holds(self, layout):
+        return self.held
 
     def harvest(self, layout, selection=None, keys=None, options=None):
         if self.fail:
@@ -442,6 +446,28 @@ def test_harvest_sources_fallback(tmp_path):
     sources = fakes(s3=True, nitrc=True)
     with pytest.raises(SourceUnavailable, match="No available source"):
         harvest_sources(sources, DEFAULTS, tmp_path, keys=["raw"])
+
+
+def test_harvest_sources_prefers_held(tmp_path):
+    # the files of nitrc are on disk: no new harvest from s3
+    sources = fakes()
+    sources["nitrc"].held = True
+    used = harvest_sources(sources, DEFAULTS, tmp_path,
+                           keys=Wants(["all"], TREE))
+    assert used == {"raw": "nitrc", "meta": "nitrc"}
+    assert sources["s3"].calls == []
+    # the default is the fallback
+    sources = fakes(nitrc=True)
+    sources["nitrc"].held = True
+    used = harvest_sources(sources, DEFAULTS, tmp_path,
+                           keys=Wants(["T1w"], TREE))
+    assert used == {"raw": "s3"}
+    # --source wins
+    sources = fakes()
+    sources["nitrc"].held = True
+    used = harvest_sources(sources, DEFAULTS, tmp_path,
+                           keys=Wants(["all"], TREE), override="s3")
+    assert used == {"raw": "s3", "meta": "s3"}
 
 
 def test_local_source(tmp_path):

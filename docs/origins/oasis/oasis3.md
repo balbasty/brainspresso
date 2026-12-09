@@ -59,6 +59,10 @@ to your NITRC account. See [OASIS](index.md#data-use-agreement) for the terms of
   selection needs are extracted.
 * Some names are fixed to follow BIDS: `sess-` becomes `ses-`,
   `sub-OAS30001` becomes `sub-0001`, `task-restingstate` becomes `task-rest`.
+  Entities are put in the BIDS order (`echo-1_run-01` becomes
+  `run-01_echo-1`), and the equidistant copy that dcm2niix wrote for one field
+  map (`_e2_Eq_`) is `rec-Eq`.
+* Drug codes are written in the lower case of their dictionary (`d00426`).
 * In the phenotype tables, `OASISID` becomes `participant_id`,
   `days_to_visit` becomes `delay`, and medications are mapped to drug classes.
   Their data dictionaries describe the fields of the NACC Uniform Data Set

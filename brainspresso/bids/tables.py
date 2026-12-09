@@ -15,6 +15,8 @@ from logging import getLogger
 from pathlib import Path, PurePosixPath
 from typing import Iterable
 
+from brainspresso.errors import UsageError
+
 lg = getLogger(__name__)
 
 _OPS = {
@@ -61,7 +63,7 @@ def parse_query(query: str):
     """
     match = _QUERY.match(query)
     if not match:
-        raise ValueError(
+        raise UsageError(
             f"Invalid query {query!r}. Expected `column OP value` "
             f"with OP in {list(_OPS)}"
         )
@@ -71,7 +73,7 @@ def parse_query(query: str):
 
     def predicate(row: dict) -> bool:
         if column not in row:
-            raise KeyError(
+            raise UsageError(
                 f"Column {column!r} not in participants.tsv. "
                 f"Available columns: {', '.join(row)}"
             )

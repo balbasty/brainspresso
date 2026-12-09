@@ -32,7 +32,8 @@ Naturalistic viewing: an open-access dataset using simultaneous EEG-fMRI
     def remap(self, items):
         for path, it in super().remap(items):
             name = path.rsplit("/", 1)[-1]
-            if path == f"sourcedata/{name}" and \
+            # (`nycq.json` parses as a top-level sidecar: at the root)
+            if path in (name, f"sourcedata/{name}") and \
                     name.split(".")[0] in ("nycq", "last_night_sleep"):
                 path = f"sourcedata/phenotype/{name}"
             yield path, it

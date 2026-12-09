@@ -43,11 +43,13 @@ from brainspresso.cli import app
 from brainspresso.datasets.base import Dataset
 from brainspresso.datasets.indi import harvest as indi
 from brainspresso.datasets.indi.engine import (
+    Item,
     Site,
     complete_participants,
     relabel,
     reorder_entities,
 )
+from brainspresso.datasets.indi.natview.dataset import NATVIEW
 from brainspresso.datasets.indi.slim.dataset import SLIM
 from brainspresso.sources import fcp
 from brainspresso.sources.s3 import S3Bucket
@@ -1186,3 +1188,16 @@ def test_natview_licence(tmp_path, monkeypatch, given, expected):
     assert desc["License"] == expected
     assert desc["Name"] == "NATVIEW"                # the provider's file
     assert desc["BIDSVersion"] == "1.8.0"
+
+
+def test_natview_session_tables_to_sourcedata():
+    # `nycq.json` parses as a top-level sidecar: it would land at the root
+    project = NATVIEW()
+    site = project.sites[0]
+    names = ["nycq.json", "nycq.tsv", "last_night_sleep.json",
+             "last_night_sleep.tsv", "T1w.json"]
+    out = {it.rel: path for path, it in project.remap(
+        [Item(site, name, None) for name in names])}
+    assert out == {
+        **{name: f"sourcedata/phenotype/{name}" for name in names[:4]},
+        "T1w.json": "T1w.json"}

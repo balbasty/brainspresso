@@ -694,7 +694,7 @@ def fix_pheno_row(row: list[str], header: list[str],
                 value in ('A', '.'):
             value = 'n/a'
         elif column.startswith('DRUGID'):
-            value = value.lower()       # (d00426 in its dictionary; D00426 too)
+            value = value.lower()   # (its dictionary: d00426, not D00426)
         out.append(value)
     return out
 

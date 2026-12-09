@@ -544,6 +544,26 @@ def templates(tmp_path, indi_url, monkeypatch):
     return folder
 
 
+def test_pristine_copies_of_older_harvests_are_moved(tmp_path, templates):
+    """Older harvests kept the pristine copies under their whole key
+    (`fcp-indi/INDI/SALD/RawData_BIDS/...`): the next harvest moves them
+    under their path in the remote dataset, emptied folders removed"""
+    out = tmp_path / "data"
+    bx("sald", "harvest", out)
+    lay = Layout.detect(out / "SALD")
+    folder = lay.source / "fcp-indi"
+    new = folder / "task-rest_bold.json"
+    old = folder / "INDI/SALD/RawData_BIDS/task-rest_bold.json"
+    old.parent.mkdir(parents=True)
+    new.replace(old)
+    mtime = old.stat().st_mtime_ns
+    INDI_REQUESTS.clear()
+    bx("sald", "harvest", out)
+    assert new.is_file() and not (folder / "INDI").exists()
+    assert new.stat().st_mtime_ns == mtime          # moved, not fetched
+    assert not [r for r in INDI_REQUESTS if r.endswith("bold.json")]
+
+
 def test_sald_hybrid_placement_and_fill_in(tmp_path, templates):
     sald = templates / "sald"
     # (this test's own fill-in templates instead of the shipped ones)
@@ -559,8 +579,8 @@ def test_sald_hybrid_placement_and_fill_in(tmp_path, templates):
     bx("sald", "harvest", out)
     lay = Layout.detect(out / "SALD")
     raw = lay.raw
-    pristine = lay.source / "fcp-indi" / "INDI/SALD/RawData_BIDS"
-    # images directly; metadata under its bucket key
+    pristine = lay.source / "fcp-indi"
+    # images directly; metadata under its path in the remote dataset
     assert (raw / "sub-031274/anat/sub-031274_T1w.nii.gz").exists()
     assert (pristine / "task-rest_bold.json").read_bytes() == \
         INDI[f"{SALD}/task-rest_bold.json"]
@@ -586,8 +606,8 @@ def test_sald_hybrid_placement_and_fill_in(tmp_path, templates):
     bold = entries["rawbids/task-rest_bold.json"]
     assert bold["origin"] == "roasted" and bold["repair"] is True
     assert bold["fill"] == ["bold.json"]
-    assert bold["source"] == \
-        "sourcedata/fcp-indi/INDI/SALD/RawData_BIDS/task-rest_bold.json"
+    # (its path in the remote dataset, not its whole key)
+    assert bold["source"] == "sourcedata/fcp-indi/task-rest_bold.json"
     assert entries["rawbids/README"]["origin"] == "generated"
     assert entries["rawbids/README"]["source"].startswith(
         ".brainspresso/generated/")

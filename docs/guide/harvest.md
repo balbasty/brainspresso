@@ -160,7 +160,10 @@ For these, harvest uses a *hybrid placement*:
   dataset.
 * Metadata (sidecars, tables, `events.tsv`, `bval`/`bvec`, `README`,
   descriptions) is downloaded to `sourcedata/<source>/` as an untouched
-  *pristine* copy, then roasted into the BIDS dataset.
+  *pristine* copy, then roasted into the BIDS dataset. The copy keeps its
+  path in the hosted dataset (`sourcedata/openneuro/sub-01/...`,
+  `sourcedata/fcp-indi/sub-032633/...`), under its site for a multi-site
+  project (`sourcedata/fcp-indi/du_1/sub-0028631/...`).
 
 Roasting the metadata repairs common defects, such as numbers stored as text,
 invalid JSON, slice timing in milliseconds, sessions tables without

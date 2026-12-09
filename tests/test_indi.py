@@ -42,6 +42,7 @@ from brainspresso.bids.select import Selection
 from brainspresso.cli import app
 from brainspresso.datasets.base import Dataset
 from brainspresso.datasets.indi import harvest as indi
+from brainspresso.datasets.indi.acpi.dataset import ACPI
 from brainspresso.datasets.indi.engine import (
     Item,
     Site,
@@ -52,7 +53,7 @@ from brainspresso.datasets.indi.engine import (
 from brainspresso.datasets.indi.natview.dataset import NATVIEW
 from brainspresso.datasets.indi.slim.dataset import SLIM
 from brainspresso.sources import fcp
-from brainspresso.sources.s3 import S3Bucket
+from brainspresso.sources.s3 import S3Bucket, S3Object
 
 P = "data/Projects"
 
@@ -1201,3 +1202,25 @@ def test_natview_session_tables_to_sourcedata():
     assert out == {
         **{name: f"sourcedata/phenotype/{name}" for name in names[:4]},
         "T1w.json": "T1w.json"}
+
+
+@pytest.mark.parametrize("project,site,rel,pristine", [
+    # single site: the path in the remote dataset
+    (NATVIEW, 0, "sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.json",
+     "sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.json"),
+    # several sites: under the site (labels as on the bucket)
+    (ACPI, 0, "sub-0028631/anat/sub-0028631_T1w.json",
+     "du_1/sub-0028631/anat/sub-0028631_T1w.json"),
+])
+def test_pristine_path(monkeypatch, project, site, rel, pristine):
+    """Pristine copies go under their path in the remote dataset
+    (`sourcedata/fcp-indi/[<site>/]<path>`), not their whole key"""
+    monkeypatch.setattr(fcp, "get_bucket", lambda: S3Bucket(
+        "fcp-indi", endpoint="http://localhost"))
+    p = project()
+    s = p.sites[site]
+    items = [Item(s, rel, S3Object(f"{s.key}{rel}", 1))]
+    entries = [e for e in p.entries(items, {}) if hasattr(e, "meta")
+               and e.meta.get("remote")]
+    assert [e.meta["pristine"] for e in entries] == [pristine]
+    assert entries[0].meta["remote"] == f"{s.prefix}/{rel}"

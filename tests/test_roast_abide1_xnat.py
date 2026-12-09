@@ -329,6 +329,34 @@ def test_freesurfer(root, label):
     assert (unpacked / "stats" / "aseg.stats").exists()
 
 
+@pytest.mark.requires_data
+@pytest.mark.parametrize("source", ["xnat", "s3"])
+def test_freesurfer_tree_of_the_bucket(root, source):
+    """A subject without an archive of NITRC-IR (MaxMun, ...) is
+    converted from the tree of the bucket (`sourcedata/freesurfer-5.1/`),
+    by either roaster; an archive comes first"""
+    trees = root / "sourcedata" / roaster.FS_TREES
+    for sub in ("51330", "51456"):
+        (trees / sub / "mri").mkdir(parents=True)
+        (trees / sub / "mri" / "aseg.mgz").write_bytes(mgz_bytes(2))
+        (trees / sub / "stats").mkdir()
+        (trees / sub / "stats" / "aseg.stats").write_bytes(b"#")
+    report = roast(root, source=source, display=False, keys={"fs"},
+                   sub=["51330", "51456"])
+    assert not report.errors, report.errors
+    drv = layout_of(root).derivative(FS_NAME)
+    assert fs_tree(root) >= {
+        f"sub-{sub}/anat/sub-{sub}_atlas-Aseg_dseg.{ext}"
+        for sub in ("51330", "51456") for ext in ("nii.gz", "json")}
+    seg = drv.root / "sub-51330/anat/sub-51330_atlas-Aseg_dseg.nii.gz"
+    assert np.asarray(nib.load(seg).dataobj).max() == 2
+    # (51456: its archive, unpacked; the tree is not read)
+    assert (drv.source / "sub-51456" / "mri" / "aseg.mgz").exists()
+    assert not (drv.source / "sub-51330").exists()
+    seg = drv.root / "sub-51456/anat/sub-51456_atlas-Aseg_dseg.nii.gz"
+    assert np.asarray(nib.load(seg).dataobj).max() == 1
+
+
 def test_freesurfer_sidecars_only(root):
     report = xnat(root, keys={"fs"}, sub=[51456], json="only")
     assert not report.errors

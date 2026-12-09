@@ -20,6 +20,7 @@ from __future__ import annotations
 from logging import getLogger
 
 from brainspresso.datasets.indi.abide.i.roaster import (
+    FS_TREES,
     HIRES_SITES,
     SCAN_ID,
     is_freesurfer,
@@ -85,12 +86,20 @@ class SitesOption:
 #: are columns of the preprocessed phenotypes, the outputs of the QAP
 #: (PCP) are files of `Outputs/qap/`
 QA_MANUAL = "Phenotypic_V1_0b_preprocessed1.csv"
+FS_PCP = "Outputs/freesurfer/5.1/"
 QA_PCP = "Outputs/qap/"
 
 
 class S3(SitesOption, FCP):
     """
-    ABIDE-I raw data, phenotypes and quality assessments (s3://fcp-indi).
+    ABIDE-I raw data, phenotypes, FreeSurfer and QA (s3://fcp-indi).
+
+    FreeSurfer (`fs`, `fs-all`: `Outputs/freesurfer/5.1/<Site>_<id>/`,
+    saved as `sourcedata/freesurfer-5.1/<label>/`) is the run of the
+    NITRC-IR assessors, for every subject (NITRC-IR lacks 292: Caltech,
+    MaxMun, SBL, Stanford, UCLA, and some of NYU and Trinity). The
+    roaster converts the archive of NITRC-IR if there is one, else this
+    tree.
 
     The quality assessments (`qa-man`: `Phenotypic_V1_0b_preprocessed1.csv`,
     whose `qc_*` columns are the ratings of the manual QA; `qa-pcp`:
@@ -114,6 +123,9 @@ class S3(SitesOption, FCP):
         if wants("raw"):
             out += [e for e in self.entries("RawData/")
                     if self.keep_raw(e, selection, wants)]
+        if wants("fs") or wants("fs-all"):
+            out += [e for e in self.entries(FS_PCP)
+                    if self.keep_fs(e, selection)]
         if wants("qa-man"):
             out += [e for e in self.entries(QA_MANUAL)
                     if e.path == QA_MANUAL]
@@ -141,6 +153,18 @@ class S3(SitesOption, FCP):
         if sites and not self.keeps_site(sites.get(parts[1], "")):
             return False
         return self.keeps_subject(selection, parts[1])
+
+    def keep_fs(self, entry: RemoteEntry, selection) -> bool:
+        """Whether to fetch a file of `Outputs/freesurfer/5.1/`."""
+        # Outputs/freesurfer/5.1/<Site>[_<sample>]_<id>/<dir>/<file>
+        parts = entry.relpath.parts[3:]
+        if len(parts) < 2:
+            return False
+        site, _, sub = parts[0].rpartition("_")
+        if not sub.isdigit() or not self.keeps_site(_site(site)):
+            return False
+        return self.keeps_subject(selection, sub)
+
     def keep_pheno(self, entry: RemoteEntry) -> bool:
         """Whether to fetch a file of `PhenotypicData/`."""
         rel = entry.relpath
@@ -170,6 +194,10 @@ class S3(SitesOption, FCP):
         """Phenotypes at the top of `sourcedata/`, the rest as listed."""
         if entry.path.startswith("PhenotypicData/"):
             return entry.name
+        if entry.path.startswith(FS_PCP):
+            folder, *rest = entry.relpath.parts[3:]
+            label = LABELS.to_bids(folder.rpartition("_")[2])
+            return "/".join([FS_TREES, label, *rest])
         return entry.path
 
 

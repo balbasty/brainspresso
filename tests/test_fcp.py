@@ -41,6 +41,9 @@ KEYS = [
     "session_1/anat_1/qap_anatomical_spatial/qap.csv",
     f"{P}/ABIDE/Outputs/qap/crash-20150623-155211-root-qap_spatial.pklz",
     f"{P}/ABIDE/RawData/Olin/0050102/session_1/anat_1/mprage.nii.gz",
+    f"{P}/ABIDE/Outputs/freesurfer/5.1/MaxMun_a_0051330/mri/aseg.mgz",
+    f"{P}/ABIDE/Outputs/freesurfer/5.1/MaxMun_a_0051330/stats/aseg.stats",
+    f"{P}/ABIDE/Outputs/freesurfer/5.1/Caltech_0051456/mri/aseg.mgz",
     # CoRR
     f"{P}/CORR/RawData/CoRR_AggregatedPhenotypicData.csv",
     f"{P}/CORR/RawData/BMB_1/0003001/session_1/anat_1/anat.nii.gz",
@@ -150,6 +153,8 @@ def test_abide1_harvest_s3(tmp_path):
         "phenotypic_CALTECH.csv",
         "RawData/Caltech/0051456/session_1/anat_1/mprage.nii.gz",
         "RawData/Caltech/0051456/session_1/rest_1/rest.nii.gz",
+        # (`fs` is a default key: the FreeSurfer of the bucket)
+        "freesurfer-5.1/51456/mri/aseg.mgz",
     }
     assert same(
         src / "RawData/Caltech/0051456/session_1/anat_1/mprage.nii.gz",
@@ -166,6 +171,20 @@ def test_abide1_harvest_qa_from_s3(tmp_path):
         "Phenotypic_V1_0b_preprocessed1.csv",
         "Outputs/qap/2015_06_23_abide_anat_spatial/0051456/session_1/"
         "anat_1/qap_anatomical_spatial/qap.csv"}
+
+
+def test_abide1_harvest_freesurfer_from_s3(tmp_path):
+    """The FreeSurfer of the bucket (every subject, NITRC-IR lacks some)
+    goes to `sourcedata/freesurfer-5.1/<label>/`"""
+    bx("abide1", "harvest", tmp_path, "--source", "s3", "--keys", "fs",
+       "--sub", 51330)
+    assert files(tmp_path / "ABIDE-1" / "sourcedata") == {
+        "freesurfer-5.1/51330/mri/aseg.mgz",
+        "freesurfer-5.1/51330/stats/aseg.stats"}
+    bx("abide1", "harvest", tmp_path, "--source", "s3", "--keys", "fs",
+       "--site", "Caltech")
+    assert "freesurfer-5.1/51456/mri/aseg.mgz" in files(
+        tmp_path / "ABIDE-1" / "sourcedata")
 
 
 def test_server_page_is_not_saved(tmp_path, capsys):

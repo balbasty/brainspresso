@@ -141,6 +141,12 @@ def test_package_data():
             / "dataset_description.json").exists()
     for path in ("abide/i", "abide/ii", "corr", "cobre"):
         assert any((indi / path / "templates").rglob("*.json")), path
+    # gradient tables of ABIDE-II NYU, for the sessions without theirs
+    # (shipped: judged on setup.cfg, editable installs included)
+    gradients = "brainspresso/datasets/indi/abide/ii/gradients/NYU"
+    for name in ("dti.bvals", "dti.bvecs_absolute"):
+        assert (indi / "abide" / "ii" / "gradients" / "NYU" / name).exists()
+        assert shipped(f"{gradients}/{name}", package_data_patterns()), name
     # Third-party data under a licence other than MIT is not in the
     # brainspresso package: it is in the data packages (`data-open`,
     # `data-nc` extras; `datasets.bundled`), excluded from it

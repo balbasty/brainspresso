@@ -172,6 +172,9 @@ class Project:
     ignore: tuple[str, ...] = ()
     # site sub-folders that are only listed if derivatives are requested
     derivative_folders: tuple[str, ...] = ("derivatives",)
+    # pipelines (`derivatives/<name>/`) harvested without `--folders
+    # derivatives`, with the filters of the raw files
+    default_pipelines: tuple[str, ...] = ()
     # top-level tables moved to `phenotype/` (by stem)
     phenotype: tuple[str, ...] = ()
     # remote tables fetched to build participants.tsv {name: key}

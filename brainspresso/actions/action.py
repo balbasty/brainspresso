@@ -671,6 +671,11 @@ class Action:
                         for tmp_file in tmp_files:
                             tmp_file.discard = True
 
+                if compare:
+                    # (`filecmp` caches by size and mtime: a temporary file
+                    # of the same name, size and tick would compare as the
+                    # previous one)
+                    filecmp.clear_cache()
                 if mismatch:
                     pass                        # (discarded above)
                 elif compare and all(

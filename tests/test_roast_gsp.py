@@ -42,6 +42,11 @@ RETEST = "\n".join([
 ]) + "\n"
 
 
+#: The T1w of the tars (made once: the gzip header holds the time of
+#: compression, a second call can differ)
+T1W = nii_bytes()
+
+
 def make_source(root):
     """Write the harvested files of GSP in `<root>/sourcedata/`."""
     src = root / "sourcedata"
@@ -50,16 +55,16 @@ def make_source(root):
     (src / roaster.RETEST).write_bytes(RETEST.encode())
     bold = nii_bytes((2, 2, 2, 3), tr=3.0)
     make_tar(src / "GSP_part1_140630.tar", {
-        "Sub0001_Ses1/Sub0001_Ses1_Scan_01_ANAT1.nii.gz": nii_bytes(),
+        "Sub0001_Ses1/Sub0001_Ses1_Scan_01_ANAT1.nii.gz": T1W,
         "Sub0001_Ses1/Sub0001_Ses1_Scan_02_BOLD1.nii.gz": bold,
         "Sub0001_Ses1/Sub0001_Ses1_Scan_03_BOLD2.nii.gz": bold,
-        "Sub0002_Ses1/Sub0002_Ses1_Scan_01_ANAT1.nii.gz": nii_bytes(),
+        "Sub0002_Ses1/Sub0002_Ses1_Scan_01_ANAT1.nii.gz": T1W,
         "Sub0002_Ses1/Sub0002_Ses1_Scan_02_BOLD1.nii.gz": bold,
     }, mode="w", dirs=["Sub0001_Ses1", "Sub0002_Ses1"])
     make_tar(src / "GSP_retest_140630.tar", {
         # (the Ses1 images of the main release: not extracted again)
         "Sub0002_Ses1/Sub0002_Ses1_Scan_01_ANAT1.nii.gz": nii_bytes(value=9),
-        "Sub0002_Ses2/Sub0002_Ses2_Scan_01_ANAT1.nii.gz": nii_bytes(),
+        "Sub0002_Ses2/Sub0002_Ses2_Scan_01_ANAT1.nii.gz": T1W,
         "Sub0002_Ses2/Sub0002_Ses2_Scan_02_BOLD1.nii.gz": bold,
         "Sub0002_Ses2/Sub0002_Ses2_Scan_03_BOLD2.nii.gz": bold,
     }, mode="w")
@@ -115,7 +120,7 @@ def test_roast_all(root):
     assert raw_tree(root) == RAW | TABLES | META | PHENO
     # ses-1 of a retest subject: the image of the main release
     t1w = raw_file(root, "sub-0002/ses-1/anat/sub-0002_ses-1_T1w.nii.gz")
-    assert t1w.read_bytes() == nii_bytes()
+    assert t1w.read_bytes() == T1W
     bold = json.loads(raw_file(
         root, "sub-0002/ses-2/func/sub-0002_ses-2_task-rest_run-2_bold.json"
     ).read_text())

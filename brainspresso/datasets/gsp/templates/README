@@ -1,0 +1,98 @@
+# GSP: Brain Genomics Superstruct Project
+
+## About the dataset
+
+(Summarised from the GSP Open Access Documentation, `GSP_README_140630.pdf`,
+https://doi.org/10.7910/DVN/25833.)
+
+### Summary
+
+The GSP open access release shares MRI of 1570 healthy young adults (aged
+18 to 35), with demographic data for all of them and cognitive and
+behavioural data for 926 (task scores for 892). Each participant has one
+high-resolution anatomical scan and one or two eyes-open resting-state
+runs (1139 have two). 69 participants were scanned a second time, within six months: a
+test-retest set.
+
+The data were acquired on five matched Siemens 3T MAGNETOM Tim Trio
+scanners, with the vendor 12-channel head coil, and the same sequences,
+parameters and instructions. The console software changed during the
+study (B13, B15, B17). The scanner and the console of each session are in
+`sub-<label>/sub-<label>_sessions.tsv`: the GSP recommends regressing them
+from analyses.
+
+### Anatomical scan
+
+A T1-weighted multi-echo MPRAGE (van der Kouwe et al., 2008), 1.2 mm
+isotropic (TR 2200 ms, TI 1100 ms, TE 1.54/3.36/5.18/7 ms, flip angle 7°,
+GRAPPA 4). The image of the release is the root mean square of the four
+echoes: for most purposes it can be analysed as a standard T1-weighted
+image. Its face is blurred (mask_face, Milchenko and Marcus, 2013).
+
+### Resting-state runs
+
+Gradient-echo EPI, eyes open, 3 mm isotropic (TR 3000 ms, TE 30 ms, flip
+angle 85°, 47 axial slices, no gap, whole brain including the cerebellum).
+Slices are acquired interleaved and ascending, odd slices first; the
+slice times of the sidecars are those of the DICOM header reference of
+the documentation (element (0019,1029)).
+
+Each run has 124 volumes, including initial volumes before T1
+stabilisation: the GSP recommends discarding the first 4 and analysing
+the remaining 120. The volumes are kept as released.
+
+### Phenotypes
+
+* `participants.tsv`: sex, age, handedness, education, race and
+  ethnicity. Ages are binned to protect identity (2-year bins, 19 is
+  18-19 years, 21 is 20-21 years...).
+* `phenotype/flanker.tsv`, `phenotype/mental_rotation.tsv`: the
+  behavioural tasks of the participants who have behavioural data.
+* `phenotype/morphometry.tsv`: FreeSurfer 4.5.0 measures (volumes, areas,
+  thickness) of each session, computed by the GSP before the images were
+  defaced. Measures computed on the defaced images are highly correlated,
+  but slightly different.
+* `sub-*/ses-*/*_scans.tsv`: slice-based SNR and motion of each rest run.
+
+The extended phenotypes (e.g. estimated IQ from the matrix task, the
+questionnaires) are only distributed by the LONI Image Data Archive under
+the GSP Restricted Access Data Use Terms: they are not in this dataset.
+
+### Sessions
+
+`ses-1` is the scan of the main release, `ses-2` the retest scan of the
+test-retest participants (their `ses-1` images are those of the main
+release). `delay` (in `sessions.tsv`) is the number of days between them.
+
+## License
+
+The data are distributed under the *GSP Open Access Data Use Terms*
+(version 2014-04-22, `GSP_DataUse_Terms_140422.pdf`), accepted on Harvard
+Dataverse before downloading. In short, users agree not to try to
+identify or contact the participants, not to link the data with other
+data about them, to comply with the rules of their institution, to
+redistribute the data and derived data under these same terms only, and
+to acknowledge the GSP:
+
+> Data were provided [in part] by the Brain Genomics Superstruct Project
+> of Harvard University and the Massachusetts General Hospital,
+> (Principal Investigators: Randy Buckner, Joshua Roffman, and Jordan
+> Smoller), with support from the Center for Brain Science
+> Neuroinformatics Research Group, the Athinoula A. Martinos Center for
+> Biomedical Imaging, and the Center for Human Genetic Research. 20
+> individual investigators at Harvard and MGH generously contributed data
+> to the overall project.
+
+No member of the GSP, nor the byline "GSP", should be an author of a
+paper only because it uses these data.
+
+## References
+
+* Holmes AJ, Hollinshead MO, O'Keefe TM, et al. Brain Genomics
+  Superstruct Project initial data release with structural, functional,
+  and behavioral measures. Sci Data 2:150031, 2015.
+  https://doi.org/10.1038/sdata.2015.31
+* van der Kouwe AJ, Benner T, Salat DH, Fischl B. Brain morphometry with
+  multiecho MPRAGE. NeuroImage 40:559-69, 2008.
+* Milchenko M, Marcus D. Obscuring surface anatomy in volumetric imaging
+  data. Neuroinformatics 11:65-75, 2013.

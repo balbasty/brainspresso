@@ -1,0 +1,14 @@
+{
+  "ssnr": {
+    "Description": "Slice-based signal-to-noise ratio of the rest run (BOLD<n>_sSNR; n/a for anatomical scans)",
+    "Format": "number"
+  },
+  "motion_micro": {
+    "Description": "Number of relative translations in 3D space of at least 0.1 mm during the rest run (BOLD<n>_MotMicro)",
+    "Format": "integer"
+  },
+  "motion_max": {
+    "Description": "Maximum absolute translation in 3D space during the rest run (BOLD<n>_MotAbsMax)",
+    "Units": "mm"
+  }
+}

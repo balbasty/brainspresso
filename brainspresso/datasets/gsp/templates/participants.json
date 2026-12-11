@@ -1,0 +1,32 @@
+{
+  "sex": {
+    "Description": "Sex of the participant (Sex)",
+    "Levels": {
+      "M": "male",
+      "F": "female"
+    }
+  },
+  "age": {
+    "Description": "Age at the scan, binned (2-year bins) to protect identity: 19 for 18-19 years, 21 for 20-21 years, etc. (Age_Bin); at the first session",
+    "Units": "year"
+  },
+  "handedness": {
+    "Description": "Handedness of the participant (Hand)",
+    "Levels": {
+      "R": "right",
+      "L": "left",
+      "A": "ambidextrous"
+    }
+  },
+  "education": {
+    "Description": "Years of education (Educ). Truncated by the age of the participant: not a reflection (nor a proxy) of socioeconomic status",
+    "Units": "year"
+  },
+  "race_ethnicity": {
+    "Description": "Race and ethnicity of the participant (Race_Ethn)",
+    "Levels": {
+      "W_NOT_HL": "White, not Hispanic or Latino",
+      "Other": "All other races and ethnicities"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "MeasurementToolMetadata": {
+    "Description": "Mental rotation task (GSP behavioural battery)"
+  },
+  "rot0_correct": {
+    "Description": "Proportion of correct responses of the mental rotation task, 0-degree rotation trials (MenRot_0_CORRpc)",
+    "Format": "number"
+  },
+  "rot0_rt_mean": {
+    "Description": "Mean reaction time of the correct responses of the mental rotation task, 0-degree rotation trials (MenRot_0_meanRTcorr)",
+    "Units": "ms"
+  },
+  "rot0_rt_median": {
+    "Description": "Median reaction time of the correct responses of the mental rotation task, 0-degree rotation trials (MenRot_0_medRTcorr)",
+    "Units": "ms"
+  },
+  "rot80_correct": {
+    "Description": "Proportion of correct responses of the mental rotation task, 80-degree rotation trials (MenRot_80_CORRpc)",
+    "Format": "number"
+  },
+  "rot80_rt_mean": {
+    "Description": "Mean reaction time of the correct responses of the mental rotation task, 80-degree rotation trials (MenRot_80_meanRTcorr)",
+    "Units": "ms"
+  },
+  "rot80_rt_median": {
+    "Description": "Median reaction time of the correct responses of the mental rotation task, 80-degree rotation trials (MenRot_80_medRTcorr)",
+    "Units": "ms"
+  },
+  "rot120_correct": {
+    "Description": "Proportion of correct responses of the mental rotation task, 120-degree rotation trials (MenRot_120_CORRpc)",
+    "Format": "number"
+  },
+  "rot120_rt_mean": {
+    "Description": "Mean reaction time of the correct responses of the mental rotation task, 120-degree rotation trials (MenRot_120_meanRTcorr)",
+    "Units": "ms"
+  },
+  "rot120_rt_median": {
+    "Description": "Median reaction time of the correct responses of the mental rotation task, 120-degree rotation trials (MenRot_120_medRTcorr)",
+    "Units": "ms"
+  },
+  "rot160_correct": {
+    "Description": "Proportion of correct responses of the mental rotation task, 160-degree rotation trials (MenRot_160_CORRpc)",
+    "Format": "number"
+  },
+  "rot160_rt_mean": {
+    "Description": "Mean reaction time of the correct responses of the mental rotation task, 160-degree rotation trials (MenRot_160_meanRTcorr)",
+    "Units": "ms"
+  },
+  "rot160_rt_median": {
+    "Description": "Median reaction time of the correct responses of the mental rotation task, 160-degree rotation trials (MenRot_160_medRTcorr)",
+    "Units": "ms"
+  },
+  "total_correct": {
+    "Description": "Proportion of correct responses of the mental rotation task, all trials (MenRot_TOT_CORRpc)",
+    "Format": "number"
+  },
+  "total_rt_mean": {
+    "Description": "Mean reaction time of the correct responses of the mental rotation task, all trials (MenRot_TOT_meanRTcorr)",
+    "Units": "ms"
+  },
+  "total_rt_median": {
+    "Description": "Median reaction time of the correct responses of the mental rotation task, all trials (MenRot_TOT_medRTcorr)",
+    "Units": "ms"
+  }
+}

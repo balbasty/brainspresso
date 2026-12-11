@@ -1,4 +1,5 @@
-
+"""GSP harvest: the files of the Harvard Dataverse dataset (token required)."""
+from brainspresso.datasets.gsp.roaster import roast_gsp
 from brainspresso.sources.dataverse import Dataverse
 
 KEYS = ("raw", "meta")
@@ -28,7 +29,8 @@ FILE_IDS = {
 
 
 def sources() -> dict:
-    """Sources of GSP: Harvard Dataverse (token required)"""
-    return {"dataverse": Dataverse(FILE_IDS, "harvard")}
+    """Sources of GSP: Harvard Dataverse (token required), roasted by
+    `roaster.roast_gsp`"""
+    return {"dataverse": Dataverse(FILE_IDS, "harvard", roaster=roast_gsp)}
 
 

@@ -4,6 +4,24 @@
   "bids": "1.11.2",
   "findings": [
     {
+      "dataset": "gsp",
+      "layout": "flat",
+      "target": "raw",
+      "code": "TSV_INDEX_VALUE_NOT_UNIQUE",
+      "subCode": "",
+      "location": "/phenotype/morphometry.tsv",
+      "message": "Row: 4, Value: sub-0002"
+    },
+    {
+      "dataset": "gsp",
+      "layout": "study",
+      "target": "raw",
+      "code": "TSV_INDEX_VALUE_NOT_UNIQUE",
+      "subCode": "",
+      "location": "/phenotype/morphometry.tsv",
+      "message": "Row: 4, Value: sub-0002"
+    },
+    {
       "dataset": "oasis3",
       "layout": "flat",
       "target": "raw",

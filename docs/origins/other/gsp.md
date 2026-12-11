@@ -29,7 +29,7 @@ distributed through Harvard Dataverse.
 | Key | Files |
 |-----|-------|
 | `raw` | `GSP_part{1..10}_140630.tar` and `GSP_retest_140630.tar` |
-| `meta` | `GSP_list_140630.csv`, `GSP_retest_140630.csv` |
+| `meta` | `GSP_list_140630.csv`, `GSP_retest_140630.csv`, `GSP_README_140630.pdf`, `GSP_DataUse_Terms_140422.pdf` |
 
 The archives are not split by subject, so `--sub` has no effect.
 

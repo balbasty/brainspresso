@@ -7,6 +7,9 @@ FILE_IDS = {
     "meta": {
         "GSP_list_140630.csv": "doi:10.7910/DVN/25833/1RIO8A",
         "GSP_retest_140630.csv": "doi:10.7910/DVN/25833/J3MVZX",
+        # public documentation: description of the release, data use terms
+        "GSP_README_140630.pdf": "doi:10.7910/DVN/25833/TMA3QI",
+        "GSP_DataUse_Terms_140422.pdf": "doi:10.7910/DVN/25833/QM6QPF",
     },
     "raw": {
         "GSP_part1_140630.tar": "doi:10.7910/DVN/25833/D9DWAI",

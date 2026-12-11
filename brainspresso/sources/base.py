@@ -905,6 +905,26 @@ class Source:
         """
         return self.labels.keeps(selection, host_id)
 
+    def holds(self, layout) -> bool:
+        """
+        Whether `sourcedata/` already holds files of this source.
+
+        Without `--source`, harvest prefers a source that does
+        (`harvest_sources`): a dataset harvested from NITRC tarballs is
+        not harvested again file by file from the bucket. Checked on
+        disk only (no listing). Default: False.
+
+        Parameters
+        ----------
+        layout : Layout | path
+            Layout of the dataset.
+
+        Returns
+        -------
+        bool
+        """
+        return False
+
     def destination(self, layout) -> Path:
         """
         Local folder of the files of this source.
@@ -1391,6 +1411,15 @@ class StaticURLs(Source):
         return RemoteEntry(path or PurePosixPath(urlparse(url).path).name,
                            url, meta=meta)
 
+    def holds(self, layout) -> bool:
+        """Whether one of the files of this source is on disk."""
+        for entries in self.urls.values():
+            for url in entries:
+                path = self.resolve(layout, self.entry(url))
+                if path is not None and Path(path).exists():
+                    return True
+        return False
+
     def keep(self, entry: RemoteEntry, selection, wants) -> bool:
         """Whether to fetch an entry (filter that subclasses override)."""
         return True
@@ -1669,6 +1698,8 @@ def harvest_sources(
     used = {}
     for group, candidates in plan_sources(sources, defaults, wants,
                                           override):
+        if not override:
+            candidates = prefer_held(sources, candidates, layout, group)
         group_wants = wants.restrict(group) if isinstance(wants, Wants) \
             else wants
         errors = []
@@ -1690,6 +1721,43 @@ def harvest_sources(
                 + "; ".join(errors)
             )
     return used
+
+
+def prefer_held(sources: Mapping[str, Source], candidates: list[str],
+                layout, group) -> list[str]:
+    """
+    Put first the candidate sources whose files are already on disk.
+
+    Parameters
+    ----------
+    sources : dict[str, Source]
+        Sources of the dataset.
+    candidates : list[str]
+        Candidate sources of a group of keys, in order.
+    layout : Layout | path
+        Layout of the dataset.
+    group : tuple[str]
+        Its keys (for the message).
+
+    Returns
+    -------
+    list[str]
+        The candidates, those that `Source.holds` the files first (in
+        their order); the others follow, as fallbacks.
+    """
+    held = []
+    for name in candidates:
+        try:
+            if sources[name].holds(layout):
+                held.append(name)
+        except OSError:
+            continue
+    out = held + [name for name in candidates if name not in held]
+    if held and out[0] != candidates[0]:
+        lg.info(f"{', '.join(group)}: from {out[0]}, whose files are in "
+                f"sourcedata/ (--source {candidates[0]} to use the "
+                f"default)")
+    return out
 
 
 def configure_sources(sources: Mapping[str, Source], **options

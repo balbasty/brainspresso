@@ -23,12 +23,6 @@ The INDI bucket also holds the outputs of several preprocessing pipelines.
 
 </div>
 
-!!! note "Harvest only"
-
-    brainspresso downloads ADHD-200 and renames its images to BIDS names, but
-    does not yet roast it: no sidecars, `participants.tsv` or
-    `dataset_description.json` are written.
-
 ## Contents
 
 | Key | Files |
@@ -36,12 +30,26 @@ The INDI bucket also holds the outputs of several preprocessing pipelines.
 | `T1w` | `sub-<label>/ses-<n>/anat/*_T1w.nii.gz` |
 | `rest` | `sub-<label>/ses-<n>/func/*_task-rest_run-<n>_bold.nii.gz` |
 | `pheno` | Phenotype tables, in `sourcedata/`; tables and sidecars of the BIDS copy of the bucket, in `sourcedata/RawDataBIDS/` (the only phenotypes of Peking_2 and Peking_3) |
-| `fs`, `fs-all` | FreeSurfer outputs, in `sourcedata/` |
+| `fs` | FreeSurfer outputs: harvested to `sourcedata/freesurfer-5.3/`, converted by roast to `derivatives/adhd200-freesurfer/` |
 | `cpa`, `denoise`, `fmriprep`, `mindboggle` | Pipeline outputs, in `sourcedata/` |
 | `mriqc` | MRIQC reports, in `sourcedata/` |
 
 `--no-bids` keeps the images in `sourcedata/` with their original names
 (`mprage.nii.gz`, `rest.nii.gz`). Subject labels have seven digits.
+
+## Conversion
+
+Harvest saves the images with their BIDS names. Roast writes their sidecars,
+`participants.tsv` and the dataset files.
+
+* The scan parameters come from the BIDS copy of the bucket
+  (`sourcedata/RawDataBIDS/`, key `pheno` of harvest). They are only written
+  for the images whose geometry is that of the protocol. The other sidecars
+  describe the scanner only.
+* `participants.tsv` merges the tables of all sites. Diagnoses of the Brown
+  participants were not released.
+* **Some NeuroIMAGE participants require permission from the site**: see the
+  `disclaimer` column.
 
 ## Examples
 
@@ -49,6 +57,7 @@ The INDI bucket also holds the outputs of several preprocessing pipelines.
 bx adhd200 info
 bx adhd200 harvest /data --keys T1w rest --site NYU --dry-run
 bx adhd200 harvest /data --keys pheno fs
+bx adhd200 roast /data
 ```
 
 ## How to cite

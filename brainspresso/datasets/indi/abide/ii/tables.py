@@ -86,6 +86,7 @@ IQ_TYPES = {
     'Raven': 'RAVEN',
     'SON-R': 'SON-R',
     'WAIS-III': 'WAIS-3',
+    'WAIS-III-NL': 'WAIS-3-NL',
     'WAIS-IV': 'WAIS-4',
     'WAIS-IV-NL': 'WAIS-4-NL',
     'WAIS-IV-NL (10 subtests)': 'WAIS-4-NL_SUB10',
@@ -667,10 +668,11 @@ PHENOTYPES: dict[str, Table] = {
     'wiat_2': Table(
         columns={
             'participant_id': 'SUB_ID',
-            'word': 'A_WORD_T',
-            'numerical': 'A_NUMERICAL_T',
-            'spelling': 'A_SPELLING_T',
-            'total_composite': 'A_TOTAL_COMPOSITE_S',
+            'word': ('A_WORD_T', 'WIAT-II-A_WORD_T'),
+            'numerical': ('A_NUMERICAL_T', 'WIAT-II-A_NUMERICAL_T'),
+            'spelling': ('A_SPELLING_T', 'WIAT-II-A_SPELLING_T'),
+            'total_composite': ('A_TOTAL_COMPOSITE_S',
+                                'WIAT-II-A_TOTAL_COMPOSITE_S'),
         },
         baseline=BASELINE,
     ),

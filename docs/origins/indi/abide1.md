@@ -35,7 +35,7 @@ ADI-R and ADOS, and cognitive and behavioural scales.
 | `fs` | `derivatives/abide-freesurfer/`: FreeSurfer outputs that BIDS describes, with `dseg.tsv` lookup tables |
 | `fs-all` | as `fs`, plus every other FreeSurfer file (not selected by default) |
 | `proc-min`, `ants`, `civet`, `ccs`, `cpac`, `dparsf`, `niak` | Outputs of other pipelines: downloaded to `sourcedata/`, not converted |
-| `qa-man`, `qa-pcp` | Quality assessments: downloaded, not converted |
+| `qa-man`, `qa-pcp` | Quality assessments, on the bucket only (`--source s3`, harvested only when named): the ratings of the manual QA (`Phenotypic_V1_0b_preprocessed1.csv`) and the outputs of the QAP (`Outputs/qap/`). Downloaded, not converted |
 
 The keys are organised in a tree: `raw` (`T1w`, `T2w`, `rest`), `meta`
 (`pheno`), and `derivatives` (`proc`, with the pipelines, and `qa`).
@@ -46,12 +46,24 @@ The keys are organised in a tree: `raw` (`T1w`, `T2w`, `rest`), `meta`
 
 Three sources are available:
 
-* `s3`: the raw images and the phenotypes on the public INDI bucket. No login.
-  This is the default for raw data.
+* `s3`: the raw images, the phenotypes, the FreeSurfer outputs and the
+  quality assessments on the public INDI bucket. No login. This is the
+  default for raw data.
 * `nitrc`: the original per-site tarballs and phenotype tables. Needs a NITRC
   account.
 * `xnat`: NITRC-IR, which also hosts the derivatives. Needs a NITRC account,
-  and must be named explicitly (`--source xnat`).
+  and must be named explicitly (`--source xnat`). It has FreeSurfer for 820
+  of the 1112 subjects: none for Caltech, MaxMun, SBL, Stanford and UCLA,
+  nor for 14 NYU and 4 Trinity subjects.
+
+The FreeSurfer outputs of the bucket (`Outputs/freesurfer/5.1/`, saved as
+`sourcedata/freesurfer-5.1/<label>/`) are the same run as those of NITRC-IR,
+for every subject. To complete a harvest from NITRC-IR, harvest the others
+from the bucket, e.g. `bx abide1 harvest /data --source s3 --keys fs --site
+Caltech MaxMun SBL Stanford UCLA`. The roast converts the NITRC-IR archive
+of a subject if there is one, else its tree from the bucket, whichever source
+is roasted. With a tree, `fs-all` converts the same files as `fs`: the other
+files stay in `sourcedata/freesurfer-5.1/`.
 
 See [INDI](index.md#access) for credentials and the INDI terms of use.
 

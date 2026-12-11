@@ -568,3 +568,21 @@ def test_corrupt_tarball_is_named(root):
     assert len(report.errors) == 1
     assert "OAS30001_MR_d0129/func3.tar.gz: cannot be read" in \
         report.errors[0][2]
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("sub-0033_ses-d1267_echo-1_run-01_fieldmap.json",
+     "sub-0033_ses-d1267_run-01_echo-1_fieldmap.json"),
+    ("sub-0066_ses-d2740_fieldmap_echo-2.nii.gz",
+     "sub-0066_ses-d2740_echo-2_fieldmap.nii.gz"),
+    ("sub-0033_ses-d1267_echo-2_run-01_fieldmap_e2_Eq_.nii.gz",
+     "sub-0033_ses-d1267_rec-Eq_run-01_echo-2_fieldmap.nii.gz"),
+    ("sub-0001_ses-d0129_acq-TOF_echo-1_run-01_angio.nii.gz",
+     "sub-0001_ses-d0129_acq-TOF_run-01_echo-1_angio.nii.gz"),
+    ("sub-0001_ses-d0129_run-01_T1w.json",
+     "sub-0001_ses-d0129_run-01_T1w.json"),
+    ("sub-0001_ses-d0129_dwi.bvec", "sub-0001_ses-d0129_dwi.bvec"),
+])
+def test_bids_order(name, expected):
+    """Entities in the BIDS order; entities after the suffix moved"""
+    assert roaster.bids_order(name) == expected

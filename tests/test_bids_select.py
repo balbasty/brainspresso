@@ -7,6 +7,7 @@ from brainspresso.bids.compost import restrict_participants
 from brainspresso.bids.layout import make_layout
 from brainspresso.bids.select import Selection
 from brainspresso.bids.tables import query_participants, trim_tables
+from brainspresso.errors import UsageError
 
 # Layout modelled on ds000224 (top-level sidecars, sessions, scans)
 LISTING = [
@@ -226,7 +227,7 @@ def test_query_participants():
     assert query_participants(PARTICIPANTS, ["group != control"]) == {"02"}
     with pytest.raises(ValueError):
         query_participants(PARTICIPANTS, ["age ~ 3"])
-    with pytest.raises(KeyError):
+    with pytest.raises(UsageError, match="'height' not in"):
         query_participants(PARTICIPANTS, ["height>3"])
 
 

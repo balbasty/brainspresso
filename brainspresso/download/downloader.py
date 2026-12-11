@@ -4,7 +4,9 @@ import datetime
 import os
 import os.path as op
 import random
+import re
 import time
+import zlib
 from enum import Enum as _Enum
 from functools import partial
 from logging import getLogger
@@ -478,6 +480,7 @@ class Downloader:
             else:
                 downloaded = None
 
+            head = b""
             if downloaded is None:
                 async with RemoteFile(
                     self.src,
@@ -518,6 +521,8 @@ class Downloader:
                     mean_speed = 0
                     tic = time.time()
                     async for chunk in remote_file:
+                        if len(head) < HEAD_BYTES:
+                            head += chunk[:HEAD_BYTES - len(head)]
                         nbytes = len(chunk)
                         downloaded += nbytes
                         out = {'done': downloaded}
@@ -554,6 +559,22 @@ class Downloader:
                     f'{self._size} bytes'
                 )
 
+            if not head and local_file.offset == 0 and \
+                    local_file.tempname.exists():
+                head = local_file.tempname.read_bytes()[:HEAD_BYTES]
+            page = error_page(head, self.dst)
+            if page is not None:
+                # A page of the server (an error, a login form) instead of
+                # the file: not saved, not retried
+                local_file.discard()
+                lg.info(f'{self.dst!s}: the server returned a page: {page}')
+                yield {
+                    'status': 'error',
+                    'message': f'the server returned a page instead of the '
+                               f'file: {page}',
+                }
+                return
+
             if checksum:
                 dlchecksum = local_file.digest
                 if dlchecksum != checksum:
@@ -579,6 +600,15 @@ class Downloader:
                 yield {'checksum': '-'}
 
         # File has been renamed to its final name
+        if str(self.dst).lower().endswith(GZIP_SUFFIXES):
+            complete = await run_async(gzip_complete, self.dst)
+            if not complete:
+                # Truncated as served (its size and checksum agree with
+                # the server): kept, reported (`collect_truncated`)
+                lg.warning(f'{self.dst!s}: its gzip stream is truncated or '
+                           f'corrupt (as on the server)')
+                yield {'truncated': True,
+                       'message': 'truncated or corrupt on the server'}
         mtime = self._mtime
         if mtime is not None:
             yield {'status': 'setting mtime'}
@@ -587,6 +617,98 @@ class Downloader:
             await run_async(os.utime, dst, times)
 
         yield {'status': 'done'}
+
+
+#: Downloads whose gzip stream is checked (`gzip_complete`)
+GZIP_SUFFIXES = (".gz", ".tgz")
+
+
+def gzip_complete(path, chunk: int = 1 << 22) -> bool:
+    """
+    Tell whether a gzip file holds complete streams.
+
+    Some objects are truncated on the server itself (their size and
+    checksum agree with the listing): the stream stops before its end
+    marker. Every member (concatenated streams) is decompressed, nothing
+    is kept.
+
+    Parameters
+    ----------
+    path : path
+        The file
+    chunk : int
+        Bytes read at a time
+
+    Returns
+    -------
+    bool
+        False if the file is empty, a stream ends early or the data is
+        corrupted; True otherwise
+    """
+    decomp = None
+    try:
+        with open(path, "rb") as f:
+            while data := f.read(chunk):
+                while data:
+                    if decomp is not None and decomp.eof:
+                        # after a complete stream: another member, else
+                        # padding or garbage (ignored, as `gzip -t` does)
+                        if not data.startswith(b"\x1f\x8b"):
+                            return True
+                        decomp = None
+                    if decomp is None:
+                        decomp = zlib.decompressobj(wbits=31)
+                    decomp.decompress(data, 1 << 20)
+                    data = decomp.unused_data if decomp.eof \
+                        else decomp.unconsumed_tail
+    except (OSError, zlib.error):
+        return False
+    return decomp is not None and decomp.eof
+
+
+#: Bytes of a download kept to tell a page of the server from the file
+HEAD_BYTES = 2048
+#: Files that may be pages themselves
+PAGE_SUFFIXES = (".html", ".htm", ".xhtml", ".xml", ".svg")
+
+
+def error_page(head: bytes, name) -> str | None:
+    """
+    Tell whether a download is a page of the server instead of the file.
+
+    Servers sometimes answer with a page and a success status: an S3
+    `<Error>`, a login form, "service unavailable", "unable to identify
+    subject" (NITRC-IR). A file that is not itself markup (an archive,
+    an image, a table) never starts with one.
+
+    Parameters
+    ----------
+    head : bytes
+        The first bytes of the download
+    name : path
+        The file it should be
+
+    Returns
+    -------
+    str | None
+        What the page says (its title, or error code), or None if the
+        download is not a page
+    """
+    if str(name).lower().endswith(PAGE_SUFFIXES):
+        return None
+    text = head.lstrip()
+    if not text.startswith(b"<") or not re.search(
+            rb"<(html|\?xml|!doctype|error)\b", text[:512], re.IGNORECASE):
+        return None
+    words = []
+    for tag in (rb"title", rb"h1", rb"h3", rb"Code", rb"Message"):
+        match = re.search(rb"<" + tag + rb"[^>]*>(.*?)</" + tag + rb">", text,
+                          re.IGNORECASE | re.DOTALL)
+        if match:
+            word = re.sub(rb"\s+", b" ", match[1]).strip()
+            if word and word.decode("utf-8", "replace") not in words:
+                words.append(word.decode("utf-8", "replace"))
+    return "; ".join(words[:3]) or "an HTML or XML page"
 
 
 def _format_exc(exc: BaseException) -> str:

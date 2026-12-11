@@ -1,25 +1,25 @@
 {
   "site": {
-      "Description": "study site",
-      "Levels": {
-          "Caltech": "California Institute of Technology",
-          "CMU": "Carnegie Mellon University",
-          "KKI": "Kennedy Krieger Institute",
-          "Leuven": "University of Leuven",
-          "MaxMun": "Ludwig Maximilians University Munich",
-          "NYU": "NYU Langone Medical Center",
-          "OHSU": "Oregon Health and Science University",
-          "Olin": "Olin, Institute of Living at Hartford Hospital",
-          "Pitt": "University of Pittsburgh School of Medicine",
-          "SBL": "Social Brain Lab, BCN NIC UMC Groningen and Netherlands Institute for Neurosciences",
-          "SDSU": "San Diego State University",
-          "Stanford": "Stanford University",
-          "Trinity": "Trinity Centre for Health Sciences",
-          "UCLA": "University of California, Los Angeles",
-          "UM": "University of Michigan",
-          "USM": "University of Utah School of Medicine",
-          "Yale": "Yale Child Study Center"
-      }
+    "Description": "study site",
+    "Levels": {
+      "Caltech": "California Institute of Technology",
+      "CMU": "Carnegie Mellon University",
+      "KKI": "Kennedy Krieger Institute",
+      "Leuven": "University of Leuven",
+      "MaxMun": "Ludwig Maximilians University Munich",
+      "NYU": "NYU Langone Medical Center",
+      "OHSU": "Oregon Health and Science University",
+      "Olin": "Olin, Institute of Living at Hartford Hospital",
+      "Pitt": "University of Pittsburgh School of Medicine",
+      "SBL": "Social Brain Lab, BCN NIC UMC Groningen and Netherlands Institute for Neurosciences",
+      "SDSU": "San Diego State University",
+      "Stanford": "Stanford University",
+      "Trinity": "Trinity Centre for Health Sciences",
+      "UCLA": "University of California, Los Angeles",
+      "UM": "University of Michigan",
+      "USM": "University of Utah School of Medicine",
+      "Yale": "Yale Child Study Center"
+    }
   },
   "sample": {
     "Description": "different samples within same site (the site itself for sites with one sample, or when the data gives none)",
@@ -56,22 +56,23 @@
     }
   },
   "age": {
-      "Description": "Age of the participant",
-      "Units": "year"
+    "Description": "Age of the participant",
+    "Units": "year"
   },
   "sex": {
-      "Description": "Sex of the participant as reported by the participant",
-      "Levels": {
-          "M": "male",
-          "F": "female"
-      }
+    "Description": "Sex of the participant as reported by the participant",
+    "Levels": {
+      "M": "male",
+      "F": "female"
+    }
   },
   "handedness": {
     "Description": "Handedness of the participant",
     "Levels": {
       "L": "left",
       "R": "right",
-      "B": "ambidextrous"
+      "B": "ambidextrous",
+      "L->R": "left-handed, converted to right-handed"
     }
   },
   "handedness_score": {
@@ -116,7 +117,8 @@
       "WAIS-III": "Wechsler Adult Intelligence Scales (WAIS) {50..160}",
       "HAWIK-IV": "Hamburg-Wechsler Intelligence Test for Children (HAWIK-IV) {50..160}",
       "WST": "Wortchatztest (WST) {50..160}",
-      "GIT": "Groninger Intelligence Test (GIT)"
+      "GIT": "Groninger Intelligence Test (GIT)",
+      "WAIS": "Wechsler Adult Intelligence Scales (WAIS)"
     }
   },
   "viq_type": {
@@ -131,7 +133,9 @@
       "WISC-IV_FULL": "Wechsler Intelligence Scale for Children (WISC) IV - full {55..160}",
       "WAIS-III": "Wechsler Adult Intelligence Scales (WAIS) {55..160}",
       "PPVT": "Peabody Picture Vocabulary Test (PPVT) {40..160}",
-      "STANDFORD": "Stanford Binet (STANDFORD) {36..164}"
+      "STANDFORD": "Stanford Binet (STANDFORD) {36..164}",
+      "WAIS": "Wechsler Adult Intelligence Scales (WAIS)",
+      "GIT": "Groninger Intelligence Test (GIT)"
     }
   },
   "piq_type": {
@@ -146,7 +150,9 @@
       "WISC-IV_FULL": "Wechsler Intelligence Scale for Children (WISC) IV - full {53..160}",
       "WAIS-III": "Wechsler Adult Intelligence Scales (WAIS) {53..160}",
       "RAVENS": "Raven's Standard Progressive Matrices (RAVENS) {50..160}",
-      "STANDFORD": "Stanford Binet (STANDFORD) {36..164}"
+      "STANDFORD": "Stanford Binet (STANDFORD) {36..164}",
+      "WAIS": "Wechsler Adult Intelligence Scales (WAIS)",
+      "GIT": "Groninger Intelligence Test (GIT)"
     }
   },
   "scq": {

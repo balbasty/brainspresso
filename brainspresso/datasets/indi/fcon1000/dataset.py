@@ -111,7 +111,8 @@ class FCON1000(Project):
     help = """
 1000 Functional Connectomes Project (FCON1000, "F1000")
 
-* **Modalities**    T1w, resting-state fMRI (skull-stripped T1w)
+* **Modalities**    T1w, resting-state fMRI, skull-stripped T1w
+                    (in derivatives/fcon1000, harvested by default)
 * **Populations**   ~1300 participants (mostly healthy), 33 sites
 * **Host**          s3://fcp-indi (INDI), no login needed
 * **Citation**      https://doi.org/10.1073/pnas.0911855107
@@ -119,6 +120,10 @@ class FCON1000(Project):
     sites = tuple(
         Site(name, f"FCON1000/{name}", code) for name, code in CODES.items()
     )
+    # the skull-stripped T1w are the only anatomical images of ~140
+    # subjects (Dallas, Leipzig, NewHaven, Pittsburgh...): fetched by
+    # default
+    default_pipelines = ("fcon1000",)
 
     def participants(self, tables):
         """

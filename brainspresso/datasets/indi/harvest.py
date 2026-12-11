@@ -95,9 +95,45 @@ def prepare(
         )
     items = asyncio.run(list_sites(
         project, chosen, selection=selection,
-        derivatives="derivatives" in selection.folders,
+        derivatives="derivatives" in selection.folders
+        or bool(project.default_pipelines),
     ))
     return items, tables, selection, chosen
+
+
+def default_pipelines(
+    project: Project, entries: list, selection: Selection,
+) -> tuple[list, Selection]:
+    """
+    Keep the files of `project.default_pipelines` without `--folders
+    derivatives`.
+
+    Their files under `derivatives/<name>/` are judged by the filters of
+    the raw files (`sub-01/anat/sub-01_desc-brain_T1w.nii.gz` is kept by
+    `--suffix T1w`, not by `--datatype func`); the files of the pipeline
+    outside of its subjects come along with a kept subject file. Other
+    derivatives are dropped. The selection returned keeps `derivatives/`.
+    """
+    if not project.default_pipelines or "derivatives" in selection.folders:
+        return entries, selection
+    prefixes = tuple(f"derivatives/{p}/" for p in project.default_pipelines)
+    kept, shared, used = [], {}, set()
+    for e in entries:
+        if not e.path.startswith("derivatives/"):
+            kept.append(e)
+            continue
+        if not e.path.startswith(prefixes):
+            continue
+        _, pipeline, rel = e.path.split("/", 2)
+        if not rel.startswith("sub-"):
+            shared.setdefault(pipeline, []).append(e)
+        elif selection.keeps(rel):
+            kept.append(e)
+            used.add(pipeline)
+    kept += [e for p in sorted(used) for e in shared.get(p, [])]
+    selection = copy.copy(selection)
+    selection.folders = set(selection.folders) | {"derivatives"}
+    return kept, selection
 
 
 def extra_entries(project: Project) -> list:
@@ -122,7 +158,7 @@ def collect(
         project, sites=sites, selection=selection, where=where,
     )
     entries = project.entries(items, tables) + extra_entries(project)
-    return entries, selection
+    return default_pipelines(project, entries, selection)
 
 
 def site_selection(selection: Selection, site: Site) -> Selection:
@@ -168,7 +204,8 @@ def harvest_sites(
         entries = project.site_entries(
             items, tables, site, parent=relative_url(layout.root, child.raw),
         )
-        local = site_selection(selection, site)
+        entries, local = default_pipelines(
+            project, entries, site_selection(selection, site))
         for label in subjects_of(e.path for e in entries):
             found |= {label, site.label(label)}
         if not local.select(e.path for e in entries if "/" in e.path):

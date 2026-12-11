@@ -172,6 +172,9 @@ class Project:
     ignore: tuple[str, ...] = ()
     # site sub-folders that are only listed if derivatives are requested
     derivative_folders: tuple[str, ...] = ("derivatives",)
+    # pipelines (`derivatives/<name>/`) harvested without `--folders
+    # derivatives`, with the filters of the raw files
+    default_pipelines: tuple[str, ...] = ()
     # top-level tables moved to `phenotype/` (by stem)
     phenotype: tuple[str, ...] = ()
     # remote tables fetched to build participants.tsv {name: key}
@@ -436,8 +439,9 @@ class Project:
                 )
                 continue
             path = reorder_entities(path)
-            out[path] = remote_entry(it.obj, path, it.site.name,
-                                     it.site.prefix.strip("/"))
+            out[path] = remote_entry(
+                it.obj, path, it.site.name, it.site.prefix.strip("/"),
+                pristine=join(it.site.name, it.site.target, it.rel))
         inline = list(self.generated(items, tables))
         participants = self.participants(tables)
         if participants is not None:
@@ -518,15 +522,19 @@ def complete_participants(
 
 
 def remote_entry(obj: S3Object, path: str, site: str = "",
-                 root: str = "") -> RemoteEntry:
+                 root: str = "", pristine: str = "") -> RemoteEntry:
     """
     Entry of a bucket object placed at `path` (flat BIDS view).
 
-    `meta["remote"]` is its key relative to `data/Projects/` (the path
-    of its pristine copy, `sourcedata/fcp-indi/<remote>`, when it is
-    metadata), `meta["remote_root"]` the folder of the BIDS dataset of
-    the bucket that holds it (the site prefix: paths in its sidecars are
-    relative to it) and `meta["site"]` its site, if any.
+    `meta["remote"]` is its key relative to `data/Projects/`,
+    `meta["remote_root"]` the folder of the BIDS dataset of the bucket
+    that holds it (the site prefix: paths in its sidecars are relative
+    to it), `meta["site"]` its site, if any, and `meta["pristine"]` the
+    path of its pristine copy in `sourcedata/fcp-indi/` when it is
+    metadata: its path in the remote dataset, under the site and the
+    target of a derivative (`[<site>/][<target>/]<path>`). Older
+    harvests kept the pristine copies under `<remote>`
+    (`roast.hosted.harvest_hosted` moves them).
 
     Parameters
     ----------
@@ -538,6 +546,8 @@ def remote_entry(obj: S3Object, path: str, site: str = "",
         Name of its site ("" for single-site projects)
     root : str
         Folder of its site in the bucket, relative to `data/Projects/`
+    pristine : str
+        Path of its pristine copy (default: `meta["remote"]`)
 
     Returns
     -------
@@ -552,6 +562,8 @@ def remote_entry(obj: S3Object, path: str, site: str = "",
         entry.meta["site"] = site
     if root:
         entry.meta["remote_root"] = root
+    if pristine:
+        entry.meta["pristine"] = pristine
     return entry
 
 

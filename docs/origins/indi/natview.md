@@ -25,7 +25,9 @@ signals were recorded at the same time.
 ## Contents
 
 * `anat/*_T1w.nii.gz`, `func/*_bold.nii.gz`, and `eeg/` recordings, with eye
-  tracking and physiology as on the bucket.
+  tracking and physiology as on the bucket. The EEG data are in the EEGLAB
+  `.set` files. The bucket also has BrainVision headers and markers (`.vhdr`,
+  `.vmrk`), but not the `.eeg` files they point to, so they are left out.
 * `phenotype/psqi.tsv` (Pittsburgh Sleep Quality Index). The tables with one
   row per session (`nycq`, `last_night_sleep`) are kept in
   `sourcedata/phenotype/`.

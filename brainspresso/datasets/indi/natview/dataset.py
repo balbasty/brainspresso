@@ -1,13 +1,20 @@
 """
 Naturalistic viewing: simultaneous EEG-fMRI (NATVIEW): `bx natview`.
 
+The BrainVision headers and markers of the bucket are dropped: their
+`.eeg` is not there (the EEGLAB `.set` holds the data).
+
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
 from __future__ import annotations
 
+from logging import getLogger
+
 from brainspresso.datasets.indi.dataset import project_dataset
 from brainspresso.datasets.indi.engine import Project, Site
+
+lg = getLogger(__name__)
 
 
 class NATVIEW(Project):
@@ -30,9 +37,20 @@ Naturalistic viewing: an open-access dataset using simultaneous EEG-fMRI
     phenotype = ("psqi",)
 
     def remap(self, items):
-        for path, it in super().remap(items):
+        mapped = list(super().remap(items))
+        paths = {path for path, _ in mapped}
+        for path, it in mapped:
             name = path.rsplit("/", 1)[-1]
-            if path == f"sourcedata/{name}" and \
+            # The bucket has the EEGLAB `.set` of each recording, and a
+            # BrainVision header and markers without their `.eeg`: a
+            # BrainVision recording without data is dropped
+            stem, dot, ext = path.rpartition(".")
+            if dot and ext in ("vhdr", "vmrk") and \
+                    f"{stem}.eeg" not in paths:
+                lg.debug(f"natview: {path} dropped (no {stem}.eeg)")
+                continue
+            # (`nycq.json` parses as a top-level sidecar: at the root)
+            if path in (name, f"sourcedata/{name}") and \
                     name.split(".")[0] in ("nycq", "last_night_sleep"):
                 path = f"sourcedata/phenotype/{name}"
             yield path, it

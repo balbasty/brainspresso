@@ -558,6 +558,34 @@ def test_session_gradients(root, json_policy):
         assert file.read_bytes() == b"0 1000 1000\n"
 
 
+def test_session_gradients_fallback(root):
+    """NYU: a session without `dti_fieldmap/` tables (29245, 29247) uses
+    those of the site (`gradients/NYU/`); one with keeps its own"""
+    folder = Path(roaster.__file__).parent / "gradients/NYU"
+    bval = (folder / "dti.bvals").read_bytes()
+    absolute = np.loadtxt(folder / "dti.bvecs_absolute")
+    volumes = absolute.shape[1]
+    own = np.zeros([3, volumes])
+    own[2] = 1
+    b = "ABIDEII-NYU_1/{}/session_1"
+    make_tar(root / "sourcedata" / "ABIDEII-NYU_1.tar.gz", {
+        f"{b.format(29245)}/dti_1/dti.nii.gz": dwi_bytes(np.eye(4), volumes),
+        f"{b.format(29246)}/dti_fieldmap/dti.bvals": bval,
+        f"{b.format(29246)}/dti_fieldmap/dti.bvecs_absolute":
+            "\n".join(" ".join(map(str, r)) for r in own).encode(),
+        f"{b.format(29246)}/dti_1/dti.nii.gz": dwi_bytes(np.eye(4), volumes),
+    })
+    report = roast(root, keys="dti", display=False)
+    assert not report.errors, report.errors
+    for sub, table in ((29245, absolute), (29246, own)):
+        stem = f"sub-{sub}/ses-01/dwi/sub-{sub}_ses-01_dwi"
+        assert raw_file(root, f"{stem}.bval").read_bytes() == \
+            bval.strip() + b"\n"
+        # (RAS: FSL flips the first axis)
+        assert np.allclose(np.loadtxt(raw_file(root, f"{stem}.bvec")),
+                           table * [[-1], [1], [1]], atol=1e-5)
+
+
 def test_image_bvecs_oblique():
     """The image axes are those of the affine, not the closest ones"""
     c, s = np.cos(.3), np.sin(.3)

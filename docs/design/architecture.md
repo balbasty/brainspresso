@@ -419,7 +419,9 @@ Implemented (step 3):
   downloaded directly to their final BIDS path (after path remapping).
 * Files that **may be repaired or trimmed** (JSON, TSV including events,
   bval/bvec, README, descriptions) are downloaded to `sourcedata/` under
-  their **remote, unremapped** path, then roasted into the BIDS dataset.
+  their **remote, unremapped** path *in the remote dataset* (not their
+  whole key: the manifest records the remote root), then roasted into
+  the BIDS dataset.
 * Metadata roast runs after image placement (some repairs read siblings:
   `_phasediff`, `IntendedFor`) and again after compost.
 * Compost keeps pristine metadata of hosted datasets by default
@@ -448,14 +450,18 @@ project ported, since they share `Project.entries`):
   folder=, ...)` (the harvest of OpenNeuro, `OpenNeuro.fetch`, and of
   each INDI dataset or site) selects (`bids.harvest.select_entries`),
   downloads direct files to their place and metadata to
-  `sourcedata/<folder>/<remote path>` (`entry.meta["remote"]`, default
-  `entry.path`; one download per remote file, also when several local
+  `sourcedata/<folder>/<pristine path>` (`entry.meta["pristine"]`, else
+  `entry.meta["remote"]`, default `entry.path`; one download per remote file, also when several local
   files come from it: INDI site sidecars pushed down to every subject),
   writes generated metadata (`InlineEntry`) to `<state>/generated/`,
   records the harvest run and every file (`origin`, `source`), then runs
   `roast_hosted` on what it placed. Folders: `sourcedata/openneuro/`
-  (path in the snapshot), `sourcedata/fcp-indi/` (key under
-  `data/Projects/`, the same in merged and per-site layouts). A sites
+  (path in the snapshot), `sourcedata/fcp-indi/` (path in the BIDS
+  dataset of the bucket, under the site of a multi-site project and the
+  target of a derivative: `[<site>/][<target>/]<path>`, the same in
+  merged and per-site layouts; harvests before r67 kept the whole
+  key under `data/Projects/`, e.g. `INDI/SIMON/rawdata/...`, and the
+  next harvest moves such copies, `_move_legacy`). A sites
   parent is not a BIDS dataset: its files (`extra_files`) are placed
   directly (`bids.harvest.harvest`).
 * `roast_hosted(layout, fill=, site=, selection=, paths=, existing_only=,
@@ -5003,3 +5009,10 @@ up as an XPASS failure once fixed (then drop the marker).
   lists per folder only up to 8 subjects or a quarter of them, retries
   429, keeps its timeouts (`openneurofs < 0.2`); the parity harness runs
   `tests/legacy_select.py` (to be deleted one release after the merge).
+* r67: shorter pristine paths of the INDI hosted projects (owner):
+  `sourcedata/fcp-indi/[<site>/][<target>/]<path in the remote dataset>`
+  (`meta["pristine"]`, `engine.remote_entry`) instead of the whole key
+  under `data/Projects/` (`INDI/SIMON/rawdata/...`), which repeated the
+  dataset and the bucket's root folder. `meta["remote"]` and the
+  manifest's `remote_root` are unchanged; the next harvest moves the
+  copies of older harvests (`roast.hosted._move_legacy`).

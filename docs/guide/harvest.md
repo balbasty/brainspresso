@@ -151,6 +151,12 @@ Downloads are written to a partial file and renamed when complete, so an
 interrupted harvest leaves no truncated files. Running the same command again
 resumes the partial downloads.
 
+Some files are truncated on the server itself: their size and checksum
+agree with the listing, but the image cannot be read whole. Every
+downloaded `.gz` file is decompressed once to check that its stream ends.
+The files that do not are kept, and listed in a warning at the end of the
+harvest and in the log.
+
 ## Datasets hosted in BIDS
 
 OpenNeuro datasets and most INDI projects are already in BIDS on their host.
@@ -160,7 +166,10 @@ For these, harvest uses a *hybrid placement*:
   dataset.
 * Metadata (sidecars, tables, `events.tsv`, `bval`/`bvec`, `README`,
   descriptions) is downloaded to `sourcedata/<source>/` as an untouched
-  *pristine* copy, then roasted into the BIDS dataset.
+  *pristine* copy, then roasted into the BIDS dataset. The copy keeps its
+  path in the hosted dataset (`sourcedata/openneuro/sub-01/...`,
+  `sourcedata/fcp-indi/sub-032633/...`), under its site for a multi-site
+  project (`sourcedata/fcp-indi/du_1/sub-0028631/...`).
 
 Roasting the metadata repairs common defects, such as numbers stored as text,
 invalid JSON, slice timing in milliseconds, sessions tables without

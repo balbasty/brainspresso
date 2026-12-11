@@ -4,6 +4,7 @@ local fake of s3://fcp-indi, and the generic pieces they rely on (BIDS
 entity order, metadata repair, inline entries, derivative filters).
 """
 import asyncio
+import gzip
 import hashlib
 import importlib
 import json
@@ -42,21 +43,26 @@ from brainspresso.bids.select import Selection
 from brainspresso.cli import app
 from brainspresso.datasets.base import Dataset
 from brainspresso.datasets.indi import harvest as indi
+from brainspresso.datasets.indi.acpi.dataset import ACPI
 from brainspresso.datasets.indi.engine import (
+    Item,
     Site,
     complete_participants,
     relabel,
     reorder_entities,
 )
+from brainspresso.datasets.indi.natview.dataset import NATVIEW
 from brainspresso.datasets.indi.slim.dataset import SLIM
 from brainspresso.sources import fcp
-from brainspresso.sources.s3 import S3Bucket
+from brainspresso.sources.s3 import S3Bucket, S3Object
 
 P = "data/Projects"
 
 
 def blob(key: str) -> bytes:
-    return hashlib.sha256(key.encode()).digest() * 4
+    data = hashlib.sha256(key.encode()).digest() * 4
+    # (a `.gz` object is a gzip stream: harvest checks it ends)
+    return gzip.compress(data, mtime=0) if key.endswith(".gz") else data
 
 
 def tsv(*rows) -> bytes:
@@ -508,8 +514,26 @@ def test_fcon1000_prunes_listing(tmp_path):
     # the unselected subject is never listed, nor other sites
     assert not any("sub-11111" in p for p in REQUESTS)
     assert not any("/Atlanta/" in p for p in REQUESTS)
-    # derivatives are not listed unless requested
-    assert not any("derivatives" in p for p in REQUESTS)
+    # the derivatives of other sites are not listed
+    assert not any("/Atlanta/" in p for p in REQUESTS)
+
+
+def test_fcon1000_brains_by_default(tmp_path):
+    """The skull-stripped T1w (the only anatomy of some subjects) come
+    without `--folders derivatives`, with the filters of the raw files"""
+    bx("fcon1000", "harvest", tmp_path, "--site", "ICBM")
+    root = tmp_path / "FCON1000"
+    assert "derivatives/fcon1000/sub-ICBM00448/anat/" \
+        "sub-ICBM00448_desc-brain_T1w.nii.gz" in files(root)
+    assert "derivatives/fcon1000/dataset_description.json" in files(root)
+
+
+def test_fcon1000_brains_follow_the_filters(tmp_path):
+    bx("fcon1000", "harvest", tmp_path, "--site", "ICBM",
+       "--datatype", "func")
+    root = tmp_path / "FCON1000"
+    assert not any(p.startswith("derivatives/") for p in files(root))
+    assert any(p.endswith("_bold.nii.gz") for p in files(root))
 
 
 @pytest.mark.requires_data_nc
@@ -1186,3 +1210,51 @@ def test_natview_licence(tmp_path, monkeypatch, given, expected):
     assert desc["License"] == expected
     assert desc["Name"] == "NATVIEW"                # the provider's file
     assert desc["BIDSVersion"] == "1.8.0"
+
+
+def test_natview_session_tables_to_sourcedata():
+    # `nycq.json` parses as a top-level sidecar: it would land at the root
+    project = NATVIEW()
+    site = project.sites[0]
+    names = ["nycq.json", "nycq.tsv", "last_night_sleep.json",
+             "last_night_sleep.tsv", "T1w.json"]
+    out = {it.rel: path for path, it in project.remap(
+        [Item(site, name, None) for name in names])}
+    assert out == {
+        **{name: f"sourcedata/phenotype/{name}" for name in names[:4]},
+        "T1w.json": "T1w.json"}
+
+
+def test_natview_brainvision_without_data_dropped():
+    # the bucket has the `.set` of each recording, and a BrainVision
+    # header and markers without their `.eeg`
+    project = NATVIEW()
+    site = project.sites[0]
+    stem = "sub-01/ses-01/eeg/sub-01_ses-01_task-rest"
+    names = [f"{stem}_eeg.{ext}" for ext in ("set", "vhdr", "vmrk", "json")]
+    names += [f"{stem}_run-2_eeg.{ext}" for ext in ("vhdr", "vmrk", "eeg")]
+    out = {path for path, _ in project.remap(
+        [Item(site, name, None) for name in names])}
+    assert out == {names[0], names[3], *names[4:]}
+
+
+@pytest.mark.parametrize("project,site,rel,pristine", [
+    # single site: the path in the remote dataset
+    (NATVIEW, 0, "sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.json",
+     "sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.json"),
+    # several sites: under the site (labels as on the bucket)
+    (ACPI, 0, "sub-0028631/anat/sub-0028631_T1w.json",
+     "du_1/sub-0028631/anat/sub-0028631_T1w.json"),
+])
+def test_pristine_path(monkeypatch, project, site, rel, pristine):
+    """Pristine copies go under their path in the remote dataset
+    (`sourcedata/fcp-indi/[<site>/]<path>`), not their whole key"""
+    monkeypatch.setattr(fcp, "get_bucket", lambda: S3Bucket(
+        "fcp-indi", endpoint="http://localhost"))
+    p = project()
+    s = p.sites[site]
+    items = [Item(s, rel, S3Object(f"{s.key}{rel}", 1))]
+    entries = [e for e in p.entries(items, {}) if hasattr(e, "meta")
+               and e.meta.get("remote")]
+    assert [e.meta["pristine"] for e in entries] == [pristine]
+    assert entries[0].meta["remote"] == f"{s.prefix}/{rel}"

@@ -57,7 +57,11 @@ def _sample(value: str) -> str:
 #   AGE_AT_MPRAGE. Only the first one is kept.
 
 IQ_TYPES = {
-    'DAS_II_SA': 'DAS-II-SA',
+    'DAS_II_SA': 'DAS-II',
+    'WISC4': 'WISC-IV_FULL',
+    'PPVT': 'PPVT',
+    'RAVENS': 'RAVENS',
+    'STANFORD': 'STANDFORD',
     'WISC': 'WISC',
     'WISC_III': 'WISC-III',
     'WISC_III_DUTCH': 'WISC-III-DUTCH',
@@ -67,6 +71,11 @@ IQ_TYPES = {
     'HAWIK_IV': 'HAWIK-IV',
 }
 YES_NO = {'0': 'N', '1': 'Y'}
+
+
+def iq_type(value: str) -> str:
+    """Name of an IQ test (`IQ_TYPES`, any case: `Ravens`, `ppvt`)."""
+    return IQ_TYPES.get(value.upper(), value)
 
 PARTICIPANTS = Table(
     columns={
@@ -98,12 +107,12 @@ PARTICIPANTS = Table(
         'site': _site,
         'sample': _sample,
         'sex': {'1': 'M', '2': 'F'},
-        'handedness': {'Ambi': 'B'},
+        'handedness': {'Ambi': 'B', 'Mixed': 'B'},
         'group': {'1': 'A', '2': 'C'},
-        'fiq_type': IQ_TYPES,
-        'viq_type': IQ_TYPES,
-        'piq_type': IQ_TYPES,
-        'med_status': YES_NO,
+        'fiq_type': iq_type,
+        'viq_type': iq_type,
+        'piq_type': iq_type,
+        'med_status': {**YES_NO, '`': 'n/a'},
         'off_stimulant': YES_NO,
         'eye_status': {'1': 'O', '2': 'C'},
     },

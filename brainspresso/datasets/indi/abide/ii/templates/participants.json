@@ -1,27 +1,27 @@
 {
   "site": {
-      "Description": "study site",
-      "Levels": {
-          "BNI": "Barrow Neurological Institute",
-          "EMC": "Erasmus University Medical Center",
-          "ETH": "ETH Zurich",
-          "GU": "Georgetown University",
-          "IU": "Indiana University",
-          "IP": "Institut Pasteur and Robert Debré Hospital",
-          "KUL": "Katholieke Universiteit Leuven",
-          "KKI": "Kennedy Krieger Institute",
-          "NYU": "New York University Langone Medical Center",
-          "ONRC": "Olin Neuropsychiatry Research Center, Institute of Living at Hartford Hospital",
-          "OHSU": "Oregon Health and Science University",
-          "TCD": "Trinity Centre for Health Sciences, Trinity College Dublin",
-          "SDSU": "San Diego State University",
-          "SU": "Stanford University",
-          "UCD": "University of California, Davis",
-          "UCLA": "University of California, Los Angeles",
-          "UMia": "University of Miami",
-          "USM": "University of Utah School of Medicine",
-          "UPSM": "University of Pittsburgh School of Medicine"
-      }
+    "Description": "study site",
+    "Levels": {
+      "BNI": "Barrow Neurological Institute",
+      "EMC": "Erasmus University Medical Center",
+      "ETH": "ETH Zurich",
+      "GU": "Georgetown University",
+      "IU": "Indiana University",
+      "IP": "Institut Pasteur and Robert Debré Hospital",
+      "KUL": "Katholieke Universiteit Leuven",
+      "KKI": "Kennedy Krieger Institute",
+      "NYU": "New York University Langone Medical Center",
+      "ONRC": "Olin Neuropsychiatry Research Center, Institute of Living at Hartford Hospital",
+      "OHSU": "Oregon Health and Science University",
+      "TCD": "Trinity Centre for Health Sciences, Trinity College Dublin",
+      "SDSU": "San Diego State University",
+      "SU": "Stanford University",
+      "UCD": "University of California, Davis",
+      "UCLA": "University of California, Los Angeles",
+      "UMia": "University of Miami",
+      "USM": "University of Utah School of Medicine",
+      "UPSM": "University of Pittsburgh School of Medicine"
+    }
   },
   "sample": {
     "Description": "different samples within same site (the site itself for sites with one sample, or when the data gives none)",
@@ -60,15 +60,15 @@
     "Description": "National Database for Autism Research Global Unique Identifier of the participant"
   },
   "sex": {
-      "Description": "Sex of the participant as reported by the participant",
-      "Levels": {
-          "M": "male",
-          "F": "female"
-      }
+    "Description": "Sex of the participant as reported by the participant",
+    "Levels": {
+      "M": "male",
+      "F": "female"
+    }
   },
   "age": {
-      "Description": "Age of the participant",
-      "Units": "year"
+    "Description": "Age of the participant",
+    "Units": "year"
   },
   "handedness": {
     "Description": "Handedness of the participant",
@@ -132,7 +132,8 @@
       "WISC-3": "Wechsler Intelligence Scale for Children (WISC) III {40..160}",
       "WISC-4": "Wechsler Intelligence Scale for Children (WISC) IV {40..160}",
       "WISC-5": "Wechsler Intelligence Scale for Children (WISC) V {40..160}",
-      "WPPSI-3": "Wechsler Preschool and Primary Scale of Intelligence (WPPSI) III {40..160}"
+      "WPPSI-3": "Wechsler Preschool and Primary Scale of Intelligence (WPPSI) III {40..160}",
+      "WAIS-3-NL": "Wechsler Adult Intelligence Scales (WAIS) III Netherland {45..155}"
     }
   },
   "viq_type": {
@@ -152,7 +153,8 @@
       "WISC-3": "Wechsler Intelligence Scale for Children (WISC) III {40..160}",
       "WISC-4": "Wechsler Intelligence Scale for Children (WISC) IV {40..160}",
       "WISC-5": "Wechsler Intelligence Scale for Children (WISC) V {40..160}",
-      "WPPSI-3": "Wechsler Preschool and Primary Scale of Intelligence (WPPSI) III {40..160}"
+      "WPPSI-3": "Wechsler Preschool and Primary Scale of Intelligence (WPPSI) III {40..160}",
+      "WAIS-3-NL": "Wechsler Adult Intelligence Scales (WAIS) III Netherland {45..155}"
     }
   },
   "piq_type": {
@@ -174,7 +176,8 @@
       "WISC-3": "Wechsler Intelligence Scale for Children (WISC) III {40..160}",
       "WISC-4": "Wechsler Intelligence Scale for Children (WISC) IV {40..160}",
       "WISC-5": "Wechsler Intelligence Scale for Children (WISC) V {40..160}",
-      "WPPSI-3": "Wechsler Preschool and Primary Scale of Intelligence (WPPSI) III {40..160}"
+      "WPPSI-3": "Wechsler Preschool and Primary Scale of Intelligence (WPPSI) III {40..160}",
+      "WAIS-3-NL": "Wechsler Adult Intelligence Scales (WAIS) III Netherland {45..155}"
     }
   },
   "scq_version": {

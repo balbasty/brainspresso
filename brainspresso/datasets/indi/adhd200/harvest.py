@@ -21,10 +21,13 @@ PROC = "ADHD200/Outputs"
 SURF = "ADHD200/surfaces"
 BIDS = "RawDataBIDS"    # (relative to ADHD200/)
 
-PROC_KEYS = (
-    "cpa", "denoise", "fmriprep", "mindboggle", "mriqc",
-    "mindboggle/ants", "mindboggle/freesurfer"
-)
+# Outputs/<folder>/ -> key
+OUTPUTS = {
+    "cpac": "cpa", "denoise": "denoise", "fmriprep": "fmriprep",
+    "mindboggle": "mindboggle", "mindboggle_swf": "mindboggle",
+    "mriqc": "mriqc",
+}
+PROC_SUBKEYS = ("mindboggle/ants", "mindboggle/freesurfer")
 EXPECTED = {"anat": "mprage.nii.gz", "rest": "rest.nii.gz"}
 
 
@@ -133,15 +136,18 @@ class S3(FCP):
                 out.append(self._local(
                     e, "/".join([f"freesurfer-{fsver}", sub, *rest])))
 
-        # preprocessed data: Outputs/<pipeline>/...
-        if wants("proc"):
-            for e in self.entries("Outputs/"):
+        # preprocessed data: Outputs/<pipeline>/... (listed per
+        # pipeline: fmriprep alone holds millions of objects)
+        for folder, key in OUTPUTS.items():
+            if not wants(key):
+                continue
+            for e in self.entries(f"Outputs/{folder}/"):
                 parts = e.relpath.parts[1:]
                 if len(parts) < 4:
                     continue
                 dirpath = "/".join(parts[:-1])
-                if not all(wants(key) for key in PROC_KEYS
-                           if key in dirpath):
+                if not all(wants(sub) for sub in PROC_SUBKEYS
+                           if sub in dirpath):
                     continue
                 sub = None
                 for part in parts:

@@ -10,10 +10,10 @@ roast_hosted(layout)                    # `bx <ds> roast`, on its own
 the INDI projects): it selects the entries of the listing, downloads
 the files that are never repaired or trimmed (`bids.hosted.placement`:
 "direct") to their final path, the metadata to `sourcedata/<folder>/`
-under their remote, unremapped path (pristine copies, refreshed against
-the listing whatever `--if-exists` says), writes the files that the
-listing generates (`InlineEntry`) to `<state>/generated/`, and merges
-every file into the manifest with its origin (`direct`, `roasted`,
+under their unremapped path in the remote dataset (pristine copies,
+refreshed against the listing whatever `--if-exists` says), writes the
+files that the listing generates (`InlineEntry`) to `<state>/generated/`,
+and merges every file into the manifest with its origin (`direct`, `roasted`,
 `generated`) and, for roasted and generated files, its `source` (the
 *base*). It then runs `roast_hosted` on what it placed.
 
@@ -201,7 +201,8 @@ def harvest_hosted(
     entries : list[RemoteEntry | InlineEntry]
         Full listing (flat BIDS view, after remapping); `entry.meta`
         may give the `remote` path (default: `entry.path`), the
-        `remote_root` and the `site` of an entry
+        `pristine` path (default: `remote`), the `remote_root` and the
+        `site` of an entry
     root : path | Layout
         Dataset folder, or its layout (study or flat)
     selection : Selection
@@ -299,6 +300,7 @@ def harvest_hosted(
             )
 
     unchanged: dict[Path, tuple] = {}
+    legacies: set[str] = set()      # (older paths of pristine copies)
     touched: set[str] = set()
     fetched_paths = {e.path for e in selected}
     remotes: dict[str, dict] = {}
@@ -350,10 +352,16 @@ def harvest_hosted(
         remote = {"url": e.url, "size": e.size,
                   "digests": e.digests or None}
         if roasted:
-            path = PurePosixPath(str(meta.get("remote") or e.path))
+            path = PurePosixPath(str(meta.get("pristine")
+                                     or meta.get("remote") or e.path))
             if path.is_absolute() or ".." in path.parts:
                 raise ValueError(f"Invalid remote path: {path}")
             pristine = layout.source.joinpath(folder, *path.parts)
+            if meta.get("pristine") and meta.get("remote"):
+                legacy = _move_legacy(layout.source / folder,
+                                      meta["remote"], pristine)
+                if legacy != pristine:
+                    legacies.add(_rel(layout, legacy))
             # pristine copies follow the listing whatever `--if-exists`
             # says (it governs the visible files): by digest, else by
             # size and mtime, else downloaded again (`unchanged` keeps
@@ -399,7 +407,8 @@ def harvest_hosted(
         "where": list(where or []),
         "sidecars": sidecars,
         "nb_files": len(selected),
-    }, files=files, merge=True)
+    }, files=files, merge=True,
+        deleted=sorted(legacies - set(files)))
     report = roast_hosted(
         layout, fill=fill, site=site, paths=placed, subjects=touched,
         present=present, json=sidecars, repair=repair, ifexists=if_exists,
@@ -438,6 +447,29 @@ def hosted_files(layout: Layout) -> dict[str, dict]:
 def _subject(rel: str) -> str | None:
     head = rel.split("/", 1)[0]
     return head[4:] if head.startswith("sub-") and "/" in rel else None
+
+
+def _move_legacy(folder: Path, remote: str, pristine: Path) -> Path:
+    """
+    Move a pristine copy from its older path (`<folder>/<remote>`).
+
+    Older harvests kept the pristine copies under their whole key
+    (`sourcedata/fcp-indi/INDI/SIMON/rawdata/...`); emptied folders are
+    removed. Returns the older path (its manifest entry is dropped).
+    """
+    legacy = folder.joinpath(*PurePosixPath(remote).parts)
+    if legacy == pristine or not legacy.is_file() or pristine.exists():
+        return legacy
+    pristine.parent.mkdir(parents=True, exist_ok=True)
+    legacy.replace(pristine)
+    parent = legacy.parent
+    while parent != folder and folder in parent.parents:
+        try:
+            parent.rmdir()
+        except OSError:
+            break
+        parent = parent.parent
+    return legacy
 
 
 def _sibling_reader(folder: Path, sources: dict[str, Path]):

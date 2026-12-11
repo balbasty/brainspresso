@@ -13,7 +13,10 @@ drops, and `member_path` the name it gives to `rename`.
 from __future__ import annotations
 
 import gzip
+import shutil
 import tarfile
+import tempfile
+import zipfile
 import zlib
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import IO
@@ -143,7 +146,8 @@ class FolderArchive:
 
 
 #: What reading a corrupt or truncated archive raises
-READ_ERRORS = (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile)
+READ_ERRORS = (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile,
+               zipfile.BadZipFile)
 
 
 class ArchiveReadError(Exception):
@@ -192,6 +196,81 @@ class TarArchive:
 
     def __exit__(self, *args) -> None:
         self.tar.close()
+
+
+class NestedZipArchive(TarArchive):
+    """
+    The zip archive inside a tarball (ABIDE-I FreeSurfer assessors of
+    NITRC-IR: `<label>/out/resources/fs/files/fs.zip`).
+
+    The zip is copied to a temporary file (a zip needs seeking, which a
+    gzip stream does not offer), removed when the archive is closed. Its
+    members are those of the zip; the other members of the tarball (QA
+    images, logs) are not. A tarball without a zip is read as it is.
+    """
+
+    class Member:
+        """A member of the zip, as a `tarfile.TarInfo` is used."""
+
+        def __init__(self, info: zipfile.ZipInfo) -> None:
+            self.info = info
+            self.name = info.filename
+            self.size = info.file_size
+
+        def isfile(self) -> bool:
+            return not self.info.is_dir()
+
+    def __init__(self, path: str | Path, suffix: str = ".zip"):
+        super().__init__(path)
+        self.zip = self.tmp = None
+        try:
+            for member in self.tar:
+                if member.isfile() and member.name.endswith(suffix):
+                    tmp = tempfile.NamedTemporaryFile(
+                        suffix=suffix, delete=False)
+                    self.tmp = Path(tmp.name)
+                    with tmp, self.tar.extractfile(member) as src:
+                        shutil.copyfileobj(src, tmp, 1 << 20)
+                    self.zip = zipfile.ZipFile(self.tmp)
+                    break
+        except BaseException:
+            self.close()
+            raise
+        if self.zip is None:            # (read as a tarball)
+            self.tar.close()
+            self.tar = tarfile.open(self.path)
+
+    def __iter__(self):
+        if self.zip is None:
+            return iter(self.tar)
+        return iter(self.Member(info) for info in self.zip.infolist())
+
+    def getnames(self) -> list[str]:
+        return [m.name for m in self]
+
+    def getmembers(self) -> list:
+        return list(self)
+
+    def extractfile(self, member) -> IO[bytes]:
+        if self.zip is None:
+            return self.tar.extractfile(member)
+        return self.zip.open(getattr(member, "info", member))
+
+    def sources(self, *names: str) -> list[Path]:
+        return [self.path]
+
+    def close(self) -> None:
+        if self.zip is not None:
+            self.zip.close()
+        self.tar.close()
+        if self.tmp is not None:
+            self.tmp.unlink(missing_ok=True)
+
+    def __enter__(self) -> "NestedZipArchive":
+        return self
+
+    def __exit__(self, *args) -> None:
+        self.close()
 
 
 def open_archive(

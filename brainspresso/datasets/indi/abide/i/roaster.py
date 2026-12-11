@@ -96,7 +96,7 @@ from brainspresso.roast.helpers import (
     named_keys,
 )
 from brainspresso.roast.run import python_api
-from brainspresso.utils.archive import TarArchive
+from brainspresso.utils.archive import NestedZipArchive, TarArchive
 from brainspresso.utils.path import sorted_paths
 
 lg = getLogger(__name__)
@@ -105,6 +105,8 @@ __all__ = ["KEYS", "ROASTERS", "roast", "roast_nitrc", "roast_xnat"]
 
 FS_NAME = "abide-freesurfer"
 FS_VERSION = (5, 1)             # FreeSurfer of the ABIDE-I outputs
+#: FreeSurfer trees of the bucket (`sourcedata/<FS_TREES>/<label>/`)
+FS_TREES = "freesurfer-5.1"
 PHENOTYPES_XNAT = "Phenotypic_V1_0b.csv"
 RAWDATA = "RawData"
 
@@ -335,8 +337,25 @@ def roast_nitrc(ctx: RoastContext) -> Iterator:
                         and p.name.endswith(".csv")) \
         if ctx.source.is_dir() else []
     yield from roast_meta(ctx, csvs, "phenotypic_<SITE>.csv")
-    if not wants_raw(ctx):
-        return
+    if wants_raw(ctx):
+        yield from nitrc_raw_shards(ctx)
+    if wants_fs(ctx):
+        # (the FreeSurfer of the bucket; an archive of NITRC-IR first.
+        # The tarballs have none: nothing to convert is not an error)
+        subjects = {label: folders for label, folders
+                    in xnat_subjects(ctx).items()
+                    if ctx.selection.keeps_subject(label)}
+        if freesurfer_trees(ctx) or any(
+                is_freesurfer(a) for folders in subjects.values()
+                for f in folders for a in f.glob("*.tar.gz")):
+            yield from freesurfer_shards(ctx, subjects)
+        else:
+            lg.info(f"no FreeSurfer (sourcedata/{FS_TREES}/, or archives "
+                    f"of NITRC-IR): FreeSurfer not converted")
+
+
+def nitrc_raw_shards(ctx: RoastContext) -> Iterator:
+    """Yield one shard per tarball (or site folder of `RawData/`)."""
     found = {path: (name, inputs)
              for name, path, inputs in nitrc_archives(ctx)}
     if not found:
@@ -603,11 +622,11 @@ def roast_xnat(ctx: RoastContext) -> Iterator:
         return
     subjects = {label: folders for label, folders in xnat_subjects(ctx)
                 .items() if ctx.selection.keeps_subject(label)}
-    if not subjects:
+    if not subjects and not (freesurfer and freesurfer_trees(ctx)):
         yield Fail("no NITRC-IR subject folder (<site>_<id>/*.tar.gz) "
                    "found for the selected subjects", name="raw", tag="raw")
         return
-    if raw:
+    if raw and subjects:
         ctx.progress(total=len(subjects), tag="subjects")
         for label, folders in subjects.items():
             yield Shard(
@@ -652,21 +671,44 @@ def freesurfer_shards(ctx: RoastContext,
                        f"{found[0].name} converted, the others skipped")
         if found:
             fs_archives[label] = found[0]
-    if not fs_archives:
+    trees = {label: tree for label, tree in freesurfer_trees(ctx).items()
+             if label not in fs_archives}
+    if not fs_archives and not trees:
         message = ("no FreeSurfer archive found in the folders of the "
-                   "selected subjects")
+                   "selected subjects, nor tree in "
+                   f"sourcedata/{FS_TREES}/")
         yield from missing_input(
             message, name=FS_NAME, tag="fs", logger=lg,
             required=bool(ctx.options.get("fs_named")),
             info=f"{message}: FreeSurfer not converted")
         return
     yield Shard(roast_freesurfer_tables, tag="fs")
-    ctx.progress(total=len(fs_archives), tag="fs")
-    for label, archive in fs_archives.items():
-        yield Shard(roast_freesurfer, label, archive, tag="fs",
-                    advance="fs", id=f"roast/fs/sub-{label}",
-                    unit={"sub": label}, inputs=[archive],
-                    scope=scope(keys=FS_KEYS, sub=[label]))
+    ctx.progress(total=len(fs_archives) + len(trees), tag="fs")
+    for label in sorted({*fs_archives, *trees}):
+        if label in fs_archives:
+            archive = fs_archives[label]
+            yield Shard(roast_freesurfer, label, archive, tag="fs",
+                        advance="fs", id=f"roast/fs/sub-{label}",
+                        unit={"sub": label}, inputs=[archive],
+                        scope=scope(keys=FS_KEYS, sub=[label]))
+        else:
+            tree = trees[label]
+            yield Shard(roast_freesurfer_tree, label, tree, tag="fs",
+                        advance="fs", id=f"roast/fs/sub-{label}",
+                        unit={"sub": label},
+                        inputs=sorted_paths(p for p in tree.rglob("*")
+                                            if p.is_file()),
+                        scope=scope(keys=FS_KEYS, sub=[label]))
+
+
+def freesurfer_trees(ctx: RoastContext) -> dict[str, Path]:
+    """Return the bucket trees of the selected subjects (`FS_TREES`)."""
+    folder = ctx.source / FS_TREES
+    if not folder.is_dir():
+        return {}
+    return {p.name: p for p in sorted_paths(folder.iterdir())
+            if p.is_dir() and p.name.isdigit()
+            and ctx.selection.keeps_subject(p.name)}
 
 
 def wants_fs(ctx: RoastContext) -> bool:
@@ -889,7 +931,10 @@ def freesurfer_description(drv) -> dict:
         "Name": "FreeSurfer",
         "Version": ".".join(map(str, FS_VERSION)),
         "Description": "FreeSurfer outputs distributed with the dataset "
-                       "(NITRC-IR assessors).",
+                       "(NITRC-IR assessors; the same run on "
+                       "s3://fcp-indi/data/Projects/ABIDE/Outputs/"
+                       "freesurfer/5.1 for the subjects that NITRC-IR "
+                       "lacks).",
     }, {
         "Name": "brainspresso",
         "Description": "Conversion of the ABIDE-I archives to BIDS.",
@@ -922,12 +967,42 @@ def roast_freesurfer(ctx: RoastContext, sub: str,
         The unpacking (`staging`), then the converted files
     """
     label = f"{archive.parent.name}/{archive.name}"
+    # (the tree is in a zip of the assessor, `.../fs/files/fs.zip`, whose
+    # root, `fs/`, does not name the subject)
     yield from tree_actions(
         ctx, archive, fs_source(ctx, sub),
         ctx.layout.derivative(FS_NAME).root / f"sub-{sub}",
         [f"bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz"],
-        relpath=FreeSurferTree(label, sub).relpath,
-        everything=ctx.wants("fs-all"), label=label)
+        relpath=FreeSurferTree(label).relpath,
+        everything=ctx.wants("fs-all"), label=label,
+        opener=NestedZipArchive)
+
+
+def roast_freesurfer_tree(ctx: RoastContext, sub: str,
+                          tree: Path) -> Iterator[Action]:
+    """
+    Convert a FreeSurfer tree of the bucket (a shard).
+
+    Parameters
+    ----------
+    ctx : RoastContext
+        Context of the roast
+    sub : str
+        Subject label
+    tree : Path
+        The tree (`sourcedata/<FS_TREES>/<label>/`)
+
+    Yields
+    ------
+    Action
+        The converted files
+    """
+    for action in fs.bidsify(
+            tree, ctx.layout.derivative(FS_NAME).root / f"sub-{sub}",
+            [f"bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz"],
+            json=ctx.json):
+        action.tag = "fs"
+        yield action
 
 
 #: Roaster of each source

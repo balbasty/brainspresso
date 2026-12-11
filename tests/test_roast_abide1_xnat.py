@@ -329,6 +329,34 @@ def test_freesurfer(root, label):
     assert (unpacked / "stats" / "aseg.stats").exists()
 
 
+@pytest.mark.requires_data
+@pytest.mark.parametrize("source", ["xnat", "s3"])
+def test_freesurfer_tree_of_the_bucket(root, source):
+    """A subject without an archive of NITRC-IR (MaxMun, ...) is
+    converted from the tree of the bucket (`sourcedata/freesurfer-5.1/`),
+    by either roaster; an archive comes first"""
+    trees = root / "sourcedata" / roaster.FS_TREES
+    for sub in ("51330", "51456"):
+        (trees / sub / "mri").mkdir(parents=True)
+        (trees / sub / "mri" / "aseg.mgz").write_bytes(mgz_bytes(2))
+        (trees / sub / "stats").mkdir()
+        (trees / sub / "stats" / "aseg.stats").write_bytes(b"#")
+    report = roast(root, source=source, display=False, keys={"fs"},
+                   sub=["51330", "51456"])
+    assert not report.errors, report.errors
+    drv = layout_of(root).derivative(FS_NAME)
+    assert fs_tree(root) >= {
+        f"sub-{sub}/anat/sub-{sub}_atlas-Aseg_dseg.{ext}"
+        for sub in ("51330", "51456") for ext in ("nii.gz", "json")}
+    seg = drv.root / "sub-51330/anat/sub-51330_atlas-Aseg_dseg.nii.gz"
+    assert np.asarray(nib.load(seg).dataobj).max() == 2
+    # (51456: its archive, unpacked; the tree is not read)
+    assert (drv.source / "sub-51456" / "mri" / "aseg.mgz").exists()
+    assert not (drv.source / "sub-51330").exists()
+    seg = drv.root / "sub-51456/anat/sub-51456_atlas-Aseg_dseg.nii.gz"
+    assert np.asarray(nib.load(seg).dataobj).max() == 1
+
+
 def test_freesurfer_sidecars_only(root):
     report = xnat(root, keys={"fs"}, sub=[51456], json="only")
     assert not report.errors
@@ -581,7 +609,6 @@ def test_cli(tmp_path):
     ({"label": "Caltech_0051456-fs"}, ("fs", "fs-all")),
     ({"label": "Caltech_0051456_FS", "xsiType": "fs:fsData"},
      ("fs", "fs-all")),
-    ({"label": "Caltech_0051456-man_qa"}, ("qa-man",)),
     ({"label": "Caltech_0051456-min_proc"}, ("proc-min",)),
 ])
 def test_harvest_assessor_keys(record, keys):
@@ -591,6 +618,22 @@ def test_harvest_assessor_keys(record, keys):
     for key in keys:
         assert images.keep_assessor({}, {}, record, lambda k, key=key:
                                     k == key)
+
+
+@pytest.mark.parametrize("label, key", [
+    ("Caltech_0051456-man_qa", "qa-man"),
+    ("Caltech_0051456-pcp_qa", "qa-pcp")])
+def test_harvest_qa_not_from_xnat(label, key, caplog):
+    """NITRC-IR lists the QA assessors but does not serve them: skipped,
+    with one warning that names the bucket"""
+    record = {"label": label}
+    assert sources.assessor_keys(record) == (key,)
+    images = sources.XNATImages()
+    with caplog.at_level(logging.WARNING):
+        for _ in range(2):
+            assert not images.keep_assessor({}, {}, record,
+                                            lambda k: k == key)
+    assert caplog.text.count("--source s3") == 1
 
 
 @pytest.mark.parametrize("scan_id, key", [

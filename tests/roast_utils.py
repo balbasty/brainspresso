@@ -159,15 +159,19 @@ def scoped_records(ds_root: Path) -> dict[str, dict]:
 
 
 def open_spy(monkeypatch, module, name: str = "TarArchive") -> list[str]:
-    """Record the names of the archives that a roaster module opens."""
+    """Record the names of the archives that a roaster module opens (with
+    `name`, and with `NestedZipArchive` if the module uses it)."""
     opened = []
-    real = getattr(module, name)
 
-    def opener(path, *args, **kwargs):
-        opened.append(Path(path).name)
-        return real(path, *args, **kwargs)
+    def spy(real):
+        def opener(path, *args, **kwargs):
+            opened.append(Path(path).name)
+            return real(path, *args, **kwargs)
+        return opener
 
-    monkeypatch.setattr(module, name, opener)
+    for each in {name, "NestedZipArchive"}:
+        if hasattr(module, each):
+            monkeypatch.setattr(module, each, spy(getattr(module, each)))
     return opened
 
 

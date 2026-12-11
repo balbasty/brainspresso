@@ -1,0 +1,40 @@
+{
+  "sample": {
+    "Description": "Site and sample (BMB_1, IBA_TRT, NKI_2...)"
+  },
+  "age": {
+    "Description": "Age at the baseline visit",
+    "Units": "year"
+  },
+  "sex": {
+    "Description": "Sex of the participant",
+    "Levels": {
+      "F": "female",
+      "M": "male"
+    }
+  },
+  "handedness": {
+    "Description": "Handedness of the participant",
+    "Levels": {
+      "R": "right",
+      "L": "left",
+      "A": "ambidextrous"
+    }
+  },
+  "fiq": {
+    "Description": "Full-scale IQ"
+  },
+  "viq": {
+    "Description": "Verbal IQ"
+  },
+  "piq": {
+    "Description": "Performance IQ"
+  },
+  "bmi": {
+    "Description": "Body mass index",
+    "Units": "kg/m^2"
+  },
+  "dsm_iv_tr": {
+    "Description": "DSM-IV-TR diagnosis, as given by the site"
+  }
+}

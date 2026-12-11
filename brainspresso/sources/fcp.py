@@ -50,6 +50,10 @@ class FCP(S3Prefix):
         super().__init__(_bucket, f"{PROJECTS}/{prefix.strip('/')}",
                          **kwargs)
 
+    def holds(self, layout) -> bool:
+        """Whether `sourcedata/` holds a copy of the bucket (`RawData/`)."""
+        return (self.destination(layout) / "RawData").is_dir()
+
 
 def list_entries(prefix: str) -> list[RemoteEntry]:
     """

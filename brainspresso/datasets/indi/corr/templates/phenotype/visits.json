@@ -1,0 +1,89 @@
+{
+  "visit": {
+    "Description": "Visit of the phenotype file of the site: Baseline or Retest_<n> (not always a session: see retest_design)"
+  },
+  "sample": {
+    "Description": "Site and sample (BMB_1, IBA_TRT, NKI_2...)"
+  },
+  "age": {
+    "Description": "Age at the scan",
+    "Units": "year"
+  },
+  "sex": {
+    "Description": "Sex of the participant",
+    "Levels": {
+      "F": "female",
+      "M": "male"
+    }
+  },
+  "handedness": {
+    "Description": "Handedness of the participant",
+    "Levels": {
+      "R": "right",
+      "L": "left",
+      "A": "ambidextrous"
+    }
+  },
+  "fiq": {
+    "Description": "Full-scale IQ"
+  },
+  "viq": {
+    "Description": "Verbal IQ"
+  },
+  "piq": {
+    "Description": "Performance IQ"
+  },
+  "bmi": {
+    "Description": "Body mass index",
+    "Units": "kg/m^2"
+  },
+  "dsm_iv_tr": {
+    "Description": "DSM-IV-TR diagnosis, as given by the site"
+  },
+  "retest_design": {
+    "Description": "When the retests were acquired",
+    "Levels": {
+      "within session": "within one session",
+      "between sessions": "in another session",
+      "within and between sessions": "both"
+    }
+  },
+  "retest_duration": {
+    "Description": "Time between the baseline and this retest (units: retest_units)"
+  },
+  "retest_units": {
+    "Description": "Units of retest_duration"
+  },
+  "preceding_condition": {
+    "Description": "What the participant did before the resting-state scan",
+    "Levels": {
+      "no active task": "no active task",
+      "active task": "an active task",
+      "unknown": "unknown"
+    }
+  },
+  "visual_stimulation": {
+    "Description": "Visual condition of the resting-state scan",
+    "Levels": {
+      "fixation": "fixation",
+      "blank screen": "blank screen",
+      "work": "work",
+      "eyes closed": "eyes closed"
+    }
+  },
+  "resting_state_instruction": {
+    "Description": "Instruction given before the resting-state scan"
+  },
+  "time_of_day": {
+    "Description": "Time of day of the scan, as given by the site"
+  },
+  "season": {
+    "Description": "Season of the scan, as given by the site"
+  },
+  "satiety": {
+    "Description": "Satiety, as given by the site"
+  },
+  "lmp": {
+    "Description": "Last menstrual period, as given by the site"
+  }
+}

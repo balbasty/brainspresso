@@ -177,6 +177,12 @@ SESSION_TABLES = {"dti.bvals": "bval", "dti.bvecs_absolute": "absolute"}
 #: (`<root>/bvals`, `<root>/bvecs`)
 SHARED_GRADIENTS = ("SDSU",)
 
+#: Sites whose sessions share one protocol: the tables of the site
+#: (`gradients/<SITE>/`, as `SESSION_TABLES`) stand in for those of a
+#: session without (NYU_1: 29245, 29247; the 74 sessions with tables,
+#: NYU_1 and NYU_2, have the same ones)
+SESSION_FALLBACK = ("NYU",)
+
 #: Sites whose DWI end with a mean of the scanner (not in their tables)
 DERIVED_VOLUME = ("BNI", "IP")
 
@@ -677,6 +683,30 @@ def shared_gradients(path: Path) -> dict[str, bytes]:
     return out
 
 
+def fallback_gradients(path: Path) -> dict[str, bytes]:
+    """
+    Read the session tables that stand in for missing ones.
+
+    Parameters
+    ----------
+    path : Path
+        Tarball (not read)
+
+    Returns
+    -------
+    dict[str, bytes]
+        `{"bval": ..., "absolute": ...}` (`gradients/<SITE>/`, the
+        tables of every session of the site that has some), empty if it
+        is not a tarball of `SESSION_FALLBACK`
+    """
+    site = tarball_site(path)
+    if site is None or site[0] not in SESSION_FALLBACK:
+        return {}
+    folder = Path(__file__).parent / "gradients" / site[0]
+    return {key: (folder / name).read_bytes()
+            for name, key in SESSION_TABLES.items()}
+
+
 def image_bvecs(data: bytes, header: nib.Nifti1Header) -> bytes:
     """
     Convert gradient directions from scanner coordinates to image axes.
@@ -789,6 +819,8 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
         done = set()
         try:
             shared = shared_gradients(path) if ctx.wants("dti") else {}
+            fallback = fallback_gradients(path) if ctx.wants("dti") \
+                else {}
             with archives.reading(path, opener=TarArchive) as archive:
                 for member in archive:
                     parsed = parse_member(member.parts, default)
@@ -829,7 +861,8 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                                 tag=kind.key)
                         continue
                     if session is None:
-                        session = Session(key, Path(tmp), shared)
+                        session = Session(key, Path(tmp), shared,
+                                          fallback)
                     session.add(ctx, path, archive, member, parsed, kind,
                                 unknown)
                 if session is not None:
@@ -858,12 +891,16 @@ class Session:
         Spool folder of the shard
     shared : dict[str, bytes]
         Gradient tables of the tarball (`shared_gradients`)
+    fallback : dict[str, bytes]
+        Session tables for a session without (`fallback_gradients`)
     """
 
     def __init__(self, key: tuple[str, str], tmp: Path,
-                 shared: dict[str, bytes] | None = None):
+                 shared: dict[str, bytes] | None = None,
+                 fallback: dict[str, bytes] | None = None):
         self.key = key
         self.shared = shared or {}
+        self.fallback = fallback or {}
         self.tables: dict[str, bytes] = {}      # (`SESSION_TABLES`)
         self.fieldmap: dict[int, Candidate] = {}
         self.dwi: dict[int, str] = {}           # run -> extension
@@ -1200,10 +1237,16 @@ class Session:
                 tables = {}
         tables = tables or self.shared
         header = None
-        if not tables and {"bval", "absolute"} <= set(self.tables):
+        session = self.tables
+        if not {"bval", "absolute"} <= set(session) and self.fallback:
+            session = self.fallback
+            if not tables:
+                lg.info(f"{path.name}: {image.name}: the gradient table "
+                        f"of another session of the site")
+        if not tables and {"bval", "absolute"} <= set(session):
             header = read_header(image)
-            tables = {".bval": self.tables["bval"].strip() + b"\n",
-                      ".bvec": image_bvecs(self.tables["absolute"], header)}
+            tables = {".bval": session["bval"].strip() + b"\n",
+                      ".bvec": image_bvecs(session["absolute"], header)}
         if not tables:
             lg.warning(f"{path.name}: {image.name}: no gradient table "
                        f"(.bval, .bvec)")

@@ -1,6 +1,6 @@
 """Parallel execution of downloads, with a progress table."""
 __all__ = ["DownloadManager", "DownloadTable", "DEFAULT_JOBS",
-           "collect_failures"]
+           "collect_failures", "collect_truncated"]
 import asyncio
 import time
 import warnings
@@ -28,6 +28,7 @@ _PROGRESS_KEYS = frozenset({"done", "done%", "dspeed", "wspeed", "tspeed"})
 
 
 _failures: ContextVar[list | None] = ContextVar("failures", default=None)
+_truncated: ContextVar[list | None] = ContextVar("truncated", default=None)
 
 
 @contextmanager
@@ -47,6 +48,28 @@ def collect_failures() -> Iterator[list[str]]:
         yield failures
     finally:
         _failures.reset(token)
+
+
+@contextmanager
+def collect_truncated() -> Iterator[list[str]]:
+    """
+    Collect the downloads that are truncated on the server.
+
+    Their gzip stream stops early (`downloader.gzip_complete`), though
+    their size and checksum agree with the server: they are kept.
+
+    Yields
+    ------
+    list[str]
+        Paths (as displayed) of the truncated downloads, filled as the
+        managers run
+    """
+    truncated: list[str] = []
+    token = _truncated.set(truncated)
+    try:
+        yield truncated
+    finally:
+        _truncated.reset(token)
 
 
 class DownloadTable(LogSafeTabular):
@@ -171,10 +194,13 @@ class DownloadManager:
         pending: dict[str, dict] = {}
 
         failures = _failures.get()
+        truncated = _truncated.get()
 
         def emit(path, status):
             if failures is not None and status.get("status") == "error":
                 failures.append(path)
+            if status.pop("truncated", False) and truncated is not None:
+                truncated.append(path)
             # Progress statuses are rate-limited: rendering the table
             # at every chunk would slow down the downloads.
             now = time.monotonic()

@@ -355,11 +355,21 @@ class S3Prefix(Source):
                 f"s3://{bucket.bucket}/{root + prefix}: "
                 f"[{type(e).__name__}] {e}"
             ) from e
+        # An object whose key is also a "directory" of other keys (e.g.
+        # ABIDE-I `<sub>/mri/transforms` beside `<sub>/mri/transforms/*`)
+        # cannot be saved beside it: the directory holds the data
+        folders = {k.rpartition("/")[0] for k in (o.key for o in objects)}
+        folders = {"/".join(f.split("/")[:n]) for f in folders
+                   for n in range(1, f.count("/") + 2)}
         for obj in objects:
             rel = obj.key[len(root):]
             if not rel or rel.endswith("/"):
                 continue
             if any(p.startswith(".") for p in rel.split("/")):
+                continue
+            if obj.key in folders:
+                lg.debug(f"s3://{bucket.bucket}/{obj.key}: skipped (also "
+                         f"a directory of the bucket)")
                 continue
             out.append(obj.entry(bucket.url(obj.key), rel))
         return out

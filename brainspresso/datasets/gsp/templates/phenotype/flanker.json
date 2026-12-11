@@ -1,0 +1,53 @@
+{
+  "MeasurementToolMetadata": {
+    "Description": "Flanker task with switch and non-switch blocks (GSP behavioural battery)"
+  },
+  "switch_correct": {
+    "Description": "Proportion of correct responses in the flanker task, switch blocks (Flank_S_CORRpc; a percentage in the GSP legend, a proportion in the data)",
+    "Format": "number"
+  },
+  "switch_rt_mean": {
+    "Description": "Mean reaction time of the correct flanker trials, switch blocks (Flank_S_meanRTcorr)",
+    "Units": "ms"
+  },
+  "switch_rt_median": {
+    "Description": "Median reaction time of the correct flanker trials, switch blocks (Flank_S_medRTcorr)",
+    "Units": "ms"
+  },
+  "switch_score": {
+    "Description": "Number of correct trials minus number of incorrect trials of the flanker task, switch blocks (Flank_S_score)",
+    "Format": "integer"
+  },
+  "nonswitch_correct": {
+    "Description": "Proportion of correct responses in the flanker task, non-switch blocks (Flank_NS_CORRpc; a percentage in the GSP legend, a proportion in the data)",
+    "Format": "number"
+  },
+  "nonswitch_rt_mean": {
+    "Description": "Mean reaction time of the correct flanker trials, non-switch blocks (Flank_NS_meanRTcorr)",
+    "Units": "ms"
+  },
+  "nonswitch_rt_median": {
+    "Description": "Median reaction time of the correct flanker trials, non-switch blocks (Flank_NS_medRTcorr)",
+    "Units": "ms"
+  },
+  "nonswitch_score": {
+    "Description": "Number of correct trials minus number of incorrect trials of the flanker task, non-switch blocks (Flank_NS_score)",
+    "Format": "integer"
+  },
+  "total_correct": {
+    "Description": "Proportion of correct responses in the flanker task, all blocks (Flank_CORRpc; a percentage in the GSP legend, a proportion in the data)",
+    "Format": "number"
+  },
+  "total_rt_mean": {
+    "Description": "Mean reaction time of the correct flanker trials, all blocks (Flank_meanRTcorr)",
+    "Units": "ms"
+  },
+  "total_rt_median": {
+    "Description": "Median reaction time of the correct flanker trials, all blocks (Flank_medRTcorr)",
+    "Units": "ms"
+  },
+  "total_score": {
+    "Description": "Number of correct trials minus number of incorrect trials of the flanker task, all blocks (Flank_TOT_score)",
+    "Format": "integer"
+  }
+}

@@ -11,27 +11,37 @@ distributed through Harvard Dataverse.
 |---|---|
 | Command | `bx gsp` |
 | Folder | `GSP/` |
-| Population | Healthy young adults, with a retest subset |
-| Modalities | T1w, resting-state fMRI |
+| Population | Healthy young adults (18–35 years), 1570 participants, 69 scanned twice |
+| Modalities | T1w (multi-echo MPRAGE, RMS of the echoes), resting-state fMRI |
 | Access | Harvard Dataverse account and acceptance of the terms of use |
 | Host | [Harvard Dataverse](https://doi.org/10.7910/DVN/25833) |
 | License | GSP Open Access Data Use Terms ([below](#license)) |
 
 </div>
 
-!!! note "Harvest only"
-
-    brainspresso downloads GSP but does not yet convert it to BIDS. The
-    archives are saved in `GSP/sourcedata/` as distributed.
-
 ## Contents
 
-| Key | Files |
-|-----|-------|
-| `raw` | `GSP_part{1..10}_140630.tar` and `GSP_retest_140630.tar` |
-| `meta` | `GSP_list_140630.csv`, `GSP_retest_140630.csv` |
+The release is downloaded as distributed, into `GSP/sourcedata/`:
 
-The archives are not split by subject, so `--sub` has no effect.
+| Harvest key | Files |
+|-----|-------|
+| `raw` | `GSP_part{1..10}_140630.tar` and `GSP_retest_140630.tar` (about 117 GB) |
+| `meta` | `GSP_list_140630.csv`, `GSP_retest_140630.csv`, `GSP_README_140630.pdf`, `GSP_DataUse_Terms_140422.pdf` |
+
+The archives are not split by subject, so harvest has no `--sub`.
+
+`roast` converts it to BIDS:
+
+| Roast key | BIDS files |
+|-----|------------|
+| `T1w` | `sub-<label>/ses-<n>/anat/sub-<label>_ses-<n>_T1w.nii.gz` |
+| `rest` | `sub-<label>/ses-<n>/func/sub-<label>_ses-<n>_task-rest_run-<k>_bold.nii.gz` (one or two runs) |
+| `meta` | `participants.tsv` (sex, age, handedness, education, race and ethnicity), `sub-<label>_sessions.tsv` (age, scanner, console, days since `ses-1`), `sub-<label>_ses-<n>_scans.tsv` (SNR and motion of each rest run) |
+| `pheno` | `phenotype/flanker.tsv`, `phenotype/mental_rotation.tsv` (behavioural tasks), `phenotype/morphometry.tsv`, `phenotype/morphometry_retest.tsv` (FreeSurfer 4.5 measures of `ses-1` and of the `ses-2` retest) |
+
+`raw` stands for `T1w` and `rest`. Subject labels have four digits (`sub-0001`).
+`ses-1` is the scan of the main release, `ses-2` the retest scan of the 69
+test-retest participants.
 
 ## Access
 
@@ -40,12 +50,33 @@ Downloading them requires a Dataverse API token, which can be created from your
 account page. Pass it with `--token`, or set `DATAVERSE_TOKEN`. When neither is
 given, brainspresso prompts for it.
 
+## Conversion
+
+* Each archive is read once, by its own task; an archive that is not in
+  `sourcedata/` is skipped with a warning, so a partial download can be
+  converted.
+* The retest archive holds both sessions of the test-retest participants; its
+  first sessions are the images of the main release, so only the second ones
+  are extracted from it.
+* The sidecars come from the protocol and DICOM header references of the GSP
+  documentation (Siemens Tim Trio 3 T, 12-channel coil). The slice times of
+  the functional runs are those of the DICOM header reference.
+* The functional runs keep their 124 volumes. The GSP recommends discarding
+  the first 4, which are acquired before T1 stabilisation.
+* Ages are binned to the nearest 2 years by the GSP (`19` is 18–19 years).
+* The morphometric measures were computed by the GSP with FreeSurfer 4.5,
+  before the images were defaced. They are kept as distributed.
+* The extended phenotypes, which the LONI Image Data Archive distributes under
+  the restricted terms, are not part of the Dataverse release.
+
 ## Examples
 
 ```shell
 bx gsp harvest /data --dry-run
 bx gsp harvest /data --keys meta
 DATAVERSE_TOKEN=... bx gsp harvest /data
+bx gsp roast /data
+bx gsp roast /data --keys raw --ses 2
 ```
 
 ## License

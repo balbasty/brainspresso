@@ -1,0 +1,17 @@
+{
+  "Name": "GSP",
+  "BIDSVersion": "1.10.1",
+  "DatasetType": "raw",
+  "License": "GSP Open Access Data Use Terms (2014-04-22; non-standard, see README)",
+  "Authors": [
+    "Buckner, R",
+    "Roffman, J",
+    "Smoller, J"
+  ],
+  "HowToAcknowledge": "Data were provided [in part] by the Brain Genomics Superstruct Project of Harvard University and the Massachusetts General Hospital, (Principal Investigators: Randy Buckner, Joshua Roffman, and Jordan Smoller), with support from the Center for Brain Science Neuroinformatics Research Group, the Athinoula A. Martinos Center for Biomedical Imaging, and the Center for Human Genetic Research. 20 individual investigators at Harvard and MGH generously contributed data to the overall project. Cite Holmes et al. (2015), doi:10.1038/sdata.2015.31, and the Dataverse data citation (doi:10.7910/DVN/25833).",
+  "ReferencesAndLinks": [
+    "https://doi.org/10.1038/sdata.2015.31",
+    "https://doi.org/10.7910/DVN/25833"
+  ],
+  "DatasetDOI": "doi:10.7910/DVN/25833"
+}

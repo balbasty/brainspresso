@@ -48,9 +48,10 @@ the remaining 120. The volumes are kept as released.
   18-19 years, 21 is 20-21 years...).
 * `phenotype/flanker.tsv`, `phenotype/mental_rotation.tsv`: the
   behavioural tasks of the participants who have behavioural data.
-* `phenotype/morphometry.tsv`: FreeSurfer 4.5.0 measures (volumes, areas,
-  thickness) of each session, computed by the GSP before the images were
-  defaced. Measures computed on the defaced images are highly correlated,
+* `phenotype/morphometry.tsv`, `phenotype/morphometry_retest.tsv`:
+  FreeSurfer 4.5.0 measures (volumes, areas, thickness) of the first
+  session and of the retest session, computed by the GSP before the
+  images were defaced. Measures computed on the defaced images are highly correlated,
   but slightly different.
 * `sub-*/ses-*/*_scans.tsv`: slice-based SNR and motion of each rest run.
 

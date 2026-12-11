@@ -1,6 +1,6 @@
 {
   "MeasurementToolMetadata": {
-    "Description": "FreeSurfer 4.5.0 morphometrics computed by the GSP on the images before defacing, with a custom target built from the GSP ME-MPRAGE data (Holmes et al., 2012, J Neurosci). Measures computed on the defaced images of the release are highly correlated, but slightly different"
+    "Description": "FreeSurfer 4.5.0 morphometrics of the first session (`ses-1`) computed by the GSP on the images before defacing, with a custom target built from the GSP ME-MPRAGE data (Holmes et al., 2012, J Neurosci). Measures computed on the defaced images of the release are highly correlated, but slightly different"
   },
   "session_id": {
     "Description": "Session of the scan that the measures are of"

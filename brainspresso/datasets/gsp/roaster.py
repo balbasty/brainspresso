@@ -15,7 +15,7 @@ Output (study layout)
 GSP/rawbids/
     README, dataset_description.json, participants.{tsv,json},
     sessions.json, scans.json
-    phenotype/{flanker,mental_rotation,morphometry}.{tsv,json}
+    phenotype/{flanker,mental_rotation,morphometry[_retest]}.{tsv,json}
     sub-{04d}/
         sub-{04d}_sessions.tsv
         ses-{1,2}/
@@ -314,10 +314,15 @@ MORPHOMETRY = {
        for code, region in REGIONS.items()
        for h, s in (("lh", "L"), ("rh", "R"))},
 }
+#: phenotype/<name>.tsv: (BIDS column -> CSV column, session of the
+#: rows, `session_id` column). One row per participant (the index of a
+#: phenotype table): the morphometry of the retest scans has its own
+#: table, as in the release (`GSP_retest_140630.csv`)
 PHENOTYPES = {
-    "flanker": FLANKER,
-    "mental_rotation": MENTAL_ROTATION,
-    "morphometry": MORPHOMETRY,
+    "flanker": (FLANKER, "1", False),
+    "mental_rotation": (MENTAL_ROTATION, "1", False),
+    "morphometry": (MORPHOMETRY, "1", True),
+    "morphometry_retest": (MORPHOMETRY, "2", True),
 }
 
 
@@ -415,8 +420,8 @@ def scan_rows(sub: str, ses: str, row: dict) -> list[list[str]]:
     return out
 
 
-def phenotype_rows(rows: dict, columns: dict, sessions: bool
-                   ) -> list[list[str]]:
+def phenotype_rows(rows: dict, columns: dict, session: str = "1",
+                   with_session: bool = False) -> list[list[str]]:
     """
     A phenotype table: header, then the rows that have a value.
 
@@ -426,19 +431,21 @@ def phenotype_rows(rows: dict, columns: dict, sessions: bool
         `read_sessions`
     columns : dict[str, str]
         BIDS column -> CSV column
-    sessions : bool
-        One row per session (`session_id`), else per subject (`ses-1`)
+    session : str
+        Session of the rows (one row per participant)
+    with_session : bool
+        Add a `session_id` column (the scan that the measures are of)
     """
-    out = [["participant_id", *(["session_id"] if sessions else []),
+    out = [["participant_id", *(["session_id"] if with_session else []),
             *columns]]
     for (sub, ses), row in sorted(rows.items()):
-        if not sessions and ses != "1":
+        if ses != session:
             continue
         cells = [cell(row, column) for column in columns.values()]
         if all(c == "n/a" for c in cells):
             continue
-        out.append([f"sub-{sub}", *([f"ses-{ses}"] if sessions else []),
-                    *cells])
+        out.append([f"sub-{sub}",
+                    *([f"ses-{ses}"] if with_session else []), *cells])
     return out
 
 
@@ -492,10 +499,10 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
             yield table_action(ctx, folder / f"sub-{sub}_ses-{ses}_scans.tsv",
                                scan_rows(sub, ses, row), sources)
     if ctx.wants("pheno"):
-        for name, columns in PHENOTYPES.items():
+        for name, (columns, session, with_session) in PHENOTYPES.items():
             yield table_action(
                 ctx, raw / "phenotype" / f"{name}.tsv",
-                phenotype_rows(rows, columns, name == "morphometry"),
+                phenotype_rows(rows, columns, session, with_session),
                 sources, tag="pheno")
 
 

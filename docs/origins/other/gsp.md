@@ -37,7 +37,7 @@ The archives are not split by subject, so harvest has no `--sub`.
 | `T1w` | `sub-<label>/ses-<n>/anat/sub-<label>_ses-<n>_T1w.nii.gz` |
 | `rest` | `sub-<label>/ses-<n>/func/sub-<label>_ses-<n>_task-rest_run-<k>_bold.nii.gz` (one or two runs) |
 | `meta` | `participants.tsv` (sex, age, handedness, education, race and ethnicity), `sub-<label>_sessions.tsv` (age, scanner, console, days since `ses-1`), `sub-<label>_ses-<n>_scans.tsv` (SNR and motion of each rest run) |
-| `pheno` | `phenotype/flanker.tsv`, `phenotype/mental_rotation.tsv` (behavioural tasks), `phenotype/morphometry.tsv` (FreeSurfer 4.5 measures of each session) |
+| `pheno` | `phenotype/flanker.tsv`, `phenotype/mental_rotation.tsv` (behavioural tasks), `phenotype/morphometry.tsv`, `phenotype/morphometry_retest.tsv` (FreeSurfer 4.5 measures of `ses-1` and of the `ses-2` retest) |
 
 `raw` stands for `T1w` and `rest`. Subject labels have four digits (`sub-0001`).
 `ses-1` is the scan of the main release, `ses-2` the retest scan of the 69

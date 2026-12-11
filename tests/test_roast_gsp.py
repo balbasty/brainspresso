@@ -157,9 +157,13 @@ def test_tables(root):
     assert flanker[1][flanker[0].index("switch_correct")] == "n/a"
     morph = read_tsv(raw_file(root, "phenotype/morphometry.tsv"))
     assert morph[0][:3] == ["participant_id", "session_id", "icv"]
+    # (one row per participant: the index of a phenotype table)
     assert [r[:2] for r in morph[1:]] == [
-        ["sub-0001", "ses-1"], ["sub-0002", "ses-1"], ["sub-0002", "ses-2"]]
-    assert morph[3][morph[0].index("lh_insula_thickness")] == "2.91"
+        ["sub-0001", "ses-1"], ["sub-0002", "ses-1"]]
+    retest = read_tsv(raw_file(root, "phenotype/morphometry_retest.tsv"))
+    assert retest[0] == morph[0]
+    assert [r[:2] for r in retest[1:]] == [["sub-0002", "ses-2"]]
+    assert retest[1][retest[0].index("lh_insula_thickness")] == "2.91"
 
 
 def test_sidecars_describe_every_column():
@@ -170,7 +174,7 @@ def test_sidecars_describe_every_column():
     described("participants.json", roaster.PARTICIPANTS)
     described("sessions.json", roaster.SESSIONS)
     described("scans.json", roaster.SCANS)
-    for name, columns in roaster.PHENOTYPES.items():
+    for name, (columns, _, _) in roaster.PHENOTYPES.items():
         described(f"phenotype/{name}.json", columns)
 
 

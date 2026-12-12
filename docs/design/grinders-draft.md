@@ -4,442 +4,499 @@ Draft for discussion, not a decided part of the contract (§7 of
 `architecture.md`). Names that don't exist yet are proposals. Image
 references with `<org>` are placeholders.
 
-Vocabulary:
+## 0. Principles
 
-* **grinder**: what `bx <ds> grind <name>` runs. Its stages, inputs,
-  outputs, config and environment. In code, today's `Pipeline`.
-* **tool**: the program that does the work (SPM, SimpleITK, MRIQC...).
-  It runs in an **environment**, never inside brainspresso.
-* **environment**: `image` (docker / apptainer), `lock` (a pixi
-  environment built from a lockfile) or `host` (installed by a sysadmin,
-  version probed).
+1. **Grinders are classes.** A grinder is a subclass of `Grinder`,
+   with class attributes and methods to override, like a `Dataset`. An
+   instance is a grinder with its configuration: `Segment(biasreg=1e-3)`,
+   as in the `wiip-grind` prototype.
+2. **TOML and JSON are only representations** of a class or an
+   instance, always with a `from_…`/`to_…` pair on the class. There is
+   no format with semantics of its own (section 8).
+3. **The grinder selects, the tool gets paths.** A grinder's `inputs`
+   method selects files with brainfilter when the run is planned. Its
+   `process` method, and any program it calls, only gets exact paths.
+4. **Selection and names are brainfilter's.** No query or path-template
+   language of our own: `BidsFilter` conditions in, `BidsPath`
+   `with_entities` / `with_suffix` / `with_extension` out. This replaces
+   the `Query`, `Requirement.min/max/pick` and `format_output` stubs of
+   §7.
+5. **A tool's dependencies live in its environment**, never in
+   brainspresso: an image, a pixi environment, or a host install whose
+   version is probed.
 
-## 1. One task, whatever the grinder
-
-Every task (one stage on one unit) has the same lifecycle. Only step 5
-depends on the kind of stage.
+## 1. The classes
 
 ```
-1. resolve inputs      originals in the dataset -> signature -> done? skip
-2. make the workspace  <scratch>/<task>/{in,out,tmp,logs}/ + job.json
-3. stage in            each input: link | copy | convert (adapter)
-4. pre hooks           Python, in brainspresso, core deps only
-5. run the tool        in its environment; the workspace is mounted at /work
-                         tool stage:    <entrypoint> run /work/job.json
-                         command stage: an argv template
-                         BIDS-App stage: <app> /work/in /work/out participant ...
-6. post / stage out    find outputs (declared path or `match` glob)
-                       -> convert (adapter) -> sidecars -> commit into
-                       derivatives/<grinder>/ through File / CommitTree (atomic)
-7. record              task record; delete the workspace (kept on failure if asked)
+Config (pydantic BaseModel)        the options of a grinder, documented fields
+
+Environment                        where a program runs
+├── Image                          docker / apptainer image
+├── PixiEnv                        pixi environment built from a lockfile
+└── Host                           installed on the host; version probed
+
+Tool                               a program and its commands, as methods
+├── SPM12                          .batch(ws, script)
+├── FreeSurfer                     .recon_all(ws, ...)
+└── ...                            (each with a default Environment)
+
+Stage                              one kind of task
+│   level, tool, resources
+│   Inputs, Outputs                (nested dataclasses: typed fields)
+│   inputs(unit) -> Inputs         plan time: select with brainfilter
+│   outputs(out, inputs) -> Outputs  plan time: derive the names
+│   process(ws, inputs, outputs)   run time: files in, files out
+└── Grinder                        what `bx <ds> grind <name>` runs
+    │   name, version, config, description, code_url
+    │   stages = ()                (empty: the grinder is its own stage)
+    │   requires = ()              (other grinders it reads)
+    │   __init__(config=None, **options); __call__(...)  (direct use)
+    └── BidsApp                    a BIDS App: flags as class attributes
+
+Unit                               what `inputs` receives (one session, subject...)
+Workspace                          what `process` receives (a folder of the task)
+Derivative                         what `outputs` receives (the output dataset)
+Task                               one stage on one unit, resolved (JSON: task.json)
 ```
 
-So pre/post steps and copying to the node are the same mechanism. The
-tool only ever sees the workspace, and the workspace decides where the
-data physically is.
+### Inputs and outputs are typed
 
-* **Where the workspace lives**: `--scratch PATH`. The profile default
-  on a cluster is `$SLURM_TMPDIR` / `$TMPDIR` (node-local disk); locally
-  it is `<state>/work/`. A stage can declare `resources.scratch = "20G"`,
-  which becomes `--tmp=20G` on SLURM.
-* **How inputs get there**: `--stage link` (the default; symlinks, and
-  the dataset is mounted read-only at the same path in the container) or
-  `--stage copy` (copied to the node). An input that needs an adapter is
-  always converted into the workspace.
-* **Outputs always go through the workspace** and are committed at the
-  end: a rename on the same filesystem, else a copy then a rename. A
-  derivative is never half-written, whichever backend runs it.
-  This simplifies today's `--stage none|inputs|all` to two orthogonal
-  options.
+`Inputs` and `Outputs` are nested dataclasses. The type of a field says
+how many files it takes, which replaces `min`/`max`/`need`:
 
-### Adapters
-
-An input declares what the tool `accepts`. An output declares what the
-tool `produces` (or a `match` pattern). The derivative path's extension
-says what is stored. When they differ, grind inserts an adapter from a
-small registry keyed by `(from, to)`:
-
-| from | to | how |
+| field type | meaning | when the selection doesn't fit |
 |---|---|---|
-| `.nii.gz` | `.nii` | gzip (stdlib) |
-| `.nii` | `.nii.gz` | gzip (stdlib) |
-| `.mgz` | `.nii.gz` | nibabel (core dep) |
-| ... | ... | |
+| `BidsPath` | exactly one file | none or several: the unit is **blocked**, with the reason (a dataset override can pick one) |
+| `BidsPath \| None` | optional | several: blocked |
+| `list[BidsPath]` | any number (at least one) | none: blocked |
+| `Cross.Outputs` | the outputs of an upstream stage, same unit | upstream failed: blocked |
+| `list[Cross.Outputs]` | fan-in from a finer level (`need="any"`) | none succeeded: blocked |
+| `All[list[Cross.Outputs]]` | fan-in, every upstream unit must succeed (`need="all"`) | any failed: blocked |
 
-Adapters run in brainspresso (core deps only). Anything heavier is a
-pre/post **command** in the tool's environment (section 3).
+Construction validates the fields: `inputs()` may return lists, and the
+dataclass checks them. `Outputs` fields are `BidsPath` (one file),
+`BidsPath | None` (only written with some options), or `Claim` (a
+folder whose content is only known afterwards: FreeSurfer subjects,
+BIDS Apps).
 
-## 2. The grind protocol (the common entry point)
+### What the plan-time methods receive
 
-For tools we write, or wrap once. It's like a BIDS App, but per stage
-and BIDS-agnostic: brainspresso resolves the BIDS side, and the tool
-only sees paths.
+* **`Unit`**: the unit's entities (`unit.sub`, `unit.ses`) and
+  `unit.raw`, the raw dataset as a `BidsPath` already filtered by the
+  unit, the user's selection (`--sub`, `--where`...) and the dataset's
+  overrides. `unit.files(**conditions)` lists its data files that match
+  more conditions: `list(unit.raw.rglob("*", type="file",
+  filter=BidsFilter(kind="data", **conditions)))`. `unit.upstream(Cross)`
+  returns the `Outputs` of an upstream stage for this unit (a list when
+  that stage is at a finer level).
+* **`Derivative`**: the output dataset, a `BidsPath` with one helper,
+  `out.derive(src, **entities)`: the path of `src` re-rooted in the
+  derivative, with entities changed (`keep_existing=True`); its suffix
+  and extension are kept unless the `suffix` / `extension` keywords are
+  given. `out.unit` is the unit, and `out.claim(path)` declares a folder.
+  It may move to brainfilter.
 
-```
-<entrypoint> describe          -> prints the manifest (JSON), optional
-<entrypoint> run /work/job.json -> writes /work/result.json, exit 0 on success
-```
+### What `process` receives
 
-`job.json` (written by grind, paths as the tool sees them):
+**`Workspace`**: the task's folder (`ws.in_`, `ws.out`, `ws.tmp`,
+`ws.logs`), and methods for the steps around the tool:
 
-```json
-{
-  "api": 1,
-  "grinder": "n4", "version": "0.1.0", "stage": "correct",
-  "unit": {"sub": "01", "ses": "1"},
-  "inputs": {"t1w": ["/work/in/t1w/sub-01_ses-1_T1w.nii.gz"]},
-  "outputs": {"corrected": "/work/out/corrected.nii.gz",
-              "bias": "/work/out/bias.nii.gz"},
-  "config": {"shrink": 4, "iterations": [50, 50, 30, 20]},
-  "resources": {"cpus": 4, "mem_mb": 8000, "gpus": 0},
-  "tmp": "/work/tmp",
-  "result": "/work/result.json"
-}
-```
+| method | what it does |
+|---|---|
+| `ws.stage(path)` | a path the tool can read: a link, or a copy with `--stage local` |
+| `ws.gunzip(path)` / `ws.gzip(src, dst)` | `.nii.gz` ↔ `.nii` (stdlib gzip) |
+| `ws.convert(src, dst)` | `.mgz` ↔ `.nii.gz` etc. (nibabel, a core dependency) |
+| `ws.render(template, **fields)` | writes a text file (batch, script) under `ws.tmp` |
+| `ws.write(dst, data)` | writes an output (and its sidecar) |
 
-`result.json` (written by the tool, everything optional):
+The `outputs` paths given to `process` are paths **in the workspace**.
+Grind commits them into the derivative when `process` returns: atomic,
+under the action layer's locks, sidecars added (`Sources`,
+`GeneratedBy`). A half-written derivative is never visible.
 
-```json
-{
-  "metadata": {"corrected": {"BiasCorrectionMethod": "N4"}},
-  "metrics": {"iterations_run": 150},
-  "warnings": ["mask from Otsu threshold"]
-}
-```
+## 2. Example A: SPM Segment (a tool in an image, pre/post steps)
 
-The output paths are generic, chosen by grind. The tool never builds a
-BIDS name, and grind renames to the derivative path at commit. Any
-language can implement this: Python, a bash script with `jq`, or MATLAB
-`jsondecode`. A tool is testable without brainspresso: write a
-`job.json` and run it.
-
-## 3. Example A: a grinder that is only data (N4, SimpleITK)
-
-A heavy Python dependency (SimpleITK) that must not enter brainspresso.
-The whole grinder is a manifest plus a tool in its own image or pixi
-env.
-
-```
-bx-n4/
-├── grinder.toml        # the grinder (data)
-├── pixi.toml           # the tool's environment (+ pixi.lock)
-├── Dockerfile          # same env, as an image
-└── bx_n4/__main__.py   # the tool (speaks the protocol)
-```
-
-`grinder.toml`:
-
-```toml
-api = 1
-name = "n4"
-version = "0.1.0"
-description = "N4 bias field correction (SimpleITK)"
-code_url = "https://github.com/<org>/bx-n4"
-
-[environment]
-image = "ghcr.io/<org>/bx-n4:0.1.0"   # default
-lock = "pixi.lock"                     # alternative, relative to this file
-entrypoint = ["python", "-m", "bx_n4"]
-
-# Config fields: JSON Schema subset. CLI options (--shrink, --iterations),
-# config file sections and signatures derive from it.
-[config.shrink]
-type = "integer"
-default = 4
-minimum = 1
-description = "Shrink factor used to estimate the field"
-
-[config.iterations]
-type = "array"
-items = { type = "integer" }
-default = [50, 50, 30, 20]
-description = "Iterations per resolution level"
-
-[[stages]]
-name = "correct"
-level = "session"
-kind = "tool"                          # speaks the protocol (default)
-resources = { cpus = 1, mem = "4G", time = "0:20:00" }
-
-[stages.inputs.t1w]
-query = { datatype = "anat", suffix = "T1w" }
-accepts = [".nii", ".nii.gz"]          # reads both: no adapter
-
-[stages.outputs.corrected]
-path = "sub-{sub}[/ses-{ses}]/anat/{t1w.base}_desc-n4_T1w.nii.gz"
-
-[stages.outputs.bias]
-path = "sub-{sub}[/ses-{ses}]/anat/{t1w.base}_desc-n4bias_T1w.nii.gz"
-fingerprint = []                       # config fields that don't change it
-```
-
-`bx_n4/__main__.py` (runs in the tool's env, which has SimpleITK):
-
-```python
-import json
-import sys
-
-import SimpleITK as sitk
-
-
-def run(job):
-    cfg, out = job["config"], job["outputs"]
-    img = sitk.ReadImage(job["inputs"]["t1w"][0], sitk.sitkFloat32)
-    mask = sitk.OtsuThreshold(img, 0, 1, 200)
-    n4 = sitk.N4BiasFieldCorrectionImageFilter()
-    n4.SetMaximumNumberOfIterations(cfg["iterations"])
-    small = sitk.Shrink(img, [cfg["shrink"]] * 3)
-    n4.Execute(small, sitk.Shrink(mask, [cfg["shrink"]] * 3))
-    bias = sitk.Exp(n4.GetLogBiasFieldAsImage(img))
-    sitk.WriteImage(img / bias, out["corrected"])
-    sitk.WriteImage(bias, out["bias"])
-    return {"metadata": {"corrected": {"BiasCorrectionMethod": "N4"}}}
-
-
-if __name__ == "__main__":
-    cmd, *args = sys.argv[1:]
-    if cmd == "run":
-        job = json.load(open(args[0]))
-        result = run(job)
-        json.dump(result, open(job["result"], "w"))
-```
-
-(A single-file, dependency-free helper, `grindkit.py`, could do the
-argv/JSON boilerplate for Python tools.)
-
-## 4. Example B: SPM Segment (Python definition, command stage, adapters)
-
-SPM reads and writes uncompressed NIfTI and picks its own output names,
-next to its input. This needs custom logic (a MATLAB batch file), so
-the definition is Python in a separate package. That package depends on
-brainspresso only; SPM itself is a compiled standalone image.
-
-```
-brainspresso-spm/
-├── pyproject.toml
-└── brainspresso_spm/
-    ├── __init__.py
-    ├── segment.py
-    └── segment.m.tmpl
-```
-
-`pyproject.toml`:
-
-```toml
-[project]
-name = "brainspresso-spm"
-dependencies = ["brainspresso >= 0.x"]     # nothing else
-
-[project.entry-points."brainspresso.grinders"]
-spm-segment = "brainspresso_spm.segment:grinder"
-```
-
-`brainspresso_spm/segment.py`:
+This sits next to the `wiip-grind` prototype: `SegmentConfig` is its
+config (documented fields); `Segment(config, **kwargs)` is its
+constructor; `Segment.__call__` is still "run on these files".
 
 ```python
 from importlib.resources import files
+from pathlib import Path
 
+from brainfilter import BidsPath
 from brainspresso.grind import (
-    CommandStage, Config, Environment, Grinder, Input, Output, Query,
-    Resources, field,
+    Config, Derivative, Grinder, Image, Resources, Tool, Unit, Workspace,
 )
-from brainspresso.actions import File
+
+
+class SPM12(Tool):
+    """Compiled standalone SPM12 (MATLAB Runtime in the image)."""
+
+    name = "spm12"
+    environment = Image("ghcr.io/<org>/spm12:r7771")
+    entrypoint = ("/opt/spm12/run_spm12.sh", "/opt/mcr")
+    probe = ("--version",)               # identity of a host install
+
+    def batch(self, ws: Workspace, script: Path) -> None:
+        """Run a batch file."""
+        self.run(ws, ["batch", script])
 
 
 class SegmentConfig(Config):
-    biasreg: float = field(1e-4, help="Bias regularisation")
-    biasfwhm: float = field(60, help="Bias FWHM (mm)")
-    warped: bool = field(False, help="Also write warped tissue maps")
+    """Options of SPM's unified segmentation."""
+
+    biasreg: float = 1e-4
+    """Regularisation of the bias field (0: none, 1: extremely heavy)."""
+    biasfwhm: float = 60
+    """FWHM (mm) of the bias field; Inf: no correction."""
+    warped: bool = False
+    """Also write the tissue maps in template space."""
 
 
-ANAT = "sub-{sub}[/ses-{ses}]/anat/{t1w.base}"
+class Segment(Grinder):
+    """SPM12 unified segmentation."""
 
+    name = "spm-segment"
+    version = "0.1.0"
+    level = "session"
+    config = SegmentConfig
+    tool = SPM12()
+    resources = Resources(cpus=1, mem="6G", time="1:00:00")
+    batch = files(__package__) / "segment.m.tmpl"
 
-def write_batch(ctx, work):
-    """Pre hook: runs in brainspresso, writes /work/tmp/batch.m."""
-    template = files(__package__).joinpath("segment.m.tmpl").read_text()
-    text = template.format(t1w=work.inputs["t1w"][0],
-                           **work.config.model_dump())
-    yield File(work.tmp / "batch.m", text)
+    class Inputs:
+        t1w: BidsPath
 
+    class Outputs:
+        gm: BidsPath
+        wm: BidsPath
+        csf: BidsPath
+        fwd: BidsPath
+        warped_gm: BidsPath | None = None
 
-segment = CommandStage(
-    name="segment",
-    level="session",
-    inputs={
-        # SPM reads .nii only: grind gunzips the input into /work/in/
-        "t1w": Input(Query(datatype="anat", suffix="T1w"), accepts=[".nii"]),
-    },
-    pre=[write_batch],
-    command=["{entrypoint}", "batch", "{tmp}/batch.m"],
-    outputs={
-        # `match`: what SPM writes (next to its input); the path's
-        # .nii.gz makes grind gzip it at commit
-        "gm": Output(f"{ANAT}_space-T1w_label-GM_probseg.nii.gz",
-                     match="in/t1w/c1{t1w.stem}.nii"),
-        "wm": Output(f"{ANAT}_space-T1w_label-WM_probseg.nii.gz",
-                     match="in/t1w/c2{t1w.stem}.nii"),
-        "csf": Output(f"{ANAT}_space-T1w_label-CSF_probseg.nii.gz",
-                      match="in/t1w/c3{t1w.stem}.nii"),
-        "fwd": Output(f"{ANAT}_from-T1w_to-IXI549Space_mode-image_xfm.nii.gz",
-                      match="in/t1w/y_{t1w.stem}.nii"),
-        "warped_gm": Output(
-            "sub-{sub}[/ses-{ses}]/anat/{t1w.base}_space-IXI549Space"
-            "_label-GM_probseg.nii.gz",
-            match="in/t1w/wc1{t1w.stem}.nii", when="warped"),
-    },
-    resources=Resources(cpus=1, mem="6G", time="1:00:00"),
-)
+    def inputs(self, unit: Unit) -> Inputs:
+        return self.Inputs(t1w=unit.files(datatype="anat", suffix="T1w"))
 
-grinder = Grinder(
-    name="spm-segment",
-    version="0.1.0",
-    stages=(segment,),
-    config=SegmentConfig,
-    environment=Environment(
-        image="ghcr.io/<org>/spm12:r7771",
-        entrypoint=["/opt/spm12/run_spm12.sh", "/opt/mcr"],
-    ),
-    code_url="https://github.com/<org>/brainspresso-spm",
-)
+    def outputs(self, out: Derivative, inputs: Inputs) -> Outputs:
+        t1w = inputs.t1w
+        native = dict(space="T1w", suffix="probseg", extension=".nii.gz")
+        return self.Outputs(
+            gm=out.derive(t1w, label="GM", **native),
+            wm=out.derive(t1w, label="WM", **native),
+            csf=out.derive(t1w, label="CSF", **native),
+            fwd=out.derive(t1w, **{"from": "T1w", "to": "IXI549Space"},
+                           mode="image", suffix="xfm", extension=".nii.gz"),
+            warped_gm=out.derive(t1w, space="IXI549Space", label="GM",
+                                 suffix="probseg", extension=".nii.gz")
+            if self.config.warped else None,
+        )
+
+    def process(self, ws: Workspace, inputs: Inputs, outputs: Outputs):
+        t1w = ws.gunzip(inputs.t1w)            # pre: SPM reads .nii only
+        script = ws.render(self.batch.read_text(), t1w=t1w,
+                           **self.config.model_dump())
+        self.tool.batch(ws, script)
+        # post: SPM writes c1<name>.nii... next to its input
+        made = {"gm": "c1", "wm": "c2", "csf": "c3", "fwd": "y_",
+                "warped_gm": "wc1"}
+        for field, prefix in made.items():
+            if (dst := getattr(outputs, field)) is not None:
+                ws.gzip(t1w.with_name(prefix + t1w.name), dst)
 ```
 
-`segment.m.tmpl` (excerpt):
+Used three ways:
 
-```matlab
-matlabbatch{1}.spm.spatial.preproc.channel.vols = {'{t1w},1'};
-matlabbatch{1}.spm.spatial.preproc.channel.biasreg = {biasreg};
-matlabbatch{1}.spm.spatial.preproc.channel.biasfwhm = {biasfwhm};
+```
+bx ixi grind spm-segment --biasreg 1e-3          # a dataset, planned, recorded
+```
+
+```python
+Segment(biasreg=1e-3)(t1w="sub-01_T1w.nii.gz", out="derivatives/spm-segment")
+# one set of files, a temporary workspace, no state (the prototype's __call__)
+
+Segment(biasreg=1e-3).grind("/data/IXI", sub=["002", "012"])
+# what bx does, from Python
+```
+
+`__call__` takes the `Inputs` fields as keywords, builds the `Unit` from
+the file's entities, and runs `outputs` then `process` in a temporary
+workspace.
+
+## 3. Example B: N4 (heavy Python dependency, run inside the tool's environment)
+
+SimpleITK must not enter brainspresso's environment. The grinder is the
+same kind of class; its tool is a pixi environment that holds SimpleITK
+and brainspresso. With `process_in_tool = True`, grind writes the
+`Task` as `task.json` and runs `python -m brainspresso.grind.exec
+task.json` inside that environment, which rebuilds the instance and
+calls `process`. Heavy imports stay inside `process`: the class itself
+imports in a core install, so `bx` can plan it.
+
+```python
+# (imports as in section 2, plus PixiEnv)
+
+class N4Env(Tool):
+    name = "bx-n4"
+    environment = PixiEnv(lock=files(__package__) / "pixi.lock")
+    # or: Image("ghcr.io/<org>/bx-n4:0.1.0"), built from the same lock
+
+
+class N4Config(Config):
+    shrink: int = 4
+    """Shrink factor used to estimate the field."""
+    iterations: list[int] = [50, 50, 30, 20]
+    """Iterations per resolution level."""
+
+
+class N4(Grinder):
+    """N4 bias field correction (SimpleITK)."""
+
+    name = "n4"
+    version = "0.1.0"
+    level = "session"
+    config = N4Config
+    tool = N4Env()
+    process_in_tool = True
+
+    class Inputs:
+        t1w: BidsPath
+
+    class Outputs:
+        corrected: BidsPath
+        bias: BidsPath
+
+    def inputs(self, unit):
+        return self.Inputs(t1w=unit.files(datatype="anat", suffix="T1w"))
+
+    def outputs(self, out, inputs):
+        return self.Outputs(
+            corrected=out.derive(inputs.t1w, desc="n4"),
+            bias=out.derive(inputs.t1w, desc="n4bias"),
+        )
+
+    def process(self, ws, inputs, outputs):
+        import SimpleITK as sitk  # noqa: PLC0415 (only in the tool's env)
+
+        img = sitk.ReadImage(str(inputs.t1w), sitk.sitkFloat32)
+        mask = sitk.OtsuThreshold(img, 0, 1, 200)
+        n4 = sitk.N4BiasFieldCorrectionImageFilter()
+        n4.SetMaximumNumberOfIterations(self.config.iterations)
+        s = [self.config.shrink] * 3
+        n4.Execute(sitk.Shrink(img, s), sitk.Shrink(mask, s))
+        bias = sitk.Exp(n4.GetLogBiasFieldAsImage(img))
+        sitk.WriteImage(img / bias, str(outputs.corrected))
+        sitk.WriteImage(bias, str(outputs.bias))
+```
+
+## 4. Example C: a BIDS App (MRIQC)
+
+A `BidsApp` subclass with class attributes; `process` is inherited.
+Its `Inputs` has one field, `files: list[BidsPath]`; `inputs` defaults
+to every data file of the unit, and a subclass narrows it. The app gets a minimal BIDS dataset in `ws.in_` that holds only the
+selected files (links or copies), so the selection stays ours.
+
+```python
+class MRIQC(BidsApp):
+    """MRIQC: image quality metrics."""
+
+    name = "mriqc"
+    version = "24.0.2"
+    code_url = "https://github.com/nipreps/mriqc"
+    tool = BidsAppTool(Image("nipreps/mriqc:24.0.2"))
+    level = "session"                     # one task per session
+    group = True                          # then the group level, once
+
+    # flags (to check against the pinned version)
+    participant_flag = "--participant-label"
+    session_flag = "--session-id"
+    threads_flag = "--nprocs"
+    mem_flag = ("--mem-gb", "GB")
+    workdir_flag = "-w"
+    claims = ("sub-{sub}/ses-{ses}/", "sub-{sub}_ses-{ses}_*.html")
+    resources = Resources(cpus=4, mem="16G", time="2:00:00")
+
+    def inputs(self, unit):
+        return self.Inputs(files=unit.files(datatype=["anat", "func"]))
+```
+
+The same class, in TOML (section 8), for a user who adds an app without
+writing Python:
+
+```toml
+[grind.apps.mriqc]
+version = "24.0.2"
+image = "nipreps/mriqc:24.0.2"
+level = "session"
+group = true
+participant_flag = "--participant-label"
+session_flag = "--session-id"
 ...
 ```
 
-What happens for one session:
+## 5. Example D: several stages (FreeSurfer longitudinal, sketch)
 
-```
-/work/in/t1w/sub-01_ses-1_T1w.nii        <- gunzipped (adapter)
-/work/tmp/batch.m                        <- pre hook
-spm batch /work/tmp/batch.m              <- in the SPM image
-/work/in/t1w/c1sub-01_ses-1_T1w.nii      -> gzip -> derivatives/spm-segment/
-                                            sub-01/ses-1/anat/sub-01_ses-1_space-T1w_label-GM_probseg.nii.gz
-                                            (+ sidecar: Sources, GeneratedBy, result metadata)
-```
-
-The same grinder could be shipped as a data-only `grinder.toml`, with
-the pre hook as a command in the SPM image (`pre = [["{entrypoint}",
-"render-batch", ...]]`). Python is only needed when the logic must run
-in brainspresso.
-
-## 5. Example C: a BIDS App, as a catalog entry (MRIQC)
-
-No code. Bundled entries live in brainspresso. A user adds theirs in
-`[grind.apps.<name>]` of a config file, or under
-`~/.brainspresso/grinders/`. Flags are to check against the pinned
-version.
-
-```toml
-api = 1
-name = "mriqc"
-kind = "bids-app"
-version = "24.0.2"
-description = "MRIQC: image quality metrics"
-code_url = "https://github.com/nipreps/mriqc"
-
-[environment]
-image = "nipreps/mriqc:24.0.2"
-
-[bids_app]
-participant_flag = "--participant-label"
-session_flag = "--session-id"          # one task per session
-threads_flag = "--nprocs"
-mem_flag = "--mem-gb"                  # value in GB
-workdir_flag = "-w"
-filter_flag = "--bids-filter-file"
-skip_validation_flag = "--no-sub"      # (example of an app-specific extra)
-group = true                           # run the group level after participants
-claims = ["sub-{sub}/ses-{ses}/", "sub-{sub}_ses-{ses}_*.html"]
-
-[resources]
-cpus = 4
-mem = "16G"
-time = "2:00:00"
-```
-
-BIDS Apps go through the same lifecycle: `/work/in` is a minimal BIDS
-dataset (links or copies of the selected files), and `/work/out` is the
-app's `out_dir`.
-
-## 6. Example D: levels and fan-in (FreeSurfer longitudinal, sketch)
+Stages are `Stage` subclasses; the grinder lists them. The order
+follows from the `Inputs` types (an `Outputs` of another stage is a
+dependency).
 
 ```python
-cross = CommandStage(
-    name="cross", level="session",
-    inputs={"t1w": Input(Query(datatype="anat", suffix="T1w"))},
-    command=["recon-all", "-sd", "{out}", "-s", "{unit.label_flat}",
-             "-i", "{t1w}", "-all"],
-    outputs={"subj": Output("sub-{sub}_ses-{ses}/", claim=True)},
-)
-base = CommandStage(
-    name="base", level="subject",
-    inputs={"cross": Input(stage="cross", need="all")},   # every session
-    command=lambda work: ["recon-all", "-sd", "{in}/cross", "-base",
-                          "sub-{sub}_base", *tp_flags(work), "-all"],
-    outputs={"subj": Output("sub-{sub}_base/", claim=True)},
-)
-long = CommandStage(
-    name="long", level="session",
-    inputs={"cross": Input(stage="cross"), "base": Input(stage="base")},
-    command=[...],
-    outputs={"subj": Output("sub-{sub}_ses-{ses}.long.sub-{sub}_base/",
-                            claim=True)},
-)
-grinder = Grinder(
-    name="fs-long", version="7.4.1", stages=(cross, base, long),
-    environment=Environment(image="freesurfer/freesurfer:7.4.1",
-                            files={"FS_LICENSE": "~/.freesurfer/license.txt"}),
-)
+class FreeSurfer(Tool):
+    name = "freesurfer"
+    environment = Image("freesurfer/freesurfer:7.4.1")
+    licence = Licence("FS_LICENSE", default="~/.freesurfer/license.txt")
+
+    def recon_all(self, ws, *args): ...
+
+
+class Cross(Stage):
+    level = "session"
+    tool = FreeSurfer()
+
+    class Inputs:
+        t1w: BidsPath
+
+    class Outputs:
+        subject: Claim                        # sub-01_ses-1/
+
+    def inputs(self, unit):
+        return self.Inputs(t1w=unit.files(datatype="anat", suffix="T1w"))
+
+    def outputs(self, out, inputs):
+        u = out.unit
+        return self.Outputs(subject=out.claim(f"sub-{u.sub}_ses-{u.ses}/"))
+
+    def process(self, ws, inputs, outputs):
+        self.tool.recon_all(ws, "-s", outputs.subject.name,
+                            "-i", ws.stage(inputs.t1w), "-all")
+
+
+class Base(Stage):
+    level = "subject"
+    tool = FreeSurfer()
+
+    class Inputs:
+        cross: All[list[Cross.Outputs]]       # every session must succeed
+
+    class Outputs:
+        subject: Claim                        # sub-01_base/
+
+    def inputs(self, unit):
+        return self.Inputs(cross=unit.upstream(Cross))
+    ...
+
+
+class Long(Stage):
+    level = "session"
+    tool = FreeSurfer()
+
+    class Inputs:
+        cross: Cross.Outputs
+        base: Base.Outputs                    # broadcast: the subject's base
+    ...
+
+
+class FreeSurferLong(Grinder):
+    """FreeSurfer longitudinal stream."""
+
+    name = "fs-long"
+    version = "7.4.1"
+    stages = (Cross, Base, Long)
 ```
 
-Upstream outputs are staged into `/work/in/<input name>/` like raw
-inputs (links or copies), so `base` sees every `cross` subject of the
-subject under one folder.
+## 6. One task, whatever the grinder
 
-## 7. Discovery and packaging
+```
+plan time
+1. unit       Unit (raw dataset filtered by unit + selection + overrides)
+2. inputs()   -> Inputs; validated by its types; blocked with a reason if it doesn't fit
+3. outputs()  -> Outputs; paths in the derivative
+4. signature  grinder, version, config fingerprint, tool identity, inputs, upstream signatures
+              done and unchanged? skip
 
-Three sources, merged into one catalog by name:
+run time (on the node)
+5. workspace  <scratch>/<task>/{in,out,tmp,logs}; Outputs re-pointed into it
+6. process()  in brainspresso's environment, or inside the tool's (process_in_tool)
+              tool commands run in the tool's environment, the workspace mounted
+7. commit     each Outputs path -> derivative (rename or copy, atomic), sidecars
+8. record     task record; workspace removed (kept on failure if asked)
+```
 
-| source | what | how it's found |
+**Workspace location and copies: one option, `--stage local|shared`.**
+
+* `local`: the workspace is on node-local disk (`$SLURM_TMPDIR`,
+  `$TMPDIR`, or the profile's path), and `ws.stage()` copies inputs
+  there. A stage may declare `Resources(scratch="20G")`, which becomes
+  `--tmp=20G` on SLURM.
+* `shared`: the workspace is under `<state>/work/`, and `ws.stage()`
+  links.
+
+The default is `shared` on the local backend, and set by the profile on
+a scheduler. `--scratch PATH` remains only as a profile field (and an
+override) for clusters whose node disk is not in `$TMPDIR`.
+
+## 7. Discovery
+
+* **Packages**: entry points `brainspresso.grinders` point at `Grinder`
+  subclasses (`spm-segment = "brainspresso_spm:Segment"`). The name is
+  listed without importing the package; the class is imported on use. A
+  package that defines grinders depends on brainspresso only.
+* **Unpublished code**: `bx <ds> grind mypkg.module:MyGrinder`, anything
+  importable.
+* **BIDS Apps added by a user**: `[grind.apps.<name>]` in a config file
+  (a `BidsApp` subclass, section 8).
+* A name defined twice is an error that names both sources.
+* A plan records each grinder's name, version and import path. A task
+  whose grinder is no longer there, or no longer at that version,
+  refuses to run (as in §7).
+
+## 8. TOML and JSON: representations only
+
+| Python | TOML / JSON | used for |
 |---|---|---|
-| Python packages | `Grinder` objects | entry points `brainspresso.grinders` (`importlib.metadata`, stdlib). The name is read without importing; the module is imported on use |
-| manifests | `grinder.toml` (data-only grinders, BIDS-App entries) | bundled in brainspresso; `~/.brainspresso/grinders/*.toml`; `[grind] paths = [...]` in config files |
-| images | a manifest inside the image | `bx grinder <image-ref> --install` runs `<entrypoint> describe` (or reads `/brainspresso/grinder.toml`) and saves the manifest under `~/.brainspresso/grinders/` |
+| `Config` instance | TOML: `[<ds>.grind.<grinder>]` sections, `--config` files; JSON: the effective config saved in the state | options |
+| `BidsApp` subclass | TOML: `[grind.apps.<name>]` → `BidsApp.from_toml(name, table)` builds the subclass | BIDS Apps without Python |
+| `Environment` instance | TOML in a profile: `[profiles.<p>.tools.freesurfer]` → `Host(setup=[...], probe=..., expect="7.4.1")` replaces `FreeSurfer.environment` on that site | site installs |
+| `Task` instance | JSON: `task.json` in the workspace (grinder import path, version, config, unit, `Inputs`, `Outputs`) | `process_in_tool`, re-running a task by hand: `bx grinder n4 --run task.json` |
+| `Grinder` subclass | JSON / TOML: `bx grinder <name> --json` (options with their documentation, stages, inputs, outputs, tool) | docs, tooling |
+| `Plan` | YAML (as in §7) | percolate |
 
-Rules:
+Each table above is read by a classmethod (`from_toml`, `from_json`)
+and written by a method (`to_toml`, `to_json`). There are no other
+readers.
 
-* A name defined twice is an error that names both sources. A config
-  file entry (`[grind.alias] n4 = "pkg-name:n4"`) picks one.
-* Each manifest and each `Grinder` declares `api = 1`. brainspresso
-  refuses an API it doesn't know.
-* A definition package depends on brainspresso only. Its tool's
-  dependencies live in the environment.
-* Plans record the grinder name, version and source. A task whose
-  grinder is no longer installed, or no longer at that version, refuses
-  to run (as today).
-
-## 8. Environments: install and check
-
-```
-bx grinders                         # list: name, version, kind, source, installed?
-bx grinder spm-segment              # options, stages, inputs, outputs, environment
-bx grinder spm-segment --install    # docker pull / apptainer build / pixi install, into the cache
-bx grinder spm-segment --dial-in    # runtime, image, licences, GPU; runs a tiny job
-bx grinder ghcr.io/<org>/bx-n4:0.1.0 --install   # register from an image
-```
-
-A profile can swap in another environment for a site, guarded by a
-version probe:
+A site install, for example:
 
 ```toml
-[profiles.mycluster.environments.fs-long]
-host = { setup = ["module load freesurfer/7.4.1"],
-         probe = ["recon-all", "--version"], expect = "7.4.1" }
+[profiles.mycluster.tools.freesurfer]
+kind = "host"
+setup = ["module load freesurfer/7.4.1"]
+probe = ["recon-all", "--version"]
+expect = "7.4.1"
 ```
+
+## 9. Commands
+
+| command | what it does |
+|---|---|
+| `bx grinders` | list: name, version, source, tool installed? |
+| `bx grinder <name>` | options (from the `Config` docstrings), stages, inputs, outputs, tool |
+| `bx grinder <name> --install` | pull the image, build the apptainer image or the pixi environment, into the cache |
+| `bx grinder <name> --check` | runtime, image or environment, licences, GPU; runs the tool's probe |
+| `bx grinder <name> --run task.json` | run one task by hand |
+| `bx <ds> grind <name>` | plan and run (§7) |
+| `bx <ds> label` | what was `bx <ds> info` |
+
+## 10. Relation to §7 (what would change)
+
+* `Pipeline` → `Grinder`; `Stage` keeps its role but becomes a class to
+  subclass with `Inputs`/`Outputs`/`inputs`/`outputs`/`process`, not
+  `FunctionStage`/`CommandStage` instances with callables.
+* `Query`, `Requirement` (`min`, `max`, `pick`, `need`), `Output`
+  templates and `format_output` go: brainfilter conditions, typed
+  `Inputs` fields and `Derivative.derive`.
+* `Container` → `Environment` (`Image`, `PixiEnv`, `Host`), held by a
+  `Tool`; the `none` runtime → `Host` with a probe.
+* `--stage none|inputs|all` → `--stage local|shared`.
+* Unchanged: units and levels, task records and signatures, plans and
+  percolate, locks, failures, variants, provenance.

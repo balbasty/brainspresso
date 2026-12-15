@@ -881,9 +881,9 @@ Datasets without an index behave as before, request for request.
   early errors), OASIS-I (discs; a FreeSurfer disc's look-up of the
   image disc of its number only reads subjects of its own, which keep
   that disc), OASIS-II (parts), IXI (`--source imperial`: early errors
-  only). Not wired: GSP (no roaster, the member layout of its parts is
-  not in the code, and the Dataverse files may not answer an anonymous
-  HEAD), ABIDE-I (no `index_subject` yet). A local copy of an entry of
+  only). Not wired: GSP (no listing of its parts is shipped, and the
+  Dataverse files may not answer an anonymous HEAD; its roaster reads
+  the members `Sub<N>_Ses<n>/...`), ABIDE-I (no `index_subject` yet). A local copy of an entry of
   a composite source is that of its part (`CompositeSource.resolve`).
   **Record** (`Source.record_skipped`): a real harvest writes the
   archives it skipped (source, size, ETag, date and subjects of the
@@ -1694,8 +1694,8 @@ class Dataset:
 ```
 
 `roast` is dropped from the default `commands` when neither a source nor
-`roaster` provides one and `roast()` is not overridden (CoRR, GSP,
-ADHD200). A command whose `requires` are missing (`find_spec`, no import)
+`roaster` provides one and `roast()` is not overridden (CoRR and
+ADHD200 had none, GSP had none until its source roaster). A command whose `requires` are missing (`find_spec`, no import)
 is a stub: listed with "(needs pip install 'brainspresso[x]')" in its
 summary, it exits 1 with the hint; it is still recorded in
 `utils.deps.UNAVAILABLE`. The class body and `sources()` run at
@@ -2188,7 +2188,8 @@ units take the run lock (§7, "What the ports must and must not assume").
 | OASIS-I | declared (`discs` group) | declared (source roaster, step 5) | width 4; `roast_options` (`--discs`) |
 | OASIS-II | declared (`parts` group) | declared (source roaster, step 5) | width 4; `roast_options` (`--parts`); sessions |
 | Bullitt | declared (token) | declared (source roaster, step 5) | width 3; `roast_options` (scans named by `--keys`); own `keys_for("roast")` (roast keys without `dwi`, `phantoms`) |
-| GSP, ADHD200 | declared (ADHD200: `--bids/--no-bids` group, `--bidsify` a hidden alias) | none | |
+| ADHD200 | declared (`--bids/--no-bids` group, `--bidsify` a hidden alias) | none | |
+| GSP | declared (token) | declared (source roaster) | width 4; sessions (`ses-2`: the retest scans); own `keys_for("roast")` |
 | ADNI-I | declared + `--urls` group | none | still not in the catalog |
 | INDI projects | override (`harvest_sites`/`collect`), hosted groups, jobs 8 | hosted metadata roast (2b-iii) | `INDIDataset` wraps a `Project` (composition: no clash with `Project.sites`/`templates()`); `info` override; `INDI/command.py` became `INDI/harvest.py` |
 | OpenNeuro | override; `arguments=(dataset,)`; `--tag`, `--source` (field `route`) | hosted metadata roast (2b-iii) | default compost (re-roasts after composting BIDS data); `info` override |

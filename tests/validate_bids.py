@@ -62,6 +62,7 @@ import test_roast_abide1_xnat  # noqa: E402
 import test_roast_abide2  # noqa: E402
 import test_roast_bullitt  # noqa: E402
 import test_roast_cobre  # noqa: E402
+import test_roast_gsp  # noqa: E402
 import test_roast_oasis1  # noqa: E402
 import test_roast_oasis2  # noqa: E402
 import test_roast_oasis3  # noqa: E402
@@ -207,6 +208,7 @@ FIXTURES = {
                            test_roast_oasis3.make_source),
     "cobre": roast_source("cobre", "COBRE",
                           test_roast_cobre.make_source),
+    "gsp": roast_source("gsp", "GSP", test_roast_gsp.make_source),
     "abide1-nitrc": roast_source("abide1", "ABIDE-1",
                                  test_roast_abide1_nitrc.make_source),
     "abide1-xnat": roast_source("abide1", "ABIDE-1",

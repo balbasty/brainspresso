@@ -652,7 +652,7 @@ def test_printouts_not_packaged():
     # The one exception, until brainfilter 0.1.0 is on PyPI: brainfilter,
     # pinned to a full commit (then a version range, before a release)
     brainfilter = re.compile(
-        r"^brainfilter @ git\+https://github\.com/balbasty/brainfilter"
+        r"^brainfilter @ git\+https://github\.com/brainspresso/brainfilter"
         r"@[0-9a-f]{40}$", re.M)
     for value in [cfg["options"].get("install_requires", ""),
                   *cfg["options.extras_require"].values()]:
@@ -664,7 +664,7 @@ def test_printouts_not_packaged():
             if line.strip() and not line.startswith("#")]
     assert 'tomli; python_version < "3.11"' in reqs[1:]
     assert reqs[0].startswith(
-        "protocol2bids @ git+https://github.com/balbasty/protocol2bids@")
+        "protocol2bids @ git+https://github.com/brainspresso/protocol2bids@")
     for ds in DATASETS:
         lock = _lock(ds)
         assert lock["protocol2bids"]["commit"]

@@ -23,7 +23,7 @@ classifiers = [
 ]
 
 [project.urls]
-Source = "https://github.com/balbasty/brainspresso"
+Source = "https://github.com/brainspresso/brainspresso"
 
 [tool.setuptools]
 # (no module: upgrading from 0.5.0 removes `brainspresso_prime_data`)

@@ -20,7 +20,7 @@ classifiers = [
 ]
 
 [project.urls]
-Source = "https://github.com/balbasty/brainspresso"
+Source = "https://github.com/brainspresso/brainspresso"
 PRIME-DE = "https://fcon_1000.projects.nitrc.org/indi/indiPRIME.html"
 
 [tool.setuptools.packages.find]

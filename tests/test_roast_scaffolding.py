@@ -31,7 +31,7 @@ TEMPLATES = None
 #: Every ported dataset and its `roast()`
 PORTED = [
     "indi.abide.i", "indi.abide.ii", "indi.cobre", "oasis.i", "oasis.ii",
-    "oasis.iii", "ixi", "bullitt", "unc_wisconsin",
+    "oasis.iii", "ixi", "bullitt", "unc_wisconsin", "gsp",
 ]
 
 

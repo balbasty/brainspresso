@@ -103,7 +103,7 @@ The [Open Access Series of Imaging Studies](oasis/index.md).
 | Command | Dataset | Population | Status | Access | License |
 |---------|---------|------------|--------|--------|---------|
 | [`bullitt`](other/bullitt.md) | Designed Database of MR Brain Images of Healthy Volunteers | Healthy adults | converted | Open | Not stated |
-| [`gsp`](other/gsp.md) | Brain Genomics Superstruct Project | Healthy young adults | download only | Dataverse account | GSP data use terms |
+| [`gsp`](other/gsp.md) | Brain Genomics Superstruct Project | Healthy young adults | converted | Dataverse account | GSP data use terms |
 | [`ixi`](other/ixi.md) | Information eXtraction from Images | Healthy adults | converted | Open | CC BY-SA 3.0 |
 | [`unc-wisconsin`](other/unc-wisconsin.md) | UNC-Wisconsin Rhesus Macaque Neurodevelopment Database | Rhesus macaques | converted | Open | Unclear |
 

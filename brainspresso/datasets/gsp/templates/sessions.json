@@ -1,0 +1,28 @@
+{
+  "age": {
+    "Description": "Age at the scan, binned (2-year bins) to protect identity: 19 for 18-19 years, 21 for 20-21 years, etc. (Age_Bin)",
+    "Units": "year"
+  },
+  "scanner": {
+    "Description": "Scanner (site and scanner bay) of the session (Scanner_Bin). All are matched Siemens 3T Tim Trio systems with a 12-channel head coil; the GSP recommends regressing the scanner and the console from analyses",
+    "Levels": {
+      "A": "Scanner A",
+      "B": "Scanner B",
+      "C": "Scanner C",
+      "D": "Scanner D",
+      "E": "Scanner E"
+    }
+  },
+  "console": {
+    "Description": "Software version of the scanner console at the session (Console)",
+    "Levels": {
+      "B13": "syngo MR B13",
+      "B15": "syngo MR B15",
+      "B17": "syngo MR B17"
+    }
+  },
+  "delay": {
+    "Description": "Days since the first session (Delay of the test-retest table; 0 for ses-1)",
+    "Units": "day"
+  }
+}

@@ -3,9 +3,9 @@
 </h1>
 
 <p align="center">
-  <a href="https://balbasty.github.io/brainspresso/"><b>Documentation</b></a> ·
-  <a href="https://balbasty.github.io/brainspresso/getting-started/installation/">Installation</a> ·
-  <a href="https://balbasty.github.io/brainspresso/origins/">Supported datasets</a>
+  <a href="https://brainspresso.github.io/brainspresso/"><b>Documentation</b></a> ·
+  <a href="https://brainspresso.github.io/brainspresso/getting-started/installation/">Installation</a> ·
+  <a href="https://brainspresso.github.io/brainspresso/origins/">Supported datasets</a>
 </p>
 
 brainspresso downloads public neuroimaging datasets and converts them to
@@ -20,7 +20,7 @@ are planned.
 ## Installation
 
 ```shell
-pip install "brainspresso[all] @ git+https://github.com/balbasty/brainspresso"
+pip install "brainspresso[all] @ git+https://github.com/brainspresso/brainspresso"
 ```
 
 brainspresso is MIT. A few third-party tables that roast uses (IXI
@@ -36,7 +36,7 @@ pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc
 ```
 
 Without them, roast still runs, with a note where a table is missing. See
-[Licences](https://balbasty.github.io/brainspresso/licences/) for what each
+[Licences](https://brainspresso.github.io/brainspresso/licences/) for what each
 installs, and what non-commercial means for you.
 
 ## Examples
@@ -57,7 +57,7 @@ bx openneuro harvest ds000224 /data --sub MSC01 MSC02 --datatype anat
 bx hbn harvest /data --site Site-RU --suffix T1w --where "Age<10"
 ```
 
-See the [documentation](https://balbasty.github.io/brainspresso/) for the
+See the [documentation](https://brainspresso.github.io/brainspresso/) for the
 on-disk layout, the selection options, configuration files, and a description
 of each dataset with its access requirements and references.
 

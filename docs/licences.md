@@ -1,7 +1,7 @@
 # Licences
 
 brainspresso is free software under the
-[MIT license](https://github.com/balbasty/brainspresso/blob/main/LICENSE). A
+[MIT license](https://github.com/brainspresso/brainspresso/blob/main/LICENSE). A
 few of the files it uses to build BIDS datasets are not its own: tables and
 dictionaries copied or transcribed from the datasets, and the lookup tables
 of FreeSurfer. These stay under the license of their source, so most of them
@@ -26,8 +26,8 @@ pip install ./packages/brainspresso-data-nc ./packages/brainspresso-data-open
 or from GitHub,
 
 ```shell
-pip install "brainspresso-data-open @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-open"
-pip install "brainspresso-data-nc @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-nc"
+pip install "brainspresso-data-open @ git+https://github.com/brainspresso/brainspresso#subdirectory=packages/brainspresso-data-open"
+pip install "brainspresso-data-nc @ git+https://github.com/brainspresso/brainspresso#subdirectory=packages/brainspresso-data-nc"
 ```
 
 Once they are published, the extras install them: `data-open` (licenses
@@ -109,7 +109,7 @@ distributed under the FreeSurfer Software License Agreement, version 1.0:
 
 The full terms follow this sentence in the `freesurfer/LICENSE.txt` file
 installed with the tables, and in
-[`LICENSES/LicenseRef-FreeSurfer.txt`](https://github.com/balbasty/brainspresso/blob/main/LICENSES/LicenseRef-FreeSurfer.txt)
+[`LICENSES/LicenseRef-FreeSurfer.txt`](https://github.com/brainspresso/brainspresso/blob/main/LICENSES/LicenseRef-FreeSurfer.txt)
 of the repository.
 
 ??? quote "The FreeSurfer Software License Agreement, version 1.0 (with its preface)"
@@ -121,7 +121,7 @@ of the repository.
 ## In the repository
 
 Every file of the repository has its license, declared in
-[`REUSE.toml`](https://github.com/balbasty/brainspresso/blob/main/REUSE.toml)
+[`REUSE.toml`](https://github.com/brainspresso/brainspresso/blob/main/REUSE.toml)
 (with the texts in `LICENSES/`), and checked by `reuse lint` in CI. Besides
 the packages, the protocol printouts of `printouts/` (scanner exports of the
 dataset providers, kept for reproducibility) and the BIDS mark of the logo

@@ -28,6 +28,7 @@ from brainspresso.config import ConfigError, Loader, dataset_names, tree
 from brainspresso.datasets import base
 from brainspresso.datasets.base import Dataset
 from brainspresso.datasets.catalog import ARGUMENTS, CATALOG, KEYS, load
+from brainspresso.datasets.gsp.dataset import GSP
 from brainspresso.datasets.indi.adhd200.dataset import ADHD200
 from brainspresso.datasets.ixi.dataset import IXI
 from brainspresso.errors import UsageError
@@ -795,7 +796,9 @@ def test_config_show_sections(tmp_path, home, capsys):
     assert f"[abide1.roast]\njobs = 2  # {path} [ABIDE1.roast]" in out
 
 
-def test_config_show_errors(capsys):
+def test_config_show_errors(capsys, monkeypatch):
+    # (every dataset has a roaster: one without, as GSP was)
+    monkeypatch.setattr(GSP, "has_roast", lambda self: False)
     for tokens in (["nope"], ["gsp", "roast"]):
         with pytest.raises(SystemExit) as e:
             main(["config", "show", *tokens])

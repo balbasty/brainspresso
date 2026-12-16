@@ -1,6 +1,6 @@
 # brainspresso-data-open
 
-Third-party tables used by [brainspresso](https://github.com/balbasty/brainspresso)
+Third-party tables used by [brainspresso](https://github.com/brainspresso/brainspresso)
 whose licences allow commercial use. They are not part of the brainspresso
 package itself (MIT): `pip install "brainspresso[data-open]"` installs them
 (from a checkout: `pip install ./packages/brainspresso-data-open`). Without

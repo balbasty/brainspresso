@@ -1,0 +1,168 @@
+{
+  "MeasurementToolMetadata": {
+    "Description": "FreeSurfer 4.5.0 morphometrics of the retest session (`ses-2`, 69 participants) computed by the GSP on the images before defacing, with a custom target built from the GSP ME-MPRAGE data (Holmes et al., 2012, J Neurosci). Measures computed on the defaced images of the release are highly correlated, but slightly different"
+  },
+  "session_id": {
+    "Description": "Session of the scan that the measures are of"
+  },
+  "icv": {
+    "Description": "Estimated total intracranial volume (Buckner et al., 2004) (ICV)",
+    "Units": "mm^3"
+  },
+  "brainseg_vol": {
+    "Description": "Volume of the brain: sum of the volumes of the segmentations in the brain (BrainSegVol)",
+    "Units": "mm^3"
+  },
+  "brainseg_vol_nonvent": {
+    "Description": "Volume of the brain without the ventricles (BrainSegVolNonVent)",
+    "Units": "mm^3"
+  },
+  "cc_posterior_vol": {
+    "Description": "Volume of the posterior corpus callosum (postCorCall_Vol)",
+    "Units": "mm^3"
+  },
+  "cc_midposterior_vol": {
+    "Description": "Volume of the middle posterior corpus callosum (midpostCorCall_Vol)",
+    "Units": "mm^3"
+  },
+  "cc_central_vol": {
+    "Description": "Volume of the central corpus callosum (centCorCall_Vol)",
+    "Units": "mm^3"
+  },
+  "cc_midanterior_vol": {
+    "Description": "Volume of the middle anterior corpus callosum (midantCorCall_Vol)",
+    "Units": "mm^3"
+  },
+  "cc_anterior_vol": {
+    "Description": "Volume of the anterior corpus callosum (antCorCall_Vol)",
+    "Units": "mm^3"
+  },
+  "lh_thickness_mean": {
+    "Description": "Left hemisphere, average cortical thickness (L_AvgCortThick)",
+    "Units": "mm"
+  },
+  "lh_area_total": {
+    "Description": "Left hemisphere, total cortical surface area (L_TotCortSurfArea)",
+    "Units": "mm^2"
+  },
+  "lh_amygdala_vol": {
+    "Description": "Left amygdala volume (L_Amy_Vol)",
+    "Units": "mm^3"
+  },
+  "lh_hippocampus_vol": {
+    "Description": "Left hippocampal volume (L_Hipp_Vol)",
+    "Units": "mm^3"
+  },
+  "lh_rostralanteriorcingulate_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the rostralanteriorcingulate region (Desikan-Killiany atlas) (L_rACC_Thick)",
+    "Units": "mm"
+  },
+  "lh_caudalmiddlefrontal_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the caudalmiddlefrontal region (Desikan-Killiany atlas) (L_cMF_Thick)",
+    "Units": "mm"
+  },
+  "lh_lateraloccipital_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the lateraloccipital region (Desikan-Killiany atlas) (L_lOcc_Thick)",
+    "Units": "mm"
+  },
+  "lh_lingual_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the lingual region (Desikan-Killiany atlas) (L_lingual_Thick)",
+    "Units": "mm"
+  },
+  "lh_caudalanteriorcingulate_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the caudalanteriorcingulate region (Desikan-Killiany atlas) (L_cACC_Thick)",
+    "Units": "mm"
+  },
+  "lh_posteriorcingulate_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the posteriorcingulate region (Desikan-Killiany atlas) (L_PCC_Thick)",
+    "Units": "mm"
+  },
+  "lh_isthmuscingulate_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the isthmuscingulate region (Desikan-Killiany atlas) (L_isthmusACC_Thick)",
+    "Units": "mm"
+  },
+  "lh_parahippocampal_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the parahippocampal region (Desikan-Killiany atlas) (L_Parahipp_Thick)",
+    "Units": "mm"
+  },
+  "lh_fusiform_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the fusiform region (Desikan-Killiany atlas) (L_Fform_Thick)",
+    "Units": "mm"
+  },
+  "lh_superiorfrontal_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the superiorfrontal region (Desikan-Killiany atlas) (L_supF_Thick)",
+    "Units": "mm"
+  },
+  "lh_inferiorparietal_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the inferiorparietal region (Desikan-Killiany atlas) (L_iPar_Thick)",
+    "Units": "mm"
+  },
+  "lh_insula_thickness": {
+    "Description": "Left hemisphere, cortical thickness of the insula region (Desikan-Killiany atlas) (L_Ins_Thick)",
+    "Units": "mm"
+  },
+  "rh_thickness_mean": {
+    "Description": "Right hemisphere, average cortical thickness (R_AvgCortThick)",
+    "Units": "mm"
+  },
+  "rh_area_total": {
+    "Description": "Right hemisphere, total cortical surface area (R_TotCortSurfArea)",
+    "Units": "mm^2"
+  },
+  "rh_amygdala_vol": {
+    "Description": "Right amygdala volume (R_Amy_Vol)",
+    "Units": "mm^3"
+  },
+  "rh_hippocampus_vol": {
+    "Description": "Right hippocampal volume (R_Hipp_Vol)",
+    "Units": "mm^3"
+  },
+  "rh_rostralanteriorcingulate_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the rostralanteriorcingulate region (Desikan-Killiany atlas) (R_rACC_Thick)",
+    "Units": "mm"
+  },
+  "rh_caudalmiddlefrontal_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the caudalmiddlefrontal region (Desikan-Killiany atlas) (R_cMF_Thick)",
+    "Units": "mm"
+  },
+  "rh_lateraloccipital_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the lateraloccipital region (Desikan-Killiany atlas) (R_lOcc_Thick)",
+    "Units": "mm"
+  },
+  "rh_lingual_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the lingual region (Desikan-Killiany atlas) (R_lingual_Thick)",
+    "Units": "mm"
+  },
+  "rh_caudalanteriorcingulate_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the caudalanteriorcingulate region (Desikan-Killiany atlas) (R_cACC_Thick)",
+    "Units": "mm"
+  },
+  "rh_posteriorcingulate_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the posteriorcingulate region (Desikan-Killiany atlas) (R_PCC_Thick)",
+    "Units": "mm"
+  },
+  "rh_isthmuscingulate_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the isthmuscingulate region (Desikan-Killiany atlas) (R_isthmusACC_Thick)",
+    "Units": "mm"
+  },
+  "rh_parahippocampal_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the parahippocampal region (Desikan-Killiany atlas) (R_Parahipp_Thick)",
+    "Units": "mm"
+  },
+  "rh_fusiform_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the fusiform region (Desikan-Killiany atlas) (R_Fform_Thick)",
+    "Units": "mm"
+  },
+  "rh_superiorfrontal_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the superiorfrontal region (Desikan-Killiany atlas) (R_supF_Thick)",
+    "Units": "mm"
+  },
+  "rh_inferiorparietal_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the inferiorparietal region (Desikan-Killiany atlas) (R_iPar_Thick)",
+    "Units": "mm"
+  },
+  "rh_insula_thickness": {
+    "Description": "Right hemisphere, cortical thickness of the insula region (Desikan-Killiany atlas) (R_Ins_Thick)",
+    "Units": "mm"
+  }
+}

@@ -704,6 +704,21 @@ def test_unreachable_s3_is_unavailable():
         S3Prefix(bucket, "data").list()
 
 
+def test_s3_object_that_is_also_a_directory_is_skipped():
+    # ABIDE-I FreeSurfer: `<sub>/mri/transforms` (a stray command line)
+    # beside `<sub>/mri/transforms/talairach.xfm`
+    from brainspresso.sources.s3 import S3Bucket, S3Object, S3Prefix
+
+    class Bucket(S3Bucket):
+        def list_all(self, prefix="", recursive=True):
+            keys = ["data/s/mri/transforms", "data/s/mri/transforms/t.xfm",
+                    "data/s/mri/T1.mgz", "data/s/mri", "data/s/mri.log"]
+            return [S3Object(k, 1) for k in keys]
+
+    paths = [e.path for e in S3Prefix(Bucket("b"), "data").entries()]
+    assert paths == ["s/mri/transforms/t.xfm", "s/mri/T1.mgz", "s/mri.log"]
+
+
 # ----------------------------------------------------------------------
 #   Review fixes
 # ----------------------------------------------------------------------

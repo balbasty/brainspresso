@@ -89,9 +89,9 @@ nav = [
 site_name = "brainspresso"
 site_description = "Download public neuroimaging datasets and convert them to BIDS."
 site_author = "Yael Balbastre"
-site_url = "https://balbasty.github.io/brainspresso/"
-repo_url = "https://github.com/balbasty/brainspresso"
-repo_name = "balbasty/brainspresso"
+site_url = "https://brainspresso.github.io/brainspresso/"
+repo_url = "https://github.com/brainspresso/brainspresso"
+repo_name = "brainspresso/brainspresso"
 copyright = """
 Copyright &copy; 2026 The authors
 """

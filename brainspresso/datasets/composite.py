@@ -1388,7 +1388,7 @@ class CompositeDataset(Dataset):
             "Description": (
                 f"Merged by `bx {self.name} roast` from the datasets of "
                 f"its sites ({', '.join(members)}), in sourcedata/"),
-            "CodeURL": "https://github.com/balbasty/brainspresso",
+            "CodeURL": "https://github.com/brainspresso/brainspresso",
         }]
         return {k: v for k, v in out.items() if v}
 

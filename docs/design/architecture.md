@@ -881,9 +881,9 @@ Datasets without an index behave as before, request for request.
   early errors), OASIS-I (discs; a FreeSurfer disc's look-up of the
   image disc of its number only reads subjects of its own, which keep
   that disc), OASIS-II (parts), IXI (`--source imperial`: early errors
-  only). Not wired: GSP (no roaster, the member layout of its parts is
-  not in the code, and the Dataverse files may not answer an anonymous
-  HEAD), ABIDE-I (no `index_subject` yet). A local copy of an entry of
+  only). Not wired: GSP (no listing of its parts is shipped, and the
+  Dataverse files may not answer an anonymous HEAD; its roaster reads
+  the members `Sub<N>_Ses<n>/...`), ABIDE-I (no `index_subject` yet). A local copy of an entry of
   a composite source is that of its part (`CompositeSource.resolve`).
   **Record** (`Source.record_skipped`): a real harvest writes the
   archives it skipped (source, size, ETag, date and subjects of the
@@ -1694,8 +1694,8 @@ class Dataset:
 ```
 
 `roast` is dropped from the default `commands` when neither a source nor
-`roaster` provides one and `roast()` is not overridden (CoRR, GSP,
-ADHD200). A command whose `requires` are missing (`find_spec`, no import)
+`roaster` provides one and `roast()` is not overridden (CoRR and
+ADHD200 had none, GSP had none until its source roaster). A command whose `requires` are missing (`find_spec`, no import)
 is a stub: listed with "(needs pip install 'brainspresso[x]')" in its
 summary, it exits 1 with the hint; it is still recorded in
 `utils.deps.UNAVAILABLE`. The class body and `sources()` run at
@@ -2188,7 +2188,8 @@ units take the run lock (§7, "What the ports must and must not assume").
 | OASIS-I | declared (`discs` group) | declared (source roaster, step 5) | width 4; `roast_options` (`--discs`) |
 | OASIS-II | declared (`parts` group) | declared (source roaster, step 5) | width 4; `roast_options` (`--parts`); sessions |
 | Bullitt | declared (token) | declared (source roaster, step 5) | width 3; `roast_options` (scans named by `--keys`); own `keys_for("roast")` (roast keys without `dwi`, `phantoms`) |
-| GSP, ADHD200 | declared (ADHD200: `--bids/--no-bids` group, `--bidsify` a hidden alias) | none | |
+| ADHD200 | declared (`--bids/--no-bids` group, `--bidsify` a hidden alias) | none | |
+| GSP | declared (token) | declared (source roaster) | width 4; sessions (`ses-2`: the retest scans); own `keys_for("roast")` |
 | ADNI-I | declared + `--urls` group | none | still not in the catalog |
 | INDI projects | override (`harvest_sites`/`collect`), hosted groups, jobs 8 | hosted metadata roast (2b-iii) | `INDIDataset` wraps a `Project` (composition: no clash with `Project.sites`/`templates()`); `info` override; `INDI/command.py` became `INDI/harvest.py` |
 | OpenNeuro | override; `arguments=(dataset,)`; `--tag`, `--source` (field `route`) | hosted metadata roast (2b-iii) | default compost (re-roasts after composting BIDS data); `info` override |
@@ -3262,7 +3263,7 @@ Each step lands as commits on the refactor branch with its tests green.
 | 4p | Dataset packages: PEP 8 lower-case names grouped by collection (`datasets/indi/`, `oasis/`, `adni/`, ...), one subpackage per INDI project; no behaviour change (CLI names, config sections and dataset folders kept); INDI sharing category as `Dataset.indi_category` | Low-Effort Opus | done (Conventions, §8) |
 | 4g | Grind contract written down (pipelines, stages, state, submit protocol), doc + interfaces only, so that ports do not bake in assumptions | Fable plan |done (§7 rewritten as the contract; stubs in `brainspresso/grind/` and `brainspresso/percolate/`, nothing implemented; `tests/test_grind_contract.py`; 1051 passed, 2 skipped, 28 xfailed) |
 | 5 | Port remaining datasets one by one; fix known bugs | Low-Effort Opus each | in progress: COBRE done (`participant_id` fixed; 1532 passed, 2 skipped, 26 xfailed); OASIS-I ported (one shard per disc, `Dataset.roast_options` for `--discs`, its 5 known bugs fixed; with COBRE: 1580 passed, 2 skipped, 16 xfailed); ABIDE-I done (nitrc/s3 and xnat roasters; `participant_id`, MaxMun phenotypes, UCLA `acq-hires_T2w`, the XNAT bugs fixed; with OASIS-I and #35: 1773 passed, 2 skipped, 12 xfailed); OASIS-II ported (one shard per part, `--parts` through `roast_options`, its known bug and the legacy bugs found while porting fixed; with ABIDE-I: 1859 passed, 2 skipped, 10 xfailed); Bullitt ported (characterization tests first, one shard per subject folder, the legacy bugs found while porting fixed; 1954 passed, 2 skipped, 10 xfailed); ABIDE-II ported (one shard per NITRC tarball, a session's images spooled until its runs are known, ABIDE helpers shared with ABIDE-I, phenotype tables trimmed, its 5 known bugs and the suspected one fixed; with Bullitt: 2082 passed, 2 skipped, no xfail left) |
-| 6 | Tabular helpers, converter registry, archive helpers | Low-Effort Opus | done: PR 0 [#42](https://github.com/balbasty/brainspresso/pull/42) (golden-output harness `scripts/golden.py`, baseline in `tests/golden/`, checked by `tests/test_golden.py`; dead helpers removed); PR A [#44](https://github.com/balbasty/brainspresso/pull/44) (archive helpers `roast/archives.py`, `archive_shards`, `ExtractMembers` drops unsafe members); PR B [#45](https://github.com/balbasty/brainspresso/pull/45) (table helpers `roast/tables.py` and `roast.attempt`; every roaster's tables migrated); PR C [#47](https://github.com/balbasty/brainspresso/pull/47) (converter package `convert/`, sidecar helpers `roast/sidecars.py`); PR D [#48](https://github.com/balbasty/brainspresso/pull/48) (scaffolding: `roast.python_api` for every ported `roast()`, `named_keys`, `missing_input`, `RoastContext.wants_any`, `freesurfer/archive.py`); golden outputs unchanged by A to D except where the PRs list it |
+| 6 | Tabular helpers, converter registry, archive helpers | Low-Effort Opus | done: PR 0 [#42](https://github.com/brainspresso/brainspresso/pull/42) (golden-output harness `scripts/golden.py`, baseline in `tests/golden/`, checked by `tests/test_golden.py`; dead helpers removed); PR A [#44](https://github.com/brainspresso/brainspresso/pull/44) (archive helpers `roast/archives.py`, `archive_shards`, `ExtractMembers` drops unsafe members); PR B [#45](https://github.com/brainspresso/brainspresso/pull/45) (table helpers `roast/tables.py` and `roast.attempt`; every roaster's tables migrated); PR C [#47](https://github.com/brainspresso/brainspresso/pull/47) (converter package `convert/`, sidecar helpers `roast/sidecars.py`); PR D [#48](https://github.com/brainspresso/brainspresso/pull/48) (scaffolding: `roast.python_api` for every ported `roast()`, `named_keys`, `missing_input`, `RoastContext.wants_any`, `freesurfer/archive.py`); golden outputs unchanged by A to D except where the PRs list it |
 | 7 | Grind implementation: local backend, plans and `percolate`, one BIDS-App pipeline, scheduler scripts; then SPM Segment from `wiip-grind` | High-Effort Opus | |
 | CI | BIDS-validator check of roasted fixtures in both layouts | Low-Effort Opus | done (`.github/workflows/bids-validator.yaml`, `tests/validate_bids.py`: bids-validator 3.0.2 with the BIDS 1.11.2 schema; 11 fixtures × 2 layouts, raw, study and derivative datasets; 116 known errors in `tests/bids_validator_known.json`, to fix in separate PRs; a new error fails the job) |
 

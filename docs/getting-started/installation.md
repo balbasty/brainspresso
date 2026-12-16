@@ -4,7 +4,7 @@ brainspresso requires Python 3.10 or later. It is not yet on PyPI; install it
 from GitHub:
 
 ```shell
-pip install "brainspresso @ git+https://github.com/balbasty/brainspresso"
+pip install "brainspresso @ git+https://github.com/brainspresso/brainspresso"
 ```
 
 This installs three equivalent commands: `brainspresso`, `bx`, and
@@ -23,8 +23,8 @@ grouped into *extras* named after the dataset:
 | `all`           | all of the above | every dataset |
 
 ```shell
-pip install "brainspresso[ixi] @ git+https://github.com/balbasty/brainspresso"
-pip install "brainspresso[all] @ git+https://github.com/balbasty/brainspresso"
+pip install "brainspresso[ixi] @ git+https://github.com/brainspresso/brainspresso"
+pip install "brainspresso[all] @ git+https://github.com/brainspresso/brainspresso"
 ```
 
 Harvesting never needs an extra. If one is missing, `bx <dataset> roast --help`
@@ -50,8 +50,8 @@ They are not on PyPI yet: install them from GitHub (or from a checkout,
 `pip install ./packages/brainspresso-data-open ./packages/brainspresso-data-nc`):
 
 ```shell
-pip install "brainspresso-data-open @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-open"
-pip install "brainspresso-data-nc @ git+https://github.com/balbasty/brainspresso#subdirectory=packages/brainspresso-data-nc"
+pip install "brainspresso-data-open @ git+https://github.com/brainspresso/brainspresso#subdirectory=packages/brainspresso-data-open"
+pip install "brainspresso-data-nc @ git+https://github.com/brainspresso/brainspresso#subdirectory=packages/brainspresso-data-nc"
 ```
 
 Without them, brainspresso still runs: where a roast needs one of their

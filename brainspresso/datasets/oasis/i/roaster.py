@@ -140,7 +140,7 @@ DSEG_TABLE = [["index", "name"], [1, "GM"], [2, "WM"], [3, "CSF"]]
 BRAINSPRESSO = {
     "Name": "brainspresso",
     "Description": "Conversion of the OASIS-I discs to BIDS.",
-    "CodeURL": "https://github.com/balbasty/brainspresso",
+    "CodeURL": "https://github.com/brainspresso/brainspresso",
 }
 
 

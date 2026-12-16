@@ -365,7 +365,7 @@ one: a host-only tool is fine.
 
 ```python
 class FreeSurfer(Tool):
-    commands = ("recon-all", "mri_convert")
+    commands = ("mri_convert",)                # recon-all: from the probe
     requires = "7.4.1"                         # the same version in every method
     probe = ("recon-all", "--version")
 

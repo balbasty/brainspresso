@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 [project.urls]
-Source = "https://github.com/balbasty/brainspresso"
+Source = "https://github.com/brainspresso/brainspresso"
 
 [tool.setuptools.packages.find]
 where = ["src"]

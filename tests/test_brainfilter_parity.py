@@ -609,7 +609,7 @@ def test_invariants(chunk):
 def test_brainfilter_pins_agree():
     # setup.cfg and conda.yaml pin the same brainfilter commit
     root = Path(__file__).resolve().parent.parent
-    pin = re.compile(r"brainfilter @ git\+https://github\.com/balbasty/"
+    pin = re.compile(r"brainfilter @ git\+https://github\.com/brainspresso/"
                      r"brainfilter@([0-9a-f]{40})")
     pins = {name: pin.findall((root / name).read_text())
             for name in ("setup.cfg", "conda.yaml")}

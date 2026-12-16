@@ -297,7 +297,7 @@ def freesurfer_description(drv) -> dict:
     }, {
         "Name": "brainspresso",
         "Description": "Conversion of the OASIS-3 tarballs to BIDS.",
-        "CodeURL": "https://github.com/balbasty/brainspresso",
+        "CodeURL": "https://github.com/brainspresso/brainspresso",
     }]
     return desc
 

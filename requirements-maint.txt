@@ -5,6 +5,6 @@
 # printouts/*/sidecars.lock.json (1987062).
 #
 #   pip install -r requirements-maint.txt
-protocol2bids @ git+https://github.com/balbasty/protocol2bids@198706288dedb5c415a60516044ce1f09c352deb
+protocol2bids @ git+https://github.com/brainspresso/protocol2bids@198706288dedb5c415a60516044ce1f09c352deb
 tomli; python_version < "3.11"
 pymupdf  # Bullitt/templates/make_templates.py (AGPL; maintainers only)

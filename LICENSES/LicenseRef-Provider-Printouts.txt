@@ -7,7 +7,7 @@ data were removed) are public documents published by the providers of
 the datasets (the sites of ABIDE-I, ABIDE-II and CoRR, and the INDI
 projects MPI-LEMON, NKI-RS, SALD and SLIM) on the INDI website
 (https://fcon_1000.projects.nitrc.org/indi/), or collected in the
-protocol2bids corpus (https://github.com/balbasty/protocol2bids). See
+protocol2bids corpus (https://github.com/brainspresso/protocol2bids). See
 `printouts/README.md` for the source of each file.
 
 They remain the property of their authors and are redistributed here

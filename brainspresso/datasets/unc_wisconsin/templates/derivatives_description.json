@@ -20,7 +20,7 @@
     {
       "Name": "brainspresso",
       "Description": "Conversion from NRRD to BIDS (NIfTI).",
-      "CodeURL": "https://github.com/balbasty/brainspresso"
+      "CodeURL": "https://github.com/brainspresso/brainspresso"
     }
   ],
   "SourceDatasets": [

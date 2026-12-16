@@ -26,7 +26,7 @@ files that were downloaded.
 ## Example
 
 ```shell
-pip install "brainspresso[ixi] @ git+https://github.com/balbasty/brainspresso"
+pip install "brainspresso[ixi] @ git+https://github.com/brainspresso/brainspresso"
 
 bx ixi harvest /data --keys T1w T2w meta    # download T1w and T2w images
 bx ixi roast /data                          # convert them to BIDS

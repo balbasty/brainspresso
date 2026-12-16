@@ -1,6 +1,6 @@
 # brainspresso-data-nc
 
-Third-party tables used by [brainspresso](https://github.com/balbasty/brainspresso)
+Third-party tables used by [brainspresso](https://github.com/brainspresso/brainspresso)
 whose licences **do not allow commercial use** (or whose terms are not
 verified, and are treated as if they did not). They are not part of the
 brainspresso package itself (MIT): `pip install "brainspresso[data-nc]"`

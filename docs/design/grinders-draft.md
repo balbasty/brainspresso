@@ -153,7 +153,7 @@ an input field's files are `unit.raw` filtered by the field's
 conditions.
 
 **Units are found by grouping.** brainfilter gets one more method
-*(to add)*: `path.groupby(*entities)` lists the data files that a
+(branch `claude/feat/groupby` of brainfilter): `path.groupby(*entities)` lists the data files that a
 filtered path selects, groups them by the values of these entities, and
 yields `(labels, path)` pairs, each path filtered to its group
 (`dict(...)` gives a mapping, `[p for _, p in ...]` a list). brainspresso
@@ -1161,8 +1161,8 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
   formats (`reads`, `writes`).
 * `Unit` becomes a `BidsFilter` with an identity; `LEVELS` become
   tuples of entities (`SESSION`, `SUBJECT`, `DATASET`, any tuple, and
-  `GROUP`); `enumerate_units` becomes brainfilter's `groupby` *(to add
-  to brainfilter)*.
+  `GROUP`); `enumerate_units` becomes brainfilter's `groupby` (branch
+  `claude/feat/groupby` of brainfilter).
 * `Work` (what a stage received) becomes the `Kitchen`, with the
   `Inputs`/`Outputs` instances; staging and committing follow from the
   declarations (`grind/staging.py`).

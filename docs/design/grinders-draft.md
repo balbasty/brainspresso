@@ -78,7 +78,7 @@ Stage                        one kind of task
 │   inputs(unit)             plan time; default: from the declarations
 │   outputs(derivative, inputs, unit)  plan time; default: from the declarations
 │   process(kitchen, inputs, outputs)  run time: runs the tool
-│   collect(inputs, outputs) run time; default: outputs where the rule put them
+│   serve(inputs, outputs)   run time; default: outputs where the rule put them
 └── Grinder                  what `bx <ds> grind <name>` runs
     │   name, version, Config, description, code_url
     │   stages = ()          (empty: the grinder is its own stage)
@@ -88,6 +88,8 @@ Stage                        one kind of task
 
 Tool                         a program: probe, version constraint, formats, methods
 │   reads, writes            the formats it reads and writes (default: anything)
+│   variables(kitchen)       environment variables it needs in a kitchen
+│   .<command>(*args)        bound to a kitchen: runs a logical command (recon-all: .recon_all)
 │   image, env               recipes (class attributes; None: not supported)
 │   find()                   the host method: discover an install
 ├── SPM12, FreeSurfer, ...
@@ -198,7 +200,7 @@ file keeps its path relative to its dataset.
 * **A tool that chooses its own output names** (SPM writes
   `c1<name>.nii` next to its input) is the one thing no rule can know.
   The stage says where the tool put each output, in one method,
-  `collect(inputs, outputs)` (below).
+  `serve(inputs, outputs)` (below).
 
 The declarations:
 
@@ -252,12 +254,12 @@ The field types say how many files an input takes:
 | `inputs(unit) -> Inputs` | plan time | each field's filter in the unit |
 | `outputs(derivative, inputs, unit) -> Outputs` | plan time | each field's destination |
 | `process(kitchen, inputs, outputs)` | run time | none (a `PythonFunction` or `BidsApp` tool provides one) |
-| `collect(inputs, outputs) -> {field: path}` | run time, after `process` | each output where the rule put it (`out/` plus its destination) |
+| `serve(inputs, outputs) -> {field: path}` | run time, after `process` | each output where the rule put it (`out/` plus its destination) |
 
 A stage overrides `inputs` or `outputs` only for what declarations
 cannot say (picking a T1w by a sidecar value, outputs whose number
-depends on the inputs), and `collect` only when its tool chooses its
-own output names. In `process` and `collect`, `inputs` and `outputs`
+depends on the inputs), and `serve` only when its tool chooses its
+own output names. In `process` and `serve`, `inputs` and `outputs`
 hold paths in the kitchen.
 
 `derivative` is the root of this grinder's derivative dataset,
@@ -283,25 +285,41 @@ dataset only at the end.
 └── .grind/      the runner, and the grinder's source on PYTHONPATH (Python tools)
 ```
 
-What happens in it, in order. Only steps 5 and 6 are in `process`, and
-step 7 is `collect`; the rest is automatic:
+What happens in it, in order. The steps have names, used in the docs,
+logs and progress ("stocking sub-01/ses-1", "delivering 5 outputs"). Only
+`prep` and `cook` are in a grinder's code (in `process`), and `serve`
+when a stage overrides it; the rest is automatic:
 
-| # | step | when |
+| step | what | who |
 |---|---|---|
-| 1 | make the folders | before `process` |
-| 2 | **stage the inputs** at their mirrored paths, as links (`--stage shared`) or copies (`--stage local`, or `copy=True`), converted when the tool cannot read them | before |
-| 3 | point every `Outputs` field at its mirrored path under `out/` (with the extension the tool writes), and make the parent folders | before |
-| 4 | write `task.json`; for a `PythonFunction`, add the runner and mount the source | before |
-| 5 | **run commands** (`kitchen.run(tool, command, *args)`, called by the tool's methods): in the tool's installation, the kitchen mounted read-write, the raw data and the tool's licence files read-only, output to `logs/` | in `process` |
-| 6 | **write text files** (`kitchen.render(template, **fields)`: batch files, scripts) | in `process` |
-| 7 | **collect the outputs** (`collect`): each must exist (unless optional, or its `when` is false) | after |
-| 8 | **convert** each output to its destination's extension, and **write sidecars**: `Sources` (the BIDS URIs of the inputs it derives from), `GeneratedBy`, and what `result.json` adds | after |
-| 9 | **commit** each output to its destination: a rename on the same filesystem, else a copy then a rename. Under brainspresso, through the action layer (locks, records); under `braingrinder` alone, a plain rename | after |
-| 10 | remove the kitchen; with `--keep-failed`, keep it when the task failed | after |
+| **stock** | make the folders; stage the inputs at their mirrored paths, as links (`--stage shared`) or copies (`--stage local`, or `copy=True`), converted when the tool cannot read them; point every `Outputs` field at its mirrored path under `out/` (with the extension the tool writes); write `task.json` (and, for a `PythonFunction`, add the runner and mount the source) | automatic |
+| **prep** | write text files: `kitchen.prep(template, **fields)` (batch files, scripts) | `process` |
+| **cook** | run the tool: `self.tool.<command>(*args)` (below) | `process` |
+| **serve** | find each output where the tool put it: `serve(inputs, outputs)`; each must exist, unless optional or its `when` is false | automatic; a stage overrides it |
+| **deliver** | convert each output to its destination's extension; write sidecars (`Sources`: the BIDS URIs of the inputs it derives from; `GeneratedBy`; what `result.json` adds); commit each output to its destination: a rename on the same filesystem, else a copy then a rename. Under brainspresso, through the action layer (locks, records); under `braingrinder` alone, a plain rename | automatic |
+| **clean** | remove the kitchen; with `--keep-failed`, keep it when the task failed | automatic |
 
-`kitchen.in_`, `kitchen.out` and `kitchen.tmp` are its folders, and
+`kitchen.inp`, `kitchen.out` and `kitchen.tmp` are its folders, and
 `kitchen.convert(src, dst)` remains for an unusual conversion inside
 `process`. Where the kitchen is: section 9.
+
+### Tools in the kitchen
+
+Running a command needs both the tool's installation (which
+environment, the argv behind a logical command, setup lines, licence
+files) and the task's kitchen (mounts, path arguments translated into
+the container's paths, working directory, `logs/`, `TMPDIR` in `tmp/`,
+thread variables from the task's resources, the command line recorded
+in the task record). So during a task, **the stage's tool is bound to
+its kitchen**: in `process`, `self.tool` knows both, and each logical
+command is a method of it (`self.tool.spm(...)`; a dash becomes an
+underscore: `recon-all` is `self.tool.recon_all(...)`). A tool's own
+methods call its commands the same way (`SPM12.batch` calls
+`self.spm("batch", script)`). Commands are known in advance (listed, or
+the probe's), so a misspelt one fails at once.
+
+A tool that needs environment variables in every command defines
+`variables(kitchen)`: FreeSurfer returns `{"SUBJECTS_DIR": kitchen.out}`.
 
 ## 3. Tools, recipes and installations
 
@@ -382,8 +400,8 @@ filesystem that the nodes see (the profile's `cache`).
 
 ### Logical commands, not entry points
 
-A tool's methods call `kitchen.run(self, "spm", ...)` and never see an
-argv. Each recipe, and each installation, says what argv a logical
+A tool's commands are called as methods (`self.tool.spm(...)`,
+section 2), and never see an argv. Each recipe, and each installation, says what argv a logical
 command is in that installation; by default, the name on `PATH`:
 
 | installation of `SPM12` | `spm` is |
@@ -393,8 +411,8 @@ command is in that installation; by default, the name on `PATH`:
 | host (a cluster module) | `spm12`, after `module load spm12` |
 | host (licensed MATLAB) | `matlab -batch ...` *(sketch)* |
 
-Running does not need a list of the commands: `kitchen.run` looks the
-name up when it is called. A tool lists them (`commands = ("recon-all",
+Running does not strictly need a list of the commands: a bound tool
+could look a name up when it is called. A tool lists them (`commands = ("recon-all",
 "mri_convert")`) only for checks; **by default, its commands are the
 one of its probe** (`recon-all` for `probe = ("recon-all",
 "--version")`). The list serves to:
@@ -636,9 +654,9 @@ class SPM12(Tool):
             return Host(commands={"spm": (f"{spm}/run_spm12.sh", mcr)})
         return None
 
-    def batch(self, kitchen: Kitchen, script: Path) -> None:
-        """Run a batch file."""
-        kitchen.run(self, "spm", "batch", script)
+    def batch(self, script: Path) -> None:
+        """Run a batch file (the tool is bound to the task's kitchen)."""
+        self.spm("batch", script)
 
 
 class SegmentConfig(Config):
@@ -676,7 +694,7 @@ class Segment(Grinder):
     Config = SegmentConfig
     tool = SPM12()
     resources = Resources(cpus=1, mem="6G", time="1:00:00")
-    batch = files(__package__) / "segment.m.tmpl"
+    template = files(__package__) / "segment.m.tmpl"     # the batch
 
     class Inputs:
         t1w: BidsPath = Input(datatype="anat", suffix="T1w")
@@ -696,11 +714,11 @@ class Segment(Grinder):
         )
 
     def process(self, kitchen: Kitchen, inputs: Inputs, outputs: Outputs):
-        script = kitchen.render(self.batch.read_text(), t1w=inputs.t1w,
-                                **self.config.to_dict())
-        self.tool.batch(kitchen, script)
+        script = kitchen.prep(self.template.read_text(), t1w=inputs.t1w,
+                              **self.config.to_dict())
+        self.tool.batch(script)
 
-    def collect(self, inputs: Inputs, outputs: Outputs) -> dict[str, Path]:
+    def serve(self, inputs: Inputs, outputs: Outputs) -> dict[str, Path]:
         # SPM names its outputs itself, next to its input
         t1w = inputs.t1w
         return {field: t1w.with_name(prefix + t1w.name)
@@ -713,7 +731,7 @@ session of a study-layout dataset:
 | | in the dataset | in the kitchen |
 |---|---|---|
 | `t1w` (source) | `rawbids/sub-01/ses-1/anat/sub-01_ses-1_T1w.nii.gz` | `in/sub-01/ses-1/anat/sub-01_ses-1_T1w.nii` (staged, decompressed: SPM reads `.nii`) |
-| `gm` (destination) | `derivatives/spm-segment/sub-01/ses-1/anat/sub-01_ses-1_space-T1w_label-GM_probseg.nii.gz` (committed, compressed) | `in/sub-01/ses-1/anat/c1sub-01_ses-1_T1w.nii` (written by SPM, found by `collect`) |
+| `gm` (destination) | `derivatives/spm-segment/sub-01/ses-1/anat/sub-01_ses-1_space-T1w_label-GM_probseg.nii.gz` (committed, compressed) | `in/sub-01/ses-1/anat/c1sub-01_ses-1_T1w.nii` (written by SPM, found by `serve`) |
 | `fwd` (destination) | `.../anat/sub-01_ses-1_from-T1w_to-IXI549Space_mode-image_xfm.nii.gz` | `in/sub-01/ses-1/anat/y_sub-01_ses-1_T1w.nii` |
 
 Used three ways:
@@ -852,7 +870,7 @@ How the call works:
    plain object (`task.inputs`, `task.outputs`: kitchen paths as
    strings; `task.config`, `task.unit`, `task.resources`: dicts;
    `task.tmp`), and writes what it returns to `/work/result.json`.
-4. The kitchen collects the outputs, adds the fields of `result.json`
+4. The kitchen serves the outputs, adds the fields of `result.json`
    to their sidecars, and commits them.
 
 If the function needed uncompressed images, the tool would say so
@@ -944,8 +962,9 @@ class FreeSurfer(Tool):
     env = ArchiveRecipe(...)                  # section 3
     # find(): section 3
 
-    def recon_all(self, kitchen, *args):
-        kitchen.run(self, "recon-all", "-sd", kitchen.out, *args)
+    def variables(self, kitchen):
+        # every stage reads and writes subjects in out/ (section 2)
+        return {"SUBJECTS_DIR": str(kitchen.out)}
 
 
 class Cross(Stage):
@@ -959,8 +978,8 @@ class Cross(Stage):
         subject: Claim = Output(path="sub-{sub}_ses-{ses}/", claim=True)
 
     def process(self, kitchen, inputs, outputs):
-        self.tool.recon_all(kitchen, "-s", outputs.subject.name,
-                            "-i", inputs.t1w, "-all")
+        self.tool.recon_all("-s", outputs.subject.name, "-i", inputs.t1w,
+                            "-all")
 
 
 class Base(Stage):
@@ -976,8 +995,7 @@ class Base(Stage):
 
     def process(self, kitchen, inputs, outputs):
         tps = [a for c in inputs.cross for a in ("-tp", c.subject.name)]
-        self.tool.recon_all(kitchen, "-base", outputs.subject.name, *tps,
-                            "-all")
+        self.tool.recon_all("-base", outputs.subject.name, *tps, "-all")
 
 
 class Long(Stage):
@@ -997,7 +1015,7 @@ class Long(Stage):
         )
 
     def process(self, kitchen, inputs, outputs):
-        self.tool.recon_all(kitchen, "-long", inputs.cross.subject.name,
+        self.tool.recon_all("-long", inputs.cross.subject.name,
                             inputs.base.subject.name, "-all")
 
 
@@ -1027,11 +1045,12 @@ plan time (brainspresso)
                staleness, its build is recorded; section 3); done and unchanged? skip
 
 run time (on the node)
-5. kitchen     made; inputs staged at their mirrored paths (linked or copied,
-               converted to what the tool reads); Outputs pointed at theirs; task.json
-6. process()   runs the tool, with paths in the kitchen
-7. commit      collect() finds the outputs; converted, sidecars written, committed (atomic)
-8. record      task record; kitchen removed (kept on failure with --keep-failed)
+5. stock       kitchen made; inputs staged at their mirrored paths (linked or
+               copied, converted to what the tool reads); Outputs pointed at theirs
+6. process()   prep and cook: runs the tool, with paths in the kitchen
+7. serve       serve() finds the outputs
+8. deliver     converted, sidecars written, committed (atomic); task record
+9. clean       kitchen removed (kept on failure with --keep-failed)
 ```
 
 **Kitchen location and copies: one option, `--stage local|shared`.**

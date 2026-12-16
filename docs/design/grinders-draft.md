@@ -18,31 +18,40 @@ need verifying against the tool or manager concerned.
 3. **TOML and JSON are only representations** of a class or an
    instance, read by a `from_…` classmethod and written by a `to_…`
    method. No format has semantics of its own (section 10).
-4. **The grinder selects, the tool gets paths.** A grinder's `inputs`
-   method selects files with brainfilter when the run is planned. Its
-   `process` method, and any program it calls, only gets exact paths.
-5. **Selection and names are brainfilter's.** No query or path-template
-   language of our own: `BidsFilter` conditions in, `BidsPath`
-   `with_entities` / `with_suffix` / `with_extension` out.
-6. **Where a program runs is separate from what it is.** A `Tool` is
-   what (a program, its logical commands, its version). Its
-   **recipes** say how to get it; an **installation** is where it is on
-   this machine (an `Environment` and the argv of each command).
-7. **The user chooses how a tool runs.** Every official tool can run
+4. **Everything that selects files is a brainfilter filter.** The
+   user's selection, the dataset's exclusions, a grinder's inputs, and
+   the units themselves: a unit is a filter of a particular kind, with
+   an identity (section 2).
+5. **Files are declared, not handled in code.** Each input and output
+   field declares the file's three names: where it comes from, what it
+   is called in the kitchen, and where it goes. Staging, conversions,
+   renaming and committing follow from the declarations; `process` only
+   runs the tool (section 2).
+6. **The grinder selects, the tool gets paths.** Selection happens when
+   the run is planned. `process`, and any program it calls, only gets
+   paths in the kitchen.
+7. **Names are brainfilter's.** No path-template language of our own:
+   output paths come from brainfilter's `derive`.
+8. **Where a program runs is separate from what it is.** A `Tool` is
+   what (a program, its version). Its **recipes** say how to get it; an
+   **installation** is where it is on this machine.
+9. **The user chooses how a tool runs.** Every official tool can run
    from an image (docker, apptainer), from an environment that
    brainspresso builds without root (conda, Python, or a downloaded
-   archive), or from the user's own install (given or discovered). The
-   user sets a preference order; a tool written by a user may support
-   only some of these.
-8. **A tool's dependencies live in its environment.** Grinder packages
-   depend on a small package, `braingrinder`, not on brainspresso and
-   not on what their tools need.
+   archive), or from the user's own install (given or discovered).
+10. **Anything outside what the author published is marked.** Users may
+    change option values freely. They may also replace a tool's recipe,
+    run another version of the tool, or override the grinder's code;
+    the outputs then carry a modified version (`0.1.0+u3f2a9c1e`).
+11. **A tool's dependencies live in its environment.** Grinder packages
+    depend on a small package, `braingrinder`, not on brainspresso and
+    not on what their tools need.
 
 ## 1. Packages: who runs what, where
 
 | package | runs in | contains | depends on |
 |---|---|---|---|
-| `braingrinder` | brainspresso's environment, or any Python ≥ 3.10 | the base classes (`Config`, `Grinder`, `Stage`, `Tool`, recipes, environments, `Task`), installing a tool (pulling, building, discovering) and running one task locally (kitchen, launching an environment) | brainfilter only (which needs bagof-paths and typing_extensions) |
+| `braingrinder` | brainspresso's environment, or any Python ≥ 3.10 | the base classes (`Config`, `Grinder`, `Stage`, `Unit`, `Input`, `Output`, `Tool`, recipes, environments, `Kitchen`, `Task`), installing a tool (pulling, building, discovering) and running one task locally | brainfilter only (which needs bagof-paths and typing_extensions) |
 | `brainspresso` | the user's environment | datasets, planning, task records and signatures, plans, `percolate`, schedulers, locks, the CLI | `braingrinder`, cyclopts, PyYAML, ... |
 | a grinder package (`bx-n4`, `brainspresso-spm`) | its definitions: brainspresso's environment. Its Python processing: the tool's environment | `Grinder` subclasses; optionally functions that run in the tool's environment | `braingrinder` only |
 | the runner (`runner.py`) | the tool's environment, any Python ≥ 3.8 | one file, standard library only: reads `task.json`, calls `module:function(task)` | nothing |
@@ -56,35 +65,19 @@ brainspresso's.
 ```
 Config                       frozen dataclass: options, a docstring under each field
 
-Tool                         a program: logical commands, methods, probe, version constraint
-│   image, env               recipes (class attributes; None: not supported)
-│   find()                   the host method: discover an install
-├── SPM12                    commands: spm;          method: batch()
-├── FreeSurfer               commands: recon-all...; methods: recon_all()...
-├── PythonFunction           commands: python;       runs `module:function` through the runner
-└── BidsAppTool              commands: app
-
-Recipe                       how to get a tool, for one brew method
-├── ImageRecipe              image
-├── CondaRecipe              env: a conda spec, built by the user's conda manager
-├── PythonRecipe             env: a Python spec, built by the user's Python manager
-└── ArchiveRecipe            env: a downloaded archive, checked and unpacked
-
-Installation                 a tool on this machine: (environment, argv of each command, files)
-
-Environment                  where programs run; launches a command, reports its identity
-├── Image                    docker / apptainer image (a reference or a .sif file)
-├── CondaEnv                 a conda environment (built, or the user's prefix)
-├── PythonEnv                a virtual environment (built, or the user's venv)
-├── Unpacked                 an unpacked archive
-└── Host                     the host, with setup lines (`module load`), env and PATH
+Unit (a BidsFilter)          equality on the entities of a level, with an identity
+Input, Output                declarations of the fields of Inputs / Outputs: three names per file
+Claim                        an output folder whose content is only known afterwards
+Kitchen                      the task's private folder, and what happens in it
+Task                         one stage on one unit, resolved (JSON: task.json)
 
 Stage                        one kind of task
-│   level, tool, resources
-│   Inputs, Outputs          nested classes (made frozen dataclasses): typed fields
-│   inputs(unit)             plan time: select with brainfilter
-│   outputs(out, inputs)     plan time: derive the names
-│   process(kitchen, inputs, outputs)  run time: files in, files out
+│   level                    the entities that split the data into units
+│   tool, resources
+│   Inputs, Outputs          nested classes of declared fields (made frozen dataclasses)
+│   inputs(unit)             plan time; default: from the declarations
+│   outputs(derivative, inputs, unit)  plan time; default: from the declarations
+│   process(kitchen, inputs, outputs)  run time: runs the tool
 └── Grinder                  what `bx <ds> grind <name>` runs
     │   name, version, Config, description, code_url
     │   stages = ()          (empty: the grinder is its own stage)
@@ -92,8 +85,20 @@ Stage                        one kind of task
     │   __init__(config=None, **options); __call__(**inputs, out=...)
     └── BidsApp              a BIDS App: its flags as class attributes
 
-Unit, Derivative, Kitchen    what the three methods receive
-Task                         one stage on one unit, resolved (JSON: task.json)
+Tool                         a program: probe, version constraint, methods
+│   image, env               recipes (class attributes; None: not supported)
+│   find()                   the host method: discover an install
+├── SPM12, FreeSurfer, ...
+├── PythonFunction           runs `module:function` through the runner
+└── BidsAppTool
+
+Recipe                       how to get a tool, for one brew method
+├── ImageRecipe, CondaRecipe, PythonRecipe, ArchiveRecipe
+
+Installation                 a tool on this machine: (environment, argv of each command, files)
+
+Environment                  where programs run; launches a command, reports its identity
+├── Image, CondaEnv, PythonEnv, Unpacked, Host
 ```
 
 `Grinder.__init_subclass__` makes `Inputs` and `Outputs` frozen
@@ -101,54 +106,184 @@ dataclasses; `Config.__init_subclass__` does the same for configs. A
 field whose default would be a list uses a tuple
 (`tuple[int, ...] = (1, 1, 2)`).
 
-### Inputs and outputs are typed
+### Units are filters
 
-The type of a field says how many files it takes:
+Every way of choosing files is a brainfilter `BidsFilter`:
+
+| filter | written by | what it keeps |
+|---|---|---|
+| the selection | the user: `--sub`, `--ses`, `--where`, ... | the files of the run |
+| the exclusions | the dataset (`GrindOverrides`, its config section) | what the dataset never grinds |
+| a unit | brainspresso, from the stage's level | the files of one task |
+| an input | the grinder's author (`Input(...)`) | the files of one input field, in a unit |
+
+A **level** is the tuple of entities that splits the data into units.
+The usual ones are named, and a stage can use any tuple:
+
+```python
+SESSION = ("sub", "ses")
+SUBJECT = ("sub",)
+DATASET = ()                      # one unit per dataset
+GROUP                             # one unit per run, across datasets (special)
+
+level = ("sub", "ses", "task")    # one task per session and task
+```
+
+A **unit** is the filter "these entities have these values", with an
+identity: `Unit(sub="01", ses="1")` is a `BidsFilter` (a subclass, or a
+thin wrapper if `BidsFilter` is not meant to be subclassed *(to
+check)*), and it also has:
+
+* a **level**, a **dataset** and a **label** (`sub-01/ses-1`), used in
+  task ids, records and plans; units are hashable and compare by value;
+* **containment**: `Unit(sub="01").contains(Unit(sub="01", ses="1"))`.
+  This is cheap because a unit is only equalities, and it is what fan-in
+  (a subject gets its sessions) and broadcast (a session gets its
+  subject) use.
+
+Because it is a filter, a unit composes with the others:
+`unit.raw` is `dataset.with_filter(selection & exclusions & unit)`, and
+an input field's files are `unit.raw` filtered by the field's
+conditions.
+
+**Units are found by splitting.** brainfilter gets one more method
+*(to add)*: `path.split(*entities)` lists the files that a filtered
+path selects and groups them by the values of these entities, returning
+`{values: filtered path}`. brainspresso calls
+`dataset.with_filter(selection & exclusions).split(*level)` and makes a
+`Unit` of each key. A dataset without sessions gives `ses=None`, so one
+session unit per subject. A unit exists because some selected file has
+its values, even if no input of the stage matches in it: that is how a
+task is reported "blocked: no T1w in sub-07".
+
+So the only thing a unit adds to a filter is identity. Within a level,
+units never overlap and cover everything selected, because they are
+built by splitting.
+
+### Inputs and outputs: three names per file
+
+Each file of a task has up to three names:
+
+1. its **source**: where it is in a dataset (raw, or an upstream
+   derivative); inputs only;
+2. its **kitchen name**: what the tool reads or writes, relative to the
+   kitchen;
+3. its **destination**: where it goes in this grinder's derivative
+   dataset; outputs only.
+
+The fields of `Inputs` and `Outputs` declare them:
+
+```python
+class Inputs:
+    t1w: BidsPath = Input(datatype="anat", suffix="T1w", kitchen="in/t1w.nii")
+
+class Outputs:
+    gm: BidsPath = Output(kitchen="in/c1t1w.nii",
+                          like="t1w", space="T1w", label="GM",
+                          suffix="probseg", extension=".nii.gz")
+```
+
+**`Input(**conditions, kitchen=None)`**
+
+* the conditions are those of a `BidsFilter` (`suffix="T1w"`,
+  `acq={Missing, "mprage"}`, `MagneticFieldStrength=3`), or
+  `filter=BidsFilter(...)`; they apply inside the unit;
+* the field's type says how many files it takes (table below);
+* `kitchen`: the name the tool sees. Default: `in/<field>/{name}`, the
+  file's own name. It may use `{name}`, `{stem}`, `{relpath}` (the path
+  in its dataset), `{i}` (the index in a list) and the unit's entities
+  (`{sub}`, `{ses}`);
+* `copy=True`: always copied, never linked, for a tool that writes
+  into its input;
+* an upstream stage's outputs are an input too: the field's type is
+  that stage's `Outputs` (`cross: Cross.Outputs = Input(kitchen=...)`).
+
+**`Output(kitchen=None, like=None, path=None, *, when=None, claim=False, entities=None, **derive)`**
+
+* `kitchen`: where the tool writes it. Default: `out/<field>` plus the
+  destination's extension, the path that `process` gets;
+* the destination, either `like=<input field>` plus the keywords of
+  brainfilter's `derive` (entities, `suffix`, `extension`, `datatype`;
+  `entities={"from": ...}` for names that are Python keywords): the
+  input's path, derived into the derivative dataset; or `path=`, a path
+  relative to the derivative dataset with the unit's entities
+  (`"sub-{sub}_ses-{ses}/"`), for what is not derived from one input;
+* `when="warped"`: only written when that config field is true;
+* `claim=True`: a folder whose content is only known afterwards (the
+  field's type is then `Claim`).
+
+**Conversions come from the names.** When a source and its kitchen
+name, or a kitchen name and its destination, have different
+extensions, the kitchen converts: `.nii.gz` ↔ `.nii` (gzip), `.mgz` ↔
+`.nii.gz` (nibabel), from a small registry of converters. SPM reads
+`.nii` and the dataset stores `.nii.gz`: declaring both names is
+enough.
+
+**Fixed kitchen names make tools predictable.** SPM names its outputs
+after its input (`c1<name>.nii`, next to it). Staging the input as
+`in/t1w.nii` makes them `in/c1t1w.nii`, whatever the subject: a
+constant that the `Output` can declare.
+
+The field types say how many files an input takes:
 
 | field type | meaning | when the selection doesn't fit |
 |---|---|---|
-| `BidsPath` | exactly one file | none or several: the unit is **blocked**, with the reason (a dataset override can pick one) |
+| `BidsPath` | exactly one file | none or several: the unit is **blocked**, with the reason (a dataset override can narrow the filter) |
 | `BidsPath \| None` | optional | several: blocked |
 | `list[BidsPath]` | any number (at least one) | none: blocked |
 | `Cross.Outputs` | the outputs of an upstream stage, same unit | upstream failed: blocked |
 | `list[Cross.Outputs]` | fan-in from a finer level, on what succeeded | none succeeded: blocked |
 | `All[list[Cross.Outputs]]` | fan-in, every upstream unit must succeed | any failed: blocked |
 
-`Outputs` fields are `BidsPath` (one file), `BidsPath | None` (only
-written with some options) or `Claim` (a folder whose content is only
-known afterwards: FreeSurfer subjects, BIDS Apps).
+**The three methods have defaults.** `inputs(unit)` selects each field
+with its filter in the unit; `outputs(derivative, inputs, unit)`
+derives each destination. A stage overrides them only for what
+declarations cannot say: picking a T1w by a sidecar value, or outputs
+whose number depends on the inputs. `process` is the only method most
+stages write, and it only runs the tool.
 
-### What the three methods receive
+`derivative` is the root of this grinder's derivative dataset,
+`<DS>/derivatives/<grinder>[-<variant>]/`, as a `BidsPath`;
+brainspresso computes it. The planner refuses an `Outputs` path that is
+not under it: `derive` without a root would put a file in the input's
+dataset, here the raw data.
 
-* **`Unit`** (`inputs`): the unit's entities (`unit.sub`, `unit.ses`)
-  and `unit.raw`, the raw dataset as a `BidsPath` already filtered by the
-  unit, the user's selection (`--sub`, `--where`...) and the dataset's
-  overrides. `unit.files(**conditions)` lists its data files that match
-  more conditions: `list(unit.raw.rglob("*", type="file",
-  filter=BidsFilter(kind="data", **conditions)))`. `unit.upstream(Cross)`
-  returns the `Outputs` of an upstream stage for this unit (a list for
-  a finer level).
-* **`Derivative`** (`outputs`): the output dataset, a `BidsPath`, with
-  `out.unit` and two helpers. `out.derive(src, **entities)` is the path
-  of `src` re-rooted in the derivative with entities changed
-  (`keep_existing=True`); its suffix and extension stay unless the
-  `suffix` / `extension` keywords are given. `out.claim(path)` declares
-  a folder. `derive` may move to brainfilter.
-* **`Kitchen`** (`process`): the task's folder (`kitchen.in_`, `kitchen.out`,
-  `kitchen.tmp`, `kitchen.logs`) and the steps around a tool:
+### The kitchen
 
-  | method | what it does |
-  |---|---|
-  | `kitchen.run(tool, command, *args)` | runs a logical command of a tool, in the environment of its installation, with the kitchen mounted |
-  | `kitchen.stage(path)` | a path the tool can read: a link, or a copy with `--stage local` |
-  | `kitchen.gunzip(path)` / `kitchen.gzip(src, dst)` | `.nii.gz` ↔ `.nii` (stdlib gzip) |
-  | `kitchen.convert(src, dst)` | `.mgz` ↔ `.nii.gz` etc. (nibabel, imported only here) |
-  | `kitchen.render(template, **fields)` | writes a text file (batch, script) under `kitchen.tmp` |
+The **kitchen** is a private, temporary folder for one task. The task
+runs entirely in it, and outputs reach the derivative dataset only at
+the end.
 
-  The `outputs` given to `process` are paths **in the kitchen**. When
-  `process` returns, they are committed into the derivative: atomic,
-  under the action layer's locks, with sidecars (`Sources`,
-  `GeneratedBy`).
+```
+<kitchen>/                       mounted at /work in a container
+├── in/          inputs, by default (links, copies, or converted files)
+├── out/         outputs, by default
+├── tmp/         scratch: batch files, intermediate files
+├── logs/        the tool's stdout and stderr
+├── task.json    the resolved task: unit, config, and the three names of every file
+├── result.json  what a Python tool returns (sidecar fields, metrics)
+└── .grind/      the runner, and the grinder's source on PYTHONPATH (Python tools)
+```
+
+What it does, in order. Only steps 5 and 6 are in `process`; the rest
+is automatic, from the declarations:
+
+| # | step | when |
+|---|---|---|
+| 1 | make the folders | before `process` |
+| 2 | **stage the inputs**: each source to its kitchen name, as a link (`--stage shared`) or a copy (`--stage local`), converted when the extensions differ | before |
+| 3 | point every `Outputs` field at its kitchen name, and make the parent folders | before |
+| 4 | write `task.json`; for a `PythonFunction`, add the runner and mount the source | before |
+| 5 | **run commands** (`kitchen.run(tool, command, *args)`, called by the tool's methods): in the tool's installation, the kitchen mounted read-write, the raw data and the tool's licence files read-only, output to `logs/` | in `process` |
+| 6 | **write text files** (`kitchen.render(template, **fields)`: batch files, scripts) | in `process` |
+| 7 | **collect the outputs**: each must exist at its kitchen name (unless optional, or its `when` is false), converted when the extensions differ | after |
+| 8 | **write sidecars**: `Sources` (the BIDS URIs of the inputs it derives from), `GeneratedBy`, and what `result.json` adds | after |
+| 9 | **commit** each output to its destination: a rename on the same filesystem, else a copy then a rename. Under brainspresso, through the action layer (locks, records); under `braingrinder` alone, a plain rename | after |
+| 10 | remove the kitchen; with `--keep-failed`, keep it when the task failed | after |
+
+`kitchen / "subjects"` is a path in the kitchen, and
+`kitchen.convert(src, dst)` remains for an unusual conversion inside
+`process`. Where the kitchen is: section 9.
 
 ## 3. Tools, recipes and installations
 
@@ -227,12 +362,11 @@ image digests are in §7). Every task of the plan uses that
 installation; on a cluster, the cache (images and envs) must be on a
 filesystem that the nodes see (the profile's `cache`).
 
-### Tools declare logical commands, not entry points
+### Logical commands, not entry points
 
-A `Tool` names the commands it needs (`commands = ("spm",)`). Its
-methods call `kitchen.run(self, "spm", ...)` and never see an argv. Each
-recipe, and each installation, says what argv a logical command is in
-that installation; by default, the name on `PATH`:
+A tool's methods call `kitchen.run(self, "spm", ...)` and never see an
+argv. Each recipe, and each installation, says what argv a logical
+command is in that installation; by default, the name on `PATH`:
 
 | installation of `SPM12` | `spm` is |
 |---|---|
@@ -240,6 +374,21 @@ that installation; by default, the name on `PATH`:
 | env (archive: standalone + MATLAB Runtime) | `{prefix}/spm12/run_spm12.sh {prefix}/mcr/v97` |
 | host (a cluster module) | `spm12`, after `module load spm12` |
 | host (licensed MATLAB) | `matlab -batch ...` *(sketch)* |
+
+Running does not need a list of the commands: `kitchen.run` looks the
+name up when it is called. A tool lists them (`commands = ("recon-all",
+"mri_convert")`) only for checks; **by default, its commands are the
+one of its probe** (`recon-all` for `probe = ("recon-all",
+"--version")`). The list serves to:
+
+1. check, when the run is planned and with `--check`, that every
+   command exists in the chosen installation (a missing `mri_convert`
+   is found on the login node, not hours later on a compute node);
+2. discover a host install: by default, `find()` looks for each command
+   on `PATH`;
+3. refuse an unknown name in an override (`commands.smp = [...]` in a
+   profile is a typo, not a new command);
+4. show what a tool needs in `bx grinder <name>`.
 
 ### Installations and their identity
 
@@ -367,30 +516,64 @@ paths.
 
 ## 4. What the author fixes, what the user can change
 
-| what | where | fixed by the author | changed by the user |
+| what | where | the author | the user |
 |---|---|---|---|
-| name, version | `Grinder.name`, `.version` | yes | no |
-| stages, levels, requirements | `.stages`, `.level`, `.requires`, `Inputs` | yes | no |
-| which files | `inputs()` | yes | narrowed only: `--sub`, `--where`..., dataset overrides ("which T1w") |
-| output names | `outputs()` | yes | no (a `--variant` only renames the folder) |
-| options | `Config` fields | yes | no |
-| option values | `Config` defaults | defaults | dataset overrides < config file < command line |
-| program and version constraint | `.tool`, `Tool.requires` | yes | no |
-| how the program can be obtained | `Tool.image`, `Tool.env`, `Tool.find()` | yes | no |
+| name, version | `Grinder.name`, `.version` | sets | — (a deviation changes the version, below) |
+| stages, levels, requirements | `.stages`, `.level`, `.requires`, `Inputs` | sets | — |
+| which files | `Input(...)`, `inputs()` | sets | narrows: `--sub`, `--where`..., dataset overrides ("which T1w") |
+| output names | `Output(...)`, `outputs()` | sets | — (a `--variant` only renames the folder) |
+| options (the fields of `Config`) | `Config` | sets | — |
+| **option values** | `Config` defaults | defaults | **freely**: dataset overrides < config file < command line |
+| tool and version constraint | `.tool`, `Tool.requires` | sets | another version, with `--allow-version`: a deviation |
+| recipes (image, env spec, archive) | `Tool.image`, `Tool.env` | sets | replaces one, in a config file or profile: a deviation |
 | which method is used | | | `[grind] brew` < profile < `--brew` |
-| the user's own install | | | an installation in a config file or profile (must satisfy `requires`) |
+| the user's own install, within `requires` | | | an installation in a config file or profile |
 | host files (licences) | `Tool.files` | default paths | profile |
 | resources | `.resources` | defaults | profile < dataset overrides < command line |
-| container runtime, managers, own-manager download, where envs are built | | | `[grind]` (`image`, `conda`, `python`, `bootstrap`, `env_location`), profile |
+| container runtime, managers, where envs are built | | | `[grind]`, profile |
 | execution (backend, staging, jobs) | | | profile < command line |
+| the grinder's code | the class | writes it | a subclass that keeps the grinder's name: a deviation |
 
-**`version` is the version of the grinder**, not of the program: its
-selection, names and processing. The author bumps it when any of them
-change, and earlier outputs then become stale. The program's version
-is the tool's constraint (`requires`) and, exactly, the installation's
-tool version (section 3). Both are recorded with each task.
+**Option values are the user's.** Changing them is ordinary use, not a
+deviation: the effective config is in the task signature and saved
+with the outputs, outputs made with other values become stale, and
+`--variant` keeps two configurations side by side.
 
-## 5. Example A: SPM Segment (a compiled tool, steps before and after)
+**`version` is the version of the grinder**: its selection, names and
+processing. The author bumps it when any of them change, and earlier
+outputs then become stale. The tool's version is the tool's
+`requires`, and exactly, the installation's probed version (section 3).
+
+### Deviations and the modified version
+
+A **deviation** is anything outside what the author published and
+tested:
+
+* **another tool version**: the probe does not satisfy `requires`, and
+  the user allowed it (`--allow-version`, or `allow_version = true` in
+  the tool's config section). Without that, the installation is
+  refused, as before;
+* **a replaced recipe**: another image reference, env spec or archive
+  than the tool's (`[tools.spm12] image = "myorg/spm12:patched"`);
+* **changed code**: a subclass that keeps the grinder's name, run with
+  `bx <ds> grind mypkg.module:MySegment`.
+
+These are not deviations: option values; choosing the brew method; the
+user's own environment, host install or image file, as long as the
+probed version satisfies `requires` (their build is recorded, section
+3).
+
+With a deviation, the grinder's version becomes a PEP 440 **local
+version**: `0.1.0+u` followed by the first 8 hex characters of a hash
+of what deviates (`0.1.0+u3f2a9c1e`), so two different deviations never
+share a version string. It is written in `GeneratedBy.Version`, enters
+the task signature (outputs of the published version become stale),
+and the task record lists what deviates (`deviations`: the tool and the
+version found, the recipe replaced, the class). `--check` and the plan
+summary say it before anything runs. A deviation is best run under a
+`--variant`, so that it sits beside the published outputs.
+
+## 5. Example A: SPM Segment (a compiled tool; conversions and renaming declared)
 
 `brainspresso-spm/brainspresso_spm/segment.py`. `SegmentConfig` is the
 prototype's config as a dataclass; `Segment(config, **options)` is its
@@ -403,8 +586,8 @@ from pathlib import Path
 from typing import Literal
 
 from braingrinder import (
-    ArchiveRecipe, BidsPath, Config, Derivative, Grinder, Host, ImageRecipe,
-    MatlabRuntime, Resources, Tool, Unit, Kitchen,
+    SESSION, ArchiveRecipe, BidsPath, Config, Grinder, Host, ImageRecipe,
+    Input, Kitchen, MatlabRuntime, Output, Resources, Tool,
 )
 
 
@@ -412,8 +595,7 @@ class SPM12(Tool):
     """Compiled standalone SPM12 (MATLAB Runtime)."""
 
     name = "spm12"
-    commands = ("spm",)
-    probe = ("spm", "--version")          # (to check)
+    probe = ("spm", "--version")          # (to check); its command: spm
     requires = "r7771"                    # matched against the probe
 
     image = ImageRecipe(
@@ -458,59 +640,56 @@ class SegmentConfig(Config):
     """Also write the tissue maps in template space."""
 
 
+#: Tissue maps in the space of the T1w
+NATIVE = dict(like="t1w", space="T1w", suffix="probseg", extension=".nii.gz")
+
+
 class Segment(Grinder):
     """SPM12 unified segmentation."""
 
     name = "spm-segment"
     version = "0.1.0"
-    level = "session"
+    level = SESSION
     Config = SegmentConfig
     tool = SPM12()
     resources = Resources(cpus=1, mem="6G", time="1:00:00")
     batch = files(__package__) / "segment.m.tmpl"
 
     class Inputs:
-        t1w: BidsPath
+        # staged as in/t1w.nii: decompressed, and named so that SPM's
+        # outputs have fixed names
+        t1w: BidsPath = Input(datatype="anat", suffix="T1w",
+                              kitchen="in/t1w.nii")
 
     class Outputs:
-        gm: BidsPath
-        wm: BidsPath
-        csf: BidsPath
-        fwd: BidsPath
-        warped_gm: BidsPath | None = None
-
-    def inputs(self, unit: Unit) -> Inputs:
-        return self.Inputs(t1w=unit.files(datatype="anat", suffix="T1w"))
-
-    def outputs(self, out: Derivative, inputs: Inputs) -> Outputs:
-        t1w = inputs.t1w
-        native = dict(space="T1w", suffix="probseg", extension=".nii.gz")
-        return self.Outputs(
-            gm=out.derive(t1w, label="GM", **native),
-            wm=out.derive(t1w, label="WM", **native),
-            csf=out.derive(t1w, label="CSF", **native),
-            fwd=out.derive(t1w, **{"from": "T1w", "to": "IXI549Space"},
-                           mode="image", suffix="xfm", extension=".nii.gz"),
-            warped_gm=out.derive(t1w, space="IXI549Space", label="GM",
-                                 suffix="probseg", extension=".nii.gz")
-            if self.config.warped else None,
+        # where SPM writes them (next to its input), and where they go
+        gm: BidsPath = Output(kitchen="in/c1t1w.nii", label="GM", **NATIVE)
+        wm: BidsPath = Output(kitchen="in/c2t1w.nii", label="WM", **NATIVE)
+        csf: BidsPath = Output(kitchen="in/c3t1w.nii", label="CSF", **NATIVE)
+        fwd: BidsPath = Output(
+            kitchen="in/y_t1w.nii", like="t1w",
+            entities={"from": "T1w", "to": "IXI549Space", "mode": "image"},
+            suffix="xfm", extension=".nii.gz",
+        )
+        warped_gm: BidsPath | None = Output(
+            kitchen="in/wc1t1w.nii", like="t1w", space="IXI549Space",
+            label="GM", suffix="probseg", extension=".nii.gz", when="warped",
         )
 
     def process(self, kitchen: Kitchen, inputs: Inputs, outputs: Outputs):
-        t1w = kitchen.gunzip(inputs.t1w)            # before: SPM reads .nii only
-        script = kitchen.render(self.batch.read_text(), t1w=t1w,
-                           **self.config.to_dict())
+        script = kitchen.render(self.batch.read_text(), t1w=inputs.t1w,
+                                **self.config.to_dict())
         self.tool.batch(kitchen, script)
-        # after: SPM writes c1<name>.nii... next to its input
-        made = {"gm": "c1", "wm": "c2", "csf": "c3", "fwd": "y_",
-                "warped_gm": "wc1"}
-        for field, prefix in made.items():
-            if (dst := getattr(outputs, field)) is not None:
-                kitchen.gzip(t1w.with_name(prefix + t1w.name), dst)
 ```
 
-Here `Config = SegmentConfig` is the class, and `self.config` is the
-instance the grinder was made with.
+No `inputs()` or `outputs()`: the declarations are enough. For one
+session:
+
+| | source | kitchen | destination |
+|---|---|---|---|
+| `t1w` | `rawbids/sub-01/ses-1/anat/sub-01_ses-1_T1w.nii.gz` | `in/t1w.nii` (gunzipped) | |
+| `gm` | | `in/c1t1w.nii` (written by SPM) | `derivatives/spm-segment/sub-01/ses-1/anat/sub-01_ses-1_space-T1w_label-GM_probseg.nii.gz` (gzipped) |
+| `fwd` | | `in/y_t1w.nii` | `.../anat/sub-01_ses-1_from-T1w_to-IXI549Space_mode-image_xfm.nii.gz` |
 
 Used three ways:
 
@@ -570,7 +749,8 @@ dependencies:
 from importlib.resources import files
 
 from braingrinder import (
-    BidsPath, CondaRecipe, Config, Grinder, ImageRecipe, PythonFunction,
+    SESSION, BidsPath, CondaRecipe, Config, Grinder, ImageRecipe, Input,
+    Output, PythonFunction,
 )
 
 
@@ -589,7 +769,7 @@ class N4(Grinder):
 
     name = "n4"
     version = "0.1.0"
-    level = "session"
+    level = SESSION
     Config = N4Config
     tool = PythonFunction(
         "bx_n4.correct:run",
@@ -601,23 +781,14 @@ class N4(Grinder):
     )
 
     class Inputs:
-        t1w: BidsPath
+        t1w: BidsPath = Input(datatype="anat", suffix="T1w")
 
     class Outputs:
-        corrected: BidsPath
-        bias: BidsPath
+        corrected: BidsPath = Output(like="t1w", desc="n4")
+        bias: BidsPath = Output(like="t1w", desc="n4bias")
 
-    def inputs(self, unit):
-        return self.Inputs(t1w=unit.files(datatype="anat", suffix="T1w"))
-
-    def outputs(self, out, inputs):
-        return self.Outputs(
-            corrected=out.derive(inputs.t1w, desc="n4"),
-            bias=out.derive(inputs.t1w, desc="n4bias"),
-        )
-
-    # process() is inherited: with a PythonFunction tool, it writes
-    # task.json and runs the function in the tool's environment
+    # process() is inherited: with a PythonFunction tool, it runs the
+    # function in the tool's environment
 ```
 
 `bx_n4/correct.py` (runs in the tool's environment; imports SimpleITK,
@@ -642,37 +813,35 @@ def run(task):
 
 How the call works:
 
-1. In brainspresso's process, the task writes `/work/task.json`
-   (section 10) and copies the runner to `/work/.grind/runner.py`.
+1. The kitchen stages the input (`/work/in/t1w/sub-01_ses-1_T1w.nii.gz`,
+   the default kitchen name), points the outputs at
+   `/work/out/corrected.nii.gz` and `/work/out/bias.nii.gz`, writes
+   `/work/task.json`, and adds the runner as `/work/.grind/runner.py`.
 2. `bx_n4/` is mounted read-only at `/work/.grind/src/bx_n4`, and
    `/work/.grind/src` is put on `PYTHONPATH`: the environment only holds
    third-party libraries, and the code that runs is always the one of
    the grinder's version.
 3. In the tool's installation: `python /work/.grind/runner.py
    bx_n4.correct:run /work/task.json`. The runner gives the function a
-   plain object (`task.inputs`, `task.outputs`: paths as strings;
-   `task.config`, `task.unit`, `task.resources`: dicts; `task.tmp`), and
-   writes what it returns to `/work/result.json`.
-4. Back in brainspresso: outputs are committed, and `result.json` adds
-   sidecar fields.
+   plain object (`task.inputs`, `task.outputs`: kitchen paths as
+   strings; `task.config`, `task.unit`, `task.resources`: dicts;
+   `task.tmp`), and writes what it returns to `/work/result.json`.
+4. The kitchen collects the outputs, adds the fields of `result.json`
+   to their sidecars, and commits them.
 
-A grinder can also do steps around the function by overriding
-`process`:
-
-```python
-    def process(self, kitchen, inputs, outputs):
-        t1w = kitchen.gunzip(inputs.t1w)
-        self.tool.call(kitchen, inputs={"t1w": t1w}, outputs=outputs,
-                       config=self.config)
-```
+If the function needed an uncompressed image, the declaration would
+say so, and the function would not change:
+`t1w: BidsPath = Input(datatype="anat", suffix="T1w", kitchen="in/t1w.nii")`.
 
 ## 7. Example C: a BIDS App (MRIQC)
 
 A `BidsApp` subclass with class attributes; `process` is inherited. Its
-`Inputs` has one field, `files: list[BidsPath]`; `inputs` defaults to
-every data file of the unit, and a subclass narrows it. The app gets a
-minimal BIDS dataset in `kitchen.in_` that holds only the selected files
-(links or copies), so the selection stays ours.
+`Inputs` has one field, `files: list[BidsPath] = Input(kitchen="bids/{relpath}")`:
+every data file of the unit, staged under its own path in a minimal
+BIDS dataset (`bids/`, with a `dataset_description.json`) that becomes
+the app's `bids_dir`. A subclass narrows the filter; the selection stays
+ours. The base class turns `claims` into `Output(claim=True)` fields
+(kitchen: `out/<claim>`, destination: the same path).
 
 ```python
 class MRIQC(BidsApp):
@@ -688,7 +857,7 @@ class MRIQC(BidsApp):
         env=PythonRecipe("mriqc==24.0.2", commands={"app": ("mriqc",)}),  # (to check: its non-Python dependencies)
         # host: find() looks for `mriqc` on PATH
     )
-    level = "session"                      # one task per session
+    level = SESSION                        # one task per session
     group = True                           # then the group level, once
 
     # flags (to check against the pinned version)
@@ -700,8 +869,9 @@ class MRIQC(BidsApp):
     claims = ("sub-{sub}/ses-{ses}/", "sub-{sub}_ses-{ses}_*.html")
     resources = Resources(cpus=4, mem="16G", time="2:00:00")
 
-    def inputs(self, unit):
-        return self.Inputs(files=unit.files(datatype=["anat", "func"]))
+    class Inputs(BidsApp.Inputs):
+        files: list[BidsPath] = Input(datatype=["anat", "func"],
+                                      kitchen="bids/{relpath}")
 ```
 
 The same app, already installed with pip in a user's venv:
@@ -720,8 +890,9 @@ Python (section 10):
 version = "1"
 image = "nipreps/mriqc:24.0.2"
 requires = "24.0.2"
-level = "session"
+level = ["sub", "ses"]
 group = true
+inputs = { datatype = ["anat", "func"] }
 participant_flag = "--participant-label"
 session_flag = "--session-id"
 ...
@@ -730,15 +901,17 @@ session_flag = "--session-id"
 ## 8. Example D: several stages (FreeSurfer longitudinal, sketch)
 
 Stages are `Stage` subclasses; the grinder lists them. The order
-follows from the `Inputs` types.
+follows from the `Inputs` types. FreeSurfer reads and writes subjects by
+name in one folder (`SUBJECTS_DIR`): every stage uses
+`<kitchen>/subjects/`, and the kitchen names keep the real subject
+names, which later stages refer to.
 
 ```python
 class FreeSurfer(Tool):
     """FreeSurfer."""
 
     name = "freesurfer"
-    commands = ("recon-all",)
-    probe = ("recon-all", "--version")
+    probe = ("recon-all", "--version")        # its command: recon-all
     requires = ">=7.4,<7.5"
     files = {"FS_LICENSE": "~/.freesurfer/license.txt"}   # mounted, read-only
     image = ImageRecipe("freesurfer/freesurfer:7.4.1")
@@ -746,54 +919,63 @@ class FreeSurfer(Tool):
     # find(): section 3
 
     def recon_all(self, kitchen, *args):
-        kitchen.run(self, "recon-all", "-sd", kitchen.out, *args)
+        kitchen.run(self, "recon-all", "-sd", kitchen / "subjects", *args)
 
 
 class Cross(Stage):
-    level = "session"
+    level = SESSION
     tool = FreeSurfer()
 
     class Inputs:
-        t1w: BidsPath
+        t1w: BidsPath = Input(datatype="anat", suffix="T1w")
 
     class Outputs:
-        subject: Claim                        # sub-01_ses-1/
-
-    def inputs(self, unit):
-        return self.Inputs(t1w=unit.files(datatype="anat", suffix="T1w"))
-
-    def outputs(self, out, inputs):
-        u = out.unit
-        return self.Outputs(subject=out.claim(f"sub-{u.sub}_ses-{u.ses}/"))
+        subject: Claim = Output(kitchen="subjects/sub-{sub}_ses-{ses}/",
+                                path="sub-{sub}_ses-{ses}/", claim=True)
 
     def process(self, kitchen, inputs, outputs):
         self.tool.recon_all(kitchen, "-s", outputs.subject.name,
-                            "-i", kitchen.stage(inputs.t1w), "-all")
+                            "-i", inputs.t1w, "-all")
 
 
 class Base(Stage):
-    level = "subject"
+    level = SUBJECT
     tool = FreeSurfer()
 
     class Inputs:
-        cross: All[list[Cross.Outputs]]       # every session must succeed
+        # every session must succeed; each staged under its own name
+        cross: All[list[Cross.Outputs]] = Input(kitchen="subjects/{name}")
 
     class Outputs:
-        subject: Claim                        # sub-01_base/
+        subject: Claim = Output(kitchen="subjects/sub-{sub}_base/",
+                                path="sub-{sub}_base/", claim=True)
 
-    def inputs(self, unit):
-        return self.Inputs(cross=unit.upstream(Cross))
-    ...
+    def process(self, kitchen, inputs, outputs):
+        tps = [a for c in inputs.cross for a in ("-tp", c.subject.name)]
+        self.tool.recon_all(kitchen, "-base", outputs.subject.name, *tps,
+                            "-all")
 
 
 class Long(Stage):
-    level = "session"
+    level = SESSION
     tool = FreeSurfer()
 
     class Inputs:
-        cross: Cross.Outputs
-        base: Base.Outputs                    # broadcast: the subject's base
-    ...
+        cross: Cross.Outputs = Input(kitchen="subjects/{name}")
+        base: Base.Outputs = Input(kitchen="subjects/{name}", copy=True)
+        # broadcast: the subject's base. copy=True: an input the tool
+        # may write into is copied, never linked (to check: whether
+        # -long writes in the base folder)
+
+    class Outputs:
+        subject: Claim = Output(
+            kitchen="subjects/sub-{sub}_ses-{ses}.long.sub-{sub}_base/",
+            path="sub-{sub}_ses-{ses}.long.sub-{sub}_base/", claim=True,
+        )
+
+    def process(self, kitchen, inputs, outputs):
+        self.tool.recon_all(kitchen, "-long", inputs.cross.subject.name,
+                            inputs.base.subject.name, "-all")
 
 
 class FreeSurferLong(Grinder):
@@ -804,33 +986,39 @@ class FreeSurferLong(Grinder):
     stages = (Cross, Base, Long)
 ```
 
+`kitchen / "subjects"` is a path in the kitchen. Inputs from an
+upstream stage are staged like raw inputs: links (or copies) of the
+upstream task's committed outputs.
+
 ## 9. One task, whatever the grinder
 
 ```
 plan time (brainspresso)
-1. unit        Unit: raw dataset filtered by unit + selection + overrides
-2. inputs()    -> Inputs, validated by its types; blocked with a reason if they don't fit
-3. outputs()   -> Outputs: paths in the derivative
-4. signature   grinder name and version, config, inputs, upstream signatures
-               (+ each tool's installation: its tool version decides staleness, its
-               build is recorded; section 3)
-               done and unchanged? skip
+1. units       dataset.with_filter(selection & exclusions).split(*level) -> one Unit per key
+2. inputs()    -> Inputs: each Input's filter in the unit (default); validated by the
+               field types; blocked, with the reason, if they don't fit
+3. outputs()   -> Outputs: destinations, derived from the inputs (default); refused
+               if not under the derivative dataset
+4. signature   grinder name and version (with any deviation), config, inputs,
+               upstream signatures (+ each tool's installation: its version decides
+               staleness, its build is recorded; section 3); done and unchanged? skip
 
 run time (on the node)
-5. kitchen     <scratch>/<task>/{in,out,tmp,logs}; Outputs re-pointed into it
-6. process()   tool commands run in their installation's environment, the kitchen mounted
-7. commit      each Outputs path -> derivative (rename or copy, atomic), sidecars
-8. record      task record; kitchen removed (kept on failure if asked)
+5. kitchen     made; inputs staged under their kitchen names (linked or copied,
+               converted); Outputs pointed at their kitchen names; task.json
+6. process()   runs the tool, with kitchen paths
+7. commit      outputs collected (converted), sidecars written, committed (atomic)
+8. record      task record; kitchen removed (kept on failure with --keep-failed)
 ```
 
 **Kitchen location and copies: one option, `--stage local|shared`.**
 
 * `local`: the kitchen is on node-local disk (`$SLURM_TMPDIR`,
-  `$TMPDIR`, or the profile's path), and `kitchen.stage()` copies inputs
-  there. A stage may declare `Resources(scratch="20G")`, which becomes
+  `$TMPDIR`, or the profile's path), and inputs are copied into it. A
+  stage may declare `Resources(scratch="20G")`, which becomes
   `--tmp=20G` on SLURM.
-* `shared`: the kitchen is under `<state>/kitchens/`, and `kitchen.stage()`
-  links.
+* `shared`: the kitchen is under `<state>/kitchens/`, and inputs are
+  linked (except those declared `copy=True`, and converted ones).
 
 The default is `shared` on the local backend, and set by the profile on
 a scheduler. `--scratch PATH` remains only as a profile field (and an
@@ -844,7 +1032,7 @@ override) for clusters whose node disk is not in `$TMPDIR`.
 | `Installation` instance | TOML: `[tools.<tool>]` in a config file, `[profiles.<p>.tools.<tool>]` (`environment` is an `Environment` instance, `kind` names its class) | users' own installs, and what `--install --brew host` discovers |
 | a recipe instance | JSON: in the plan, with the installation chosen | the plan |
 | `BidsApp` subclass | TOML: `[grind.apps.<name>]` → `BidsApp.from_toml(name, table)` builds the subclass | BIDS Apps without Python |
-| `Task` instance | JSON: `task.json` in the kitchen (grinder import path and version, config, unit, inputs, outputs, resources) | the runner; re-running a task by hand: `bx grinder n4 --run task.json` |
+| `Task` instance | JSON: `task.json` in the kitchen (grinder import path and version, deviations, config, unit, and for each file its source or destination and its kitchen name, resources) | the runner; re-running a task by hand: `bx grinder n4 --run task.json` |
 | `TaskResult` instance | JSON: `result.json` (sidecar fields, metrics, warnings) | what a `PythonFunction` returns |
 | `Grinder` subclass | JSON: `bx grinder <name> --json` (options with their docstrings, stages, inputs, outputs, tools) | docs, tooling |
 | `Plan` | YAML (as in §7) | percolate |
@@ -880,6 +1068,8 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
 | `bx grinder <name> --uninstall` | removes the images, environments and archives brainspresso made for it (never the user's own) |
 | `bx grinder <name> --check` | per tool and method: usable here? installed? its probe against `requires`; licence files, GPU |
 | `bx <ds> grind <name> --brew M` | runs with that method only (or `M1,M2`, in that order) |
+| `bx <ds> grind <name> --allow-version` | accepts a tool whose version does not satisfy `requires`: a deviation (section 4) |
+| `bx <ds> grind <name> --keep-failed` | keeps the kitchen of a task that failed |
 | `bx grinder <name> --run task.json` | runs one task by hand |
 | `bx <ds> grind <name>` | plans and runs (§7) |
 | `bx <ds> label` | what was `bx <ds> info` |
@@ -887,15 +1077,24 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
 ## 13. Relation to §7 (what would change)
 
 * `Pipeline` → `Grinder`; `Stage` becomes a class to subclass, with
-  `Inputs`/`Outputs`/`inputs`/`outputs`/`process`, not
-  `FunctionStage`/`CommandStage` instances holding callables.
+  declared `Inputs`/`Outputs` and `process` (`inputs` and `outputs`
+  have defaults), not `FunctionStage`/`CommandStage` instances holding
+  callables.
 * **Config: frozen dataclasses, not pydantic** (reverses the §7
   decision); cyclopts makes the options. The `Config` protocol
   (`model_dump`, `model_validate`, `model_json_schema`) becomes
   `to_dict`, `from_dict` and a small schema generator for `--json`.
 * `Query`, `Requirement` (`min`, `max`, `pick`, `need`), `Output`
-  templates and `format_output` go: brainfilter conditions, typed
-  `Inputs` fields and `Derivative.derive`.
+  templates and `format_output` go: `Input` and `Output` declarations
+  (brainfilter conditions, kitchen names, brainfilter's `derive`), and
+  the field types for counts and fan-in.
+* `Unit` becomes a `BidsFilter` with an identity; `LEVELS` become
+  tuples of entities (`SESSION`, `SUBJECT`, `DATASET`, any tuple, and
+  `GROUP`); `enumerate_units` becomes brainfilter's `split` *(to add to
+  brainfilter)*.
+* `Work` (what a stage received) becomes the `Kitchen`, with the
+  `Inputs`/`Outputs` instances; staging and committing follow from the
+  declarations (`grind/staging.py`).
 * `Container` and `ContainerRuntime` → `Tool` (logical commands,
   probe, version constraint), recipes for three brew methods (`image`,
   `env`, `host`), installations and environments. `--container-runtime
@@ -905,6 +1104,9 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
   the §7 rule that a changed digest makes a task stale.
 * The model classes move from `brainspresso/grind/` to `braingrinder`;
   brainspresso keeps planning, records, plans and execution.
-* `--stage none|inputs|all` → `--stage local|shared`.
-* Unchanged: units and levels, task records and signatures, plans and
-  percolate, locks, failures, variants, provenance.
+* `--stage none|inputs|all` → `--stage local|shared`;
+  `--keep-scratch-on-failure` → `--keep-failed`.
+* New: deviations (another tool version, a replaced recipe, changed
+  code) give the grinder a local version (`0.1.0+u3f2a9c1e`).
+* Unchanged: task records and signatures, plans and percolate, locks,
+  failures, variants, provenance.

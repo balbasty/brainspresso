@@ -89,7 +89,9 @@ Stage                        one kind of task
 Tool                         a program: probe, version constraint, formats, methods
 │   reads, writes            the formats it reads and writes (default: anything)
 │   variables(kitchen)       environment variables it needs in a kitchen
+│   @command(name)           a helper that builds a command's arguments; declares the command
 │   .<command>(*args)        bound to a kitchen: runs a logical command (recon-all: .recon_all)
+│   .command(name, *args)    bound to a kitchen: runs any declared command
 │   image, env               recipes (class attributes; None: not supported)
 │   find()                   the host method: discover an install
 ├── SPM12, FreeSurfer, ...
@@ -313,10 +315,33 @@ thread variables from the task's resources, the command line recorded
 in the task record). So during a task, **the stage's tool is bound to
 its kitchen**: in `process`, `self.tool` knows both, and each logical
 command is a method of it (`self.tool.spm(...)`; a dash becomes an
-underscore: `recon-all` is `self.tool.recon_all(...)`). A tool's own
-methods call its commands the same way (`SPM12.batch` calls
-`self.spm("batch", script)`). Commands are known in advance (listed, or
-the probe's), so a misspelt one fails at once.
+underscore: `recon-all` is `self.tool.recon_all(...)`), and any declared
+command, whatever its name, runs with `self.tool.command(name, *args)`.
+A name that was not declared is refused at once.
+
+**Helpers** are methods decorated with `@command(name)`. A helper only
+builds the arguments; the decorator runs the command with them, in the
+bound tool, and declares the command, which then needs no other
+listing:
+
+```python
+class AFNI(Tool):
+    probe = ("afni", "-ver")                # its command: afni
+
+    @command("3dSkullStrip")                # not a Python name: a helper
+    def skullstrip(self, src, dst):
+        """Remove the skull from an image."""
+        return ["-input", src, "-prefix", dst]
+
+# in a stage: self.tool.skullstrip(inputs.t1w, outputs.brain)
+```
+
+`@command` without a name uses the method's name exactly (`def
+mri_convert` runs `mri_convert`: underscores are kept, since commands
+have them). A helper with the name of a command (`recon_all`) replaces
+its raw method, which stays available as `self.tool.command("recon-all",
+...)`. A helper that runs several commands is a plain method that calls
+`self.command(...)` or other helpers.
 
 A tool that needs environment variables in every command defines
 `variables(kitchen)`: FreeSurfer returns `{"SUBJECTS_DIR": kitchen.out}`.
@@ -411,11 +436,13 @@ command is in that installation; by default, the name on `PATH`:
 | host (a cluster module) | `spm12`, after `module load spm12` |
 | host (licensed MATLAB) | `matlab -batch ...` *(sketch)* |
 
-Running does not strictly need a list of the commands: a bound tool
-could look a name up when it is called. A tool lists them (`commands = ("recon-all",
-"mri_convert")`) only for checks; **by default, its commands are the
-one of its probe** (`recon-all` for `probe = ("recon-all",
-"--version")`). The list serves to:
+Running does not strictly need the commands to be declared: a bound
+tool could look a name up when it is called. They are declared for
+checks, and mostly without writing a list: **a tool's commands are its
+probe's** (`recon-all` for `probe = ("recon-all", "--version")`), **its
+helpers'** (`@command("3dSkullStrip")`), and only for commands used
+without a helper, a `commands = ("mri_convert",)` attribute. Declared
+commands serve to:
 
 1. check, when the run is planned and with `--check`, that every
    command exists in the chosen installation (a missing `mri_convert`
@@ -623,7 +650,7 @@ from typing import Literal
 
 from braingrinder import (
     SESSION, ArchiveRecipe, BidsPath, Config, Grinder, Host, ImageRecipe,
-    Input, Kitchen, MatlabRuntime, Output, Resources, Tool,
+    Input, Kitchen, MatlabRuntime, Output, Resources, Tool, command,
 )
 
 
@@ -654,9 +681,10 @@ class SPM12(Tool):
             return Host(commands={"spm": (f"{spm}/run_spm12.sh", mcr)})
         return None
 
-    def batch(self, script: Path) -> None:
-        """Run a batch file (the tool is bound to the task's kitchen)."""
-        self.spm("batch", script)
+    @command("spm")
+    def batch(self, script: Path) -> list:
+        """Run a batch file."""
+        return ["batch", script]
 
 
 class SegmentConfig(Config):

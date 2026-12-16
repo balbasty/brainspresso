@@ -24,12 +24,17 @@ need verifying against the tool or manager concerned.
 5. **Selection and names are brainfilter's.** No query or path-template
    language of our own: `BidsFilter` conditions in, `BidsPath`
    `with_entities` / `with_suffix` / `with_extension` out.
-6. **Where a program runs is separate from what it is.** An
-   `Environment` is where (an image, a conda or Python environment, the
-   host). A `Tool` is what (a program, its commands, its version). A
-   `Binding` puts one tool in one environment. The user can replace the
-   binding of any tool.
-7. **A tool's dependencies live in its environment.** Grinder packages
+6. **Where a program runs is separate from what it is.** A `Tool` is
+   what (a program, its logical commands, its version). Its
+   **recipes** say how to get it; an **installation** is where it is on
+   this machine (an `Environment` and the argv of each command).
+7. **The user chooses how a tool runs.** Every official tool can run
+   from an image (docker, apptainer), from an environment that
+   brainspresso builds without root (conda, Python, or a downloaded
+   archive), or from the user's own install (given or discovered). The
+   user sets a preference order; a tool written by a user may support
+   only some of these.
+8. **A tool's dependencies live in its environment.** Grinder packages
    depend on a small package, `braingrinder`, not on brainspresso and
    not on what their tools need.
 
@@ -37,7 +42,7 @@ need verifying against the tool or manager concerned.
 
 | package | runs in | contains | depends on |
 |---|---|---|---|
-| `braingrinder` | brainspresso's environment, or any Python ≥ 3.10 | the base classes (`Config`, `Grinder`, `Stage`, `Tool`, `Binding`, the environments, `Task`), running one task locally (workspace, launching an environment) | brainfilter only (which needs bagof-paths and typing_extensions) |
+| `braingrinder` | brainspresso's environment, or any Python ≥ 3.10 | the base classes (`Config`, `Grinder`, `Stage`, `Tool`, recipes, environments, `Task`), installing a tool (pulling, building, discovering) and running one task locally (workspace, launching an environment) | brainfilter only (which needs bagof-paths and typing_extensions) |
 | `brainspresso` | the user's environment | datasets, planning, task records and signatures, plans, `percolate`, schedulers, locks, the CLI | `braingrinder`, cyclopts, PyYAML, ... |
 | a grinder package (`bx-n4`, `brainspresso-spm`) | its definitions: brainspresso's environment. Its Python processing: the tool's environment | `Grinder` subclasses; optionally functions that run in the tool's environment | `braingrinder` only |
 | the runner (`runner.py`) | the tool's environment, any Python ≥ 3.8 | one file, standard library only: reads `task.json`, calls `module:function(task)` | nothing |
@@ -51,23 +56,28 @@ brainspresso's.
 ```
 Config                       frozen dataclass: options, a docstring under each field
 
-Environment                  where programs run; knows how to build itself,
-│                            launch a command, and report its identity
-├── Image                    docker / apptainer image (a reference or a .sif file)
-├── CondaEnv                 built from a conda spec by the user's conda manager
-├── PythonEnv                built from a Python spec by the user's Python manager
-├── CondaPrefix              an existing conda environment (a path)
-├── Venv                     an existing virtual environment (a path)
-└── Host                     installed on the host, with setup lines (`module load`)
-
 Tool                         a program: logical commands, methods, probe, version constraint
+│   image, env               recipes (class attributes; None: not supported)
+│   find()                   the host method: discover an install
 ├── SPM12                    commands: spm;          method: batch()
 ├── FreeSurfer               commands: recon-all...; methods: recon_all()...
 ├── PythonFunction           commands: python;       runs `module:function` through the runner
 └── BidsAppTool              commands: app
 
-Binding                      one tool in one environment: (environment, commands)
-                             commands: logical name -> argv in that environment
+Recipe                       how to get a tool, for one brew method
+├── ImageRecipe              image
+├── CondaRecipe              env: a conda spec, built by the user's conda manager
+├── PythonRecipe             env: a Python spec, built by the user's Python manager
+└── ArchiveRecipe            env: a downloaded archive, checked and unpacked
+
+Installation                 a tool on this machine: (environment, argv of each command, files)
+
+Environment                  where programs run; launches a command, reports its identity
+├── Image                    docker / apptainer image (a reference or a .sif file)
+├── CondaEnv                 a conda environment (built, or the user's prefix)
+├── PythonEnv                a virtual environment (built, or the user's venv)
+├── Unpacked                 an unpacked archive
+└── Host                     the host, with setup lines (`module load`), env and PATH
 
 Stage                        one kind of task
 │   level, tool, resources
@@ -79,7 +89,6 @@ Stage                        one kind of task
     │   name, version, Config, description, code_url
     │   stages = ()          (empty: the grinder is its own stage)
     │   requires = ()        (grinders it reads)
-    │   bindings = {}        (bindings it prefers to its tools' defaults)
     │   __init__(config=None, **options); __call__(**inputs, out=...)
     └── BidsApp              a BIDS App: its flags as class attributes
 
@@ -130,7 +139,7 @@ known afterwards: FreeSurfer subjects, BIDS Apps).
 
   | method | what it does |
   |---|---|
-  | `ws.run(tool, command, *args)` | runs a logical command of a tool, in the environment of its binding, with the workspace mounted |
+  | `ws.run(tool, command, *args)` | runs a logical command of a tool, in the environment of its installation, with the workspace mounted |
   | `ws.stage(path)` | a path the tool can read: a link, or a copy with `--stage local` |
   | `ws.gunzip(path)` / `ws.gzip(src, dst)` | `.nii.gz` ↔ `.nii` (stdlib gzip) |
   | `ws.convert(src, dst)` | `.mgz` ↔ `.nii.gz` etc. (nibabel, imported only here) |
@@ -141,42 +150,127 @@ known afterwards: FreeSurfer subjects, BIDS Apps).
   under the action layer's locks, with sidecars (`Sources`,
   `GeneratedBy`).
 
-## 3. Environments, tools and bindings
+## 3. Tools, recipes and installations
+
+### Every tool can be brewed three ways
+
+A tool can be run in three ways, and the **user** chooses, not the
+grinder. The draft calls them **brew methods**:
+
+| method | for a user who... | the tool comes from |
+|---|---|---|
+| `image` | has docker or apptainer, and wants reproducibility | an image, pulled (docker) or built into the cache (apptainer) |
+| `env` | cannot use containers (no root, no runtime), but has a manager | an environment that brainspresso builds in its cache, without root: from a conda spec, a Python spec, or a downloaded archive |
+| `host` | has neither, or already has the tool | the user's own install: a path they give, or one brainspresso discovers |
+
+A tool's author writes a **recipe** for each method it supports.
+Official tools have all three. A tool written by a user may have only
+one: a host-only tool is fine.
+
+```python
+class FreeSurfer(Tool):
+    commands = ("recon-all", "mri_convert")
+    requires = "7.4.1"                         # the same version in every method
+    probe = ("recon-all", "--version")
+
+    image = ImageRecipe("freesurfer/freesurfer:7.4.1")
+    env = ArchiveRecipe(
+        url="https://.../freesurfer-linux-ubuntu22_amd64-7.4.1.tar.gz",  # (to check)
+        sha256="...",
+        home="FREESURFER_HOME",                # set to the unpacked folder
+        path=("bin",),                         # added to PATH
+    )
+
+    def find(self) -> Host | None:             # the host method: discovery
+        home = os.environ.get("FREESURFER_HOME")
+        return Host(env={"FREESURFER_HOME": home}, path=(f"{home}/bin",)) if home else None
+```
+
+| recipe | method | builds | without root |
+|---|---|---|---|
+| `ImageRecipe(ref, commands=)` | image | the image (docker pull; apptainer build into the cache) | with apptainer |
+| `CondaRecipe(spec, commands=)` | env | a conda environment, with the user's conda manager | yes |
+| `PythonRecipe(spec, commands=)` | env | a virtual environment, with the user's Python manager | yes |
+| `ArchiveRecipe(url, sha256, ...)` | env | a downloaded archive, checked and unpacked (SPM standalone and its MATLAB Runtime, FreeSurfer) | yes |
+| `Tool.find()` | host | nothing: looks for an install (default: each logical command on `PATH`; tools override it: `$FREESURFER_HOME`, `$FSLDIR`, `$SPM_STANDALONE`...) | yes |
+
+An official image is built from the same spec as the `env` recipe where
+there is one (a Dockerfile on micromamba, say), so both methods install
+the same packages.
+
+### Which method is used
+
+The user gives a preference order, once:
+
+```toml
+[grind]
+brew = ["image", "env", "host"]      # default order
+```
+
+For each tool, brainspresso takes the first method in that order that
+the tool has a recipe for **and** that works on this machine: a
+container runtime is found, a manager is found, or `find()` returns an
+install whose probe passes. A grinder with several tools may mix them
+(SPM in an image, a Python function in an env).
+
+* A profile can change the order (`[profiles.mycluster.grind] brew =
+  ["env", "host"]` on a cluster without apptainer), per tool too.
+* `--brew env` on the command line restricts the run to that method:
+  a tool without an `env` recipe, or whose env cannot be built, is an
+  error that names it. `--brew env,host` allows both, in that order.
+* An **explicit installation** in a config file or profile (section 10)
+  wins over everything: the user's own prefix, venv, image file or path.
+
+The choice is made **when the run is planned**, on the machine that
+plans, and recorded in the plan with each tool's installation (as the
+image digests are in §7). Every task of the plan uses that
+installation; on a cluster, the cache (images and envs) must be on a
+filesystem that the nodes see (the profile's `cache`).
 
 ### Tools declare logical commands, not entry points
 
-A `Tool` names the commands it needs (`commands = ("spm",)`); by
-default each one is that name on `PATH`. The argv that really starts it
-depends on the installation, so it belongs to the **binding**:
+A `Tool` names the commands it needs (`commands = ("spm",)`). Its
+methods call `ws.run(self, "spm", ...)` and never see an argv. Each
+recipe, and each installation, says what argv a logical command is in
+that installation; by default, the name on `PATH`:
 
-| installation | binding of `SPM12` |
+| installation of `SPM12` | `spm` is |
 |---|---|
-| standalone image | `Binding(Image("ghcr.io/<org>/spm12:r7771"), commands={"spm": ("/opt/spm12/run_spm12.sh", "/opt/mcr")})` |
-| cluster module | `Binding(Host(setup=("module load spm12",)), commands={"spm": ("spm12",)})` |
-| licensed MATLAB | `Binding(Host(), commands={"spm": ("matlab", "-batch", "spm_jobman_run")})` *(sketch)* |
+| image (standalone) | `/opt/spm12/run_spm12.sh /opt/mcr` |
+| env (archive: standalone + MATLAB Runtime) | `{prefix}/spm12/run_spm12.sh {prefix}/mcr/v97` |
+| host (a cluster module) | `spm12`, after `module load spm12` |
+| host (licensed MATLAB) | `matlab -batch ...` *(sketch)* |
 
-A tool's methods call `ws.run(self, "spm", ...)` and never see the
-argv. The binding used is, by precedence: the tool's `default` <
-the grinder's `bindings` < the profile (section 10). Every binding must
-satisfy the tool's version constraint (`requires`), checked with its
-`probe` when the tool is installed and recorded when a task runs.
+### Installations and their identity
 
-### Environment kinds and their identity
+An **installation** is what a recipe, `find()` or the user gives: an
+`Environment`, the argv of each logical command, and the tool's
+`files` (licences). Environments:
 
-| kind | built by | identity (recorded, compared, written in `GeneratedBy`) |
+| kind | made by | build identity |
 |---|---|---|
-| `Image` | docker pull, or apptainer build into the cache | registry digest; SHA-256 of a `.sif` file |
-| `CondaEnv(spec)` | the user's conda manager: pixi, micromamba, mamba or conda | hash of the packages installed (name, version, build, channel) |
-| `PythonEnv(spec)` | the user's Python manager: uv or pip (venv) | hash of the distributions installed (name, version) |
-| `CondaPrefix(path)` | the user (existing) | as `CondaEnv` |
-| `Venv(path)` | the user (existing) | as `PythonEnv` |
-| `Host(setup)` | the user or a sysadmin | the bound tool's probe output |
+| `Image` | `ImageRecipe`, or the user (`.sif` file, own image) | registry digest; SHA-256 of a `.sif` file |
+| `CondaEnv` | `CondaRecipe` (user's conda manager); or the user's own prefix | hash of the packages installed (name, version, build, channel) |
+| `PythonEnv` | `PythonRecipe` (user's Python manager); or the user's own venv | hash of the distributions installed (name, version) |
+| `Unpacked` | `ArchiveRecipe` | SHA-256 of the archive |
+| `Host` | `find()`, or the user (`setup` lines, `env`, `path`) | none (the probe output only) |
 
-The identity is taken from what is **installed**, not from the spec,
-so environments built by different managers compare. An unlocked spec
-that two managers resolve differently gives two identities, and
-outputs made with the other one are stale: that is correct. A locked
-spec gives the same identity everywhere.
+Every installation is **probed** when it is installed and when a run is
+planned: the probe output must satisfy `requires`, else the
+installation is refused. Two identities are recorded in task records
+and `GeneratedBy`:
+
+* the **tool version** (from the probe), comparable across methods;
+* the **build** (the column above), comparable within one method only.
+
+**Proposal: the tool version decides staleness, the build is
+recorded.** Outputs made with FreeSurfer 7.4.1 from an image stay done
+when the same version is later run from a host install; a different
+version makes them stale. A user who cares about bit-for-bit
+reproducibility sets `[grind] identity = "build"`, and then a different
+build (another digest, another set of packages, another method) makes
+outputs stale too. This relaxes §7, where a changed image digest makes
+a task stale.
 
 ### Specs are portable; the manager is the user's choice
 
@@ -187,24 +281,23 @@ spec gives the same identity everywhere.
 
 pixi can export both conda formats from a `pixi.lock`, so a grinder
 author can work with pixi and ship a portable spec. The user picks the
-managers once:
+managers and the container runtime once:
 
 ```toml
-[grind.managers]
+[grind]
+image = "apptainer"      # default: docker if found, else apptainer
 conda = "micromamba"     # default: the first found of pixi, micromamba, mamba, conda
 python = "uv"            # default: uv if found, else pip
 ```
 
-Built environments are cached by the spec's hash
-(`~/.cache/brainspresso/envs/`, or the profile's cache on a cluster).
+Images, environments and unpacked archives are cached by the hash of
+their recipe (`~/.cache/brainspresso/`, or the profile's `cache`).
 
-### Users' own environments
-
-Any tool can be bound to an environment the user made, in a profile:
+### Users' own installations
 
 ```toml
 [profiles.laptop.tools.bx-n4]
-environment = { kind = "conda-prefix", path = "~/miniforge3/envs/sitk" }
+environment = { kind = "conda", prefix = "~/miniforge3/envs/sitk" }
 
 [profiles.mycluster.tools.freesurfer]
 environment = { kind = "host", setup = ["module load freesurfer/7.4.1"] }
@@ -215,9 +308,10 @@ environment = { kind = "image", image = "/shared/images/spm12_r7771.sif" }
 commands.spm = ["/opt/spm12/run_spm12.sh", "/opt/mcr"]
 ```
 
-Reproducibility of such an environment is the user's; what was used is
-still recorded (its identity and the probe output), and `--check`
-refuses one that fails the tool's version constraint.
+`bx grinder <name> --install --brew host` runs each tool's `find()`,
+probes what it finds and writes these sections in the user's config
+file, so discovery happens once and the nodes of a cluster use the same
+paths.
 
 ## 4. What the author fixes, what the user can change
 
@@ -230,32 +324,35 @@ refuses one that fails the tool's version constraint.
 | options | `Config` fields | yes | no |
 | option values | `Config` defaults | defaults | dataset overrides < config file < command line |
 | program and version constraint | `.tool`, `Tool.requires` | yes | no |
-| where the program runs, and its argv | `Tool.default`, `Grinder.bindings` | defaults | profile (must satisfy `requires`) |
+| how the program can be obtained | `Tool.image`, `Tool.env`, `Tool.find()` | yes | no |
+| which method is used | | | `[grind] brew` < profile < `--brew` |
+| the user's own install | | | an installation in a config file or profile (must satisfy `requires`) |
 | host files (licences) | `Tool.files` | default paths | profile |
 | resources | `.resources` | defaults | profile < dataset overrides < command line |
-| managers | | | `[grind.managers]`, profile |
+| container runtime, managers | | | `[grind]`, profile |
 | execution (backend, staging, jobs) | | | profile < command line |
 
 **`version` is the version of the grinder**, not of the program: its
 selection, names and processing. The author bumps it when any of them
 change, and earlier outputs then become stale. The program's version
-is the tool's constraint (`requires`) and, exactly, the binding's
-identity. Both enter the task signature.
+is the tool's constraint (`requires`) and, exactly, the installation's
+tool version (section 3). Both are recorded with each task.
 
-## 5. Example A: SPM Segment (a tool in an image, steps before and after)
+## 5. Example A: SPM Segment (a compiled tool, steps before and after)
 
 `brainspresso-spm/brainspresso_spm/segment.py`. `SegmentConfig` is the
 prototype's config as a dataclass; `Segment(config, **options)` is its
 constructor; `Segment.__call__` is still "run on these files".
 
 ```python
+import os
 from importlib.resources import files
 from pathlib import Path
 from typing import Literal
 
 from braingrinder import (
-    BidsPath, Binding, Config, Derivative, Grinder, Image, Resources, Tool,
-    Unit, Workspace,
+    ArchiveRecipe, BidsPath, Config, Derivative, Grinder, Host, ImageRecipe,
+    MatlabRuntime, Resources, Tool, Unit, Workspace,
 )
 
 
@@ -266,10 +363,24 @@ class SPM12(Tool):
     commands = ("spm",)
     probe = ("spm", "--version")          # (to check)
     requires = "r7771"                    # matched against the probe
-    default = Binding(
-        Image("ghcr.io/<org>/spm12:r7771"),
+
+    image = ImageRecipe(
+        "ghcr.io/<org>/spm12:r7771",
         commands={"spm": ("/opt/spm12/run_spm12.sh", "/opt/mcr")},
     )
+    env = ArchiveRecipe(                  # no MATLAB licence needed
+        url="https://github.com/spm/spm12/releases/...",       # (to check)
+        sha256="...",
+        also=(MatlabRuntime("R2019b"),),  # (to check: the release's MCR)
+        commands={"spm": ("{prefix}/spm12/run_spm12.sh", "{prefix}/mcr/v97")},
+    )
+
+    def find(self) -> Host | None:
+        """A standalone install named by $SPM_STANDALONE and $MCR_ROOT."""
+        spm, mcr = os.environ.get("SPM_STANDALONE"), os.environ.get("MCR_ROOT")
+        if spm and mcr:
+            return Host(commands={"spm": (f"{spm}/run_spm12.sh", mcr)})
+        return None
 
     def batch(self, ws: Workspace, script: Path) -> None:
         """Run a batch file."""
@@ -367,7 +478,9 @@ Segment(biasreg=1e-3).grind("/data/IXI", sub=["002", "012"])
 
 SimpleITK must not enter brainspresso's environment. The grinder is a
 class like the others; its tool is a `PythonFunction`: a function that
-runs in the tool's environment, through the runner.
+runs in the tool's environment, through the runner. Its three methods:
+an image built from `environment.yml`, a conda environment built from
+it, or the user's own Python that can import SimpleITK.
 
 ```
 bx-n4/
@@ -405,7 +518,7 @@ dependencies:
 from importlib.resources import files
 
 from braingrinder import (
-    BidsPath, Binding, CondaEnv, Config, Grinder, PythonFunction,
+    BidsPath, CondaRecipe, Config, Grinder, ImageRecipe, PythonFunction,
 )
 
 
@@ -429,7 +542,10 @@ class N4(Grinder):
     tool = PythonFunction(
         "bx_n4.correct:run",
         source=files("bx_n4"),            # mounted, put on PYTHONPATH
-        default=Binding(CondaEnv(files("bx_n4") / "environment.yml")),
+        imports=("SimpleITK",),           # the probe: python -c "import SimpleITK"
+        image=ImageRecipe("ghcr.io/<org>/bx-n4:0.1.0"),  # built from environment.yml
+        env=CondaRecipe(files("bx_n4") / "environment.yml"),
+        # host: find() looks for a `python` on PATH that imports SimpleITK
     )
 
     class Inputs:
@@ -480,7 +596,7 @@ How the call works:
    `/work/.grind/src` is put on `PYTHONPATH`: the environment only holds
    third-party libraries, and the code that runs is always the one of
    the grinder's version.
-3. In the bound environment: `python /work/.grind/runner.py
+3. In the tool's installation: `python /work/.grind/runner.py
    bx_n4.correct:run /work/task.json`. The runner gives the function a
    plain object (`task.inputs`, `task.outputs`: paths as strings;
    `task.config`, `task.unit`, `task.resources`: dicts; `task.tmp`), and
@@ -516,7 +632,9 @@ class MRIQC(BidsApp):
     tool = BidsAppTool(
         "mriqc",
         requires="24.0.2",
-        default=Binding(Image("nipreps/mriqc:24.0.2")),   # app: the image's entry point
+        image=ImageRecipe("nipreps/mriqc:24.0.2"),   # app: the image's entry point
+        env=PythonRecipe("mriqc==24.0.2", commands={"app": ("mriqc",)}),  # (to check: its non-Python dependencies)
+        # host: find() looks for `mriqc` on PATH
     )
     level = "session"                      # one task per session
     group = True                           # then the group level, once
@@ -534,7 +652,7 @@ class MRIQC(BidsApp):
         return self.Inputs(files=unit.files(datatype=["anat", "func"]))
 ```
 
-The same app, installed with pip in a user's venv:
+The same app, already installed with pip in a user's venv:
 
 ```toml
 [profiles.laptop.tools.mriqc]
@@ -571,7 +689,9 @@ class FreeSurfer(Tool):
     probe = ("recon-all", "--version")
     requires = ">=7.4,<7.5"
     files = {"FS_LICENSE": "~/.freesurfer/license.txt"}   # mounted, read-only
-    default = Binding(Image("freesurfer/freesurfer:7.4.1"))
+    image = ImageRecipe("freesurfer/freesurfer:7.4.1")
+    env = ArchiveRecipe(...)                  # section 3
+    # find(): section 3
 
     def recon_all(self, ws, *args):
         ws.run(self, "recon-all", "-sd", ws.out, *args)
@@ -640,12 +760,13 @@ plan time (brainspresso)
 2. inputs()    -> Inputs, validated by its types; blocked with a reason if they don't fit
 3. outputs()   -> Outputs: paths in the derivative
 4. signature   grinder name and version, config, inputs, upstream signatures
-               (+ the binding's identity, compared apart, as image digests in §7)
+               (+ each tool's installation: its tool version decides staleness, its
+               build is recorded; section 3)
                done and unchanged? skip
 
 run time (on the node)
 5. workspace   <scratch>/<task>/{in,out,tmp,logs}; Outputs re-pointed into it
-6. process()   tool commands run in their binding's environment, the workspace mounted
+6. process()   tool commands run in their installation's environment, the workspace mounted
 7. commit      each Outputs path -> derivative (rename or copy, atomic), sidecars
 8. record      task record; workspace removed (kept on failure if asked)
 ```
@@ -668,7 +789,8 @@ override) for clusters whose node disk is not in `$TMPDIR`.
 | Python | TOML / JSON | used for |
 |---|---|---|
 | `Config` instance | TOML: `[<ds>.grind.<grinder>]` sections and config files; JSON: the effective config saved in the state, and `task.json` | options |
-| `Binding` instance | TOML: `[profiles.<p>.tools.<tool>]` (`environment` is an `Environment` instance, `kind` names its class) | users' installations |
+| `Installation` instance | TOML: `[tools.<tool>]` in a config file, `[profiles.<p>.tools.<tool>]` (`environment` is an `Environment` instance, `kind` names its class) | users' own installs, and what `--install --brew host` discovers |
+| a recipe instance | JSON: in the plan, with the installation chosen | the plan |
 | `BidsApp` subclass | TOML: `[grind.apps.<name>]` → `BidsApp.from_toml(name, table)` builds the subclass | BIDS Apps without Python |
 | `Task` instance | JSON: `task.json` in the workspace (grinder import path and version, config, unit, inputs, outputs, resources) | the runner; re-running a task by hand: `bx grinder n4 --run task.json` |
 | `TaskResult` instance | JSON: `result.json` (sidecar fields, metrics, warnings) | what a `PythonFunction` returns |
@@ -701,9 +823,10 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
 | command | what it does |
 |---|---|
 | `bx grinders` | list: name, version, source, tools installed? |
-| `bx grinder <name>` | options (from the `Config` docstrings), stages, inputs, outputs, tools and their bindings |
-| `bx grinder <name> --install` | builds or pulls the environment of each tool's binding, into the cache |
-| `bx grinder <name> --check` | runtime or manager found, environment built, licence files, GPU; runs each tool's probe against `requires` |
+| `bx grinder <name>` | options (from the `Config` docstrings), stages, inputs, outputs; each tool, the methods it supports and the one that would be used |
+| `bx grinder <name> --install [--brew M]` | installs each tool by the first method that works (or by `M`): pulls or builds an image, builds an env, or discovers a host install and records it |
+| `bx grinder <name> --check` | per tool and method: usable here? installed? its probe against `requires`; licence files, GPU |
+| `bx <ds> grind <name> --brew M` | runs with that method only (or `M1,M2`, in that order) |
 | `bx grinder <name> --run task.json` | runs one task by hand |
 | `bx <ds> grind <name>` | plans and runs (§7) |
 | `bx <ds> label` | what was `bx <ds> info` |
@@ -720,9 +843,13 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
 * `Query`, `Requirement` (`min`, `max`, `pick`, `need`), `Output`
   templates and `format_output` go: brainfilter conditions, typed
   `Inputs` fields and `Derivative.derive`.
-* `Container` and `ContainerRuntime` → `Environment` (six kinds),
-  `Tool` and `Binding`; the `none` runtime → `Host` with a probe; image
-  digests generalise to environment identities.
+* `Container` and `ContainerRuntime` → `Tool` (logical commands,
+  probe, version constraint), recipes for three brew methods (`image`,
+  `env`, `host`), installations and environments. `--container-runtime
+  docker|apptainer|none` → `--brew` and the `[grind] image` setting.
+* Staleness: the tool version decides by default, the build (image
+  digest, packages) is recorded; `[grind] identity = "build"` restores
+  the §7 rule that a changed digest makes a task stale.
 * The model classes move from `brainspresso/grind/` to `braingrinder`;
   brainspresso keeps planning, records, plans and execution.
 * `--stage none|inputs|all` → `--stage local|shared`.

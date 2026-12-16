@@ -48,7 +48,7 @@ the host. Running the same command again downloads only what is missing.
 ## 3. Roast
 
 ```shell
-pip install "brainspresso[ixi] @ git+https://github.com/balbasty/brainspresso"
+pip install "brainspresso[ixi] @ git+https://github.com/brainspresso/brainspresso"
 bx ixi roast /data
 ```
 

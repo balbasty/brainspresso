@@ -1,5 +1,5 @@
 """
-The former selection (brainspresso before balbasty/brainspresso#9).
+The former selection (brainspresso before brainspresso/brainspresso#9).
 
 A verbatim copy of `brainspresso/bids/select.py` before it moved onto
 brainfilter, kept as the reference of the parity harness

@@ -1,7 +1,7 @@
 # brainspresso-prime-data (deprecated)
 
 The curated participants tables of the PRIME-DE collections, used by
-[brainspresso](https://github.com/balbasty/brainspresso), moved to two
+[brainspresso](https://github.com/brainspresso/brainspresso), moved to two
 packages split by licence class:
 
 * [`brainspresso-data-nc`](../brainspresso-data-nc) (0.6.0, which continues the

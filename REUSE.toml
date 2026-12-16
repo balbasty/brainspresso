@@ -9,7 +9,7 @@
 version = 1
 SPDX-PackageName = "brainspresso"
 SPDX-PackageSupplier = "Yaël Balbastre <yael.balbastre@gmail.com>"
-SPDX-PackageDownloadLocation = "https://github.com/balbasty/brainspresso"
+SPDX-PackageDownloadLocation = "https://github.com/brainspresso/brainspresso"
 
 # --------------------------------------------------------------------------
 #   Everything: MIT (code, documentation, templates written for brainspresso,

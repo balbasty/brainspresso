@@ -24,7 +24,7 @@ where BIDS inheritance lets the hosted, lower-level sidecars win.
 
 It lives **outside** the `brainspresso` package and is never shipped in
 the wheel/sdist. The printouts are converted once, by a maintainer, with
-[protocol2bids](https://github.com/balbasty/protocol2bids); the generated
+[protocol2bids](https://github.com/brainspresso/protocol2bids); the generated
 sidecars are committed into the templates. protocol2bids is **not** a
 runtime dependency: it is listed in `requirements-maint.txt` (repository
 root, pinned to the commit recorded in the locks), not in the package
@@ -70,7 +70,7 @@ Files come from two sources:
   `PDFs.lock` marker files were removed.
 - **protocol2bids corpus**: `datasets/pdf/<DATASET>/<site>/` and
   `datasets/nii/<DATASET>/<site>/` of
-  <https://github.com/balbasty/protocol2bids> (commit `5b82670`), copied
+  <https://github.com/brainspresso/protocol2bids> (commit `5b82670`), copied
   unchanged. Corpus files byte-identical to a brainspresso file were not
   copied again (all ABIDE-II scantables, BNI_1/EMC_1/ETH_1 exports, CoRR
   NKI_TRT and XHCUMS). Corpus sites `CoRR/IACAS` and `CoRR/UM` are stored as

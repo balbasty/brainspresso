@@ -1,4 +1,4 @@
-# P8 (balbasty/brainspresso#9): file selection on the redesigned brainfilter
+# P8 (brainspresso/brainspresso#9): file selection on the redesigned brainfilter
 
 The plan below was made by Fable (plan only) and accepted by the maintainer on 2026-12-01. Where Fable's plan and the
 maintainer's decisions differ, the maintainer's decisions win. They are marked **[DECIDED]**.
@@ -15,7 +15,7 @@ All 3 failures were in `test_bids_select_modalities`, and each one is an intende
 ## Maintainer decisions (2026-12-01)
 
 1. **Dependency.** Pin brainfilter by full git SHA, in both `setup.cfg` and `conda.yaml`. Use the current
-   `origin/main` of balbasty/brainfilter. Take openneurofs from PyPI (`openneurofs>=0.1.0rc1`), or pin it by git SHA
+   `origin/main` of brainspresso/brainfilter. Take openneurofs from PyPI (`openneurofs>=0.1.0rc1`), or pin it by git SHA
    if its listing-cache fix (neuroscales/openneurofs#4) is needed and has not been released.
 2. **OpenNeuro.** Replace brainspresso's GraphQL client with openneurofs. Keep brainspresso's S3 fallback for the
    latest snapshot, and its download manager, locks and manifests.
@@ -40,10 +40,10 @@ All 3 failures were in `test_bids_select_modalities`, and each one is an intende
      listing.
 6. **Association [DECIDED, amends Fable §1].** brainspresso does not need to reproduce its old results. Harvest,
    compost and keys all use `associated=True` (every kind, including `data`), so sbref, m0scan, magnitudes and mrsref
-   come along. Whether such files are both data and associations is open in balbasty/brainfilter#100.
+   come along. Whether such files are both data and associations is open in brainspresso/brainfilter#100.
    - Compost must use the same kinds as harvest.
 7. **PET blood [DECIDED].** Accept the change: `*_blood.tsv` is data, so `--suffix pet` no longer brings it. Document
-   this. A blood/pet grouping is under discussion in balbasty/brainfilter#100.
+   this. A blood/pet grouping is under discussion in brainspresso/brainfilter#100.
 8. **Globs [DECIDED, amends Fable Q5].** Accept globs wherever brainfilter accepts them.
    - `--sub`, `--exclude-sub`, `--ses` (and `--task`, `--datatype`, `--suffix`, entity filters) may hold globs
      (`--sub "0*"`).

@@ -1413,7 +1413,7 @@ class Collection:
                     f"Copied from derivatives/{derivative.folder}/ of the "
                     f"PRIME-DE archive (file names and sidecars repaired; "
                     f"see the README)"),
-                "CodeURL": "https://github.com/balbasty/brainspresso",
+                "CodeURL": "https://github.com/brainspresso/brainspresso",
             }],
             "DatasetLinks": dict(links),
         }
@@ -1509,7 +1509,7 @@ class Collection:
             "GeneratedBy": [{
                 "Name": "brainspresso",
                 "Description": what,
-                "CodeURL": "https://github.com/balbasty/brainspresso",
+                "CodeURL": "https://github.com/brainspresso/brainspresso",
             }],
         }
         return {k: v for k, v in out.items() if v}
@@ -1541,7 +1541,7 @@ class Collection:
                  "Converted from AFNI (HEAD/BRIK) to NIfTI, with sidecars "
                  "from the AFNI headers (labels and statistics of the "
                  "sub-bricks, the labels of the atlas); see the README"),
-             "CodeURL": "https://github.com/balbasty/brainspresso"},
+             "CodeURL": "https://github.com/brainspresso/brainspresso"},
         ]
         out["SourceDatasets"] = [{"URL": self.url}]
         return out

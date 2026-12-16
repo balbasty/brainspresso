@@ -72,7 +72,7 @@ Labels may be glob patterns, matched against the whole label: `--sub "0*"`,
 `--ses "[12]"`, `--suffix "T*w"`. Quote them, so that the shell does not expand
 them. Labels without `*`, `?` or `[` match exactly.
 
-Names are read by [brainfilter](https://github.com/balbasty/brainfilter),
+Names are read by [brainfilter](https://github.com/brainspresso/brainfilter),
 which knows the kinds of files of the BIDS specification.
 
 ```shell

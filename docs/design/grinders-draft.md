@@ -160,7 +160,7 @@ grinder. The draft calls them **brew methods**:
 | method | for a user who... | the tool comes from |
 |---|---|---|
 | `image` | has docker or apptainer, and wants reproducibility | an image, pulled (docker) or built into the cache (apptainer) |
-| `env` | cannot use containers (no root, no runtime), but has a manager | an environment that brainspresso builds in its cache, without root: from a conda spec, a Python spec, or a downloaded archive |
+| `env` | cannot use containers (no root, no runtime) | an environment built without root, by the user's manager or one brainspresso downloads: from a conda spec, a Python spec, or a downloaded archive; or the user's own environment |
 | `host` | has neither, or already has the tool | the user's own install: a path they give, or one brainspresso discovers |
 
 A tool's author writes a **recipe** for each method it supports.
@@ -189,8 +189,8 @@ class FreeSurfer(Tool):
 | recipe | method | builds | without root |
 |---|---|---|---|
 | `ImageRecipe(ref, commands=)` | image | the image (docker pull; apptainer build into the cache) | with apptainer |
-| `CondaRecipe(spec, commands=)` | env | a conda environment, with the user's conda manager | yes |
-| `PythonRecipe(spec, commands=)` | env | a virtual environment, with the user's Python manager | yes |
+| `CondaRecipe(spec, commands=)` | env | a conda environment, with the user's conda manager or brainspresso's micromamba | yes |
+| `PythonRecipe(spec, commands=)` | env | a virtual environment, with the user's Python manager or brainspresso's uv | yes |
 | `ArchiveRecipe(url, sha256, ...)` | env | a downloaded archive, checked and unpacked (SPM standalone and its MATLAB Runtime, FreeSurfer) | yes |
 | `Tool.find()` | host | nothing: looks for an install (default: each logical command on `PATH`; tools override it: `$FREESURFER_HOME`, `$FSLDIR`, `$SPM_STANDALONE`...) | yes |
 
@@ -250,10 +250,10 @@ An **installation** is what a recipe, `find()` or the user gives: an
 | kind | made by | build identity |
 |---|---|---|
 | `Image` | `ImageRecipe`, or the user (`.sif` file, own image) | registry digest; SHA-256 of a `.sif` file |
-| `CondaEnv` | `CondaRecipe` (user's conda manager); or the user's own prefix | hash of the packages installed (name, version, build, channel) |
-| `PythonEnv` | `PythonRecipe` (user's Python manager); or the user's own venv | hash of the distributions installed (name, version) |
+| `CondaEnv` | `CondaRecipe`; or the user's own prefix | hash of the packages installed (name, version, build, channel) |
+| `PythonEnv` | `PythonRecipe`; or the user's own venv | hash of the distributions installed (name, version) |
 | `Unpacked` | `ArchiveRecipe` | SHA-256 of the archive |
-| `Host` | `find()`, or the user (`setup` lines, `env`, `path`) | none (the probe output only) |
+| `Host` | `find()`, or the user (`setup` lines, `env`, `path`): anything that cannot be activated and listed | none (the probe output only) |
 
 Every installation is **probed** when it is installed and when a run is
 planned: the probe output must satisfy `requires`, else the
@@ -272,44 +272,96 @@ build (another digest, another set of packages, another method) makes
 outputs stale too. This relaxes §7, where a changed image digest makes
 a task stale.
 
-### Specs are portable; the manager is the user's choice
+### The `env` method: managers, where environments live, users' own
 
-| spec | formats | managers *(to check: which reads which)* |
-|---|---|---|
-| conda | `environment.yml` (unlocked); conda explicit spec (`@EXPLICIT`, locked, one per platform) | pixi, micromamba, mamba, conda |
-| Python | `requirements.txt` (hashes optional); `pylock.toml` (PEP 751) | uv, pip |
+#### Managers: the user's, else our own
 
-pixi can export both conda formats from a `pixi.lock`, so a grinder
-author can work with pixi and ship a portable spec. The user picks the
-managers and the container runtime once:
+A conda spec needs a conda manager, a Python spec a Python manager. The
+user does not have to have one: brainspresso uses the user's manager
+when there is a suitable one, and otherwise downloads its own copy into
+its cache. Both are single static binaries, so no root is needed:
+
+| spec | formats | user's managers, in default order | brainspresso's own |
+|---|---|---|---|
+| conda | `environment.yml` (unlocked); conda explicit spec (`@EXPLICIT`, locked, one per platform) | micromamba, mamba, conda | micromamba (the conda-forge package) |
+| Python | `requirements.txt` (hashes optional); `pylock.toml` (PEP 751) | uv; `python -m venv` + pip | uv (the PyPI package); it also fetches the Python interpreter, so the system's Python does not matter |
+
+*(To check: which manager reads which format.)* Archive recipes need no
+manager: brainspresso downloads, checks and unpacks them itself.
+
+pixi is not in the default list: it works with projects, not with
+creating an environment at a given place from a spec. Authors can still
+use pixi to write the spec and export both conda formats from a
+`pixi.lock`. With a locked spec, every manager installs the same
+packages; with an unlocked one they may not, and the recorded build
+identity shows it.
+
+The user's choices, once (a profile can change them):
 
 ```toml
 [grind]
 image = "apptainer"      # default: docker if found, else apptainer
-conda = "micromamba"     # default: the first found of pixi, micromamba, mamba, conda
-python = "uv"            # default: uv if found, else pip
+conda = "micromamba"     # default: the first found of micromamba, mamba, conda
+python = "uv"            # default: uv if found, else venv + pip
+bootstrap = true         # may brainspresso download its own micromamba / uv? (default: ask)
+env_location = "cache"   # or "manager" (below)
 ```
 
-Images, environments and unpacked archives are cached by the hash of
-their recipe (`~/.cache/brainspresso/`, or the profile's `cache`).
+brainspresso's own managers are only downloaded by `bx grinder <name>
+--install`, or by a run when `bootstrap = true`; never silently.
 
-### Users' own installations
+#### Where environments are built
+
+* **`cache`** (default): `<cache>/envs/<hash of the recipe>/`, never in
+  the user's environment folder. brainspresso owns these environments:
+  it builds, rebuilds and removes them (`--uninstall`), and they cannot
+  clash with the user's. Nobody installs into them by hand; if someone
+  does, the identity computed when a run is planned has changed, and
+  brainspresso rebuilds the environment.
+* **`manager`**: the manager creates a *named* environment in its own
+  folder, `<tool>-<first 8 characters of the recipe hash>`
+  (`bx-n4-3f2a9c1e`), so two versions never collide. It shows in `conda
+  env list`, and the user can activate and reuse it. It is still
+  brainspresso's: removed by `--uninstall`, checked by its identity.
+
+Images and unpacked archives always go in the cache.
+
+**On a cluster**, conda environments and venvs cannot be moved: they
+hold absolute paths. The cache (or the manager's folder) must therefore
+be at the **same path** on the machine that installs and on the nodes;
+the path map of the profile can translate data paths, not
+environments. `--check` refuses an environment whose path the nodes
+would not see (as far as the profile tells).
+
+#### Users' own environments and installs
+
+An environment the user made and looks after is an `env` installation
+with an existing prefix: brainspresso activates it, lists its packages
+for the build identity, and never modifies it. Anything that cannot be
+activated and listed (a module, a path on `PATH`, a tool installed by
+hand) is a `host` installation: only the tool version is recorded. So
+the line between `env` and `host` is not who made it, but whether
+brainspresso can activate it and see inside.
 
 ```toml
-[profiles.laptop.tools.bx-n4]
+[profiles.laptop.tools.bx-n4]                     # env: an existing conda environment
 environment = { kind = "conda", prefix = "~/miniforge3/envs/sitk" }
 
-[profiles.mycluster.tools.freesurfer]
+[profiles.laptop.tools.mriqc]                     # env: an existing venv
+environment = { kind = "venv", path = "~/venvs/mriqc" }
+commands.app = ["mriqc"]
+
+[profiles.mycluster.tools.freesurfer]             # host: a module
 environment = { kind = "host", setup = ["module load freesurfer/7.4.1"] }
 files = { FS_LICENSE = "/shared/licences/freesurfer.txt" }
 
-[profiles.mycluster.tools.spm12]
+[profiles.mycluster.tools.spm12]                  # image: the user's own .sif
 environment = { kind = "image", image = "/shared/images/spm12_r7771.sif" }
 commands.spm = ["/opt/spm12/run_spm12.sh", "/opt/mcr"]
 ```
 
 `bx grinder <name> --install --brew host` runs each tool's `find()`,
-probes what it finds and writes these sections in the user's config
+probes what it finds and writes such sections in the user's config
 file, so discovery happens once and the nodes of a cluster use the same
 paths.
 
@@ -329,7 +381,7 @@ paths.
 | the user's own install | | | an installation in a config file or profile (must satisfy `requires`) |
 | host files (licences) | `Tool.files` | default paths | profile |
 | resources | `.resources` | defaults | profile < dataset overrides < command line |
-| container runtime, managers | | | `[grind]`, profile |
+| container runtime, managers, own-manager download, where envs are built | | | `[grind]` (`image`, `conda`, `python`, `bootstrap`, `env_location`), profile |
 | execution (backend, staging, jobs) | | | profile < command line |
 
 **`version` is the version of the grinder**, not of the program: its
@@ -824,7 +876,8 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
 |---|---|
 | `bx grinders` | list: name, version, source, tools installed? |
 | `bx grinder <name>` | options (from the `Config` docstrings), stages, inputs, outputs; each tool, the methods it supports and the one that would be used |
-| `bx grinder <name> --install [--brew M]` | installs each tool by the first method that works (or by `M`): pulls or builds an image, builds an env, or discovers a host install and records it |
+| `bx grinder <name> --install [--brew M]` | installs each tool by the first method that works (or by `M`): pulls or builds an image; builds an env (downloading micromamba or uv first if needed and allowed); or discovers a host install and records it |
+| `bx grinder <name> --uninstall` | removes the images, environments and archives brainspresso made for it (never the user's own) |
 | `bx grinder <name> --check` | per tool and method: usable here? installed? its probe against `requires`; licence files, GPU |
 | `bx <ds> grind <name> --brew M` | runs with that method only (or `M1,M2`, in that order) |
 | `bx grinder <name> --run task.json` | runs one task by hand |

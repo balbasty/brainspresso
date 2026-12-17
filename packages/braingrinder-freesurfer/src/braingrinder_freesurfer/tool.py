@@ -19,9 +19,13 @@ import re
 from pathlib import Path
 from typing import Any, ClassVar
 
-from braingrinder import Host, Installation, Tool, command
+from braingrinder import Host, Installation, Tool, ToolError, command
+from braingrinder.tools import license_files
 
 __all__ = ["FreeSurfer", "SynthStripRelease", "Versioned", "parse_version"]
+
+#: Where to get FreeSurfer's licence
+REGISTRATION = "https://surfer.nmr.mgh.harvard.edu/registration.html"
 
 
 def parse_version(version: str) -> tuple[int, ...]:
@@ -114,6 +118,7 @@ class FreeSurfer(SynthStripCommand):
     )}
     FEATURES = {
         "recon-all": "6.0",
+        "samseg": "7.1.1",              # run_samseg
         "synthstrip": "7.3.0",
         "synthseg": "7.3.2",            # SynthSeg's wiki: "v7.3.2 onwards"
         "synthseg-ct": "7.4.1",
@@ -123,6 +128,7 @@ class FreeSurfer(SynthStripCommand):
     COMMAND_FEATURES = {
         "mri_synthstrip": "synthstrip",
         "mri_synthseg": "synthseg",
+        "run_samseg": "samseg",
     }
 
     def find(self) -> Installation | None:
@@ -148,6 +154,55 @@ class FreeSurfer(SynthStripCommand):
     def variables(self, kitchen: Any) -> dict[str, Any]:  # noqa: ANN401
         """Subjects are read and written in the kitchen's `out/`."""
         return {"SUBJECTS_DIR": kitchen.out}
+
+    def licence(self) -> str:
+        """
+        Return the licence file that commands will see.
+
+        Raises
+        ------
+        ToolError
+            If there is none (recon-all cannot run without it)
+        """
+        installation = self._installation or Installation(Host())
+        found = license_files(installation, self).get("FS_LICENSE")
+        if found is None:
+            raise ToolError(
+                "FreeSurfer needs its licence file: put it at "
+                "~/.freesurfer/license.txt, set $FS_LICENSE, or give it "
+                "in the tool's installation (files = {FS_LICENSE = ...}); "
+                f"it is free, from {REGISTRATION}"
+            )
+        return found
+
+    @command("recon-all")
+    def recon_all(self, subject: str, *args: Any, threads: int = 1) -> list:  # noqa: ANN401
+        """
+        Run recon-all on a subject of `$SUBJECTS_DIR` (the kitchen's out/).
+
+        Raises
+        ------
+        ToolError
+            If there is no licence file
+        """
+        self.licence()
+        return ["-s", subject, *args, "-threads", threads]
+
+    @command("run_samseg")
+    def samseg(
+        self, images: list, out: Any, *, threads: int = 1,  # noqa: ANN401
+        lesion: bool = False, pallidum_separate: bool = False,
+        save_posteriors: bool = False, save_warp: bool = False,
+    ) -> list:
+        """Segment images (one per contrast) with SAMSEG into `out`."""
+        args: list = ["-i", *images, "-o", out, "--threads", threads]
+        for flag, on in (("--lesion", lesion),
+                         ("--pallidum-separate", pallidum_separate),
+                         ("--save-posteriors", save_posteriors),
+                         ("--save-warp", save_warp)):
+            if on:
+                args.append(flag)
+        return args
 
     @command("mri_synthseg")
     def synthseg(

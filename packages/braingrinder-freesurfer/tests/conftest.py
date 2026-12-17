@@ -18,6 +18,7 @@ RAW = {
     "sub-01/ses-1/anat/sub-01_ses-1_T2w.nii.gz": "t2w",
     "sub-01/ses-1/func/sub-01_ses-1_task-rest_bold.nii.gz": "bold",
     "sub-02/anat/sub-02_acq-mprage_T1w.nii.gz": "t1w 02",
+    "sub-02/anat/sub-02_FLAIR.nii.gz": "flair 02",
 }
 
 
@@ -42,7 +43,8 @@ def fake(tmp_path):
     installation = Installation(
         Host(env={"FAKE_LOG": str(log)}),
         {name: (sys.executable, str(FAKE / f"{name}.py"))
-         for name in ("mri_synthstrip", "mri_synthseg")},
+         for name in ("mri_synthstrip", "mri_synthseg", "recon-all",
+                      "run_samseg")},
     )
 
     def calls():

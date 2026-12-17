@@ -1,14 +1,18 @@
 """
 Grinders of FreeSurfer.
 
+* `ReconAll`: recon-all, one session at a time;
+* `Samseg`: SAMSEG, one or several contrasts;
 * `SynthStrip`, `SynthSeg`: one image in, its outputs out;
 * `FreeSurfer` and its releases (`VERSIONS`), `SynthStripRelease` and its
   releases (`SYNTHSTRIP_VERSIONS`): the tools.
 
-recon-all (cross-sectional, longitudinal) and SAMSEG are to come.
+The longitudinal stream of recon-all is to come.
 """
 from braingrinder_freesurfer.config import FreeSurferConfig
 from braingrinder_freesurfer.grinder import IMAGE, FreeSurferGrinder
+from braingrinder_freesurfer.recon import ReconAll, ReconAllConfig
+from braingrinder_freesurfer.samseg import Samseg, SamsegConfig
 from braingrinder_freesurfer.synth import (
     SynthSeg,
     SynthSegConfig,
@@ -26,6 +30,7 @@ from braingrinder_freesurfer.versions import (
 __all__ = [
     "IMAGE", "LATEST", "SYNTHSTRIP_LATEST", "SYNTHSTRIP_VERSIONS",
     "VERSIONS", "FreeSurfer", "FreeSurferConfig", "FreeSurferGrinder",
+    "ReconAll", "ReconAllConfig", "Samseg", "SamsegConfig",
     "SynthSeg", "SynthSegConfig", "SynthStrip", "SynthStripConfig",
     "SynthStripRelease",
 ]

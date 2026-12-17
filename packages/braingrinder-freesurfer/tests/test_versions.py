@@ -36,9 +36,10 @@ def test_features_follow_the_version():
 
 
 def test_commands_follow_the_version():
-    assert VERSIONS["7.2.0"].declared() == ("recon-all",)
+    assert VERSIONS["6.0"].declared() == ("recon-all",)
+    assert VERSIONS["7.2.0"].declared() == ("recon-all", "run_samseg")
     assert set(VERSIONS["8.2.0"].declared()) == {
-        "recon-all", "mri_synthstrip", "mri_synthseg",
+        "recon-all", "run_samseg", "mri_synthstrip", "mri_synthseg",
     }
     assert SYNTHSTRIP_VERSIONS["1.8"].declared() == ("mri_synthstrip",)
 

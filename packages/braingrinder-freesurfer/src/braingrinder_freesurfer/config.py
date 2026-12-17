@@ -1,4 +1,5 @@
 """Options every FreeSurfer grinder has."""
+
 from __future__ import annotations
 
 from braingrinder import Config

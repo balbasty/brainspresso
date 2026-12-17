@@ -12,6 +12,7 @@ the version it appeared in (`FEATURES`): `has(feature)` tells, helpers
 leave out what a release lacks, and grinders refuse an option it cannot
 honour.
 """
+
 from __future__ import annotations
 
 import os
@@ -50,13 +51,12 @@ class Versioned(Tool):
     #: Commands that need a feature, by command
     COMMAND_FEATURES: ClassVar[dict[str, str]] = {}
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         if cls.__dict__.get("version"):
             cls.requires = cls.version
-            if "name" not in cls.__dict__ or \
-                    cls.name == cls.__name__.lower():
-                cls.name = cls.__mro__[1].name   # a release: its family's
+            if "name" not in cls.__dict__ or cls.name == cls.__name__.lower():
+                cls.name = cls.__mro__[1].name  # a release: its family's
 
     @classmethod
     def has(cls, feature: str) -> bool:
@@ -70,7 +70,8 @@ class Versioned(Tool):
     def declared(cls) -> tuple[str, ...]:
         """Return the commands of this release (not those it lacks)."""
         return tuple(
-            name for name in super().declared()
+            name
+            for name in super().declared()
             if name not in cls.COMMAND_FEATURES
             or cls.has(cls.COMMAND_FEATURES[name])
         )
@@ -81,8 +82,14 @@ class SynthStripCommand(Versioned):
 
     @command("mri_synthstrip")
     def synthstrip(
-        self, image: Any, *, out: Any = None, mask: Any = None,  # noqa: ANN401
-        border: float = 1, no_csf: bool = False, threads: int | None = None,
+        self,
+        image: Any,
+        *,
+        out: Any = None,
+        mask: Any = None,
+        border: float = 1,
+        no_csf: bool = False,
+        threads: int | None = None,
     ) -> list:
         """
         Skull-strip an image.
@@ -113,14 +120,14 @@ class FreeSurfer(SynthStripCommand):
 
     name = "freesurfer"
     probe = ("recon-all", "--version")
-    files = {"FS_LICENSE": os.environ.get(
-        "FS_LICENSE", "~/.freesurfer/license.txt"
-    )}
+    files = {
+        "FS_LICENSE": os.environ.get("FS_LICENSE", "~/.freesurfer/license.txt")
+    }
     FEATURES = {
         "recon-all": "6.0",
-        "samseg": "7.1.1",              # run_samseg
+        "samseg": "7.1.1",  # run_samseg
         "synthstrip": "7.3.0",
-        "synthseg": "7.3.2",            # SynthSeg's wiki: "v7.3.2 onwards"
+        "synthseg": "7.3.2",  # SynthSeg's wiki: "v7.3.2 onwards"
         "synthseg-ct": "7.4.1",
         "synthseg-keepgeom": "8.0.0",
         "synthstrip-threads": "8.0.0",
@@ -142,8 +149,7 @@ class FreeSurfer(SynthStripCommand):
         if not home:
             return None
         stamp = Path(home) / "build-stamp.txt"
-        if not stamp.exists() or not _stamped(stamp.read_text(),
-                                              self.version):
+        if not stamp.exists() or not _stamped(stamp.read_text(), self.version):
             return None
         setup = f'source "{home}/SetUpFreeSurfer.sh" > /dev/null'
         return Installation(
@@ -151,7 +157,7 @@ class FreeSurfer(SynthStripCommand):
             method="host",
         )
 
-    def variables(self, kitchen: Any) -> dict[str, Any]:  # noqa: ANN401
+    def variables(self, kitchen: Any) -> dict[str, Any]:
         """Subjects are read and written in the kitchen's `out/`."""
         return {"SUBJECTS_DIR": kitchen.out}
 
@@ -176,7 +182,7 @@ class FreeSurfer(SynthStripCommand):
         return found
 
     @command("recon-all")
-    def recon_all(self, subject: str, *args: Any, threads: int = 1) -> list:  # noqa: ANN401
+    def recon_all(self, subject: str, *args: Any, threads: int = 1) -> list:
         """
         Run recon-all on a subject of `$SUBJECTS_DIR` (the kitchen's out/).
 
@@ -190,33 +196,52 @@ class FreeSurfer(SynthStripCommand):
 
     @command("run_samseg")
     def samseg(
-        self, images: list, out: Any, *, threads: int = 1,  # noqa: ANN401
-        lesion: bool = False, pallidum_separate: bool = False,
-        save_posteriors: bool = False, save_warp: bool = False,
+        self,
+        images: list,
+        out: Any,
+        *,
+        threads: int = 1,
+        lesion: bool = False,
+        pallidum_separate: bool = False,
+        save_posteriors: bool = False,
+        save_warp: bool = False,
     ) -> list:
         """Segment images (one per contrast) with SAMSEG into `out`."""
         args: list = ["-i", *images, "-o", out, "--threads", threads]
-        for flag, on in (("--lesion", lesion),
-                         ("--pallidum-separate", pallidum_separate),
-                         ("--save-posteriors", save_posteriors),
-                         ("--save-warp", save_warp)):
+        for flag, on in (
+            ("--lesion", lesion),
+            ("--pallidum-separate", pallidum_separate),
+            ("--save-posteriors", save_posteriors),
+            ("--save-warp", save_warp),
+        ):
             if on:
                 args.append(flag)
         return args
 
     @command("mri_synthseg")
     def synthseg(
-        self, image: Any, out: Any, *, vol: Any = None, qc: Any = None,  # noqa: ANN401
-        parc: bool = False, robust: bool = False, fast: bool = False,
-        ct: bool = False, keepgeom: bool = False, threads: int = 1,
+        self,
+        image: Any,
+        out: Any,
+        *,
+        vol: Any = None,
+        qc: Any = None,
+        parc: bool = False,
+        robust: bool = False,
+        fast: bool = False,
+        ct: bool = False,
+        keepgeom: bool = False,
+        threads: int = 1,
     ) -> list:
         """
         Segment an image with SynthSeg (on the CPU).
 
         Options a release lacks (`ct`, `keepgeom`) are refused.
         """
-        for flag, feature in (("ct", "synthseg-ct"),
-                              ("keepgeom", "synthseg-keepgeom")):
+        for flag, feature in (
+            ("ct", "synthseg-ct"),
+            ("keepgeom", "synthseg-keepgeom"),
+        ):
             if locals()[flag] and not self.has(feature):
                 raise ValueError(
                     f"mri_synthseg of FreeSurfer {self.version} has no "
@@ -227,9 +252,13 @@ class FreeSurfer(SynthStripCommand):
             args += ["--vol", vol]
         if qc is not None:
             args += ["--qc", qc]
-        for flag, on in (("--parc", parc), ("--robust", robust),
-                         ("--fast", fast), ("--ct", ct),
-                         ("--keepgeom", keepgeom)):
+        for flag, on in (
+            ("--parc", parc),
+            ("--robust", robust),
+            ("--fast", fast),
+            ("--ct", ct),
+            ("--keepgeom", keepgeom),
+        ):
             if on:
                 args.append(flag)
         args += ["--threads", threads, "--cpu"]
@@ -247,7 +276,7 @@ class SynthStripRelease(SynthStripCommand):
     name = "synthstrip"
     FEATURES = {
         "synthstrip": "1.0",
-        "synthstrip-threads": "1.8",    # checked on 1.8 only
+        "synthstrip-threads": "1.8",  # checked on 1.8 only
     }
 
 
@@ -262,7 +291,8 @@ def _stamped(stamp: str, version: str) -> bool:
     for token in re.findall(r"\d+(?:\.\d+)+", stamp):
         found = parse_version(token)
         size = max(len(found), len(wanted))
-        if found + (0,) * (size - len(found)) == \
-                wanted + (0,) * (size - len(wanted)):
+        if found + (0,) * (size - len(found)) == wanted + (0,) * (
+            size - len(wanted)
+        ):
             return True
     return False

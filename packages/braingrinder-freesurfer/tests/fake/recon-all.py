@@ -1,4 +1,5 @@
 """Stands in for recon-all: logs its arguments, makes the subject folder."""
+
 import json
 import os
 import shutil
@@ -7,9 +8,16 @@ from pathlib import Path
 
 args = sys.argv[1:]
 with open(os.environ["FAKE_LOG"], "a") as log:
-    log.write(json.dumps(["recon-all", *args,
-                          "FS_LICENSE=" + os.environ.get("FS_LICENSE", "")])
-              + "\n")
+    log.write(
+        json.dumps(
+            [
+                "recon-all",
+                *args,
+                "FS_LICENSE=" + os.environ.get("FS_LICENSE", ""),
+            ]
+        )
+        + "\n"
+    )
 subject = Path(os.environ["SUBJECTS_DIR"]) / args[args.index("-s") + 1]
 orig = subject / "mri" / "orig"
 orig.mkdir(parents=True)

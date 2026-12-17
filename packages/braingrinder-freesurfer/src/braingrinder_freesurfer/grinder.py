@@ -1,4 +1,5 @@
 """The base of FreeSurfer grinders: one release, chosen by an option."""
+
 from __future__ import annotations
 
 from typing import Any, ClassVar
@@ -30,7 +31,7 @@ class FreeSurferGrinder(Grinder):
 
     needs: ClassVar[str | None] = None
 
-    def __init__(self, config: Any = None, **options: Any) -> None:  # noqa: ANN401
+    def __init__(self, config: Any = None, **options: Any) -> None:
         super().__init__(config, **options)
         release = VERSIONS[self.config.version]
         if self.needs and not release.has(self.needs):

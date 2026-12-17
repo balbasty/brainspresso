@@ -1,4 +1,5 @@
 """Stands in for run_samseg: logs its arguments, writes seg.mgz."""
+
 import json
 import os
 import sys

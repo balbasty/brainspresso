@@ -11,9 +11,9 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = [
-    # `BidsPath.groupby`: the branch claude/feat/groupby of brainfilter,
-    # pinned to a full commit until it is released
-    "brainfilter @ git+https://github.com/brainspresso/brainfilter@89c4715b030214b3e77fa1950c903d17a022f1af",
+    # `BidsPath.groupby` (brainfilter#111): pinned to a full commit of
+    # brainfilter's main until it is released
+    "brainfilter @ git+https://github.com/brainspresso/brainfilter@b07a984c1a24ba874ae82e06b610349652fd35ea",
 ]
 classifiers = [
     "Topic :: Scientific/Engineering",

@@ -95,7 +95,7 @@ class Report:
 def grind(
     grinder: Grinder,
     dataset: str | os.PathLike | Any,
-    *,  # noqa: ANN401
+    *,
     derivative: str | os.PathLike | None = None,
     sub: str | Sequence[str] | None = None,
     ses: str | Sequence[str] | None = None,
@@ -142,13 +142,18 @@ def grind(
     if stage not in ("shared", "local"):
         raise ValueError(f"--stage is shared or local, not {stage!r}")
     raw = dataset if isinstance(dataset, BidsPath) else BidsPath(dataset)
-    out = BidsPath(derivative) if derivative is not None else \
-        raw / "derivatives" / grinder.folder()
-    selection = {k: [v] if isinstance(v, str) else list(v)
-                 for k, v in (("sub", sub), ("ses", ses)) if v is not None}
+    out = (
+        BidsPath(derivative)
+        if derivative is not None
+        else raw / "derivatives" / grinder.folder()
+    )
+    selection = {
+        k: [v] if isinstance(v, str) else list(v)
+        for k, v in (("sub", sub), ("ses", ses))
+        if v is not None
+    }
     path = raw.with_filter(BidsFilter(**selection)) if selection else raw
-    scoped = path if grinder.scope is None else \
-        path.with_filter(grinder.scope)
+    scoped = path if grinder.scope is None else path.with_filter(grinder.scope)
     # the scope decides which units there are, not what they hold
     units = [
         dataclasses.replace(unit, raw=path.with_filter(unit.filter))
@@ -182,9 +187,9 @@ def _one(
     grinder: Grinder,
     unit: Unit,
     raw: Any,
-    out: Any,  # noqa: ANN401
+    out: Any,
     installation: Installation | None,
-    **options: Any,  # noqa: ANN401
+    **options: Any,
 ) -> TaskResult:
     """Plan and run one unit."""
     try:
@@ -219,9 +224,9 @@ def run_task(
     unit: Unit,
     inputs: Any,
     outputs: Any,
-    *,  # noqa: ANN401
+    *,
     raw: Any,
-    derivative: Any,  # noqa: ANN401
+    derivative: Any,
     installation: Installation | None,
     local: bool = False,
     scratch: str | os.PathLike | None = None,
@@ -266,7 +271,7 @@ def run_task(
 # --- stock ------------------------------------------------------------
 
 
-def _relative(path: Any, root: Any) -> PurePosixPath:  # noqa: ANN401
+def _relative(path: Any, root: Any) -> PurePosixPath:
     """Return the path of a file in its dataset."""
     return PurePosixPath(
         Path(os.fspath(path)).relative_to(Path(os.fspath(root))).as_posix()
@@ -278,8 +283,8 @@ def _stock_inputs(
     stage: Stage,
     inputs: Any,
     raw: Any,
-    tool: Any,  # noqa: ANN401
-) -> Any:  # noqa: ANN401
+    tool: Any,
+) -> Any:
     """Stage the inputs at their paths in the dataset, under `in/`."""
     reads = tool.reads if tool is not None else None
     root = Path(os.fspath(raw))
@@ -315,9 +320,9 @@ def _place_outputs(
     kitchen: Kitchen,
     stage: Stage,
     outputs: Any,
-    derivative: Any,  # noqa: ANN401
-    tool: Any,  # noqa: ANN401
-) -> Any:  # noqa: ANN401
+    derivative: Any,
+    tool: Any,
+) -> Any:
     """Point the outputs at their paths in the derivative, under `out/`."""
     writes = tool.writes if tool is not None else None
     values = {}
@@ -341,9 +346,9 @@ def _serve(
     stage: Stage,
     made: Any,
     inputs: Any,
-    outputs: Any,  # noqa: ANN401
+    outputs: Any,
     raw: Any,
-    derivative: Any,  # noqa: ANN401
+    derivative: Any,
 ) -> list[str]:
     """Commit each output, with a sidecar naming its source."""
     served = []
@@ -378,7 +383,7 @@ def _serve(
 # --- provenance -------------------------------------------------------
 
 
-def _describe(grinder: Grinder, raw: Any, derivative: Any) -> None:  # noqa: ANN401
+def _describe(grinder: Grinder, raw: Any, derivative: Any) -> None:
     """Write the description of the derivative dataset, if it has none."""
     path = Path(os.fspath(derivative)) / "dataset_description.json"
     if path.exists():
@@ -407,7 +412,7 @@ def _write_task(
     stage: Stage,
     unit: Unit,
     inputs: Any,
-    outputs: Any,  # noqa: ANN401
+    outputs: Any,
     installation: Installation | None,
 ) -> None:
     """Write `task.json`: what the task is, to read or run again."""
@@ -436,23 +441,23 @@ def _write_task(
     )
 
 
-def _items(values: Any) -> list[tuple[str, Any]]:  # noqa: ANN401
+def _items(values: Any) -> list[tuple[str, Any]]:
     return [
         (f.name, getattr(values, f.name)) for f in dataclasses.fields(values)
     ]
 
 
-def _values(values: Any) -> list[Any]:  # noqa: ANN401
+def _values(values: Any) -> list[Any]:
     return [v for _, v in _items(values)]
 
 
-def _jsonable(value: Any) -> Any:  # noqa: ANN401
+def _jsonable(value: Any) -> Any:
     if isinstance(value, list):
         return [os.fspath(v) for v in value]
     return None if value is None else os.fspath(value)
 
 
-def _check_under(outputs: Any, derivative: Any) -> None:  # noqa: ANN401
+def _check_under(outputs: Any, derivative: Any) -> None:
     """Refuse an output outside the derivative dataset."""
     root = Path(os.path.normpath(os.fspath(derivative)))
     for name, value in _items(outputs):

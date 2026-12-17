@@ -83,7 +83,7 @@ class Stage:
     class Outputs:
         """No output."""
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         cls.Inputs = declared(cls.Inputs, Input, cls)
         cls.Outputs = declared(cls.Outputs, Output, cls)
@@ -97,7 +97,7 @@ class Stage:
 
     # --- plan time --------------------------------------------------
 
-    def inputs(self, unit: Unit) -> Any:  # noqa: ANN401
+    def inputs(self, unit: Unit) -> Any:
         """
         Select the inputs of a unit.
 
@@ -115,7 +115,7 @@ class Stage:
             values[name] = _fit(slot, found, unit)
         return self.Inputs(**values)
 
-    def outputs(self, derivative: Any, inputs: Any, unit: Unit) -> Any:  # noqa: ANN401
+    def outputs(self, derivative: Any, inputs: Any, unit: Unit) -> Any:
         """
         Return where the outputs of a unit go.
 
@@ -151,13 +151,13 @@ class Stage:
 
     # --- run time ---------------------------------------------------
 
-    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:  # noqa: ANN401
+    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:
         """Run the tool (`inputs` and `outputs`: paths in the kitchen)."""
         raise NotImplementedError(
             f"{type(self).__name__} defines no `process`"
         )
 
-    def pickup(self, inputs: Any, outputs: Any) -> Mapping[str, Path]:  # noqa: ANN401
+    def pickup(self, inputs: Any, outputs: Any) -> Mapping[str, Path]:
         """
         Return where the tool put each output.
 
@@ -195,7 +195,7 @@ class Grinder(Stage):
     description: ClassVar[str] = ""
     code_url: ClassVar[str | None] = None
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         if not cls.__dict__.get("description") and cls.__doc__:
             cls.description = cls.__doc__.strip().splitlines()[0]
@@ -203,7 +203,7 @@ class Grinder(Stage):
     def __init__(
         self,
         config: Config | None = None,
-        **options: Any,  # noqa: ANN401
+        **options: Any,
     ) -> None:
         if self.Config is None:
             if config is not None or options:
@@ -230,7 +230,7 @@ class Grinder(Stage):
         """
         return self.name
 
-    def grind(self, dataset: str | os.PathLike | Any, **options: Any) -> Any:  # noqa: ANN401
+    def grind(self, dataset: str | os.PathLike | Any, **options: Any) -> Any:
         """Run on a dataset (see `braingrinder.run.grind`)."""
         from braingrinder.run import grind  # noqa: PLC0415 (cycle)
 
@@ -241,7 +241,7 @@ def _slots(cls: type) -> dict[str, Slot]:
     return cls.__slots_decl__  # type: ignore[attr-defined]
 
 
-def _fit(slot: Slot, found: list, unit: Unit) -> Any:  # noqa: ANN401
+def _fit(slot: Slot, found: list, unit: Unit) -> Any:
     """Check the files of an input field against its type."""
     where = f"{slot.name} in {unit.label}"
     if slot.many:

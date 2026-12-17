@@ -1,4 +1,5 @@
 """SAMSEG: whole-brain segmentation of one or several contrasts."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -67,18 +68,16 @@ class Samseg(FreeSurferGrinder):
     class Inputs:
         t1w: list[BidsPath] | None = Input(datatype="anat", suffix="T1w")
         t2w: list[BidsPath] | None = Input(datatype="anat", suffix="T2w")
-        flair: list[BidsPath] | None = Input(datatype="anat",
-                                             suffix="FLAIR")
+        flair: list[BidsPath] | None = Input(datatype="anat", suffix="FLAIR")
 
     class Outputs:
         # what run_samseg writes (seg.mgz, samseg.stats...), apart from
         # the BIDS folders: sourcedata/samseg/sub-01_ses-1/
-        folder: Claim = Output(path="sourcedata/samseg/{prefix}/",
-                               claim=True)
+        folder: Claim = Output(path="sourcedata/samseg/{prefix}/", claim=True)
         # its segmentation, as BIDS: named after the first contrast
         dseg: BidsPath = Output(path="{prefix}_desc-samseg_dseg.nii.gz")
 
-    def inputs(self, unit: Any) -> Any:  # noqa: ANN401
+    def inputs(self, unit: Any) -> Any:
         """Select one image of each contrast asked for."""
         inputs = super().inputs(unit)
         for contrast in self.config.contrasts:
@@ -90,28 +89,36 @@ class Samseg(FreeSurferGrinder):
                 )
         return inputs
 
-    def _images(self, inputs: Any) -> list:  # noqa: ANN401
-        return [getattr(inputs, CONTRASTS[c])[0]
-                for c in self.config.contrasts]
+    def _images(self, inputs: Any) -> list:
+        return [
+            getattr(inputs, CONTRASTS[c])[0] for c in self.config.contrasts
+        ]
 
-    def outputs(self, derivative: Any, inputs: Any, unit: Any) -> Any:  # noqa: ANN401
+    def outputs(self, derivative: Any, inputs: Any, unit: Any) -> Any:
         """Name the segmentation after the first contrast's image."""
         outputs = super().outputs(derivative, inputs, unit)
         first = self._images(inputs)[0]
-        dseg = first.derive(derivative, desc="samseg", suffix="dseg",
-                            extension=".nii.gz")
+        dseg = first.derive(
+            derivative, desc="samseg", suffix="dseg", extension=".nii.gz"
+        )
         return type(outputs)(folder=outputs.folder, dseg=dseg)
 
-    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:  # noqa: ANN401
+    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:
         """Run `run_samseg` into the subject's folder."""
         c = self.config
         self.tool.samseg(
-            self._images(inputs), outputs.folder, threads=c.threads,
-            lesion=c.lesion, pallidum_separate=c.pallidum_separate,
-            save_posteriors=c.save_posteriors, save_warp=c.save_warp,
+            self._images(inputs),
+            outputs.folder,
+            threads=c.threads,
+            lesion=c.lesion,
+            pallidum_separate=c.pallidum_separate,
+            save_posteriors=c.save_posteriors,
+            save_warp=c.save_warp,
         )
 
-    def pickup(self, inputs: Any, outputs: Any) -> dict[str, Path]:  # noqa: ANN401
+    def pickup(self, inputs: Any, outputs: Any) -> dict[str, Path]:
         """The segmentation is the folder's `seg.mgz` (served as NIfTI)."""
-        return {"folder": outputs.folder,
-                "dseg": Path(outputs.folder) / "seg.mgz"}
+        return {
+            "folder": outputs.folder,
+            "dseg": Path(outputs.folder) / "seg.mgz",
+        }

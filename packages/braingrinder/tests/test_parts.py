@@ -107,8 +107,9 @@ def test_units_of_a_dataset(raw):
     assert (first.sub, first.ses) == ("01", "1")
     assert units[2].ses is None
     assert (first.prefix, units[2].prefix) == ("sub-01_ses-1", "sub-02")
-    assert [p.name for p in first.files(suffix="T1w")] == \
-        ["sub-01_ses-1_T1w.nii.gz"]
+    assert [p.name for p in first.files(suffix="T1w")] == [
+        "sub-01_ses-1_T1w.nii.gz"
+    ]
     assert [u.label for u in find_units(BidsPath(raw), SUBJECT)] == [
         "sub-01",
         "sub-02",
@@ -289,8 +290,12 @@ def test_image_command_lines(tmp_path):
     assert docker[docker.index("--volume") + 1] == f"{kitchen}:/work"
     assert f"{raw}:{raw}:ro" in docker
     assert "HOME=/work/tmp" in docker
-    assert docker[-4:] == ["--entrypoint", "3dcalc", "afni/afni:latest",
-                           "/work/in/a.nii"]
+    assert docker[-4:] == [
+        "--entrypoint",
+        "3dcalc",
+        "afni/afni:latest",
+        "/work/in/a.nii",
+    ]
     apptainer = Image("afni/afni:latest", "apptainer").command(
         ["3dcalc"],
         kitchen=kitchen,
@@ -352,8 +357,9 @@ def test_csv_tables_are_served_as_tsv(tmp_path):
     src = tmp_path / "vol.csv"
     src.write_text("subject,total intracranial\nsub-01,1500.5\n")
     convert(src, tmp_path / "vol.tsv")
-    assert (tmp_path / "vol.tsv").read_text() == \
-        "subject\ttotal intracranial\nsub-01\t1500.5\n"
+    assert (
+        tmp_path / "vol.tsv"
+    ).read_text() == "subject\ttotal intracranial\nsub-01\t1500.5\n"
 
 
 def test_missing_licence_files_are_left_out(tmp_path):

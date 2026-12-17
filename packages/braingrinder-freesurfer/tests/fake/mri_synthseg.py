@@ -1,4 +1,5 @@
 """Stands in for mri_synthseg: logs its arguments, writes --o, --vol, --qc."""
+
 import json
 import os
 import shutil

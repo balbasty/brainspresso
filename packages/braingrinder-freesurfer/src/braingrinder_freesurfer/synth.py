@@ -4,6 +4,7 @@ SynthStrip and SynthSeg: one image in, its outputs out.
 Both run on each T1w image (one unit per image); both run from
 FreeSurfer's images, and SynthStrip also from its own, smaller ones.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -78,7 +79,7 @@ class SynthStrip(Grinder):
         brain: BidsPath = Output(like="image", desc="brain")
         mask: BidsPath = Output(like="image", desc="brain", suffix="mask")
 
-    def __init__(self, config: Any = None, **options: Any) -> None:  # noqa: ANN401
+    def __init__(self, config: Any = None, **options: Any) -> None:
         super().__init__(config, **options)
         if self.config.freesurfer is not None:
             self.tool = VERSIONS[self.config.freesurfer]()
@@ -91,12 +92,16 @@ class SynthStrip(Grinder):
             return f"{self.name}-fs{self.config.freesurfer}"
         return f"{self.name}-{self.config.version}"
 
-    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:  # noqa: ANN401
+    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:
         """Run `mri_synthstrip`."""
         c = self.config
         self.tool.synthstrip(
-            inputs.image, out=outputs.brain, mask=outputs.mask,
-            border=c.border, no_csf=c.no_csf, threads=c.threads,
+            inputs.image,
+            out=outputs.brain,
+            mask=outputs.mask,
+            border=c.border,
+            no_csf=c.no_csf,
+            threads=c.threads,
         )
 
 
@@ -143,21 +148,30 @@ class SynthSeg(FreeSurferGrinder):
         image: BidsPath = Input(datatype="anat", suffix="T1w")
 
     class Outputs:
-        dseg: BidsPath = Output(like="image", desc="synthseg",
-                                suffix="dseg", extension=".nii.gz")
+        dseg: BidsPath = Output(
+            like="image", desc="synthseg", suffix="dseg", extension=".nii.gz"
+        )
         volumes: BidsPath | None = Output(
-            like="image", desc="synthseg", suffix="volumes",
-            extension=".tsv", when="volumes",
+            like="image",
+            desc="synthseg",
+            suffix="volumes",
+            extension=".tsv",
+            when="volumes",
         )
         qc: BidsPath | None = Output(
-            like="image", desc="synthseg", suffix="qc", extension=".tsv",
+            like="image",
+            desc="synthseg",
+            suffix="qc",
+            extension=".tsv",
             when="qc",
         )
 
-    def __init__(self, config: Any = None, **options: Any) -> None:  # noqa: ANN401
+    def __init__(self, config: Any = None, **options: Any) -> None:
         super().__init__(config, **options)
-        for option, feature in (("ct", "synthseg-ct"),
-                                ("keepgeom", "synthseg-keepgeom")):
+        for option, feature in (
+            ("ct", "synthseg-ct"),
+            ("keepgeom", "synthseg-keepgeom"),
+        ):
             if getattr(self.config, option) and not self.tool.has(feature):
                 raise ValueError(
                     f"--{option} needs FreeSurfer "
@@ -165,16 +179,23 @@ class SynthSeg(FreeSurferGrinder):
                     f"{self.config.version}"
                 )
 
-    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:  # noqa: ANN401
+    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:
         """Run `mri_synthseg` (tables written as `.csv`)."""
         c = self.config
         self.tool.synthseg(
-            inputs.image, outputs.dseg, vol=_csv(outputs.volumes),
-            qc=_csv(outputs.qc), parc=c.parc, robust=c.robust, fast=c.fast,
-            ct=c.ct, keepgeom=c.keepgeom, threads=c.threads,
+            inputs.image,
+            outputs.dseg,
+            vol=_csv(outputs.volumes),
+            qc=_csv(outputs.qc),
+            parc=c.parc,
+            robust=c.robust,
+            fast=c.fast,
+            ct=c.ct,
+            keepgeom=c.keepgeom,
+            threads=c.threads,
         )
 
-    def pickup(self, inputs: Any, outputs: Any) -> dict[str, Path]:  # noqa: ANN401
+    def pickup(self, inputs: Any, outputs: Any) -> dict[str, Path]:
         """SynthSeg writes its tables as `.csv` (served as `.tsv`)."""
         made = dict(super().pickup(inputs, outputs))
         for name in ("volumes", "qc"):

@@ -1,4 +1,5 @@
 """Stands in for mri_synthstrip: logs its arguments, writes -o and -m."""
+
 import json
 import os
 import shutil

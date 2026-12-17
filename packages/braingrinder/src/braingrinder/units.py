@@ -116,7 +116,7 @@ class Unit:
     def files(
         self,
         filter: BidsFilter | None = None,
-        **conditions: Any,  # noqa: A002, ANN401
+        **conditions: Any,  # noqa: A002
     ) -> list:
         """
         Return the data files of the unit that match conditions.
@@ -145,7 +145,7 @@ class Unit:
 def find_units(
     path: Any,
     level: tuple[str, ...],
-    dataset: str | None = None,  # noqa: ANN401
+    dataset: str | None = None,
 ) -> list[Unit]:
     """
     Return the units of a level in a (filtered) dataset.

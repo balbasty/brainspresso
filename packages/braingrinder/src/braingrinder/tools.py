@@ -70,7 +70,7 @@ def command(name: str | Callable | None = None) -> Callable:
         cmd = cmd or fn.__name__
 
         @functools.wraps(fn)
-        def helper(self: Tool, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+        def helper(self: Tool, *args: Any, **kwargs: Any) -> Any:
             return self.command(cmd, *fn(self, *args, **kwargs))
 
         helper.__command__ = cmd  # type: ignore[attr-defined]
@@ -212,7 +212,7 @@ class Tool:
         self._kitchen: Kitchen | None = None
         self._installation: Installation | None = None
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         if cls.__dict__.get("name") is None:
             cls.name = cls.__name__.lower()
@@ -273,7 +273,7 @@ class Tool:
         kitchen.add_scripts(bound)
         return bound
 
-    def command(self, name: str, *args: Any) -> Any:  # noqa: ANN401
+    def command(self, name: str, *args: Any) -> Any:
         """
         Run a declared command.
 

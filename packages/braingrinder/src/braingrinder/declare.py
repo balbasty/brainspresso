@@ -62,7 +62,7 @@ class Input:
         /,
         *,
         copy: bool = False,  # noqa: A002
-        **conditions: Any,  # noqa: ANN401
+        **conditions: Any,
     ) -> None:
         self.filter = filter
         self.copy = copy
@@ -109,7 +109,7 @@ class Output:
         when: str | None = None,
         claim: bool = False,
         entities: dict[str, Any] | None = None,
-        **derive: Any,  # noqa: ANN401
+        **derive: Any,
     ) -> None:
         if (like is None) == (path is None):
             raise TypeError("an Output takes either `like` or `path`")
@@ -216,7 +216,7 @@ def declared(cls: type, kind: type, owner: type) -> type:
     return made
 
 
-def _slot(name: str, decl: Input | Output, hint: Any, owner: type) -> Slot:  # noqa: ANN401
+def _slot(name: str, decl: Input | Output, hint: Any, owner: type) -> Slot:
     """Analyse the type of a field."""
     optional = False
     args = typing.get_args(hint)

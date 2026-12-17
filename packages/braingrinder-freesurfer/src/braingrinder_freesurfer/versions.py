@@ -5,6 +5,7 @@ Adding a release is adding a class here (its version and image) and to
 `VERSIONS` and its `Literal`. What a release can do follows from its
 version (`FreeSurfer.FEATURES`).
 """
+
 from __future__ import annotations
 
 from typing import Literal
@@ -14,8 +15,12 @@ from braingrinder import ImageRecipe
 from braingrinder_freesurfer.tool import FreeSurfer, SynthStripRelease
 
 __all__ = [
-    "LATEST", "SYNTHSTRIP_LATEST", "SYNTHSTRIP_VERSIONS", "VERSIONS",
-    "SynthStripVersion", "Version",
+    "LATEST",
+    "SYNTHSTRIP_LATEST",
+    "SYNTHSTRIP_VERSIONS",
+    "VERSIONS",
+    "SynthStripVersion",
+    "Version",
 ]
 
 
@@ -75,18 +80,34 @@ class FreeSurfer820(FreeSurfer):
 
 #: FreeSurfer releases (those with an image `freesurfer/freesurfer:<v>`)
 VERSIONS: dict[str, type[FreeSurfer]] = {
-    cls.version: cls for cls in (
-        FreeSurfer600, FreeSurfer711, FreeSurfer720, FreeSurfer730,
-        FreeSurfer731, FreeSurfer732, FreeSurfer741, FreeSurfer800,
-        FreeSurfer810, FreeSurfer820,
+    cls.version: cls
+    for cls in (
+        FreeSurfer600,
+        FreeSurfer711,
+        FreeSurfer720,
+        FreeSurfer730,
+        FreeSurfer731,
+        FreeSurfer732,
+        FreeSurfer741,
+        FreeSurfer800,
+        FreeSurfer810,
+        FreeSurfer820,
     )
 }
 #: The release grinders use by default
 LATEST = "8.2.0"
 #: A FreeSurfer release, as an option (its choices in the help)
 Version = Literal[
-    "6.0", "7.1.1", "7.2.0", "7.3.0", "7.3.1", "7.3.2", "7.4.1", "8.0.0",
-    "8.1.0", "8.2.0",
+    "6.0",
+    "7.1.1",
+    "7.2.0",
+    "7.3.0",
+    "7.3.1",
+    "7.3.2",
+    "7.4.1",
+    "8.0.0",
+    "8.1.0",
+    "8.2.0",
 ]
 
 

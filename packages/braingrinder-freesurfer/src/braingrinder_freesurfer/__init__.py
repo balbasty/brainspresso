@@ -9,6 +9,7 @@ Grinders of FreeSurfer.
 
 The longitudinal stream of recon-all is to come.
 """
+
 from braingrinder_freesurfer.config import FreeSurferConfig
 from braingrinder_freesurfer.grinder import IMAGE, FreeSurferGrinder
 from braingrinder_freesurfer.recon import ReconAll, ReconAllConfig
@@ -28,9 +29,21 @@ from braingrinder_freesurfer.versions import (
 )
 
 __all__ = [
-    "IMAGE", "LATEST", "SYNTHSTRIP_LATEST", "SYNTHSTRIP_VERSIONS",
-    "VERSIONS", "FreeSurfer", "FreeSurferConfig", "FreeSurferGrinder",
-    "ReconAll", "ReconAllConfig", "Samseg", "SamsegConfig",
-    "SynthSeg", "SynthSegConfig", "SynthStrip", "SynthStripConfig",
+    "IMAGE",
+    "LATEST",
+    "SYNTHSTRIP_LATEST",
+    "SYNTHSTRIP_VERSIONS",
+    "VERSIONS",
+    "FreeSurfer",
+    "FreeSurferConfig",
+    "FreeSurferGrinder",
+    "ReconAll",
+    "ReconAllConfig",
+    "Samseg",
+    "SamsegConfig",
+    "SynthSeg",
+    "SynthSegConfig",
+    "SynthStrip",
+    "SynthStripConfig",
     "SynthStripRelease",
 ]

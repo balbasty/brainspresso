@@ -250,11 +250,18 @@ class Versioned(Shout):
 def test_folder_and_scope(raw, upper):
     report = Versioned().grind(raw, installation=upper)
     assert statuses(report) == {
-        "sub-01/ses-1": "done", "sub-01/ses-2": "done", "sub-02": "done",
-        "sub-03/acq-a": "done", "sub-03/acq-b": "done",
-    }                                   # no unit for sub-04 (no T1w)
-    assert (raw / "derivatives" / "versioned-v2" /
-            "sub-03/anat/sub-03_acq-b_desc-loud_T1w.nii.gz").exists()
+        "sub-01/ses-1": "done",
+        "sub-01/ses-2": "done",
+        "sub-02": "done",
+        "sub-03/acq-a": "done",
+        "sub-03/acq-b": "done",
+    }  # no unit for sub-04 (no T1w)
+    assert (
+        raw
+        / "derivatives"
+        / "versioned-v2"
+        / "sub-03/anat/sub-03_acq-b_desc-loud_T1w.nii.gz"
+    ).exists()
 
 
 class Paired(Shout):
@@ -276,6 +283,7 @@ class Paired(Shout):
 def test_the_scope_makes_units_not_their_inputs(raw, upper):
     (raw / "sub-02" / "func").mkdir()
     (raw / "sub-02/func/sub-02_task-rest_bold.nii.gz").write_bytes(
-        (raw / "sub-02/anat/sub-02_T1w.nii.gz").read_bytes())
+        (raw / "sub-02/anat/sub-02_T1w.nii.gz").read_bytes()
+    )
     report = Paired().grind(raw, installation=upper, sub="02")
     assert statuses(report) == {"sub-02": "done"}

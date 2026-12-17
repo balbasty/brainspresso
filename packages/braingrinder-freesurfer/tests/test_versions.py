@@ -1,4 +1,5 @@
 """The releases, their features and how they are found."""
+
 from __future__ import annotations
 
 import typing
@@ -39,7 +40,10 @@ def test_commands_follow_the_version():
     assert VERSIONS["6.0"].declared() == ("recon-all",)
     assert VERSIONS["7.2.0"].declared() == ("recon-all", "run_samseg")
     assert set(VERSIONS["8.2.0"].declared()) == {
-        "recon-all", "run_samseg", "mri_synthstrip", "mri_synthseg",
+        "recon-all",
+        "run_samseg",
+        "mri_synthstrip",
+        "mri_synthseg",
     }
     assert SYNTHSTRIP_VERSIONS["1.8"].declared() == ("mri_synthstrip",)
 
@@ -59,12 +63,13 @@ def test_a_host_install_is_found_by_its_build_stamp(tmp_path, monkeypatch):
     home = tmp_path / "freesurfer"
     home.mkdir()
     (home / "build-stamp.txt").write_text(
-        "freesurfer-linux-ubuntu22_x86_64-7.4.1-20230614-7eb8460\n")
+        "freesurfer-linux-ubuntu22_x86_64-7.4.1-20230614-7eb8460\n"
+    )
     monkeypatch.setenv("FREESURFER_HOME", str(home))
     found = VERSIONS["7.4.1"]().find()
     assert found is not None and found.method == "host"
     assert found.environment.env == {"FREESURFER_HOME": str(home)}
-    assert VERSIONS["8.2.0"]().find() is None       # another release
+    assert VERSIONS["8.2.0"]().find() is None  # another release
     monkeypatch.delenv("FREESURFER_HOME")
     assert VERSIONS["7.4.1"]().find() is None
 

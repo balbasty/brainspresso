@@ -36,7 +36,7 @@ class Config:
     #: Docstring of each field, by name
     __field_docs__: ClassVar[dict[str, str]] = {}
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         if "__dataclass_fields__" not in cls.__dict__:
             dataclasses.dataclass(frozen=True)(cls)
@@ -73,7 +73,7 @@ class Config:
         cls._check(data)
         return cls(**{k: _frozen(v) for k, v in data.items()})
 
-    def replace(self, **changes: Any) -> Config:  # noqa: ANN401
+    def replace(self, **changes: Any) -> Config:
         """
         Return a copy with some fields changed.
 
@@ -96,7 +96,7 @@ class Config:
             )
 
 
-def _frozen(value: Any) -> Any:  # noqa: ANN401
+def _frozen(value: Any) -> Any:
     """Return lists as tuples, recursively."""
     if isinstance(value, list):
         return tuple(_frozen(v) for v in value)

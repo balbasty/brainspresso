@@ -4,6 +4,7 @@ SynthStrip runs where docker works and its image is there (or may be
 pulled: `BRAINGRINDER_DOCKER=1`); SynthSeg only where FreeSurfer's image
 is already there (22.5 GB: tests never pull it).
 """
+
 from __future__ import annotations
 
 import os
@@ -22,13 +23,20 @@ def _docker_ready(image: str = IMAGE, pull: bool = True) -> bool:
     if shutil.which("docker") is None:
         return False
     try:
-        if subprocess.run(["docker", "info"], capture_output=True,
-                          timeout=30).returncode:
+        if subprocess.run(
+            ["docker", "info"], capture_output=True, timeout=30
+        ).returncode:
             return False
         if pull and os.environ.get("BRAINGRINDER_DOCKER") == "1":
             return True
-        return subprocess.run(["docker", "image", "inspect", image],
-                              capture_output=True, timeout=30).returncode == 0
+        return (
+            subprocess.run(
+                ["docker", "image", "inspect", image],
+                capture_output=True,
+                timeout=30,
+            ).returncode
+            == 0
+        )
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -49,28 +57,35 @@ def head(tmp_path):
     nibabel = pytest.importorskip("nibabel")
     numpy = pytest.importorskip("numpy")
     shape = (96, 112, 96)
-    grid = numpy.stack(numpy.meshgrid(
-        *[numpy.linspace(-1, 1, n) for n in shape], indexing="ij"))
-    radius = numpy.sqrt((grid ** 2).sum(0))
-    data = numpy.where(radius < 0.75, 100.0, 0.0)          # brain
-    data[(radius >= 0.8) & (radius < 0.9)] = 250.0         # skull
+    grid = numpy.stack(
+        numpy.meshgrid(
+            *[numpy.linspace(-1, 1, n) for n in shape], indexing="ij"
+        )
+    )
+    radius = numpy.sqrt((grid**2).sum(0))
+    data = numpy.where(radius < 0.75, 100.0, 0.0)  # brain
+    data[(radius >= 0.8) & (radius < 0.9)] = 250.0  # skull
     data += numpy.random.default_rng(0).normal(0, 5, shape).clip(0)
     root = tmp_path / "raw"
     anat = root / "sub-01" / "anat"
     anat.mkdir(parents=True)
     (root / "dataset_description.json").write_text(
-        '{"Name": "head", "BIDSVersion": "1.10.0"}')
+        '{"Name": "head", "BIDSVersion": "1.10.0"}'
+    )
     affine = numpy.diag([2.0, 2.0, 2.0, 1.0])
-    nibabel.save(nibabel.Nifti1Image(data.astype("float32"), affine),
-                 anat / "sub-01_T1w.nii.gz")
+    nibabel.save(
+        nibabel.Nifti1Image(data.astype("float32"), affine),
+        anat / "sub-01_T1w.nii.gz",
+    )
     return root
 
 
 @needs_synthstrip
 def test_synthstrip_in_its_image(head):
     nibabel = pytest.importorskip("nibabel")
-    report = SynthStrip(threads=2).grind(head, brew=("image",),
-                                         runtime="docker")
+    report = SynthStrip(threads=2).grind(
+        head, brew=("image",), runtime="docker"
+    )
     [result] = report.results
     assert result.status == "done", result.reason
     anat = head / "derivatives" / "synthstrip-1.8" / "sub-01" / "anat"
@@ -89,7 +104,8 @@ def test_synthseg_in_freesurfer(head):
     # one thread: with 2 or more, 7.3.2's mri_synthseg died of
     # std::bad_alloc on a machine with 15 GB of memory
     report = SynthSeg(version="7.3.2", threads=1, qc=True).grind(
-        head, brew=("image",), runtime="docker")
+        head, brew=("image",), runtime="docker"
+    )
     [result] = report.results
     assert result.status == "done", result.reason
     anat = head / "derivatives" / "synthseg-7.3.2" / "sub-01" / "anat"

@@ -1,4 +1,5 @@
 """A small raw dataset, and stand-ins for FreeSurfer's programs."""
+
 import gzip
 import json
 import sys
@@ -42,9 +43,15 @@ def fake(tmp_path):
     log = tmp_path / "calls.jsonl"
     installation = Installation(
         Host(env={"FAKE_LOG": str(log)}),
-        {name: (sys.executable, str(FAKE / f"{name}.py"))
-         for name in ("mri_synthstrip", "mri_synthseg", "recon-all",
-                      "run_samseg")},
+        {
+            name: (sys.executable, str(FAKE / f"{name}.py"))
+            for name in (
+                "mri_synthstrip",
+                "mri_synthseg",
+                "recon-all",
+                "run_samseg",
+            )
+        },
     )
 
     def calls():

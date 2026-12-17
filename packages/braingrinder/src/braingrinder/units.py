@@ -76,6 +76,12 @@ class Unit:
         return "/".join(parts) or "dataset"
 
     @property
+    def prefix(self) -> str:
+        """Return the unit as a name prefix: `sub-01_ses-1`, or `dataset`."""
+        parts = [f"{k}-{v}" for k, v in self.entities.items()]
+        return "_".join(parts) or "dataset"
+
+    @property
     def filter(self) -> BidsFilter:
         """Return the unit as a brainfilter filter."""
         return BidsFilter(**{

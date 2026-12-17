@@ -83,7 +83,8 @@ class Output:
         derivative dataset (with brainfilter's `derive`)
     path : str | None
         Else, a path relative to the derivative dataset, with the unit's
-        entities as `{sub}`, `{ses}`... (`"sub-{sub}_ses-{ses}/"`)
+        entities as `{sub}`, `{ses}`..., and the unit as a name prefix,
+        `{prefix}` (`sub-01_ses-1`, or `sub-01` without session)
     when : str | None
         Name of a config field: the output is only written when it is
         true

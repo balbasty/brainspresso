@@ -139,9 +139,13 @@ def grind(
     selection = {k: [v] if isinstance(v, str) else list(v)
                  for k, v in (("sub", sub), ("ses", ses)) if v is not None}
     path = raw.with_filter(BidsFilter(**selection)) if selection else raw
-    if grinder.scope is not None:
-        path = path.with_filter(grinder.scope)
-    units = find_units(path, grinder.level, dataset=str(raw))
+    scoped = path if grinder.scope is None else \
+        path.with_filter(grinder.scope)
+    # the scope decides which units there are, not what they hold
+    units = [
+        dataclasses.replace(unit, raw=path.with_filter(unit.filter))
+        for unit in find_units(scoped, grinder.level, dataset=str(raw))
+    ]
     found = None
     if grinder.tool is not None:
         found = install(grinder.tool, brew, runtime=runtime,

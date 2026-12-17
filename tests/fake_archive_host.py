@@ -7,6 +7,7 @@ in the middle of its body (`cut[name] = n`: the next n GETs).
 Files of `login` need a login (`/login` sets a cookie; the host is
 `localhost`: aiohttp keeps no cookie of an IP address).
 """
+
 import asyncio
 import datetime
 import hashlib
@@ -20,8 +21,7 @@ from email.utils import format_datetime
 from aiohttp import web
 
 
-def tar_bytes(files: dict[str, bytes], mode: str = "w:gz",
-              extra=()) -> bytes:
+def tar_bytes(files: dict[str, bytes], mode: str = "w:gz", extra=()) -> bytes:
     """A tarball of `{name: content}` (plus folders/links in `extra`)."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode=mode) as tar:
@@ -52,19 +52,21 @@ class ArchiveHost:
         self.requests: list[tuple[str, str, str | None]] = []
         self.cut: dict[str, int] = {}
         self.ranges = True
-        self.login: set[str] = set()      # files behind the login
+        self.login: set[str] = set()  # files behind the login
         self.logins = 0
         self.sent = 0
-        self.delay = 0                  # (seconds before each answer)
-        self.no_length: set[str] = set()   # HEAD: no size, no ETag
+        self.delay = 0  # (seconds before each answer)
+        self.no_length: set[str] = set()  # HEAD: no size, no ETag
         self.url = None
 
     def put(self, name: str, data: bytes, mtime=None):
         """Serve `data` as `/files/<name>` (a new ETag)."""
-        mtime = mtime or datetime.datetime(2020, 6, 5, 14, 12, 48,
-                                           tzinfo=datetime.timezone.utc)
+        mtime = mtime or datetime.datetime(
+            2020, 6, 5, 14, 12, 48, tzinfo=datetime.timezone.utc
+        )
         self.files[name] = {
-            "data": data, "etag": f'"{hashlib.md5(data).hexdigest()}"',
+            "data": data,
+            "etag": f'"{hashlib.md5(data).hexdigest()}"',
             "last_modified": format_datetime(mtime, usegmt=True),
         }
         return f"{self.url}/files/{name}"
@@ -81,8 +83,9 @@ class ArchiveHost:
 
     async def _file(self, request):
         name = request.match_info["name"]
-        self.requests.append((request.method, name,
-                              request.headers.get("Range")))
+        self.requests.append(
+            (request.method, name, request.headers.get("Range"))
+        )
         if self.delay:
             await asyncio.sleep(self.delay)
         if name in self.login and request.cookies.get("session") != "ok":
@@ -91,8 +94,11 @@ class ArchiveHost:
         if f is None:
             return web.Response(status=404)
         data = f["data"]
-        headers = {"ETag": f["etag"], "Last-Modified": f["last_modified"],
-                   "Accept-Ranges": "bytes"}
+        headers = {
+            "ETag": f["etag"],
+            "Last-Modified": f["last_modified"],
+            "Accept-Ranges": "bytes",
+        }
         status, body = 200, data
         rng = request.headers.get("Range")
         if rng and self.ranges:
@@ -101,8 +107,9 @@ class ArchiveHost:
             stop = int(stop) + 1 if stop else len(data)
             body = data[start:stop]
             status = 206
-            headers["Content-Range"] = \
+            headers["Content-Range"] = (
                 f"bytes {start}-{start + len(body) - 1}/{len(data)}"
+            )
         if request.method == "HEAD" and name in self.no_length:
             # (nothing to key the index with: no size, no validator)
             resp = web.StreamResponse(status=status)

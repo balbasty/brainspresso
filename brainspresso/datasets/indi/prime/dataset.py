@@ -8,6 +8,7 @@ One class (`PrimeDataset`), one instance per collection
 `PRIME-DE/<site>/`, listed in the "PRIME-DE collections" panel of
 `bx --help`.
 """
+
 from logging import getLogger
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Optional
@@ -49,12 +50,15 @@ KEYS = ("raw", "meta")
 class DecryptedOptions(OptionGroup):
     """`roast --decrypted PATH` (an encrypted collection)."""
 
-    decrypted: Annotated[Optional[Path], Parameter(
-        help="The archive of the collection as you decrypted it (default: "
-             "its name without `_encrypted`, next to the encrypted one in "
-             "sourcedata/). The encrypted archive is never read; "
-             "brainspresso never asks for or stores its password",
-    )] = None
+    decrypted: Annotated[
+        Optional[Path],
+        Parameter(
+            help="The archive of the collection as you decrypted it (default: "
+            "its name without `_encrypted`, next to the encrypted one in "
+            "sourcedata/). The encrypted archive is never read; "
+            "brainspresso never asks for or stores its password",
+        ),
+    ] = None
 
 
 HELP = """
@@ -129,15 +133,23 @@ class PrimeDataset(Dataset):
     def help(self):
         """Help of the collection."""
         c = self.collection
-        more = HELP_DERIVATIVE.format(derivative=c.afni_name) \
-            if c.kind == "derivative" else ""
+        more = (
+            HELP_DERIVATIVE.format(derivative=c.afni_name)
+            if c.kind == "derivative"
+            else ""
+        )
         if c.encrypted:
             more += HELP_ENCRYPTED.format(password=c.password)
         return HELP.format(
-            title=c.title, species=", ".join(c.species_names),
+            title=c.title,
+            species=", ".join(c.species_names),
             sample=c.sample or "-",
-            keys=", ".join(c.keys), licence=c.licence_info()[0],
-            url=c.url, s="s" if len(c.archives) > 1 else "", more=more)
+            keys=", ".join(c.keys),
+            licence=c.licence_info()[0],
+            url=c.url,
+            s="s" if len(c.archives) > 1 else "",
+            more=more,
+        )
 
     @property
     def harvest_subjects(self):
@@ -207,7 +219,9 @@ class PrimeDataset(Dataset):
                 index = self.archive_indexes().get(archive)
                 labels = self.collection.labels(
                     [m.parts for m in index.members if m.parts]
-                    if index is not None else ())
+                    if index is not None
+                    else ()
+                )
                 self._labels[archive] = labels
         return self.collection.subject_of(parts, labels)
 
@@ -235,8 +249,9 @@ class PrimeDataset(Dataset):
         if self.collection.participants != "archive" or not wants("meta"):
             return False
         rel = self.collection.remap(tuple(parts))
-        return rel is not None and (rel in ARCHIVE_TABLES or
-                                    rel.startswith("phenotype/"))
+        return rel is not None and (
+            rel in ARCHIVE_TABLES or rel.startswith("phenotype/")
+        )
 
     def table_archives(self) -> list[str] | None:
         """
@@ -265,8 +280,9 @@ class PrimeDataset(Dataset):
         for name in names:
             index = indexes.get(name) if name in indexes else None
             if index is not None and any(
-                    self.index_needs(m.parts or (), name, wants)
-                    for m in indexes.subjects_of(index).get(None, ())):
+                self.index_needs(m.parts or (), name, wants)
+                for m in indexes.subjects_of(index).get(None, ())
+            ):
                 out.append(name)
         return out
 
@@ -291,27 +307,40 @@ class PrimeDataset(Dataset):
             if c.encrypted and wants("raw") and not args.dry_run:
                 self.print_access(layout)
         override = list(args.source.source)
-        if c.participants != "archive" or not wants("meta") or \
-                wants("raw") or (override and "s3" not in override):
+        if (
+            c.participants != "archive"
+            or not wants("meta")
+            or wants("raw")
+            or (override and "s3" not in override)
+        ):
             return out
-        how = ("harvest with `--keys raw meta` (or no `--keys`) and the "
-               "same --sub")
+        how = (
+            "harvest with `--keys raw meta` (or no `--keys`) and the "
+            "same --sub"
+        )
         names = self.table_archives()
         if not names:
-            lg.warning(f"{self.name}: the participants table is in one of "
-                       f"the archives, which no archive index names: not "
-                       f"harvested by `--keys meta` alone ({how})")
+            lg.warning(
+                f"{self.name}: the participants table is in one of "
+                f"the archives, which no archive index names: not "
+                f"harvested by `--keys meta` alone ({how})"
+            )
             return out
         options = args.harvest.runtime(**self.download)
         s3 = self.configured_sources(args)["s3"]
-        entries = [e for e in s3.attach_indexes(
-                       s3.list(), options, layout=layout,
-                       keys=Wants(["meta"]))
-                   if e.name in names and trusted(e)]
+        entries = [
+            e
+            for e in s3.attach_indexes(
+                s3.list(), options, layout=layout, keys=Wants(["meta"])
+            )
+            if e.name in names and trusted(e)
+        ]
         if not entries:
-            lg.warning(f"{self.name}: the archive indexes of "
-                       f"{', '.join(names)} (the tables) do not match the "
-                       f"host copies: not harvested ({how})")
+            lg.warning(
+                f"{self.name}: the archive indexes of "
+                f"{', '.join(names)} (the tables) do not match the "
+                f"host copies: not harvested ({how})"
+            )
             return out
         if not options.dry_run:
             s3.record_skipped(layout, entries, [])
@@ -331,13 +360,16 @@ class PrimeDataset(Dataset):
         there is named as a failed download. Never asks for a password.
         """
         c = self.collection
-        source = Path(layout.source) if layout is not None else \
-            Path("sourcedata")
+        source = (
+            Path(layout.source) if layout is not None else Path("sourcedata")
+        )
         found = tuple(a for a in c.archives if (source / a).is_file())
         for archive in c.archives:
             if archive not in found:
-                print(f"{c.name}: the download of {archive} failed (it is "
-                      f"not in {source}): harvest again")
+                print(
+                    f"{c.name}: the download of {archive} failed (it is "
+                    f"not in {source}): harvest again"
+                )
         if found:
             for line in c.access_guidance(source, found):
                 print(line)
@@ -353,8 +385,7 @@ class PrimeDataset(Dataset):
         if self.collection.encrypted:
             decrypted = args.extra("decrypted", "decrypted", None)
             if decrypted is not None:
-                out["decrypted"] = str(Path(decrypted).expanduser()
-                                       .absolute())
+                out["decrypted"] = str(Path(decrypted).expanduser().absolute())
         return out
 
     def describe(self, command):
@@ -366,7 +397,8 @@ class PrimeDataset(Dataset):
                 f"Convert the AFNI datasets of {self.title} to NIfTI, in "
                 f"the derivative dataset `derivatives/{c.afni_name}/`.\n\n"
                 "Each dataset (`--keys "
-                + " ".join(c.keys) + "`) is written as its BIDS file, "
+                + " ".join(c.keys)
+                + "`) is written as its BIDS file, "
                 "with a sidecar from its AFNI header (the labels and "
                 "statistics of its sub-bricks; the labels of an atlas in "
                 "a `.tsv`). `participants.tsv` (species, and what the INDI "
@@ -376,13 +408,18 @@ class PrimeDataset(Dataset):
             )
         if command == "roast":
             c = self.collection
-            first = "the archive's own `participants.tsv`, else from " \
-                if c.participants == "archive" else ""
+            first = (
+                "the archive's own `participants.tsv`, else from "
+                if c.participants == "archive"
+                else ""
+            )
             encrypted = (
                 " The collection is encrypted: roast reads the archive "
                 "that you decrypted (`--decrypted`, else its name without "
                 "`_encrypted` in sourcedata/), never the encrypted one."
-                if c.encrypted else "")
+                if c.encrypted
+                else ""
+            )
             return (
                 f"Convert the archive{'s' if len(c.archives) > 1 else ''} "
                 f"of {self.title} to BIDS.{encrypted}\n\n"
@@ -394,11 +431,15 @@ class PrimeDataset(Dataset):
                 f"{package}; it lists the subjects whose folder is on "
                 "disk (all of them are in the pristine copy, "
                 "`.brainspresso/orig/`)."
-                + (f"\n\nThe derivatives of the archive (`--keys "
-                   f"{DERIVATIVES}`, not roasted by default) are copied to "
-                   f"`derivatives/`: "
-                   + ", ".join(f"`{d.output}`" for d in c.derivatives)
-                   + "." if c.derivatives else "")
+                + (
+                    f"\n\nThe derivatives of the archive (`--keys "
+                    f"{DERIVATIVES}`, not roasted by default) are copied to "
+                    f"`derivatives/`: "
+                    + ", ".join(f"`{d.output}`" for d in c.derivatives)
+                    + "."
+                    if c.derivatives
+                    else ""
+                )
             )
         return super().describe(command)
 
@@ -421,8 +462,7 @@ class PrimeDataset(Dataset):
             print(f"Notes ({len(notes)}):")
             for message in notes:
                 print(f"  * {message}")
-        check_subjects(layout, self.labels(args.subjects.sub),
-                       self.collection)
+        check_subjects(layout, self.labels(args.subjects.sub), self.collection)
         return report
 
     def roasted_subjects(self, layout) -> set[str] | None:
@@ -437,29 +477,44 @@ class PrimeDataset(Dataset):
         if c.sample:
             print(f"  sample: {c.sample}")
         print(f"  license: {c.licence}")
-        print(f"  access: {c.access}" + (f" ({c.password})"
-                                         if c.encrypted else ""))
+        print(
+            f"  access: {c.access}"
+            + (f" ({c.password})" if c.encrypted else "")
+        )
         if c.encrypted:
-            source = Path(layout.source) if layout is not None else \
-                Path("sourcedata")
+            source = (
+                Path(layout.source)
+                if layout is not None
+                else Path("sourcedata")
+            )
             for name in c.archives:
                 print(f"  decrypt: {c.decrypt_command(name, source)}")
-            print("  contents: never seen (the archive is encrypted): "
-                  "keys from the table of collections of the PRIME-DE "
-                  "page, unverified")
+            print(
+                "  contents: never seen (the archive is encrypted): "
+                "keys from the table of collections of the PRIME-DE "
+                "page, unverified"
+            )
         if c.kind != "raw":
-            print(f"  kind: {c.kind} (derivatives/{c.afni_name}/: AFNI "
-                  f"datasets converted to NIfTI)")
+            print(
+                f"  kind: {c.kind} (derivatives/{c.afni_name}/: AFNI "
+                f"datasets converted to NIfTI)"
+            )
         print(f"  archives: {c.archive_summary()}")
         if c.derivatives:
-            print(f"  derivatives (--keys {DERIVATIVES}): "
-                  + ", ".join(d.output for d in c.derivatives))
+            print(
+                f"  derivatives (--keys {DERIVATIVES}): "
+                + ", ".join(d.output for d in c.derivatives)
+            )
         pages = ", ".join(p.url for p in c.phenotypes)
-        print("  participants: " + (
-            "the archive's own table" + (f" (else {pages})" if pages
-                                         else "")
-            if c.participants == "archive"
-            else pages or f"curated table of {describe(c.data_package)}"))
+        print(
+            "  participants: "
+            + (
+                "the archive's own table"
+                + (f" (else {pages})" if pages else "")
+                if c.participants == "archive"
+                else pages or f"curated table of {describe(c.data_package)}"
+            )
+        )
         print(f"  INDI page: {c.url}")
 
 

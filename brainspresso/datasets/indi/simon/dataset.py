@@ -4,6 +4,7 @@ SIMON (single individual, many sessions): `bx simon`.
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
+
 from __future__ import annotations
 
 from brainspresso.datasets.indi.dataset import project_dataset
@@ -14,8 +15,10 @@ class SIMON(Project):
     name = "simon"
     folder = "SIMON"
     category = "retro"
-    title = "Single Individual volunteer for Multiple Observations " \
-            "across Networks (SIMON)"
+    title = (
+        "Single Individual volunteer for Multiple Observations "
+        "across Networks (SIMON)"
+    )
     help = """
 SIMON: one healthy individual scanned in ~70 sessions at many sites
 
@@ -26,8 +29,12 @@ SIMON: one healthy individual scanned in ~70 sessions at many sites
     license = "CC BY-SA 4.0"
     sites = (
         Site("", "INDI/SIMON/rawdata"),
-        Site("", "INDI/SIMON/derivatives", target="derivatives/niak",
-             derivative=True),
+        Site(
+            "",
+            "INDI/SIMON/derivatives",
+            target="derivatives/niak",
+            derivative=True,
+        ),
     )
 
 

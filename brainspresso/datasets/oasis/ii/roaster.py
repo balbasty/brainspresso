@@ -35,6 +35,7 @@ member folders (`OAS2_<sub>_MR<n>` is `ses-<n>`). The participants and
 sessions tables are written complete to `.brainspresso/orig/` and
 trimmed to the subjects and sessions on disk.
 """
+
 import re
 from logging import WARNING, getLogger
 from pathlib import Path
@@ -72,7 +73,7 @@ lg = getLogger(__name__)
 TEMPLATES = Path(__file__).parent / "templates"
 XLSX = "oasis_longitudinal_demographics.xlsx"
 SIDECAR = "T1w.json"
-WIDTH = 4               # subject labels: `sub-0001`
+WIDTH = 4  # subject labels: `sub-0001`
 
 #: Keys of the roast
 ROAST_KEYS = ("raw", "meta")
@@ -108,8 +109,10 @@ def check_parts(parts) -> None:
     """
     wrong = sorted(set(parts) - set(PARTS))
     if wrong:
-        raise UsageError(f"--parts: no part {', '.join(map(str, wrong))} "
-                         f"(parts are 1 and 2)")
+        raise UsageError(
+            f"--parts: no part {', '.join(map(str, wrong))} "
+            f"(parts are 1 and 2)"
+        )
 
 
 def part_path(ctx: RoastContext, part: int) -> Path:
@@ -151,26 +154,38 @@ def roast_oasis2(ctx: RoastContext) -> Iterator:
     if not ctx.wants("raw"):
         return
     named = ctx.options.get("parts")
-    found = {}              # {path: part}
+    found = {}  # {path: part}
     for part in PARTS:
         if named is not None and part not in named:
             continue
         path = part_path(ctx, part)
         if not path.exists():
             if skipped_by_harvest(ctx, path.name):
-                lg.info(f"{path.name}: not harvested (its index holds "
-                        f"no selected subject)")
+                lg.info(
+                    f"{path.name}: not harvested (its index holds "
+                    f"no selected subject)"
+                )
                 continue
             yield from missing_input(
-                f"{path.name} not found", name=path.name, tag="parts",
-                required=named is not None, level=WARNING, logger=lg)
+                f"{path.name} not found",
+                name=path.name,
+                tag="parts",
+                required=named is not None,
+                level=WARNING,
+                logger=lg,
+            )
             continue
         found[path] = part
     config = template_config(ctx.resource, [SIDECAR])
     yield from archive_shards(
-        ctx, found, roast_part, tag="parts", keys=("raw",),
+        ctx,
+        found,
+        roast_part,
+        tag="parts",
+        keys=("raw",),
         id=lambda path: f"roast/parts/part{found[path]}",
-        config=lambda path: config)
+        config=lambda path: config,
+    )
 
 
 def raw_scan(name: str) -> tuple[str, int, int, str] | None:
@@ -191,7 +206,8 @@ def raw_scan(name: str) -> tuple[str, int, int, str] | None:
         Subject label, session, run and stem (member without `.img`)
     """
     match = re.fullmatch(
-        r"((?:.+/)?OAS2_(\d+)_MR(\d+)/RAW/mpr-(\d+)\.nifti)\.img", name)
+        r"((?:.+/)?OAS2_(\d+)_MR(\d+)/RAW/mpr-(\d+)\.nifti)\.img", name
+    )
     if not match:
         return None
     stem, sub, ses, run = match.groups()
@@ -201,6 +217,7 @@ def raw_scan(name: str) -> tuple[str, int, int, str] | None:
 # ----------------------------------------------------------------------
 #   Parts
 # ----------------------------------------------------------------------
+
 
 def roast_part(ctx: RoastContext, path: Path) -> Iterator[Action]:
     """
@@ -230,25 +247,38 @@ def roast_part(ctx: RoastContext, path: Path) -> Iterator[Action]:
             members = tar.index()
             found = list(filter(None, map(raw_scan, members)))
             if not found:
-                yield Fail(f"{path.name}: no scan found (members "
-                           f"`OAS2_<sub>_MR<n>/RAW/mpr-<run>.nifti.img`)",
-                           name=path.name, tag="parts")
+                yield Fail(
+                    f"{path.name}: no scan found (members "
+                    f"`OAS2_<sub>_MR<n>/RAW/mpr-<run>.nifti.img`)",
+                    name=path.name,
+                    tag="parts",
+                )
                 return
-            actions = []            # [(members, action)]
+            actions = []  # [(members, action)]
             sessions = ctx.selection.base.ses
             for scan in found:
                 if ctx.keeps_subject(scan[0]) and (
-                        not sessions or str(scan[1]) in sessions):
-                    actions += scan_actions(ctx, tar.archive, path, *scan,
-                                            members=members)
+                    not sessions or str(scan[1]) in sessions
+                ):
+                    actions += scan_actions(
+                        ctx, tar.archive, path, *scan, members=members
+                    )
             yield from archives.in_order(actions)
     except archives.ArchiveError as e:
         yield e.fail(tag="parts")
 
 
-def scan_actions(ctx: RoastContext, archive: TarArchive, path: Path,
-                 sub: str, ses: int, run: int, stem: str, *,
-                 members: dict) -> list:
+def scan_actions(
+    ctx: RoastContext,
+    archive: TarArchive,
+    path: Path,
+    sub: str,
+    ses: int,
+    run: int,
+    stem: str,
+    *,
+    members: dict,
+) -> list:
     """
     Return the actions of a raw scan.
 
@@ -277,20 +307,39 @@ def scan_actions(ctx: RoastContext, archive: TarArchive, path: Path,
     anat = ctx.layout.raw / f"sub-{sub}" / f"ses-{ses}" / "anat"
     dst = anat / f"sub-{sub}_ses-{ses}_run-{run}_T1w"
     out = []
-    out += [([], action) for action in
-            copy_sidecar(ctx, SIDECAR, f"{dst}.json", tag="raw")]
+    out += [
+        ([], action)
+        for action in copy_sidecar(ctx, SIDECAR, f"{dst}.json", tag="raw")
+    ]
     names = [f"{stem}{ext}" for ext in (".hdr", ".img")]
     missing = [m for m in names if m not in members]
     if missing:
         if ctx.accepts("data"):
-            out.append(([], Fail(f"{', '.join(missing)} not found in "
-                                 f"{path.name}", name=f"{dst.name}.nii.gz",
-                                 tag="raw")))
+            out.append(
+                (
+                    [],
+                    Fail(
+                        f"{', '.join(missing)} not found in {path.name}",
+                        name=f"{dst.name}.nii.gz",
+                        tag="raw",
+                    ),
+                )
+            )
         return out
     infos = sorted((members[m] for m in names), key=lambda m: m.offset)
-    out.append((infos, analyze_action(
-        archive, path, [m.name for m in infos], f"{dst}.nii.gz",
-        affine=AFFINE_RAW, tag="raw")))
+    out.append(
+        (
+            infos,
+            analyze_action(
+                archive,
+                path,
+                [m.name for m in infos],
+                f"{dst}.nii.gz",
+                affine=AFFINE_RAW,
+                tag="raw",
+            ),
+        )
+    )
     return out
 
 
@@ -300,8 +349,21 @@ def scan_actions(ctx: RoastContext, archive: TarArchive, path: Path,
 
 #: Columns of the spreadsheet (in this order)
 XLSX_HEADER = [
-    "Subject ID", "MRI ID", "Group", "Visit", "MR Delay", "M/F", "Hand",
-    "Age", "EDUC", "SES", "MMSE", "CDR", "eTIV", "nWBV", "ASF",
+    "Subject ID",
+    "MRI ID",
+    "Group",
+    "Visit",
+    "MR Delay",
+    "M/F",
+    "Hand",
+    "Age",
+    "EDUC",
+    "SES",
+    "MMSE",
+    "CDR",
+    "eTIV",
+    "nWBV",
+    "ASF",
 ]
 
 PARTICIPANTS_HEADER = [
@@ -350,15 +412,26 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
         in `.brainspresso/orig/`)
     """
     raw = ctx.layout.raw
-    yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                    "participants.json", "sessions.json"])
+    yield from copy_templates(
+        ctx,
+        [
+            "README",
+            "dataset_description.json",
+            "participants.json",
+            "sessions.json",
+        ],
+    )
     xlsx = ctx.source / XLSX
     if not xlsx.exists():
-        yield Fail(f"sourcedata/{XLSX} not found: harvest with --keys meta",
-                   name="participants.tsv", tag="meta")
+        yield Fail(
+            f"sourcedata/{XLSX} not found: harvest with --keys meta",
+            name="participants.tsv",
+            tag="meta",
+        )
         return
-    found, error = attempt(read_demographics, xlsx,
-                           fail_name="participants.tsv", fail_tag="meta")
+    found, error = attempt(
+        read_demographics, xlsx, fail_name="participants.tsv", fail_tag="meta"
+    )
     if error:
         yield error
         return
@@ -406,12 +479,27 @@ def read_demographics(path_xlsx: Path) -> tuple[list, dict[str, list]]:
         raise TableError(f"{sheet.name}: empty sheet")
     index = sheet.locate(XLSX_HEADER)
 
-    found = {}          # {sub: {ses: (visit, row)}}
+    found = {}  # {sub: {ses: (visit, row)}}
     for nrow, row in sheet.rows:
-        (sid, mri, group, visit, delay, sex, hand, age, educ, socio, mmse,
-         cdr, etiv, nwbv, asf) = (sheet.cell(row, i, None) for i in index)
+        (
+            sid,
+            mri,
+            group,
+            visit,
+            delay,
+            sex,
+            hand,
+            age,
+            educ,
+            socio,
+            mmse,
+            cdr,
+            etiv,
+            nwbv,
+            asf,
+        ) = (sheet.cell(row, i, None) for i in index)
         if not str(sid or "").strip():
-            continue                    # formatted row
+            continue  # formatted row
         match = re.fullmatch(r"OAS2_(\d+)", str(sid).strip())
         if not match:
             lg.warning(f"{XLSX}, row {nrow}: subject ID {sid!r} (skipped)")
@@ -420,48 +508,78 @@ def read_demographics(path_xlsx: Path) -> tuple[list, dict[str, list]]:
         visit = integer(visit)
         match = re.fullmatch(r"OAS2_(\d+)_MR(\d+)", str(mri or "").strip())
         if match and int(match[1]) != int(sub):
-            lg.warning(f"{XLSX}, row {nrow}: MRI ID {mri!r} is not of "
-                       f"subject {sid!r} (skipped)")
+            lg.warning(
+                f"{XLSX}, row {nrow}: MRI ID {mri!r} is not of "
+                f"subject {sid!r} (skipped)"
+            )
             continue
         if match:
             ses = int(match[2])
         elif visit is not None:
             ses = visit
-            lg.warning(f"{XLSX}, row {nrow}: MRI ID {mri!r}: session from "
-                       f"the visit (ses-{ses})")
+            lg.warning(
+                f"{XLSX}, row {nrow}: MRI ID {mri!r}: session from "
+                f"the visit (ses-{ses})"
+            )
         else:
-            lg.warning(f"{XLSX}, row {nrow}: no session in MRI ID "
-                       f"{mri!r} or visit {sheet.cell(row, index[3], None)!r} "
-                       f"(skipped)")
+            lg.warning(
+                f"{XLSX}, row {nrow}: no session in MRI ID "
+                f"{mri!r} or visit {sheet.cell(row, index[3], None)!r} "
+                f"(skipped)"
+            )
             continue
         if ses in found.get(sub, {}):
-            lg.warning(f"{XLSX}, row {nrow}: sub-{sub} ses-{ses} is listed "
-                       f"twice (skipped)")
+            lg.warning(
+                f"{XLSX}, row {nrow}: sub-{sub} ses-{ses} is listed "
+                f"twice (skipped)"
+            )
             continue
         group = str(group or "").strip()
         pathology = PATHOLOGY_MAP.get(group.lower(), "n/a")
         if group and pathology == "n/a":
             lg.warning(f"{XLSX}, row {nrow}: unknown group {group!r} (n/a)")
-        found.setdefault(sub, {})[ses] = (visit, [
-            [sex, hand, age],
-            [visit, delay, pathology, age, educ, socio, mmse, cdr, etiv,
-             nwbv, asf]])
+        found.setdefault(sub, {})[ses] = (
+            visit,
+            [
+                [sex, hand, age],
+                [
+                    visit,
+                    delay,
+                    pathology,
+                    age,
+                    educ,
+                    socio,
+                    mmse,
+                    cdr,
+                    etiv,
+                    nwbv,
+                    asf,
+                ],
+            ],
+        )
 
     participants = [PARTICIPANTS_HEADER]
     sessions = {}
     for sub, rows in sorted(found.items()):
-        first = min(rows, key=lambda ses: (
-            rows[ses][0] if rows[ses][0] is not None else ses, ses))
+        first = min(
+            rows,
+            key=lambda ses: (
+                rows[ses][0] if rows[ses][0] is not None else ses,
+                ses,
+            ),
+        )
         participants.append([f"sub-{sub}", *map(clean, rows[first][1][0])])
         sessions[sub] = [SESSIONS_HEADER] + [
             [f"ses-{ses}", *map(clean, values[1])]
-            for ses, (_, values) in sorted(rows.items())]
+            for ses, (_, values) in sorted(rows.items())
+        ]
     return participants, sessions
 
 
 # ----------------------------------------------------------------------
 #   Python API
 # ----------------------------------------------------------------------
+
 
 def part_options(keys, parts=None) -> dict | None:
     """
@@ -493,10 +611,15 @@ def part_options(keys, parts=None) -> dict | None:
 #: Roast `<root>` (the `OASIS-2` folder): `roast(root, keys=..., sub=...,
 #: parts=...)`
 roast = python_api(
-    roast_oasis2, KEYS, folder="OASIS-2", width=WIDTH,
-    options=part_options, options_doc=doc_entry(
+    roast_oasis2,
+    KEYS,
+    folder="OASIS-2",
+    width=WIDTH,
+    options=part_options,
+    options_doc=doc_entry(
         "parts : list[int]",
         "Only these parts, 1 or 2 (default: all; a part named here that is "
         "not in `sourcedata/` is an error, other missing parts are "
-        "skipped). A part that is not 1 or 2 raises `UsageError`"),
+        "skipped). A part that is not 1 or 2 raises `UsageError`",
+    ),
 )

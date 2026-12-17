@@ -35,18 +35,22 @@ RAW = {
     "sub-002/anat/sub-002_T1w.json": "{}",
     "sub-003/anat/sub-003_T1w.nii.gz": "x",
 }
-DERIVATIVES = {"fs": {
-    "dataset_description.json": "{}",
-    "sourcedata/sub-001/mri/aseg.mgz": "x",
-    "sub-001/anat/sub-001_dseg.nii.gz": "x",
-    "sub-002/anat/sub-002_dseg.nii.gz": "x",
-}}
+DERIVATIVES = {
+    "fs": {
+        "dataset_description.json": "{}",
+        "sourcedata/sub-001/mri/aseg.mgz": "x",
+        "sub-001/anat/sub-001_dseg.nii.gz": "x",
+        "sub-002/anat/sub-002_dseg.nii.gz": "x",
+    }
+}
 
 
 def roasted_files(layout: Layout) -> dict:
     """Files of the roasted dataset, relative to the dataset folder"""
+
     def rel(path):
         return path.relative_to(layout.root).as_posix()
+
     out = {rel(layout.source / k): v for k, v in SOURCE.items()}
     out.update({rel(layout.raw / k): v for k, v in RAW.items()})
     for name, content in DERIVATIVES.items():
@@ -58,24 +62,19 @@ def roasted_files(layout: Layout) -> dict:
 # Layout of a BIDS dataset harvested as is (e.g. OpenNeuro)
 HARVESTED = {
     "dataset_description.json": "{}",
-    "participants.tsv": (
-        "participant_id\tage\n"
-        "sub-01\t30\n"
-        "sub-02\t40\n"
-    ),
+    "participants.tsv": ("participant_id\tage\nsub-01\t30\nsub-02\t40\n"),
     ".brainspresso/orig/participants.tsv": (
-        "participant_id\tage\n"
-        "sub-01\t30\n"
-        "sub-02\t40\n"
-        "sub-03\t50\n"
+        "participant_id\tage\nsub-01\t30\nsub-02\t40\nsub-03\t50\n"
     ),
-    ".brainspresso/manifest.json": json.dumps({
-        "runs": [{"source": "openneuro"}],
-        "files": {
-            "sub-01/anat/sub-01_T1w.nii.gz": {"url": "a"},
-            "sub-02/anat/sub-02_T1w.nii.gz": {"url": "b"},
-        },
-    }),
+    ".brainspresso/manifest.json": json.dumps(
+        {
+            "runs": [{"source": "openneuro"}],
+            "files": {
+                "sub-01/anat/sub-01_T1w.nii.gz": {"url": "a"},
+                "sub-02/anat/sub-02_T1w.nii.gz": {"url": "b"},
+            },
+        }
+    ),
     "sub-01/sub-01_scans.tsv": (
         "filename\tacq_time\n"
         "anat/sub-01_T1w.nii.gz\tn/a\n"
@@ -97,8 +96,7 @@ def make(root: Path, layout: dict) -> Path:
 
 def files(root: Path) -> set[str]:
     return {
-        p.relative_to(root).as_posix()
-        for p in root.rglob("*") if p.is_file()
+        p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
     }
 
 
@@ -136,9 +134,7 @@ def test_sourcedata(roasted):
     assert not (roasted / "sourcedata").exists()
     # BIDS data and nested source data untouched
     tree = roasted_tree(roasted)
-    assert set(tree) - left == {
-        f for f in tree if f.startswith("sourcedata/")
-    }
+    assert set(tree) - left == {f for f in tree if f.startswith("sourcedata/")}
 
 
 def test_sourcedata_keep_and_nested(roasted):
@@ -200,13 +196,16 @@ def test_exclude_subs(roasted):
     assert "derivatives/fs/sub-002/anat/sub-002_dseg.nii.gz" in left
     # participants.tsv lives in the raw dataset
     assert participants(roasted / raw(roasted, "participants.tsv")) == [
-        "sub-001", "sub-003"
+        "sub-001",
+        "sub-003",
     ]
 
 
 def test_filters_and_sourcedata(roasted):
     compost(
-        roasted, selection=Selection(sub=["001"]), sourcedata=True,
+        roasted,
+        selection=Selection(sub=["001"]),
+        sourcedata=True,
         yes=True,
     )
     left = files(roasted)
@@ -241,7 +240,8 @@ def test_where_derivatives(roasted):
     # nested source data is not a subject folder: untouched
     assert "derivatives/fs/sourcedata/sub-001/mri/aseg.mgz" in left
     assert participants(roasted / raw(roasted, "participants.tsv")) == [
-        "sub-002", "sub-003"
+        "sub-002",
+        "sub-003",
     ]
 
 
@@ -282,8 +282,17 @@ def test_cli(tmp_path, capsys, kind):
     tree = roasted_files(make_layout(kind, roasted))
     make(roasted, tree)
     try:
-        app(["ixi", "compost", str(tmp_path), "--dry-run",
-             "--exclude-sub", "001", "002"])
+        app(
+            [
+                "ixi",
+                "compost",
+                str(tmp_path),
+                "--dry-run",
+                "--exclude-sub",
+                "001",
+                "002",
+            ]
+        )
     except SystemExit as e:
         assert not e.code
     out = capsys.readouterr().out

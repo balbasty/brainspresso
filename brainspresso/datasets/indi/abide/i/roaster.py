@@ -53,6 +53,7 @@ reached; an XNAT subject (one small archive per scan) is one shard. The
 sidecar templates that a shard may use (paths, hashes) are its
 `Shard.config`. A corrupt archive fails its shard only.
 """  # noqa: E501
+
 from __future__ import annotations
 
 import re
@@ -104,7 +105,7 @@ lg = getLogger(__name__)
 __all__ = ["KEYS", "ROASTERS", "roast", "roast_nitrc", "roast_xnat"]
 
 FS_NAME = "abide-freesurfer"
-FS_VERSION = (5, 1)             # FreeSurfer of the ABIDE-I outputs
+FS_VERSION = (5, 1)  # FreeSurfer of the ABIDE-I outputs
 #: FreeSurfer trees of the bucket (`sourcedata/<FS_TREES>/<label>/`)
 FS_TREES = "freesurfer-5.1"
 PHENOTYPES_XNAT = "Phenotypic_V1_0b.csv"
@@ -155,6 +156,7 @@ MULTIRUN_SITES = ("OHSU",)
 #   Options of the roasters
 # ----------------------------------------------------------------------
 
+
 def roast_options(keys) -> dict:
     """
     Return the options of the roasters (`RoastContext.options`).
@@ -178,8 +180,10 @@ def roast_options(keys) -> dict:
 #   Shared: metadata, scans, sidecars
 # ----------------------------------------------------------------------
 
-def roast_meta(ctx: RoastContext, csvs: list[Path],
-               missing: str) -> Iterator[Action]:
+
+def roast_meta(
+    ctx: RoastContext, csvs: list[Path], missing: str
+) -> Iterator[Action]:
     """
     Write the dataset files, the participants and phenotype tables.
 
@@ -198,8 +202,7 @@ def roast_meta(ctx: RoastContext, csvs: list[Path],
         See `datasets.indi.abide.scans.roast_meta` (phenotype tables
         written directly)
     """
-    yield from scans.roast_meta(ctx, csvs, missing, PARTICIPANTS,
-                                PHENOTYPES)
+    yield from scans.roast_meta(ctx, csvs, missing, PARTICIPANTS, PHENOTYPES)
 
 
 def in_sites(site: str, sites: tuple[str, ...]) -> bool:
@@ -210,8 +213,9 @@ def in_sites(site: str, sites: tuple[str, ...]) -> bool:
         return False
 
 
-def scan_name(site: str, mod: str, number: int, runs: Collection[int] = ()
-              ) -> tuple[str, str, str, str] | None:
+def scan_name(
+    site: str, mod: str, number: int, runs: Collection[int] = ()
+) -> tuple[str, str, str, str] | None:
     """
     BIDS name of a scan.
 
@@ -262,14 +266,23 @@ def template_config(ctx: RoastContext, site: str) -> dict:
         `{"site": site, "templates": {name: [path, sha256] | None}}`: a
         changed template re-runs the shard
     """
-    return {"site": site, "templates": sidecars.template_config(
-        lambda name: site_template(site, name, ctx.resource),
-        TEMPLATE_NAMES)}
+    return {
+        "site": site,
+        "templates": sidecars.template_config(
+            lambda name: site_template(site, name, ctx.resource),
+            TEMPLATE_NAMES,
+        ),
+    }
 
 
 def scan_actions(
-    ctx: RoastContext, sub: str, site: str, scan: tuple, ext: str,
-    extract: Callable[[Path], Action], open_image: Callable,
+    ctx: RoastContext,
+    sub: str,
+    site: str,
+    scan: tuple,
+    ext: str,
+    extract: Callable[[Path], Action],
+    open_image: Callable,
     image_name: str,
 ) -> Iterator[Action]:
     """
@@ -303,9 +316,16 @@ def scan_actions(
     key, datatype, name, template = scan
     stem = ctx.layout.raw / f"sub-{sub}" / datatype / f"sub-{sub}_{name}"
     yield from scans.scan_actions(
-        ctx, stem, ext, key,
+        ctx,
+        stem,
+        ext,
+        key,
         lambda: site_template(site, template, ctx.resource),
-        extract, open_image, image_name, bold=template == "bold.json")
+        extract,
+        open_image,
+        image_name,
+        bold=template == "bold.json",
+    )
 
 
 def wants_raw(ctx: RoastContext) -> bool:
@@ -316,6 +336,7 @@ def wants_raw(ctx: RoastContext) -> bool:
 # ----------------------------------------------------------------------
 #   NITRC tarballs, bucket copy (sources `nitrc`, `s3`)
 # ----------------------------------------------------------------------
+
 
 def roast_nitrc(ctx: RoastContext) -> Iterator:
     """
@@ -332,41 +353,64 @@ def roast_nitrc(ctx: RoastContext) -> Iterator:
         Metadata actions, then one shard per tarball (or site folder of
         `RawData/`)
     """
-    csvs = sorted_paths(p for p in ctx.source.iterdir()
-                        if p.is_file() and p.name.startswith("phenotypic_")
-                        and p.name.endswith(".csv")) \
-        if ctx.source.is_dir() else []
+    csvs = (
+        sorted_paths(
+            p
+            for p in ctx.source.iterdir()
+            if p.is_file()
+            and p.name.startswith("phenotypic_")
+            and p.name.endswith(".csv")
+        )
+        if ctx.source.is_dir()
+        else []
+    )
     yield from roast_meta(ctx, csvs, "phenotypic_<SITE>.csv")
     if wants_raw(ctx):
         yield from nitrc_raw_shards(ctx)
     if wants_fs(ctx):
         # (the FreeSurfer of the bucket; an archive of NITRC-IR first.
         # The tarballs have none: nothing to convert is not an error)
-        subjects = {label: folders for label, folders
-                    in xnat_subjects(ctx).items()
-                    if ctx.selection.keeps_subject(label)}
+        subjects = {
+            label: folders
+            for label, folders in xnat_subjects(ctx).items()
+            if ctx.selection.keeps_subject(label)
+        }
         if freesurfer_trees(ctx) or any(
-                is_freesurfer(a) for folders in subjects.values()
-                for f in folders for a in f.glob("*.tar.gz")):
+            is_freesurfer(a)
+            for folders in subjects.values()
+            for f in folders
+            for a in f.glob("*.tar.gz")
+        ):
             yield from freesurfer_shards(ctx, subjects)
         else:
-            lg.info(f"no FreeSurfer (sourcedata/{FS_TREES}/, or archives "
-                    f"of NITRC-IR): FreeSurfer not converted")
+            lg.info(
+                f"no FreeSurfer (sourcedata/{FS_TREES}/, or archives "
+                f"of NITRC-IR): FreeSurfer not converted"
+            )
 
 
 def nitrc_raw_shards(ctx: RoastContext) -> Iterator:
     """Yield one shard per tarball (or site folder of `RawData/`)."""
-    found = {path: (name, inputs)
-             for name, path, inputs in nitrc_archives(ctx)}
+    found = {
+        path: (name, inputs) for name, path, inputs in nitrc_archives(ctx)
+    }
     if not found:
-        yield Fail("no NITRC tarball (<Site>.tgz) nor RawData/<Site>/ "
-                   "folder found", name="raw", tag="raw")
+        yield Fail(
+            "no NITRC tarball (<Site>.tgz) nor RawData/<Site>/ folder found",
+            name="raw",
+            tag="raw",
+        )
         return
     yield from archive_shards(
-        ctx, found, roast_archive, tag="raw", keys=RAW_KEYS,
+        ctx,
+        found,
+        roast_archive,
+        tag="raw",
+        keys=RAW_KEYS,
         id=lambda path: f"roast/raw/{found[path][0]}",
         inputs=lambda path: found[path][1],
-        config=lambda path: template_config(ctx, path.name.split(".")[0]))
+        config=lambda path: template_config(ctx, path.name.split(".")[0]),
+    )
 
 
 def nitrc_archives(ctx: RoastContext) -> list[tuple[str, Path, list]]:
@@ -386,14 +430,18 @@ def nitrc_archives(ctx: RoastContext) -> list[tuple[str, Path, list]]:
     """
     if not ctx.source.is_dir():
         return []
-    out = [(p.name, p, [p]) for p in sorted_paths(ctx.source.iterdir())
-           if p.is_file() and p.name.endswith((".tgz", ".tar.gz"))]
+    out = [
+        (p.name, p, [p])
+        for p in sorted_paths(ctx.source.iterdir())
+        if p.is_file() and p.name.endswith((".tgz", ".tar.gz"))
+    ]
     rawdata = ctx.source / RAWDATA
     if rawdata.is_dir():
         for folder in sorted_paths(rawdata.iterdir()):
             if folder.is_dir():
-                files = sorted_paths(p for p in folder.rglob("*")
-                                     if p.is_file())
+                files = sorted_paths(
+                    p for p in folder.rglob("*") if p.is_file()
+                )
                 out.append((f"{RAWDATA}/{folder.name}", folder, files))
     return out
 
@@ -463,12 +511,14 @@ def iter_members(path: Path, tar: archives.Reader | None) -> Iterator[tuple]:
     if tar is None:
         for file in sorted_paths(p for p in path.rglob("*") if p.is_file()):
             name = file.relative_to(path.parent).as_posix()
-            yield (name, partial(CopyBytes, file),
-                   partial(open, file, "rb"))
+            yield (name, partial(CopyBytes, file), partial(open, file, "rb"))
         return
     for member in tar:
-        yield (member.path, partial(ExtractMember, tar.archive, member.info),
-               member.open)
+        yield (
+            member.path,
+            partial(ExtractMember, tar.archive, member.info),
+            member.open,
+        )
 
 
 def rest_runs(path: Path) -> dict[str, set[int]]:
@@ -538,22 +588,33 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 kept = ctx.keeps_subject(sub)
                 scan = scan_name(site, mod, number, runs.get(sub, ()))
                 if scan is None:
-                    lg.warning(f"{path.name}: {name}: no BIDS name for "
-                               f"{mod}_{number}: skipped")
+                    lg.warning(
+                        f"{path.name}: {name}: no BIDS name for "
+                        f"{mod}_{number}: skipped"
+                    )
                     continue
                 key = scan[0]
                 if not (kept and ctx.wants(key)):
                     continue
                 if (sub, scan[2]) in seen:
-                    lg.warning(f"{path.name}: {name}: a second image of "
-                               f"sub-{sub}_{scan[2]}: skipped")
+                    lg.warning(
+                        f"{path.name}: {name}: a second image of "
+                        f"sub-{sub}_{scan[2]}: skipped"
+                    )
                     continue
                 seen.add((sub, scan[2]))
                 yield from scan_actions(
-                    ctx, sub, site, scan, ext,
-                    lambda dst, extract=extract, key=key:
-                        extract(dst, tag=key),
-                    open_image, PurePosixPath(name).name)
+                    ctx,
+                    sub,
+                    site,
+                    scan,
+                    ext,
+                    lambda dst, extract=extract, key=key: extract(
+                        dst, tag=key
+                    ),
+                    open_image,
+                    PurePosixPath(name).name,
+                )
     except archives.ArchiveError as e:
         yield e.fail(tag="raw")
 
@@ -567,13 +628,15 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
 SUBJECT_FOLDER = re.compile(r"(?P<site>.+?)[_-](?P<id>\d{5}|\d{7})")
 
 #: XNAT scan id (archive name): `anat`, `mprage`, `anat_2`, `rest`...
-SCAN_ID = re.compile(r"(?P<mod>anat|mprage|hires|anat_hires|rest)"
-                     r"(?:[_-]?(?P<n>\d+))?", re.IGNORECASE)
+SCAN_ID = re.compile(
+    r"(?P<mod>anat|mprage|hires|anat_hires|rest)"
+    r"(?:[_-]?(?P<n>\d+))?",
+    re.IGNORECASE,
+)
 
 #: Name of a FreeSurfer archive or assessor (`...freesurfer...`,
 #: `..._fs`, `...-fs`)
-FS_NAME_PATTERN = re.compile(r"freesurfer|(^|[-_.])fs($|[-_.])",
-                             re.IGNORECASE)
+FS_NAME_PATTERN = re.compile(r"freesurfer|(^|[-_.])fs($|[-_.])", re.IGNORECASE)
 
 
 def is_freesurfer(name: str | Path) -> bool:
@@ -595,7 +658,7 @@ def is_freesurfer(name: str | Path) -> bool:
     """
     name = Path(name).name
     if name.endswith(".tar.gz"):
-        name = name[:-len(".tar.gz")]
+        name = name[: -len(".tar.gz")]
     return bool(FS_NAME_PATTERN.search(name))
 
 
@@ -615,35 +678,45 @@ def roast_xnat(ctx: RoastContext) -> Iterator:
         per FreeSurfer archive, and the FreeSurfer lookup tables
     """
     csv = ctx.source / PHENOTYPES_XNAT
-    yield from roast_meta(ctx, [csv] if csv.is_file() else [],
-                          PHENOTYPES_XNAT)
+    yield from roast_meta(ctx, [csv] if csv.is_file() else [], PHENOTYPES_XNAT)
     raw, freesurfer = wants_raw(ctx), wants_fs(ctx)
     if not (raw or freesurfer):
         return
-    subjects = {label: folders for label, folders in xnat_subjects(ctx)
-                .items() if ctx.selection.keeps_subject(label)}
+    subjects = {
+        label: folders
+        for label, folders in xnat_subjects(ctx).items()
+        if ctx.selection.keeps_subject(label)
+    }
     if not subjects and not (freesurfer and freesurfer_trees(ctx)):
-        yield Fail("no NITRC-IR subject folder (<site>_<id>/*.tar.gz) "
-                   "found for the selected subjects", name="raw", tag="raw")
+        yield Fail(
+            "no NITRC-IR subject folder (<site>_<id>/*.tar.gz) "
+            "found for the selected subjects",
+            name="raw",
+            tag="raw",
+        )
         return
     if raw and subjects:
         ctx.progress(total=len(subjects), tag="subjects")
         for label, folders in subjects.items():
             yield Shard(
-                roast_xnat_subject, label, folders, tag="subjects",
-                advance="subjects", id=f"roast/subjects/sub-{label}",
+                roast_xnat_subject,
+                label,
+                folders,
+                tag="subjects",
+                advance="subjects",
+                id=f"roast/subjects/sub-{label}",
                 unit={"sub": label},
                 inputs=[a for f in folders for a in scan_archives(f)],
-                config=[template_config(ctx, folder_site(f))
-                        for f in folders],
+                config=[template_config(ctx, folder_site(f)) for f in folders],
                 scope=scope(keys=RAW_KEYS, sub=[label]),
             )
     if freesurfer:
         yield from freesurfer_shards(ctx, subjects)
 
 
-def freesurfer_shards(ctx: RoastContext,
-                      subjects: dict[str, list[Path]]) -> Iterator:
+def freesurfer_shards(
+    ctx: RoastContext, subjects: dict[str, list[Path]]
+) -> Iterator:
     """
     Yield the FreeSurfer work of the selected subjects.
 
@@ -664,41 +737,68 @@ def freesurfer_shards(ctx: RoastContext,
     """
     fs_archives = {}
     for label, folders in subjects.items():
-        found = [a for f in folders for a in sorted_paths(f.glob("*.tar.gz"))
-                 if is_freesurfer(a)]
+        found = [
+            a
+            for f in folders
+            for a in sorted_paths(f.glob("*.tar.gz"))
+            if is_freesurfer(a)
+        ]
         if len(found) > 1:
-            lg.warning(f"sub-{label}: {len(found)} FreeSurfer archives: "
-                       f"{found[0].name} converted, the others skipped")
+            lg.warning(
+                f"sub-{label}: {len(found)} FreeSurfer archives: "
+                f"{found[0].name} converted, the others skipped"
+            )
         if found:
             fs_archives[label] = found[0]
-    trees = {label: tree for label, tree in freesurfer_trees(ctx).items()
-             if label not in fs_archives}
+    trees = {
+        label: tree
+        for label, tree in freesurfer_trees(ctx).items()
+        if label not in fs_archives
+    }
     if not fs_archives and not trees:
-        message = ("no FreeSurfer archive found in the folders of the "
-                   "selected subjects, nor tree in "
-                   f"sourcedata/{FS_TREES}/")
+        message = (
+            "no FreeSurfer archive found in the folders of the "
+            "selected subjects, nor tree in "
+            f"sourcedata/{FS_TREES}/"
+        )
         yield from missing_input(
-            message, name=FS_NAME, tag="fs", logger=lg,
+            message,
+            name=FS_NAME,
+            tag="fs",
+            logger=lg,
             required=bool(ctx.options.get("fs_named")),
-            info=f"{message}: FreeSurfer not converted")
+            info=f"{message}: FreeSurfer not converted",
+        )
         return
     yield Shard(roast_freesurfer_tables, tag="fs")
     ctx.progress(total=len(fs_archives) + len(trees), tag="fs")
     for label in sorted({*fs_archives, *trees}):
         if label in fs_archives:
             archive = fs_archives[label]
-            yield Shard(roast_freesurfer, label, archive, tag="fs",
-                        advance="fs", id=f"roast/fs/sub-{label}",
-                        unit={"sub": label}, inputs=[archive],
-                        scope=scope(keys=FS_KEYS, sub=[label]))
+            yield Shard(
+                roast_freesurfer,
+                label,
+                archive,
+                tag="fs",
+                advance="fs",
+                id=f"roast/fs/sub-{label}",
+                unit={"sub": label},
+                inputs=[archive],
+                scope=scope(keys=FS_KEYS, sub=[label]),
+            )
         else:
             tree = trees[label]
-            yield Shard(roast_freesurfer_tree, label, tree, tag="fs",
-                        advance="fs", id=f"roast/fs/sub-{label}",
-                        unit={"sub": label},
-                        inputs=sorted_paths(p for p in tree.rglob("*")
-                                            if p.is_file()),
-                        scope=scope(keys=FS_KEYS, sub=[label]))
+            yield Shard(
+                roast_freesurfer_tree,
+                label,
+                tree,
+                tag="fs",
+                advance="fs",
+                id=f"roast/fs/sub-{label}",
+                unit={"sub": label},
+                inputs=sorted_paths(p for p in tree.rglob("*") if p.is_file()),
+                scope=scope(keys=FS_KEYS, sub=[label]),
+            )
 
 
 def freesurfer_trees(ctx: RoastContext) -> dict[str, Path]:
@@ -706,9 +806,13 @@ def freesurfer_trees(ctx: RoastContext) -> dict[str, Path]:
     folder = ctx.source / FS_TREES
     if not folder.is_dir():
         return {}
-    return {p.name: p for p in sorted_paths(folder.iterdir())
-            if p.is_dir() and p.name.isdigit()
-            and ctx.selection.keeps_subject(p.name)}
+    return {
+        p.name: p
+        for p in sorted_paths(folder.iterdir())
+        if p.is_dir()
+        and p.name.isdigit()
+        and ctx.selection.keeps_subject(p.name)
+    }
 
 
 def wants_fs(ctx: RoastContext) -> bool:
@@ -747,9 +851,11 @@ def xnat_subjects(ctx: RoastContext) -> dict[str, list[Path]]:
         except TemplateError:
             site = None
         if site is None:
-            lg.warning(f"{folder.name}/: not a NITRC-IR subject folder "
-                       f"(<site>[_<sample>]_<id>, an id of 5 or 7 "
-                       f"digits): skipped")
+            lg.warning(
+                f"{folder.name}/: not a NITRC-IR subject folder "
+                f"(<site>[_<sample>]_<id>, an id of 5 or 7 "
+                f"digits): skipped"
+            )
             continue
         out.setdefault(participant_label(match["id"]), []).append(folder)
     return dict(sorted(out.items()))
@@ -762,20 +868,24 @@ def folder_site(folder: Path) -> str:
 
 def scan_archives(folder: Path) -> list[Path]:
     """Return the archives of a subject folder but FreeSurfer outputs."""
-    return [a for a in sorted_paths(folder.glob("*.tar.gz"))
-            if not is_freesurfer(a)]
+    return [
+        a
+        for a in sorted_paths(folder.glob("*.tar.gz"))
+        if not is_freesurfer(a)
+    ]
 
 
 def xnat_runs(archives_: Iterable[Path]) -> set[int]:
     """Numbers of the resting-state scans among the archives."""
-    matches = (SCAN_ID.fullmatch(a.name[:-len(".tar.gz")])
-               for a in archives_)
-    return {int(m["n"] or 1) for m in matches
-            if m and m["mod"].lower() == "rest"}
+    matches = (SCAN_ID.fullmatch(a.name[: -len(".tar.gz")]) for a in archives_)
+    return {
+        int(m["n"] or 1) for m in matches if m and m["mod"].lower() == "rest"
+    }
 
 
-def xnat_scan(site: str, archive: Path,
-              runs: Collection[int] = ()) -> tuple | None:
+def xnat_scan(
+    site: str, archive: Path, runs: Collection[int] = ()
+) -> tuple | None:
     """
     BIDS name of the scan of an archive (`<scan id>.tar.gz`).
 
@@ -793,7 +903,7 @@ def xnat_scan(site: str, archive: Path,
     (key, datatype, name, template) | None
         See `scan_name`
     """
-    stem = archive.name[:-len(".tar.gz")]
+    stem = archive.name[: -len(".tar.gz")]
     match = SCAN_ID.fullmatch(stem)
     if not match:
         lg.debug(f"{archive}: not a scan (assessor): not converted")
@@ -802,15 +912,15 @@ def xnat_scan(site: str, archive: Path,
     number = int(match["n"] or 1)
     if mod in ("hires", "anat_hires"):
         mod, number = "anat", 2
-    scan = scan_name(site, "rest" if mod == "rest" else "anat", number,
-                     runs)
+    scan = scan_name(site, "rest" if mod == "rest" else "anat", number, runs)
     if scan is None:
         lg.warning(f"{archive}: no BIDS name for scan {stem!r}: skipped")
     return scan
 
 
-def roast_xnat_subject(ctx: RoastContext, sub: str,
-                       folders: list[Path]) -> Iterator[Action]:
+def roast_xnat_subject(
+    ctx: RoastContext, sub: str, folders: list[Path]
+) -> Iterator[Action]:
     """
     Convert the scan archives of one subject (a shard).
 
@@ -842,8 +952,9 @@ def roast_xnat_subject(ctx: RoastContext, sub: str,
             yield from roast_xnat_scan(ctx, sub, site, archive, scan)
 
 
-def roast_xnat_scan(ctx: RoastContext, sub: str, site: str, archive: Path,
-                    scan: tuple) -> Iterator[Action]:
+def roast_xnat_scan(
+    ctx: RoastContext, sub: str, site: str, archive: Path, scan: tuple
+) -> Iterator[Action]:
     """
     Convert the image of one scan archive.
 
@@ -869,33 +980,48 @@ def roast_xnat_scan(ctx: RoastContext, sub: str, site: str, archive: Path,
     found = None
     try:
         with archives.reading(
-                archive, opener=TarArchive,
-                label=f"{archive.parent.name}/{archive.name}") as tar:
+            archive,
+            opener=TarArchive,
+            label=f"{archive.parent.name}/{archive.name}",
+        ) as tar:
             for member in tar:
                 ext = image_ext(member.name)
                 if ext is None:
                     continue
                 if found is not None:
-                    lg.warning(f"{archive}: {member.name}: more than one "
-                               f"image ({found} converted): skipped")
+                    lg.warning(
+                        f"{archive}: {member.name}: more than one "
+                        f"image ({found} converted): skipped"
+                    )
                     continue
                 found = member.name
                 yield from scan_actions(
-                    ctx, sub, site, scan, ext,
+                    ctx,
+                    sub,
+                    site,
+                    scan,
+                    ext,
                     lambda dst, member=member: ExtractMember(
-                        tar.archive, member.info, dst, tag=scan[0]),
-                    member.open, PurePosixPath(member.name).name)
+                        tar.archive, member.info, dst, tag=scan[0]
+                    ),
+                    member.open,
+                    PurePosixPath(member.name).name,
+                )
     except archives.ArchiveError as e:
         yield e.fail(tag=scan[0])
         return
     if found is None:
-        yield Fail(f"{archive.parent.name}/{archive.name}: no NIfTI image",
-                   name=archive.name, tag=scan[0])
+        yield Fail(
+            f"{archive.parent.name}/{archive.name}: no NIfTI image",
+            name=archive.name,
+            tag=scan[0],
+        )
 
 
 # ----------------------------------------------------------------------
 #   FreeSurfer (keys `fs`, `fs-all`)
 # ----------------------------------------------------------------------
+
 
 def fs_source(ctx: RoastContext, sub: str) -> Path:
     """Unpacked FreeSurfer subject (`derivatives/<fs>/sourcedata/`)."""
@@ -917,8 +1043,9 @@ def roast_freesurfer_tables(ctx: RoastContext) -> Iterator[Action]:
         The description of the derivative, then one table per atlas
     """
     drv = ctx.layout.derivative(FS_NAME)
-    yield WriteJSON(freesurfer_description(drv), drv.description,
-                    tag="derivatives")
+    yield WriteJSON(
+        freesurfer_description(drv), drv.description, tag="derivatives"
+    )
     yield from fs.bidsify_toplevel(drv.root, FS_VERSION)
 
 
@@ -927,24 +1054,28 @@ def freesurfer_description(drv) -> dict:
     desc = drv.dataset_description()
     desc["Name"] = "ABIDE-I - FreeSurfer"
     desc["License"] = "CC BY-NC-SA"
-    desc["GeneratedBy"] = [{
-        "Name": "FreeSurfer",
-        "Version": ".".join(map(str, FS_VERSION)),
-        "Description": "FreeSurfer outputs distributed with the dataset "
-                       "(NITRC-IR assessors; the same run on "
-                       "s3://fcp-indi/data/Projects/ABIDE/Outputs/"
-                       "freesurfer/5.1 for the subjects that NITRC-IR "
-                       "lacks).",
-    }, {
-        "Name": "brainspresso",
-        "Description": "Conversion of the ABIDE-I archives to BIDS.",
-        "CodeURL": "https://github.com/brainspresso/brainspresso",
-    }]
+    desc["GeneratedBy"] = [
+        {
+            "Name": "FreeSurfer",
+            "Version": ".".join(map(str, FS_VERSION)),
+            "Description": "FreeSurfer outputs distributed with the dataset "
+            "(NITRC-IR assessors; the same run on "
+            "s3://fcp-indi/data/Projects/ABIDE/Outputs/"
+            "freesurfer/5.1 for the subjects that NITRC-IR "
+            "lacks).",
+        },
+        {
+            "Name": "brainspresso",
+            "Description": "Conversion of the ABIDE-I archives to BIDS.",
+            "CodeURL": "https://github.com/brainspresso/brainspresso",
+        },
+    ]
     return desc
 
 
-def roast_freesurfer(ctx: RoastContext, sub: str,
-                     archive: Path) -> Iterator[Action]:
+def roast_freesurfer(
+    ctx: RoastContext, sub: str, archive: Path
+) -> Iterator[Action]:
     """
     Unpack a FreeSurfer subject, then convert it (a shard).
 
@@ -970,16 +1101,21 @@ def roast_freesurfer(ctx: RoastContext, sub: str,
     # (the tree is in a zip of the assessor, `.../fs/files/fs.zip`, whose
     # root, `fs/`, does not name the subject)
     yield from tree_actions(
-        ctx, archive, fs_source(ctx, sub),
+        ctx,
+        archive,
+        fs_source(ctx, sub),
         ctx.layout.derivative(FS_NAME).root / f"sub-{sub}",
         [f"bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz"],
         relpath=FreeSurferTree(label).relpath,
-        everything=ctx.wants("fs-all"), label=label,
-        opener=NestedZipArchive)
+        everything=ctx.wants("fs-all"),
+        label=label,
+        opener=NestedZipArchive,
+    )
 
 
-def roast_freesurfer_tree(ctx: RoastContext, sub: str,
-                          tree: Path) -> Iterator[Action]:
+def roast_freesurfer_tree(
+    ctx: RoastContext, sub: str, tree: Path
+) -> Iterator[Action]:
     """
     Convert a FreeSurfer tree of the bucket (a shard).
 
@@ -998,9 +1134,11 @@ def roast_freesurfer_tree(ctx: RoastContext, sub: str,
         The converted files
     """
     for action in fs.bidsify(
-            tree, ctx.layout.derivative(FS_NAME).root / f"sub-{sub}",
-            [f"bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz"],
-            json=ctx.json):
+        tree,
+        ctx.layout.derivative(FS_NAME).root / f"sub-{sub}",
+        [f"bids:raw:sub-{sub}/anat/sub-{sub}_T1w.nii.gz"],
+        json=ctx.json,
+    ):
         action.tag = "fs"
         yield action
 
@@ -1020,10 +1158,15 @@ ROASTERS: dict[str, Callable] = {
 #: Roast `<root>` (the `ABIDE-1` folder): `roast(root, source=...,
 #: keys=..., sub=...)`
 roast = python_api(
-    ROASTERS, KEYS, folder="ABIDE-1", width=WIDTH,
-    example=51456, spec=ROAST_SPEC, default_source="s3",
+    ROASTERS,
+    KEYS,
+    folder="ABIDE-1",
+    width=WIDTH,
+    example=51456,
+    spec=ROAST_SPEC,
+    default_source="s3",
     options=roast_options,
     keys_doc="`fs-all` is not selected by default (`ROAST_SPEC`); a "
-             "missing FreeSurfer archive is an error only when they name "
-             "`fs`, `fs-all` or a group above them",
+    "missing FreeSurfer archive is an error only when they name "
+    "`fs`, `fs-all` or a group above them",
 )

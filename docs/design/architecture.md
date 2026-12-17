@@ -1658,39 +1658,39 @@ package now has a `dataset.py`).
 
 ```python
 class Dataset:
-    name: str                     # CLI command ("ixi", "nki-rs")
-    folder: str                   # <root>/<folder>; may use arguments
-                                  #   ("OpenNeuro/{dataset}")
+    name: str  # CLI command ("ixi", "nki-rs")
+    folder: str  # <root>/<folder>; may use arguments
+    #   ("OpenNeuro/{dataset}")
     title: str = ""
-    help: str = ""                # markdown; first line = catalog summary
-    keys: KeySpec | None = None   # tree, choices, default, off of --keys
-    subject_width: int | None = None   # None: labels verbatim (strip
-                                  #   `sub-`); int: numbers, ranges, width
-    has_sessions: bool = False    # SessionOptions in harvest/roast
-    site_names: tuple[str, ...] = ()   # SiteOptions; names in the help
-    layouts: tuple[str, ...] = ("study", "flat")   # multi-site: ALL_LAYOUTS
-    default_layout: str | None = None   # layout of a new dataset without
-                                  #   --layout (None: DEFAULT_LAYOUT)
-    help_group: str = "Origins"   # panel of `bx --help` (catalog.GROUPS)
+    help: str = ""  # markdown; first line = catalog summary
+    keys: KeySpec | None = None  # tree, choices, default, off of --keys
+    subject_width: int | None = None  # None: labels verbatim (strip
+    #   `sub-`); int: numbers, ranges, width
+    has_sessions: bool = False  # SessionOptions in harvest/roast
+    site_names: tuple[str, ...] = ()  # SiteOptions; names in the help
+    layouts: tuple[str, ...] = ("study", "flat")  # multi-site: ALL_LAYOUTS
+    default_layout: str | None = None  # layout of a new dataset without
+    #   --layout (None: DEFAULT_LAYOUT)
+    help_group: str = "Origins"  # panel of `bx --help` (catalog.GROUPS)
     template_dir: Path | None = None
-    defaults: Mapping[str, Sequence[str]] = {}     # per-key sources (§4)
-    roaster: Roaster | None = None   # when no source has one (staticmethod)
+    defaults: Mapping[str, Sequence[str]] = {}  # per-key sources (§4)
+    roaster: Roaster | None = None  # when no source has one (staticmethod)
     credentials: Literal["login", "token"] | None = None
     harvest_jobs: int | None = None  # default of harvest --jobs
-    harvest_subjects: bool = True    # harvest takes --sub (sources prune)
-    has_sites: bool = False          # --site without a list of names
-    hosted: bool = False             # hosted as BIDS: filter groups
-    folder_choices: tuple[str, ...] = ()   # --folders (hosted)
-    download: Mapping[str, Any] = {} # fixed DownloadOptions (on_error...)
+    harvest_subjects: bool = True  # harvest takes --sub (sources prune)
+    has_sites: bool = False  # --site without a list of names
+    hosted: bool = False  # hosted as BIDS: filter groups
+    folder_choices: tuple[str, ...] = ()  # --folders (hosted)
+    download: Mapping[str, Any] = {}  # fixed DownloadOptions (on_error...)
     option_defaults: Mapping[str, Mapping[str, Any]] = {}
-                                  # {command: {field: default}}
-    panels: Mapping[str, tuple[str, float]] = {}   # help panel of a
-                                  #   standard group (OpenNeuro: token)
-    requires: Mapping[str, tuple[str, ...]] = {}   # {"roast": ("xlrd",)}
-    extra: str | None = None      # pip extra that installs `requires`
+    # {command: {field: default}}
+    panels: Mapping[str, tuple[str, float]] = {}  # help panel of a
+    #   standard group (OpenNeuro: token)
+    requires: Mapping[str, tuple[str, ...]] = {}  # {"roast": ("xlrd",)}
+    extra: str | None = None  # pip extra that installs `requires`
     commands: tuple[str, ...] = ("harvest", "roast", "compost", "info")
-    arguments: tuple[Argument, ...] = ()   # leading positionals of every
-                                  #   command (OpenNeuro: accession)
+    arguments: tuple[Argument, ...] = ()  # leading positionals of every
+    #   command (OpenNeuro: accession)
 ```
 
 `roast` is dropped from the default `commands` when neither a source nor

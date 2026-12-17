@@ -17,6 +17,7 @@ Authentication hooks of the downloads (`Downloader(auth=...)`) are
 asynchronous and picklable: `NitrcAuth` (NITRC website login) and
 `XnatAuth` (XNAT `JSESSION`, e.g. NITRC-IR).
 """
+
 from __future__ import annotations
 
 import getpass
@@ -30,8 +31,13 @@ import aiohttp
 lg = getLogger(__name__)
 
 __all__ = [
-    "CredentialsError", "get_secret", "get_credentials", "nitrc_credentials",
-    "NitrcAuth", "XnatAuth", "NITRC_LOGIN",
+    "CredentialsError",
+    "get_secret",
+    "get_credentials",
+    "nitrc_credentials",
+    "NitrcAuth",
+    "XnatAuth",
+    "NITRC_LOGIN",
 ]
 
 NITRC_LOGIN = "https://www.nitrc.org/account/login.php"
@@ -115,7 +121,8 @@ def get_secret(
     if env:
         how.append("set " + " or ".join(f"`{e}`" for e in env))
     raise CredentialsError(
-        f"{what} is required" + (f": {', or '.join(how)}" if how else "")
+        f"{what} is required"
+        + (f": {', or '.join(how)}" if how else "")
         + (" (no terminal to prompt for it)." if not interactive() else ".")
     )
 
@@ -150,8 +157,13 @@ def get_credentials(
         If a credential is not given, set or entered.
     """
     user = get_secret(f"{service} user", user, env_user, option="--user")
-    password = get_secret(f"{service} password", password, env_password,
-                          hidden=True, option="--password")
+    password = get_secret(
+        f"{service} password",
+        password,
+        env_password,
+        hidden=True,
+        option="--password",
+    )
     return user, password
 
 
@@ -173,8 +185,9 @@ def nitrc_credentials(
     -------
     user, password : str
     """
-    return get_credentials("NITRC", user, password,
-                           env_user=NITRC_USER, env_password=NITRC_PASS)
+    return get_credentials(
+        "NITRC", user, password, env_user=NITRC_USER, env_password=NITRC_PASS
+    )
 
 
 def basic_auth(user: str, password: str) -> str:
@@ -278,8 +291,11 @@ class XnatAuth:
             self.user, self.password = user, password
         else:
             self.user, self.password = get_credentials(
-                service, user, password,
-                env_user=env_user, env_password=env_password,
+                service,
+                user,
+                password,
+                env_user=env_user,
+                env_password=env_password,
             )
         self.insecure = insecure
 
@@ -295,10 +311,10 @@ class XnatAuth:
     async def __call__(self, session: aiohttp.ClientSession):
         """Open an XNAT session on `session` and return it."""
         opt = {"ssl": False} if self.insecure else {}
-        async with session.post(f"{self.server}/data/JSESSION",
-                                headers=self.headers, **opt) as r:
+        async with session.post(
+            f"{self.server}/data/JSESSION", headers=self.headers, **opt
+        ) as r:
             await r.read()
             if r.status >= 400:
-                lg.warning(f"XNAT login on {self.server} failed "
-                           f"({r.status})")
+                lg.warning(f"XNAT login on {self.server} failed ({r.status})")
         return session

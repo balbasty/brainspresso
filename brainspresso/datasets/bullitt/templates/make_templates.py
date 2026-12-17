@@ -12,6 +12,7 @@ committed, so users do not need to run it.
 
     python make_templates.py /path/to/Administration
 """
+
 import csv
 import json
 import re
@@ -19,7 +20,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-N_SUBJECTS = 109    # Normal-001 ... Normal-109 on data.kitware.com
+N_SUBJECTS = 109  # Normal-001 ... Normal-109 on data.kitware.com
 
 # ----------------------------------------------------------------------
 #   Demographics
@@ -38,21 +39,25 @@ FIXES = {
 # "ABNORMALS" section of the PDF
 FINDINGS = {
     48: "asymmetrical head from suture closure, large ventricles, "
-        "intermittent headaches; retained as normal",
+    "intermittent headaches; retained as normal",
     52: "ethmoid polyp; retained as normal",
     63: "tiny intracanalicular acoustic tumor; retained as normal "
-        "(brain not affected)",
+    "(brain not affected)",
     70: "epidermoid cyst (scalp)",
     84: "Waldenstrom's macroglobulinemia; probably should not use",
     98: "unexpected minor stroke (asymptomatic, tiny); "
-        "probably should not use",
+    "probably should not use",
 }
 # Table column headers repeated at the top of each PDF page
 HEADERS = {"T1", "T2", "DTI", "MRA", "trees"}
 # "Genetic Relationships" section of the PDF
 FAMILY = [
-    (24, "mother", 4), (49, "mother", 59), (41, "sister", 66),
-    (67, "mother", 47), (68, "father", 47), (73, "mother", 42),
+    (24, "mother", 4),
+    (49, "mother", 59),
+    (41, "sister", 66),
+    (67, "mother", 47),
+    (68, "father", 47),
+    (73, "mother", 42),
     (69, "mother", 74),
 ]
 FAMILY_EXTRA = {24: "sister of Tumor069 (not in this database)"}
@@ -74,6 +79,7 @@ def parse_pdf(path: Path) -> dict[int, dict]:
         notes}}`
     """
     import pymupdf  # noqa: PLC0415  lazy: optional dependency
+
     text = "\n".join(page.get_text() for page in pymupdf.open(str(path)))
     text = text.split("ABNORMALS")[0]
     rows = {}
@@ -84,30 +90,43 @@ def parse_pdf(path: Path) -> dict[int, dict]:
         sub = int(m.group(1))
         lines = [ln.strip() for ln in m.group(2).splitlines() if ln.strip()]
         quality = next(
-            (re.search(r"\+{2,}", ln).group(0) for ln in lines
-             if re.search(r"\+{2,}", ln)), "n/a"
+            (
+                re.search(r"\+{2,}", ln).group(0)
+                for ln in lines
+                if re.search(r"\+{2,}", ln)
+            ),
+            "n/a",
         )
         if sub in FIXES:
             age, sex, race, hand, notes = FIXES[sub]
         else:
-            i = next(i for i, ln in enumerate(lines)
-                     if re.fullmatch(r"\d{2}", ln))
-            age, sex, race, hand = lines[i:i + 4]
-            rest = lines[:i] + lines[i + 4:]
+            i = next(
+                i for i, ln in enumerate(lines) if re.fullmatch(r"\d{2}", ln)
+            )
+            age, sex, race, hand = lines[i : i + 4]
+            rest = lines[:i] + lines[i + 4 :]
             notes = [re.sub(r"\+{2,}", "", ln).strip(" ,;") for ln in rest]
             notes = "; ".join(
-                n for n in notes
+                n
+                for n in notes
                 if n and n != "-" * len(n) and n not in HEADERS
             )
             if hand.startswith("L (Ambidextrous)"):
-                hand, notes = "L", "; ".join(
-                    x for x in ("ambidextrous", notes) if x
+                hand, notes = (
+                    "L",
+                    "; ".join(x for x in ("ambidextrous", notes) if x),
                 )
         assert sex in ("M", "F", "M->F"), (sub, sex)
         assert race in ("W", "A", "B"), (sub, race)
         assert hand in ("R", "L", "A"), (sub, hand)
-        rows[sub] = dict(age=age, sex=sex, race=race, handedness=hand,
-                         vessels_quality=quality, notes=notes)
+        rows[sub] = dict(
+            age=age,
+            sex=sex,
+            race=race,
+            handedness=hand,
+            vessels_quality=quality,
+            notes=notes,
+        )
     return rows
 
 
@@ -120,8 +139,9 @@ def write_participants(rows: dict[int, dict]) -> None:
     rows : dict[int, dict]
         Rows of `parse_pdf`
     """
-    notes = {sub: [r["notes"]] if r["notes"] else []
-             for sub, r in rows.items()}
+    notes = {
+        sub: [r["notes"]] if r["notes"] else [] for sub, r in rows.items()
+    }
     for sub, finding in FINDINGS.items():
         notes.setdefault(sub, []).append(finding)
     for a, relation, b in FAMILY:
@@ -130,10 +150,19 @@ def write_participants(rows: dict[int, dict]) -> None:
     for sub, extra in FAMILY_EXTRA.items():
         notes.setdefault(sub, []).append(extra)
 
-    header = ["participant_id", "age", "sex", "race", "handedness",
-              "vessels_quality", "exclude_suggested", "notes"]
-    with open(HERE / "participants.tsv", "w", newline="",
-              encoding="utf-8") as f:
+    header = [
+        "participant_id",
+        "age",
+        "sex",
+        "race",
+        "handedness",
+        "vessels_quality",
+        "exclude_suggested",
+        "notes",
+    ]
+    with open(
+        HERE / "participants.tsv", "w", newline="", encoding="utf-8"
+    ) as f:
         writer = csv.writer(f, delimiter="\t", lineterminator="\n")
         writer.writerow(header)
         for sub in range(1, N_SUBJECTS + 1):
@@ -141,14 +170,18 @@ def write_participants(rows: dict[int, dict]) -> None:
             text = "; ".join(notes.get(sub, []))
             # "Probably should not use" (ABNORMALS) / "don't use" (table)
             exclude = bool(re.search(r"should not use|don.t use", text))
-            writer.writerow([
-                f"sub-{sub:03d}",
-                r.get("age", "n/a"), r.get("sex", "n/a"),
-                r.get("race", "n/a"), r.get("handedness", "n/a"),
-                r.get("vessels_quality", "n/a"),
-                "yes" if exclude else ("no" if sub in rows else "n/a"),
-                text or "n/a",
-            ])
+            writer.writerow(
+                [
+                    f"sub-{sub:03d}",
+                    r.get("age", "n/a"),
+                    r.get("sex", "n/a"),
+                    r.get("race", "n/a"),
+                    r.get("handedness", "n/a"),
+                    r.get("vessels_quality", "n/a"),
+                    "yes" if exclude else ("no" if sub in rows else "n/a"),
+                    text or "n/a",
+                ]
+            )
 
 
 # ----------------------------------------------------------------------
@@ -173,12 +206,18 @@ STRINGS = {
     "ProtocolName": "ProtocolName",
     "SeriesDescription": "SeriesDescription",
 }
-SECONDS = {"RepetitionTime": "RepetitionTime", "EchoTime": "EchoTime",
-           "InversionTime": "InversionTime"}
-NUMBERS = {"FlipAngle": "FlipAngle", "PixelBandwidth": "PixelBandwidth",
-           "EchoTrainLength": "EchoTrainLength",
-           "ImagingFrequency": "ImagingFrequency",
-           "SliceThickness": "SliceThickness"}
+SECONDS = {
+    "RepetitionTime": "RepetitionTime",
+    "EchoTime": "EchoTime",
+    "InversionTime": "InversionTime",
+}
+NUMBERS = {
+    "FlipAngle": "FlipAngle",
+    "PixelBandwidth": "PixelBandwidth",
+    "EchoTrainLength": "EchoTrainLength",
+    "ImagingFrequency": "ImagingFrequency",
+    "SliceThickness": "SliceThickness",
+}
 
 
 def parse_dicom_text(path: Path) -> dict:
@@ -198,8 +237,9 @@ def parse_dicom_text(path: Path) -> dict:
     values = {}
     text = path.read_text(encoding="utf-8", errors="replace")
     for line in text.splitlines():
-        m = re.match(r"\([0-9A-F]{4},[0-9A-F]{4}\) \w+\[\d+\] (\w+): (.*)",
-                     line)
+        m = re.match(
+            r"\([0-9A-F]{4},[0-9A-F]{4}\) \w+\[\d+\] (\w+): (.*)", line
+        )
         if not m:
             continue
         name, value = m.groups()
@@ -228,7 +268,7 @@ def make_sidecar(path: Path) -> dict:
     for src, dst in STRINGS.items():
         if src in v:
             out[dst] = v[src]
-    if "MagneticFieldStrength" in v:   # nominal field strength
+    if "MagneticFieldStrength" in v:  # nominal field strength
         out["MagneticFieldStrength"] = round(float(v["MagneticFieldStrength"]))
     for src, dst in SECONDS.items():
         if src in v:
@@ -257,8 +297,11 @@ def main(admin: Path) -> None:
     write_participants(parse_pdf(pdf))
     for src, dst in SIDECARS.items():
         sidecar = make_sidecar(admin / "DICOM Headers" / src)
-        (HERE / dst).write_text(json.dumps(sidecar, indent=2) + "\n",
-                                encoding="utf-8", newline="\n")
+        (HERE / dst).write_text(
+            json.dumps(sidecar, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
 
 
 if __name__ == "__main__":

@@ -64,6 +64,7 @@ are importable and provide `make_layout`/`record_run`, they write the
 descriptions and the manifest; otherwise a stdlib implementation of the
 same schema (manifest schema 1) is used. The one used is printed.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -83,21 +84,35 @@ DUP_SAVE = "orig/rawdata_dataset_description.json"
 STAYING = {RAW_OLD, "sourcedata", "derivatives", STATE}
 # Root entries that belong to the raw dataset (study: moved to rawbids/)
 RAW_FILE_PATTERNS = (
-    DESCRIPTION, "README*", "CHANGES*", "LICENSE*", "participants.*",
-    "sessions.*", "*.json", "*.tsv", ".bidsignore",
+    DESCRIPTION,
+    "README*",
+    "CHANGES*",
+    "LICENSE*",
+    "participants.*",
+    "sessions.*",
+    "*.json",
+    "*.tsv",
+    ".bidsignore",
 )
 RAW_DIRS = ("phenotype",)
 # Root files that belong to no dataset: they stay at the root
 LOG_PATTERNS = ("log*.txt", "*.log")
 BIDS_VERSION = "1.11.2"
 STUDY_FIELDS = (
-    "License", "Authors", "Acknowledgements", "HowToAcknowledge",
-    "Funding", "EthicsApprovals", "ReferencesAndLinks", "DatasetDOI",
+    "License",
+    "Authors",
+    "Acknowledgements",
+    "HowToAcknowledge",
+    "Funding",
+    "EthicsApprovals",
+    "ReferencesAndLinks",
+    "DatasetDOI",
 )
 
 try:  # pragma: no cover - depends on the installed brainspresso
     from brainspresso.bids.harvest import record_run as _record_run
     from brainspresso.bids.layout import make_layout as _make_layout
+
     BACKEND = "brainspresso"
 except ImportError:  # pragma: no cover
     _record_run = _make_layout = None
@@ -117,8 +132,9 @@ def _is_raw_root_entry(path: Path) -> bool:
 
 
 def _is_log(path: Path) -> bool:
-    return path.is_file() and \
-        any(fnmatch.fnmatch(path.name, p) for p in LOG_PATTERNS)
+    return path.is_file() and any(
+        fnmatch.fnmatch(path.name, p) for p in LOG_PATTERNS
+    )
 
 
 def plan(ds: Path, layout: str) -> tuple[list, list, list]:
@@ -150,26 +166,34 @@ def plan(ds: Path, layout: str) -> tuple[list, list, list]:
     if not old.is_dir():
         raise Refusal(f"{ds}: no {RAW_OLD}/ folder (not an old layout)")
     if (ds / RAW_NEW).exists():
-        raise Refusal(f"{ds}: {RAW_NEW}/ exists (already migrated or "
-                      f"mixed layout)")
+        raise Refusal(
+            f"{ds}: {RAW_NEW}/ exists (already migrated or mixed layout)"
+        )
     subs = sorted(p.name for p in ds.glob("sub-*"))
     if subs:
-        raise Refusal(f"{ds}: {subs[0]} at the root (already migrated or "
-                      f"mixed layout)")
+        raise Refusal(
+            f"{ds}: {subs[0]} at the root (already migrated or mixed layout)"
+        )
     mpath = ds / STATE / "manifest.json"
     manifest = None
     if mpath.exists():
         try:
             manifest = json.loads(mpath.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
-            raise Refusal(f"{ds}: {STATE}/manifest.json cannot be parsed "
-                          f"({e}); fix or remove it first")
+            raise Refusal(
+                f"{ds}: {STATE}/manifest.json cannot be parsed "
+                f"({e}); fix or remove it first"
+            )
         if not isinstance(manifest, dict):
-            raise Refusal(f"{ds}: {STATE}/manifest.json is not a JSON "
-                          f"object; fix or remove it first")
+            raise Refusal(
+                f"{ds}: {STATE}/manifest.json is not a JSON "
+                f"object; fix or remove it first"
+            )
     if manifest and manifest.get("layout"):
-        raise Refusal(f"{ds}: layout {manifest['layout']!r} already "
-                      f"recorded in {STATE}/manifest.json")
+        raise Refusal(
+            f"{ds}: layout {manifest['layout']!r} already "
+            f"recorded in {STATE}/manifest.json"
+        )
 
     root_raw, unknown = [], []
     for p in sorted(ds.iterdir()):
@@ -180,8 +204,10 @@ def plan(ds: Path, layout: str) -> tuple[list, list, list]:
         elif not p.name.startswith("."):
             unknown.append(p.name)
     if unknown:
-        raise Refusal(f"{ds}: unexpected entries at the root, move them "
-                      f"by hand first: {unknown}")
+        raise Refusal(
+            f"{ds}: unexpected entries at the root, move them "
+            f"by hand first: {unknown}"
+        )
 
     dest = ds / RAW_NEW if layout == "study" else ds
     moves, drops, warnings = [], [], []
@@ -193,12 +219,16 @@ def plan(ds: Path, layout: str) -> tuple[list, list, list]:
     for p in sorted(old.iterdir()):
         target = dest / p.name
         twin = targets.get(p.name) or (
-            target if layout == "flat" and target.exists() else None)
+            target if layout == "flat" and target.exists() else None
+        )
         if twin is None:
             moves.append((p, target))
             continue
-        if p.is_symlink() and p.resolve() == twin.resolve() \
-                and not twin.is_symlink():
+        if (
+            p.is_symlink()
+            and p.resolve() == twin.resolve()
+            and not twin.is_symlink()
+        ):
             drops.append(p)
             continue
         if p.name == DESCRIPTION and p.is_file() and twin.is_file():
@@ -212,10 +242,13 @@ def plan(ds: Path, layout: str) -> tuple[list, list, list]:
                 warnings.append(
                     f"{ds}: {RAW_OLD}/{DESCRIPTION} differs from the root "
                     f"one; keeping the root one, saved the other as "
-                    f"{STATE}/{DUP_SAVE}")
+                    f"{STATE}/{DUP_SAVE}"
+                )
             continue
-        raise Refusal(f"{ds}: {RAW_OLD}/{p.name} conflicts with "
-                      f"{twin.relative_to(ds).as_posix()}")
+        raise Refusal(
+            f"{ds}: {RAW_OLD}/{p.name} conflicts with "
+            f"{twin.relative_to(ds).as_posix()}"
+        )
     return moves, drops, warnings
 
 
@@ -229,8 +262,9 @@ def _read_json(path: Path) -> dict | None:
 
 def _write_json(path: Path, obj: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2) + "\n",
-                    encoding="utf-8", newline="\n")
+    path.write_text(
+        json.dumps(obj, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 def _raw_url(layout: str) -> str:
@@ -256,7 +290,7 @@ def fix_sources(sources, layout: str) -> tuple[list, list[str]]:
             continue
         norm = posixpath.normpath(value)
         if norm == old or norm.startswith(old + "/"):
-            rest = norm[len(old) + 1:]
+            rest = norm[len(old) + 1 :]
             if not rest:
                 log.append(f"drop stale SourceDatasets URL {value!r}")
                 continue
@@ -303,7 +337,7 @@ def _rewrite_manifest_files(ds: Path, layout: str) -> None:
         return
     new = {}
     for key, value in entries.items():
-        k = key[len(RAW_OLD) + 1:] if key.startswith(RAW_OLD + "/") else key
+        k = key[len(RAW_OLD) + 1 :] if key.startswith(RAW_OLD + "/") else key
         new[(RAW_NEW + "/" + k) if layout == "study" else k] = value
     manifest["files"] = new
     _write_json(path, manifest)
@@ -313,8 +347,11 @@ def _finalize_stdlib(ds: Path, layout: str, info: dict) -> None:
     raw = ds / RAW_NEW if layout == "study" else ds
     if layout == "study":
         rawdesc = _read_json(raw / DESCRIPTION) or {}
-        study = {"Name": rawdesc.get("Name") or ds.name,
-                 "BIDSVersion": BIDS_VERSION, "DatasetType": "study"}
+        study = {
+            "Name": rawdesc.get("Name") or ds.name,
+            "BIDSVersion": BIDS_VERSION,
+            "DatasetType": "study",
+        }
         study.update({k: rawdesc[k] for k in STUDY_FIELDS if k in rawdesc})
         _write_json(ds / DESCRIPTION, study)
     for desc_path in sorted((ds / "derivatives").glob(f"*/{DESCRIPTION}")):
@@ -327,11 +364,13 @@ def _finalize_stdlib(ds: Path, layout: str, info: dict) -> None:
     manifest = _read_json(path) or {}
     manifest["schema"] = 1
     manifest["layout"] = layout
-    manifest.setdefault("runs", []).append({
-        "stage": "migrate",
-        "date": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        **info,
-    })
+    manifest.setdefault("runs", []).append(
+        {
+            "stage": "migrate",
+            "date": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            **info,
+        }
+    )
     manifest.setdefault("files", {})
     _write_json(path, manifest)
 
@@ -365,8 +404,9 @@ def _undo(done: list) -> list[str]:
     return failed
 
 
-def migrate(ds: Path, layout: str, apply: bool = False,
-            out=sys.stdout) -> list:
+def migrate(
+    ds: Path, layout: str, apply: bool = False, out=sys.stdout
+) -> list:
     """
     Migrate one dataset (dry run unless `apply`).
 
@@ -397,13 +437,22 @@ def migrate(ds: Path, layout: str, apply: bool = False,
     for w in warnings:
         print(f"WARNING: {w}", file=sys.stderr)
     for src, dst in moves:
-        print(f"{tag}move {src.relative_to(ds).as_posix()} -> "
-              f"{dst.relative_to(ds).as_posix()}", file=out)
+        print(
+            f"{tag}move {src.relative_to(ds).as_posix()} -> "
+            f"{dst.relative_to(ds).as_posix()}",
+            file=out,
+        )
     for p in drops:
-        print(f"{tag}delete {p.relative_to(ds).as_posix()} "
-              f"(identical duplicate)", file=out)
-    print(f"{tag}remove {RAW_OLD}/, write descriptions and manifest "
-          f"(layout {layout!r})", file=out)
+        print(
+            f"{tag}delete {p.relative_to(ds).as_posix()} "
+            f"(identical duplicate)",
+            file=out,
+        )
+    print(
+        f"{tag}remove {RAW_OLD}/, write descriptions and manifest "
+        f"(layout {layout!r})",
+        file=out,
+    )
     if not apply:
         return moves
     trash = ds / STATE / "migrate-trash"
@@ -418,10 +467,12 @@ def migrate(ds: Path, layout: str, apply: bool = False,
                     done.append(("mkdir", parent, None))
             src.replace(dst)
             done.append(("move", src, dst))
-            lines.append(f"delete {src.relative_to(ds).as_posix()} "
-                         f"(identical)" if dst.parent == trash else
-                         f"move {src.relative_to(ds).as_posix()} -> "
-                         f"{dst.relative_to(ds).as_posix()}")
+            lines.append(
+                f"delete {src.relative_to(ds).as_posix()} (identical)"
+                if dst.parent == trash
+                else f"move {src.relative_to(ds).as_posix()} -> "
+                f"{dst.relative_to(ds).as_posix()}"
+            )
         (ds / RAW_OLD).rmdir()
         done.append(("rmdir", ds / RAW_OLD, None))
         lines.append(f"rmdir {RAW_OLD}")
@@ -439,16 +490,18 @@ def migrate(ds: Path, layout: str, apply: bool = False,
             p.unlink()
         trash.rmdir()
     (ds / STATE).mkdir(exist_ok=True)
-    with open(ds / STATE / "migrate.log", "a", encoding="utf-8",
-              newline="\n") as log:
+    with open(
+        ds / STATE / "migrate.log", "a", encoding="utf-8", newline="\n"
+    ) as log:
         stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
         log.write(f"# {stamp} migrate to {layout} (backend {BACKEND})\n")
         for w in warnings:
             log.write(f"WARNING {w}\n")
         for line in lines:
             log.write(line + "\n")
-        for line in _finalize(ds, layout,
-                              {"from": "rawdata", "moves": len(moves)}):
+        for line in _finalize(
+            ds, layout, {"from": "rawdata", "moves": len(moves)}
+        ):
             log.write(line + "\n")
             print(line, file=out)
     return moves
@@ -465,8 +518,9 @@ def _datasets(paths, recursive: bool) -> tuple[list[Path], int]:
         elif (p / RAW_OLD).is_dir():
             out.append(p)
         else:
-            out += sorted(c for c in p.iterdir()
-                          if c.is_dir() and (c / RAW_OLD).is_dir())
+            out += sorted(
+                c for c in p.iterdir() if c.is_dir() and (c / RAW_OLD).is_dir()
+            )
     return out, errors
 
 
@@ -475,10 +529,16 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     parser.add_argument("paths", nargs="+", metavar="PATH")
     parser.add_argument("--layout", required=True, choices=["study", "flat"])
-    parser.add_argument("--apply", action="store_true",
-                        help="Perform the moves (default: dry run)")
-    parser.add_argument("--recursive", action="store_true",
-                        help="PATH holds datasets (subfolders with rawdata/)")
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Perform the moves (default: dry run)",
+    )
+    parser.add_argument(
+        "--recursive",
+        action="store_true",
+        help="PATH holds datasets (subfolders with rawdata/)",
+    )
     args = parser.parse_args(argv)
     print(f"Using {BACKEND} backend for descriptions and manifest")
     datasets, failed = _datasets(args.paths, args.recursive)

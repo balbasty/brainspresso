@@ -3,6 +3,7 @@
 `upper.py --version` prints its version; `upper.py --prefix c1 SRC`
 writes `c1<name>` next to SRC (as SPM does); `upper.py --fail` fails.
 """
+
 import sys
 from pathlib import Path
 

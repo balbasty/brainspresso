@@ -19,6 +19,7 @@ Volunteers" of the collection):
 
 Harvested into `Bullitt/sourcedata/` with the same layout.
 """
+
 from pathlib import PurePosixPath
 
 from brainspresso.datasets.bullitt.roaster import (
@@ -33,7 +34,7 @@ __all__ = ["AUX_KEYS", "FOLDER_KEYS", "Girder", "subject_label"]
 
 DATASET = "Bullitt"
 COLLECTION = "591086ee8d777f16d01e0724"
-ROOT = "58a372e38d777f0721a64dc6"   # "Designed Database of MR Brain ..."
+ROOT = "58a372e38d777f0721a64dc6"  # "Designed Database of MR Brain ..."
 
 
 class Girder(GirderSource):
@@ -113,5 +114,3 @@ class Girder(GirderSource):
             key = AUX_KEYS.get(prefix)
             return key is not None and wants(key)
         return True
-
-

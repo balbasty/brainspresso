@@ -9,6 +9,7 @@ catalog entry is `project_dataset(<Project class>)`.
 (merged sites, or one dataset per site with `--layout sites`), roast
 (the metadata, from `sourcedata/fcp-indi/`), compost, info.
 """
+
 import copy
 from pathlib import Path
 from typing import Annotated
@@ -39,9 +40,9 @@ from brainspresso.roast.hosted import harvest_hosted
 class InfoOptions(OptionGroup):
     """`bx <project> info --derivatives`."""
 
-    derivatives: Annotated[bool, Parameter(
-        help="Also list derivatives"
-    )] = False
+    derivatives: Annotated[bool, Parameter(help="Also list derivatives")] = (
+        False
+    )
 
 
 class INDIDataset(Dataset):
@@ -100,8 +101,9 @@ class INDIDataset(Dataset):
     @property
     def site_names(self):
         """Names of the sites (multi-site projects)."""
-        return tuple(s.name for s in self.project.sites
-                     if s.name and not s.derivative)
+        return tuple(
+            s.name for s in self.project.sites if s.name and not s.derivative
+        )
 
     def select_sites(self, values):
         """Sites by name or code (case-insensitive), as names."""
@@ -140,15 +142,19 @@ class INDIDataset(Dataset):
                 continue
             if not Path(child.root).is_dir():
                 continue
-            site = next((s for s in self.project.sites if s.name == name),
-                        None)
+            site = next(
+                (s for s in self.project.sites if s.name == name), None
+            )
             local = selection
             if site is not None:
                 expanded = copy.copy(selection)
                 for attr in ("sub", "exclude_sub"):
                     labels = set(getattr(selection, attr))
-                    setattr(expanded, attr, labels | {
-                        site.label(x) for x in labels})
+                    setattr(
+                        expanded,
+                        attr,
+                        labels | {site.label(x) for x in labels},
+                    )
                 local = site_selection(expanded, site)
             out.append((child, name, local))
         return out
@@ -199,48 +205,75 @@ class INDIDataset(Dataset):
 
     def layout(self, root, layout=None):
         """Single-site projects: `sites[:<kind>]` is `<kind>`."""
-        if layout and layout.startswith("sites") and \
-                not self.project.multisite:
+        if (
+            layout
+            and layout.startswith("sites")
+            and not self.project.multisite
+        ):
             layout = layout.partition(":")[2] or None
         return super().layout(root, layout)
 
     def harvest(self, layout, args):
         """Harvest from s3://fcp-indi (merged, or one dataset per site)."""
         f, h = args.filters, args.harvest
-        sessions = {s[4:] if s.startswith("ses-") else s
-                    for s in args.sessions.ses}
+        sessions = {
+            s[4:] if s.startswith("ses-") else s for s in args.sessions.ses
+        }
         selection = Selection(
             sub=self.labels(args.subjects.sub),
             exclude_sub=self.labels(args.subjects.exclude_sub),
-            ses=sessions, folders=list(args.hosted.folders),
+            ses=sessions,
+            folders=list(args.hosted.folders),
             **f.filters(),
         )
         sites = self.chosen_sites(args)
-        provenance = {"source": "s3://fcp-indi", "dataset": self.name,
-                      "sites": sorted(sites)}
+        provenance = {
+            "source": "s3://fcp-indi",
+            "dataset": self.name,
+            "sites": sorted(sites),
+        }
         options = dict(
-            trim=args.hosted.trim, if_exists=h.if_exists, jobs=h.jobs,
-            dry_run=h.dry_run, listing=args.hosted.list,
+            trim=args.hosted.trim,
+            if_exists=h.if_exists,
+            jobs=h.jobs,
+            dry_run=h.dry_run,
+            listing=args.hosted.list,
             insecure=bool(h.insecure),
             chunk_size=h.runtime().chunk_size,
-            sidecars=args.hosted.sidecars, repair=args.hosted.repair,
+            sidecars=args.hosted.sidecars,
+            repair=args.hosted.repair,
         )
         fill = self.fill_templates()
         if isinstance(layout, SitesLayout):
-            harvest_sites(self.project, layout, selection, sites=sites,
-                          where=f.where, provenance=provenance,
-                          wait=args.lock_wait, fill=fill,
-                          **options)
+            harvest_sites(
+                self.project,
+                layout,
+                selection,
+                sites=sites,
+                where=f.where,
+                provenance=provenance,
+                wait=args.lock_wait,
+                fill=fill,
+                **options,
+            )
             if not h.dry_run:
                 print(f"Site datasets in: {layout.root}")
             return
         asked = copy.copy(selection)
-        entries, selection = collect(self.project, sites=sites,
-                                     selection=selection, where=f.where)
+        entries, selection = collect(
+            self.project, sites=sites, selection=selection, where=f.where
+        )
         check_selected_subjects(asked, entries)
-        harvest_hosted(entries, layout, selection, folder=FOLDER,
-                       fill=fill, provenance=provenance,
-                       check_subjects=False, **options)
+        harvest_hosted(
+            entries,
+            layout,
+            selection,
+            folder=FOLDER,
+            fill=fill,
+            provenance=provenance,
+            check_subjects=False,
+            **options,
+        )
         if not h.dry_run:
             print(f"BIDS root: {Path(layout.raw)}")
 
@@ -256,8 +289,11 @@ class INDIDataset(Dataset):
         print(f"  {format_summary(summarize(entries))}")
         print(f"  total: {naturalsize(sum(e.size or 0 for e in entries))}")
         if self.project.multisite:
-            names = [s.name for s in self.project.select_sites(sites)
-                     if s.name and not s.derivative]
+            names = [
+                s.name
+                for s in self.project.select_sites(sites)
+                if s.name and not s.derivative
+            ]
             print(f"  sites ({len(names)}): {', '.join(names)}")
         self.info_indexes()
 
@@ -277,6 +313,7 @@ def project_dataset(project: type):
         `f(name)`, the dataset of the project (`project` attribute: the
         class, read by `scripts/make_catalog.py`)
     """
+
     def load(name: str) -> INDIDataset:
         return INDIDataset(project())
 

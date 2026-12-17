@@ -9,6 +9,7 @@ Roast helpers shared by ABIDE-I and ABIDE-II.
 * Metadata: `roast_meta` (dataset files, participants and phenotype
   tables from the phenotypic CSV files).
 """
+
 from __future__ import annotations
 
 from functools import partial
@@ -28,9 +29,16 @@ __all__ = ["roast_meta", "scan_actions"]
 
 
 def scan_actions(
-    ctx: RoastContext, stem: Path, ext: str, key: str,
-    find: Callable[[], Path], extract: Callable[[Path], Action],
-    open_image: Callable, image_name: str, *, bold: bool = False,
+    ctx: RoastContext,
+    stem: Path,
+    ext: str,
+    key: str,
+    find: Callable[[], Path],
+    extract: Callable[[Path], Action],
+    open_image: Callable,
+    image_name: str,
+    *,
+    bold: bool = False,
 ) -> Iterator[Action]:
     """
     Convert one scan: the image, then its sidecar.
@@ -72,13 +80,26 @@ def scan_actions(
     except TemplateError as e:
         yield Fail(f"{image_name}: {e}", name=f"{stem.name}.json", tag=key)
         return
-    yield from template_sidecar(path, stem, key, bold=bold, image=image,
-                                open_image=open_image, image_name=image_name)
+    yield from template_sidecar(
+        path,
+        stem,
+        key,
+        bold=bold,
+        image=image,
+        open_image=open_image,
+        image_name=image_name,
+    )
 
 
-def roast_meta(ctx: RoastContext, csvs: list[Path], missing: str,
-               participants: Table, phenotypes: Mapping[str, Table], *,
-               pristine_phenotypes: bool = False) -> Iterator[Action]:
+def roast_meta(
+    ctx: RoastContext,
+    csvs: list[Path],
+    missing: str,
+    participants: Table,
+    phenotypes: Mapping[str, Table],
+    *,
+    pristine_phenotypes: bool = False,
+) -> Iterator[Action]:
     """
     Write the dataset files, the participants and phenotype tables.
 
@@ -107,26 +128,39 @@ def roast_meta(ctx: RoastContext, csvs: list[Path], missing: str,
     """
     raw = ctx.layout.raw
     if ctx.wants("meta"):
-        yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                        "participants.json"])
+        yield from copy_templates(
+            ctx, ["README", "dataset_description.json", "participants.json"]
+        )
         if csvs:
             yield table_action(
-                ctx, raw / "participants.tsv",
-                partial(participants.rows, csvs, "participants.tsv"), csvs,
-                tag="meta")
+                ctx,
+                raw / "participants.tsv",
+                partial(participants.rows, csvs, "participants.tsv"),
+                csvs,
+                tag="meta",
+            )
         else:
-            yield Fail(f"{missing} not found", name="participants.tsv",
-                       tag="meta")
+            yield Fail(
+                f"{missing} not found", name="participants.tsv", tag="meta"
+            )
     if ctx.wants("pheno"):
         folder = ctx.layout.phenotype
         if not csvs:
-            yield Fail(f"{missing} not found", name="phenotype",
-                       tag="pheno")
+            yield Fail(f"{missing} not found", name="phenotype", tag="pheno")
         for name, table in phenotypes.items() if csvs else ():
             yield table_action(
-                ctx, folder / f"{name}.tsv",
-                partial(table.rows, csvs, f"{name}.tsv"), csvs, tag="pheno",
-                pristine=pristine_phenotypes)
+                ctx,
+                folder / f"{name}.tsv",
+                partial(table.rows, csvs, f"{name}.tsv"),
+                csvs,
+                tag="pheno",
+                pristine=pristine_phenotypes,
+            )
         yield from copy_templates(
-            ctx, {f"phenotype/{name}.json": folder / f"{name}.json"
-                  for name in phenotypes}, tag="pheno")
+            ctx,
+            {
+                f"phenotype/{name}.json": folder / f"{name}.json"
+                for name in phenotypes
+            },
+            tag="pheno",
+        )

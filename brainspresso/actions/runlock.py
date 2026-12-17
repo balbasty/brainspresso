@@ -32,6 +32,7 @@ Roast workers take the shared lock too: `held_states()` lists the state
 folders whose run lock this process holds, and `hold_shared(states)`
 (the initializer of the local process pool) takes them in a worker.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -105,10 +106,12 @@ def read_records(state: str | os.PathLike) -> list[dict]:
 
 def describe(record: dict) -> str:
     """One line about a run record ("harvest running: pid 12 on n1")."""
-    return (f"{record.get('command', '?')} running: pid "
-            f"{record.get('pid', '?')} on {record.get('host', '?')} "
-            f"(user {record.get('user', '?')}, since "
-            f"{record.get('started', '?')})")
+    return (
+        f"{record.get('command', '?')} running: pid "
+        f"{record.get('pid', '?')} on {record.get('host', '?')} "
+        f"(user {record.get('user', '?')}, since "
+        f"{record.get('started', '?')})"
+    )
 
 
 def pid_alive(pid: int) -> bool:
@@ -139,7 +142,7 @@ def pid_alive(pid: int) -> bool:
         pid = int(pid)
     except (ValueError, TypeError, OverflowError):
         return True
-    if os.name == "nt":             # pragma: no cover (Windows)
+    if os.name == "nt":  # pragma: no cover (Windows)
         return _pid_alive_windows(pid)
     try:
         os.kill(pid, 0)
@@ -153,13 +156,13 @@ def pid_alive(pid: int) -> bool:
 # Windows API (`pid_alive`)
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 _STILL_ACTIVE = 259
-_ERROR_INVALID_PARAMETER = 87       # (OpenProcess: no such process)
+_ERROR_INVALID_PARAMETER = 87  # (OpenProcess: no such process)
 
 
-def _pid_alive_windows(pid: int) -> bool:   # pragma: no cover (Windows)
+def _pid_alive_windows(pid: int) -> bool:  # pragma: no cover (Windows)
     """`pid_alive` on Windows (`OpenProcess`, `GetExitCodeProcess`)."""
     if not 0 < pid <= 0xFFFFFFFF:
-        return True                 # (invalid: counts as alive)
+        return True  # (invalid: counts as alive)
     # (`ctypes.wintypes` names: DWORD, BOOL, HANDLE)
     dword, boolean, handle_t = ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -169,8 +172,9 @@ def _pid_alive_windows(pid: int) -> bool:   # pragma: no cover (Windows)
     kernel32.GetExitCodeProcess.restype = boolean
     kernel32.CloseHandle.argtypes = [handle_t]
     kernel32.CloseHandle.restype = boolean
-    handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION,
-                                  False, pid)
+    handle = kernel32.OpenProcess(
+        _PROCESS_QUERY_LIMITED_INFORMATION, False, pid
+    )
     if not handle:
         # no such process; else (access denied...) it exists
         return ctypes.get_last_error() != _ERROR_INVALID_PARAMETER
@@ -190,13 +194,16 @@ def _write_record(state: Path, command: str) -> Path:
     path = folder / _record_name()
     try:
         user = getpass.getuser()
-    except Exception:           # (no user name in some containers)
+    except Exception:  # (no user name in some containers)
         user = str(os.getuid()) if hasattr(os, "getuid") else "?"
     record = {
-        "command": command, "user": user, "host": socket.gethostname(),
+        "command": command,
+        "user": user,
+        "host": socket.gethostname(),
         "pid": os.getpid(),
-        "started": datetime.datetime.now(datetime.timezone.utc)
-        .isoformat(timespec="seconds"),
+        "started": datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds"
+        ),
     }
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(record), encoding="utf-8", newline="\n")
@@ -234,14 +241,22 @@ def _check_records(state: Path, force: bool) -> None:
 
 def _locked_message(state: Path, command: str, exclusive: bool) -> str:
     """Message of a run lock held by others."""
-    records = [r for r in read_records(state)
-               if not (r.get("host") == socket.gethostname()
-                       and r.get("pid") == os.getpid())]
+    records = [
+        r
+        for r in read_records(state)
+        if not (
+            r.get("host") == socket.gethostname()
+            and r.get("pid") == os.getpid()
+        )
+    ]
     what = "compost" if not exclusive else "harvest or roast"
     lines = "\n".join(f"  {describe(r)}" for r in records) or (
-        f"  (no run record yet: a {what} that is starting)")
-    return (f"Cannot {command} {state.parent}: the dataset is in use\n"
-            f"{lines}\nWait for it to finish, or use --lock-wait SECONDS.")
+        f"  (no run record yet: a {what} that is starting)"
+    )
+    return (
+        f"Cannot {command} {state.parent}: the dataset is in use\n"
+        f"{lines}\nWait for it to finish, or use --lock-wait SECONDS."
+    )
 
 
 @contextlib.contextmanager
@@ -299,8 +314,9 @@ def run_lock(
                 # (a `.brainspresso/` that is not a state folder would
                 # become one with the run records: lock files would move)
                 raise LockError(f"No state folder {state}: cannot lock it")
-            lock = FileLock(state / RUN_FILE, exclusive=exclusive,
-                            timeout=wait)
+            lock = FileLock(
+                state / RUN_FILE, exclusive=exclusive, timeout=wait
+            )
             try:
                 lock.acquire()
             except LockTimeout as e:

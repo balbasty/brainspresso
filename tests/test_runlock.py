@@ -1,4 +1,5 @@
 """Run lock of a dataset (`actions.runlock`): harvest/roast vs compost."""
+
 import json
 import os
 import socket
@@ -46,9 +47,16 @@ def holder(state):
 
     def start(command="harvest", exclusive=False):
         proc = subprocess.Popen(
-            [sys.executable, "-c", HOLD, str(state), command,
-             "1" if exclusive else "0"],
-            stdout=subprocess.PIPE, text=True,
+            [
+                sys.executable,
+                "-c",
+                HOLD,
+                str(state),
+                command,
+                "1" if exclusive else "0",
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
             cwd=Path(__file__).parents[1],
         )
         procs.append(proc)
@@ -97,8 +105,17 @@ def _record(state, host, pid, command="harvest"):
     folder = state / runlock.RECORDS_DIR
     folder.mkdir(exist_ok=True)
     path = folder / f"{host}-{pid}.json"
-    path.write_text(json.dumps({"command": command, "host": host,
-                                "pid": pid, "user": "u", "started": "t"}))
+    path.write_text(
+        json.dumps(
+            {
+                "command": command,
+                "host": host,
+                "pid": pid,
+                "user": "u",
+                "started": "t",
+            }
+        )
+    )
     return path
 
 
@@ -135,7 +152,7 @@ def test_locks_disabled(state, monkeypatch):
 def test_unopenable_shared_lock(state, monkeypatch):
 
     def acquire(self):
-        return self             # (a reader that could not open its file)
+        return self  # (a reader that could not open its file)
 
     monkeypatch.setattr(locks.FileLock, "acquire", acquire)
     with pytest.raises(LockError, match="cannot be opened"):
@@ -151,12 +168,21 @@ def test_hold_shared(state):
         runlock._worker_locks.pop().release()
 
 
-def test_compost_command_fails_while_harvest_runs(tmp_path, holder, state,
-                                                  capsys):
+def test_compost_command_fails_while_harvest_runs(
+    tmp_path, holder, state, capsys
+):
     holder("harvest")
     with pytest.raises(SystemExit) as e:
-        main(["openneuro", "compost", "ds1", "--out", str(state.parent),
-              "--yes"])
+        main(
+            [
+                "openneuro",
+                "compost",
+                "ds1",
+                "--out",
+                str(state.parent),
+                "--yes",
+            ]
+        )
     assert e.value.code == 1
     assert "harvest running" in capsys.readouterr().err
 
@@ -204,24 +230,40 @@ def two_sites(tmp_path):
         child = sites.child(name)
         for sub in ("sub-01", "sub-02"):
             (Path(child.raw) / sub / "anat").mkdir(parents=True)
-            (Path(child.raw) / sub / "anat" / f"{sub}_T1w.nii.gz"
-             ).write_bytes(b"x")
+            (Path(child.raw) / sub / "anat" / f"{sub}_T1w.nii.gz").write_bytes(
+                b"x"
+            )
         (Path(child.raw) / "dataset_description.json").write_text(
-            '{"Name": "x", "BIDSVersion": "1.10.0"}')
+            '{"Name": "x", "BIDSVersion": "1.10.0"}'
+        )
         record_run(child, "harvest")
     record_run(sites, "harvest")
     return root
 
 
 def _compost_site(root, name, *extra):
-    main(["openneuro", "compost", "ds1", "--out", str(root / name),
-          "--exclude-sub", "01", "--yes", *extra])
+    main(
+        [
+            "openneuro",
+            "compost",
+            "ds1",
+            "--out",
+            str(root / name),
+            "--exclude-sub",
+            "01",
+            "--yes",
+            *extra,
+        ]
+    )
 
 
 def _hold(command, *states):
     proc = subprocess.Popen(
         [sys.executable, "-c", HOLD_ALL, command, *map(str, states)],
-        stdout=subprocess.PIPE, text=True, cwd=Path(__file__).parents[1])
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd=Path(__file__).parents[1],
+    )
     assert proc.stdout.readline().strip() == "ready"
     return proc
 
@@ -235,7 +277,10 @@ def test_parent_before_child(two_sites):
     assert parents == [root / ".brainspresso"]
     proc = subprocess.Popen(
         [sys.executable, "-c", ORDERED, str(parents[0]), str(targets[0])],
-        stdout=subprocess.PIPE, text=True, cwd=Path(__file__).parents[1])
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd=Path(__file__).parents[1],
+    )
     try:
         assert proc.stdout.readline().strip() == "parent"
         try:
@@ -267,8 +312,18 @@ def test_compost_site_next_to_roast_of_sibling(two_sites, capsys):
     proc = _hold("roast", root / ".brainspresso", root / "A" / ".brainspresso")
     try:
         with pytest.raises(SystemExit) as e:
-            main(["openneuro", "compost", "ds1", "--out", str(root / "A"),
-                  "--exclude-sub", "02", "--yes"])
+            main(
+                [
+                    "openneuro",
+                    "compost",
+                    "ds1",
+                    "--out",
+                    str(root / "A"),
+                    "--exclude-sub",
+                    "02",
+                    "--yes",
+                ]
+            )
         assert e.value.code == 1
         assert "roast running" in capsys.readouterr().err
         assert (root / "A" / "sub-02").exists()
@@ -279,8 +334,18 @@ def test_compost_site_next_to_roast_of_sibling(two_sites, capsys):
     proc = _hold("roast", root / ".brainspresso", root / "B" / ".brainspresso")
     try:
         with pytest.raises(SystemExit):
-            main(["openneuro", "compost", "ds1", "--out", str(root),
-                  "--exclude-sub", "02", "--yes"])
+            main(
+                [
+                    "openneuro",
+                    "compost",
+                    "ds1",
+                    "--out",
+                    str(root),
+                    "--exclude-sub",
+                    "02",
+                    "--yes",
+                ]
+            )
         assert "roast running" in capsys.readouterr().err
     finally:
         proc.kill()
@@ -291,11 +356,13 @@ def test_compost_site_next_to_roast_of_sibling(two_sites, capsys):
 #   Every platform
 # ----------------------------------------------------------------------
 
+
 def test_pid_alive_live_and_dead_processes():
     assert pid_alive(os.getpid())
-    assert pid_alive(str(os.getpid()))          # (as in a JSON record)
-    proc = subprocess.Popen([sys.executable, "-c",
-                             "import time; time.sleep(60)"])
+    assert pid_alive(str(os.getpid()))  # (as in a JSON record)
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"]
+    )
     try:
         assert pid_alive(proc.pid)
     finally:
@@ -308,7 +375,7 @@ def test_pid_alive_live_and_dead_processes():
     del proc
     assert not pid_alive(pid)
     # invalid pids count as alive (never delete a record because of one)
-    for pid in (None, "x", -1, 2 ** 64):
+    for pid in (None, "x", -1, 2**64):
         assert pid_alive(pid)
 
 

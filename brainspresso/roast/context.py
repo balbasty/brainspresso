@@ -9,6 +9,7 @@ ctx.keeps(path)                 # is an output selected?
 ctx.keeps_subject("01")         # is a subject kept? (and report it)
 ```
 """
+
 from __future__ import annotations
 
 import os
@@ -93,8 +94,11 @@ class RoastContext(Context):
         self.json = str(self.json).lower()
         if self.json not in ("yes", "no", "only"):
             raise ValueError(f"json must be yes, no or only: {self.json}")
-        self.source = Path(self.source) if self.source is not None \
+        self.source = (
+            Path(self.source)
+            if self.source is not None
             else Path(self.layout.source)
+        )
 
     def __getstate__(self) -> dict:
         """Pickle without the reporter and the manifest read."""
@@ -248,7 +252,8 @@ class RoastContext(Context):
         path = Path(path)
         try:
             return self.layout.root / path.relative_to(
-                Path(self.layout.state) / ORIG_DIR)
+                Path(self.layout.state) / ORIG_DIR
+            )
         except ValueError:
             return path
 
@@ -265,20 +270,26 @@ class RoastContext(Context):
         if self._folders is None:
             folders = defaultdict(set)
             for category, prefixes in getattr(
-                    self.aliases, "folders", {}).items():
+                self.aliases, "folders", {}
+            ).items():
                 for prefix in prefixes:
                     folders[self.layout.resolve(prefix)].add(category)
             self._folders = [(p, frozenset(c)) for p, c in folders.items()]
         if not self._folders:
             return []
         path = self._unorig(path)
-        return [categories for prefix, categories in self._folders
-                if path == prefix or prefix in path.parents]
+        return [
+            categories
+            for prefix, categories in self._folders
+            if path == prefix or prefix in path.parents
+        ]
 
     def _blocked(self, path) -> bool:
         """In the folder of categories that are all unwanted."""
-        return any(not any(map(self.selection.wants, categories))
-                   for categories in self._categories(path))
+        return any(
+            not any(map(self.selection.wants, categories))
+            for categories in self._categories(path)
+        )
 
     def keeps(self, path: str | os.PathLike, partial: bool = False) -> bool:
         """
@@ -309,14 +320,16 @@ class RoastContext(Context):
             return False
         found = self._relative(path)
         if found is None:
-            return True             # not in the dataset: not ours to filter
+            return True  # not in the dataset: not ours to filter
         dataset, rel = found
         selection = self.selection
         if dataset == Path(self.layout.raw):
-            return selection.could_keep(rel) if partial \
-                else selection.keeps(rel)
-        if dataset != Path(self.layout.root) and \
-                _TEMPLATE_FOLDER.fullmatch(rel.split("/", 1)[0]):
+            return (
+                selection.could_keep(rel) if partial else selection.keeps(rel)
+            )
+        if dataset != Path(self.layout.root) and _TEMPLATE_FOLDER.fullmatch(
+            rel.split("/", 1)[0]
+        ):
             # (a template or an atlas of a derivative dataset: of no
             # subject, in a folder that `Selection` does not know)
             return True
@@ -347,8 +360,11 @@ def _recorded_hashes(layout: Layout) -> dict[str, str]:
         files = manifest_files(layout)
     except OSError:
         files = {}
-    hashes = {key: entry["sha256"] for key, entry in files.items()
-              if isinstance(entry.get("sha256"), str)}
+    hashes = {
+        key: entry["sha256"]
+        for key, entry in files.items()
+        if isinstance(entry.get("sha256"), str)
+    }
     if version is not None:
         _HASHES[str(path)] = (version, hashes)
     return hashes
@@ -434,8 +450,9 @@ def as_list(value, fmt: str | None = None) -> list:
         return []
     if isinstance(value, (str, int, os.PathLike)):
         value = [value]
-    value = [os.fsdecode(v) if isinstance(v, os.PathLike) else v
-             for v in value]
+    value = [
+        os.fsdecode(v) if isinstance(v, os.PathLike) else v for v in value
+    ]
     if fmt is not None:
         value = [fmt.format(int(v) if "d" in fmt else v) for v in value]
     return value

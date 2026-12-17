@@ -8,7 +8,7 @@ def get_tree_path(path: str | Path | None = None) -> Path:
     If path not set, return the default path stored in the environment
     variable `BDP_PATH`. If unset, return current folder.
     """
-    return Path(path or os.environ.get('BDP_PATH', '.'))
+    return Path(path or os.environ.get("BDP_PATH", "."))
 
 
 def posix_key(path: str | os.PathLike) -> PurePosixPath:

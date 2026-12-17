@@ -98,6 +98,7 @@ A `--sub` that no archive holds (nothing on disk, no shard saw it) is a
 `UsageError` after the roast (`check_subjects`), from `bx` and from the
 Python API (`python_roast`).
 """
+
 from __future__ import annotations
 
 import functools
@@ -162,8 +163,15 @@ from brainspresso.utils.io import write_json
 
 lg = getLogger(__name__)
 
-__all__ = ["RULES", "MemberSidecar", "Note", "check_subjects",
-           "python_roast", "roast_prime", "roasted_subjects"]
+__all__ = [
+    "RULES",
+    "MemberSidecar",
+    "Note",
+    "check_subjects",
+    "python_roast",
+    "roast_prime",
+    "roasted_subjects",
+]
 
 #: Version of the member rules of the roaster (renames, repairs): in the
 #: signature of the archive shards, so that a change re-reads them
@@ -180,8 +188,13 @@ STAGED = "archive-tables"
 LABELS = "labels.tsv"
 #: Top-level files of a derivative of the archive that are not copied
 #: (the curated ones replace them)
-DERIVATIVE_TOP = ("dataset_description.json", "README", "README.md",
-                  "README.txt", ".bidsignore")
+DERIVATIVE_TOP = (
+    "dataset_description.json",
+    "README",
+    "README.md",
+    "README.txt",
+    ".bidsignore",
+)
 #: Progress group of the notes
 NOTES = "notes"
 #: First bytes of a gzip file (a decrypted archive)
@@ -245,28 +258,36 @@ def roast_prime(ctx: RoastContext) -> Iterator:
     derivative = collection.kind == "derivative"
     if ctx.wants("meta"):
         yield WriteText(collection.readme(), raw / "README", tag="meta")
-        yield WriteJSON(collection.description(),
-                        raw / "dataset_description.json", tag="meta")
+        yield WriteJSON(
+            collection.description(),
+            raw / "dataset_description.json",
+            tag="meta",
+        )
         if derivative:
             root = afni.afni_root(ctx, collection)
-            yield WriteText(collection.afni_readme(), root / "README",
-                            tag="meta")
-            yield WriteJSON(collection.afni_description(),
-                            root / "dataset_description.json", tag="meta")
-            yield WriteText(afni.BIDSIGNORE, root / ".bidsignore",
-                            tag="meta")
+            yield WriteText(
+                collection.afni_readme(), root / "README", tag="meta"
+            )
+            yield WriteJSON(
+                collection.afni_description(),
+                root / "dataset_description.json",
+                tag="meta",
+            )
+            yield WriteText(afni.BIDSIGNORE, root / ".bidsignore", tag="meta")
     templates = templates_of(ctx, collection)
     for name in collection.sidecars:
         dst = raw / name
         if ctx.keeps(dst):
-            yield CopyJSON(templates / name, dst,
-                           tag=ctx.selection.key_of(name) or "meta")
+            yield CopyJSON(
+                templates / name, dst, tag=ctx.selection.key_of(name) or "meta"
+            )
     staging = stages_tables(ctx, collection)
     derivatives = wants_derivatives(ctx, collection)
     if derivatives:
         yield from derivative_files(ctx, collection)
-    if not (staging or derivatives or
-            any(ctx.wants(k) for k in collection.keys)):
+    if not (
+        staging or derivatives or any(ctx.wants(k) for k in collection.keys)
+    ):
         return
     found, names = [], {}
     for key in collection.archives:
@@ -282,24 +303,36 @@ def roast_prime(ctx: RoastContext) -> Iterator:
         elif path.exists():
             found.append(path)
         elif skipped_by_harvest(ctx, path.name):
-            lg.info(f"{path.name}: not harvested (its index holds no "
-                    f"selected subject)")
+            lg.info(
+                f"{path.name}: not harvested (its index holds no "
+                f"selected subject)"
+            )
         else:
-            yield Fail(f"{key} not found in {ctx.source} (harvest it "
-                       f"first)", name=path.name, tag="raw")
+            yield Fail(
+                f"{key} not found in {ctx.source} (harvest it first)",
+                name=path.name,
+                tag="raw",
+            )
     yield from archive_shards(
-        ctx, found, afni.roast_afni if derivative else roast_archive,
+        ctx,
+        found,
+        afni.roast_afni if derivative else roast_archive,
         tag="raw",
-        keys=(*collection.keys, *(("meta",) if staging else ()),
-              *((DERIVATIVES,) if derivatives else ())),
+        keys=(
+            *collection.keys,
+            *(("meta",) if staging else ()),
+            *((DERIVATIVES,) if derivatives else ()),
+        ),
         # (an encrypted collection: the task of its archive, whatever the
         # name of the decrypted copy)
         id=(lambda path: f"roast/raw/{names[path]}") if names else None,
-        config=lambda path: shard_config(ctx, collection))
+        config=lambda path: shard_config(ctx, collection),
+    )
 
 
-def decrypted_archive(ctx: RoastContext, collection: Collection, key: str
-                      ) -> tuple[Path | None, Fail | None]:
+def decrypted_archive(
+    ctx: RoastContext, collection: Collection, key: str
+) -> tuple[Path | None, Fail | None]:
     """
     The decrypted copy of an encrypted archive (the user's).
 
@@ -325,31 +358,53 @@ def decrypted_archive(ctx: RoastContext, collection: Collection, key: str
             f"collection has {len(collection.archives)}: put the decrypted "
             f"copy of each next to its encrypted archive in {source} "
             f"(its name without `_encrypted`) instead",
-            name=PurePosixPath(key).name, tag="raw")
-    path = Path(given) if given else \
-        source / PurePosixPath(key).with_name(collection.decrypted_name(key))
+            name=PurePosixPath(key).name,
+            tag="raw",
+        )
+    path = (
+        Path(given)
+        if given
+        else source
+        / PurePosixPath(key).with_name(collection.decrypted_name(key))
+    )
     guidance = "\n".join(collection.access_guidance(source))
     name = PurePosixPath(key).name
     if not path.is_file():
         harvested = (source / key).is_file()
-        why = (f"{path} not found: roast reads the copy of {name} that you "
-               f"decrypted" + ("" if harvested else
-                               f" ({name} is not in {source} either: "
-                               f"harvest it first)"))
-        return None, Fail(f"{collection.name}: {why}.\n{guidance}",
-                          name=path.name, tag="raw")
+        why = (
+            f"{path} not found: roast reads the copy of {name} that you "
+            f"decrypted"
+            + (
+                ""
+                if harvested
+                else f" ({name} is not in {source} either: harvest it first)"
+            )
+        )
+        return None, Fail(
+            f"{collection.name}: {why}.\n{guidance}", name=path.name, tag="raw"
+        )
     try:
         with open(path, "rb") as f:
             magic = f.read(16)
     except OSError as e:
-        return None, Fail(f"{collection.name}: {path} cannot be read "
-                          f"({e})", name=path.name, tag="raw")
+        return None, Fail(
+            f"{collection.name}: {path} cannot be read ({e})",
+            name=path.name,
+            tag="raw",
+        )
     if magic[:2] != GZIP_MAGIC:
-        what = ("is still encrypted (the base64 ciphertext of openssl)"
-                if magic.startswith(SALTED) else "is not a gzip archive")
-        return None, Fail(f"{collection.name}: {path} {what}: roast reads "
-                          f"the copy of {name} that you decrypted.\n"
-                          f"{guidance}", name=path.name, tag="raw")
+        what = (
+            "is still encrypted (the base64 ciphertext of openssl)"
+            if magic.startswith(SALTED)
+            else "is not a gzip archive"
+        )
+        return None, Fail(
+            f"{collection.name}: {path} {what}: roast reads "
+            f"the copy of {name} that you decrypted.\n"
+            f"{guidance}",
+            name=path.name,
+            tag="raw",
+        )
     return path, None
 
 
@@ -360,8 +415,9 @@ def stages_tables(ctx: RoastContext, collection: Collection) -> bool:
     Its top-level tables (`participants="archive"`), or the map of its
     subject labels (`label_species`).
     """
-    return (collection.participants == "archive" or
-            bool(collection.label_species)) and ctx.wants("meta")
+    return (
+        collection.participants == "archive" or bool(collection.label_species)
+    ) and ctx.wants("meta")
 
 
 def wants_derivatives(ctx: RoastContext, collection: Collection) -> bool:
@@ -374,8 +430,9 @@ def derivative_root(ctx: RoastContext, derivative: Derivative) -> Path:
     return Path(ctx.layout.derivative(derivative.output).root)
 
 
-def derivative_links(ctx: RoastContext, collection: Collection,
-                     derivative: Derivative) -> dict[str, str]:
+def derivative_links(
+    ctx: RoastContext, collection: Collection, derivative: Derivative
+) -> dict[str, str]:
     """`DatasetLinks` of a derivative: the raw dataset, the others."""
     root = derivative_root(ctx, derivative)
 
@@ -389,27 +446,38 @@ def derivative_links(ctx: RoastContext, collection: Collection,
     return links
 
 
-def derivative_files(ctx: RoastContext, collection: Collection
-                     ) -> Iterator[Action]:
+def derivative_files(
+    ctx: RoastContext, collection: Collection
+) -> Iterator[Action]:
     """Description, README and `.bidsignore` of each derivative."""
     for derivative in collection.derivatives:
         root = derivative_root(ctx, derivative)
-        yield WriteJSON(collection.derivative_description(
-                            derivative, derivative_links(
-                                ctx, collection, derivative)),
-                        root / "dataset_description.json", tag=DERIVATIVES)
-        yield WriteText(collection.derivative_readme(derivative),
-                        root / "README", tag=DERIVATIVES)
+        yield WriteJSON(
+            collection.derivative_description(
+                derivative, derivative_links(ctx, collection, derivative)
+            ),
+            root / "dataset_description.json",
+            tag=DERIVATIVES,
+        )
+        yield WriteText(
+            collection.derivative_readme(derivative),
+            root / "README",
+            tag=DERIVATIVES,
+        )
         if derivative.bidsignore:
-            yield WriteText("".join(f"{p}\n" for p in derivative.bidsignore),
-                            root / ".bidsignore", tag=DERIVATIVES)
+            yield WriteText(
+                "".join(f"{p}\n" for p in derivative.bidsignore),
+                root / ".bidsignore",
+                tag=DERIVATIVES,
+            )
 
 
 def shard_config(ctx: RoastContext, collection: Collection) -> dict:
     """What else than its archive decides what a shard writes."""
     templates = templates_of(ctx, collection)
     config = {
-        "collection": collection.site, "wrapper": collection.wrapper,
+        "collection": collection.site,
+        "wrapper": collection.wrapper,
         "renames": [list(r) for r in collection.renames],
         "drop_entities": list(collection.drop_entities),
         "entity_map": dict(collection.entity_map),
@@ -417,18 +485,24 @@ def shard_config(ctx: RoastContext, collection: Collection) -> dict:
         "participants": collection.participants,
         "templates": template_config(
             lambda n: templates / n if (templates / n).is_file() else None,
-            collection.sidecars),
+            collection.sidecars,
+        ),
         "rules": RULES,
     }
     # (only where set: the signatures of the other collections unchanged)
     if collection.label_species:
         config["label_species"] = collection.label_species
     if collection.derivatives:
-        config["derivatives"] = [{
-            "folder": d.folder, "name": d.output, "link": d.dataset_link,
-            "renames": [list(r) for r in d.renames],
-            "fields": [[p, dict(f)] for p, f in d.fields],
-        } for d in collection.derivatives]
+        config["derivatives"] = [
+            {
+                "folder": d.folder,
+                "name": d.output,
+                "link": d.dataset_link,
+                "renames": [list(r) for r in d.renames],
+                "fields": [[p, dict(f)] for p, f in d.fields],
+            }
+            for d in collection.derivatives
+        ]
         config["spaces"] = dict(collection.spaces)
     return config
 
@@ -437,12 +511,16 @@ def shard_config(ctx: RoastContext, collection: Collection) -> dict:
 #   Tables (the finalize hook)
 # ----------------------------------------------------------------------
 
+
 def subjects_on_disk(raw: Path) -> list[str]:
     """Labels of the subject folders of the raw dataset."""
     if not raw.is_dir():
         return []
-    return sorted(p.name[4:] for p in raw.glob("sub-*")
-                  if p.is_dir() and LABEL.fullmatch(p.name[4:]))
+    return sorted(
+        p.name[4:]
+        for p in raw.glob("sub-*")
+        if p.is_dir() and LABEL.fullmatch(p.name[4:])
+    )
 
 
 def staged_folder(ctx: RoastContext, archive: str) -> Path:
@@ -450,8 +528,9 @@ def staged_folder(ctx: RoastContext, archive: str) -> Path:
     return Path(ctx.source) / STAGED / Path(archive).name
 
 
-def archive_tables(ctx: RoastContext, collection: Collection
-                   ) -> tuple[list[dict] | None, dict, dict, list]:
+def archive_tables(
+    ctx: RoastContext, collection: Collection
+) -> tuple[list[dict] | None, dict, dict, list]:
     """
     The staged tables of the archives (`participants="archive"`).
 
@@ -477,14 +556,16 @@ def archive_tables(ctx: RoastContext, collection: Collection
         meta = folder / "participants.json"
         if meta.is_file():
             inputs.append(meta)
-            content = loads(meta.read_text(encoding="utf-8-sig",
-                                           errors="replace"))
+            content = loads(
+                meta.read_text(encoding="utf-8-sig", errors="replace")
+            )
             if isinstance(content, dict):
                 sidecar.update(content)
         for path in sorted((folder / "phenotype").rglob("*")):
             if path.is_file():
                 phenotypes.setdefault(
-                    path.relative_to(folder / "phenotype").as_posix(), path)
+                    path.relative_to(folder / "phenotype").as_posix(), path
+                )
     return rows, sidecar, phenotypes, inputs
 
 
@@ -519,9 +600,13 @@ def unstaged_note(ctx: RoastContext, collection: Collection) -> str:
     from brainspresso.datasets.indi.prime.dataset import (  # noqa: PLC0415
         dataset,
     )
+
     known = dataset(collection.name).table_archives()
-    missing = [Path(key).name for key in collection.archives
-               if not (Path(ctx.source) / key).exists()]
+    missing = [
+        Path(key).name
+        for key in collection.archives
+        if not (Path(ctx.source) / key).exists()
+    ]
     if known:
         missing = [name for name in missing if name in known]
     skipped = [name for name in missing if skipped_by_harvest(ctx, name)]
@@ -529,22 +614,31 @@ def unstaged_note(ctx: RoastContext, collection: Collection) -> str:
     hold = "hold" if known else "may hold"
     if known and len(missing or skipped) == 1:
         hold = "holds"
-    how = ("harvest with `--keys meta` (or no `--keys`) and the same --sub"
-           if known else "harvest with `--keys raw meta` (or no `--keys`) "
-           "and the same --sub")
+    how = (
+        "harvest with `--keys meta` (or no `--keys`) and the same --sub"
+        if known
+        else "harvest with `--keys raw meta` (or no `--keys`) "
+        "and the same --sub"
+    )
     if missing:
-        return (f"{collection.name}: no participants.tsv staged from the "
-                f"archives: {some(missing)} not found in sourcedata/, "
-                f"and {hold} the tables of the collection; {how}, then "
-                f"roast again")
+        return (
+            f"{collection.name}: no participants.tsv staged from the "
+            f"archives: {some(missing)} not found in sourcedata/, "
+            f"and {hold} the tables of the collection; {how}, then "
+            f"roast again"
+        )
     if skipped:
-        return (f"{collection.name}: no participants.tsv staged from the "
-                f"archives: not harvested, {some(skipped)} {hold} the "
-                f"tables of the collection (`harvest --sub` skips an "
-                f"archive of no selected subject unless `meta` is "
-                f"wanted); {how}, then roast again")
-    return (f"{collection.name}: no participants.tsv staged from the "
-            f"archive (roast its images once)")
+        return (
+            f"{collection.name}: no participants.tsv staged from the "
+            f"archives: not harvested, {some(skipped)} {hold} the "
+            f"tables of the collection (`harvest --sub` skips an "
+            f"archive of no selected subject unless `meta` is "
+            f"wanted); {how}, then roast again"
+        )
+    return (
+        f"{collection.name}: no participants.tsv staged from the "
+        f"archive (roast its images once)"
+    )
 
 
 def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
@@ -566,26 +660,33 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
     collection = collection_of(ctx)
     # (a derivatives collection: the tables of its derivative dataset, its
     # raw dataset has no subject)
-    raw = afni.afni_root(ctx, collection) \
-        if collection.kind == "derivative" else Path(ctx.layout.raw)
+    raw = (
+        afni.afni_root(ctx, collection)
+        if collection.kind == "derivative"
+        else Path(ctx.layout.raw)
+    )
     subjects = subjects_on_disk(raw)
     try:
         tables = page_tables(collection, ctx.source)
     except TableError as e:
         yield Fail(str(e), name="participants.tsv", tag="meta")
         return
-    rows, sidecar, columns = tables.participants, \
-        participants_json(collection), header(collection)
+    rows, sidecar, columns = (
+        tables.participants,
+        participants_json(collection),
+        header(collection),
+    )
     inputs = list(tables.inputs)
     notes = list(tables.notes)
     if collection.participants == "archive":
         try:
-            found, extra, phenotypes, staged = archive_tables(
-                ctx, collection)
+            found, extra, phenotypes, staged = archive_tables(ctx, collection)
         except (OSError, ValueError, TableError) as e:
             found, extra, phenotypes, staged = None, {}, {}, []
-            notes.append(f"{collection.name}: the participants table of "
-                         f"the archive cannot be read ({e})")
+            notes.append(
+                f"{collection.name}: the participants table of "
+                f"the archive cannot be read ({e})"
+            )
         if found is not None:
             rows, inputs, notes = found, staged, []
             columns = ["participant_id", "species"]
@@ -597,42 +698,55 @@ def finalize_prime(ctx: RoastContext) -> Iterator[Action]:
     if held is not None and collection.participants != "archive":
         rows, absent = held_rows(rows, held | set(subjects))
         if absent:
-            notes.append(f"{collection.name}: phenotype rows for subjects "
-                         f"not in the archive, not written: "
-                         f"{', '.join(absent)}")
-        tables.sessions, _ = held_rows(tables.sessions,
-                                       held | set(subjects))
+            notes.append(
+                f"{collection.name}: phenotype rows for subjects "
+                f"not in the archive, not written: "
+                f"{', '.join(absent)}"
+            )
+        tables.sessions, _ = held_rows(tables.sessions, held | set(subjects))
     rows = apply_defaults(complete(rows, subjects, collection), collection)
     if collection.label_species:
         found, staged_maps = staged_labels(ctx, collection)
         inputs += staged_maps
         rows = label_species(rows, found)
         # (of the subjects of this roast: on disk)
-        odd = sorted({found.get(f"sub-{s}", "n/a") for s in subjects} -
-                     {"n/a", *collection.species_names})
+        odd = sorted(
+            {found.get(f"sub-{s}", "n/a") for s in subjects}
+            - {"n/a", *collection.species_names}
+        )
         if odd:
-            notes.append(f"{collection.name}: species of subject labels "
-                         f"that the collection does not list, kept as "
-                         f"they are: {', '.join(odd)}")
+            notes.append(
+                f"{collection.name}: species of subject labels "
+                f"that the collection does not list, kept as "
+                f"they are: {', '.join(odd)}"
+            )
     unknown = sum(r.get("species", "n/a") == "n/a" for r in rows)
     if collection.mixed and unknown:
         notes.append(
             f"{collection.name}: species unknown for {unknown} subject"
             f"{'s' if unknown > 1 else ''} of a mixed-species collection "
             f"({', '.join(collection.species_names)}): `n/a` in "
-            f"participants.tsv")
+            f"participants.tsv"
+        )
     for note in notes:
         yield Note(note, name="participants.tsv")
     yield WriteJSON(sidecar, raw / "participants.json", tag="meta")
-    yield table_action(ctx, raw / "participants.tsv",
-                       render(rows, columns), inputs, sidecar=sidecar)
+    yield table_action(
+        ctx,
+        raw / "participants.tsv",
+        render(rows, columns),
+        inputs,
+        sidecar=sidecar,
+    )
     if tables.sessions:
-        yield from sessions_tables(ctx, collection, tables.sessions,
-                                   tables.inputs, subjects)
+        yield from sessions_tables(
+            ctx, collection, tables.sessions, tables.inputs, subjects
+        )
 
 
-def staged_labels(ctx: RoastContext, collection: Collection
-                  ) -> tuple[dict[str, str], list[Path]]:
+def staged_labels(
+    ctx: RoastContext, collection: Collection
+) -> tuple[dict[str, str], list[Path]]:
     """
     The species of the subject labels of the archives (`label_species`).
 
@@ -693,8 +807,9 @@ def archive_subjects(layout, collection: Collection) -> set[str] | None:
     return found
 
 
-def held_rows(rows: list[dict], held: set[str]
-              ) -> tuple[list[dict], list[str]]:
+def held_rows(
+    rows: list[dict], held: set[str]
+) -> tuple[list[dict], list[str]]:
     """
     The rows of a page table whose subject the archive holds.
 
@@ -714,14 +829,21 @@ def held_rows(rows: list[dict], held: set[str]
         The other subjects (`sub-<label>`), in table order
     """
     kept = [r for r in rows if r["participant_id"][4:] in held]
-    absent = [r["participant_id"] for r in rows
-              if r["participant_id"][4:] not in held]
+    absent = [
+        r["participant_id"]
+        for r in rows
+        if r["participant_id"][4:] not in held
+    ]
     return kept, list(dict.fromkeys(absent))
 
 
-def sessions_tables(ctx: RoastContext, collection: Collection,
-                    rows: list[dict], inputs: list,
-                    subjects: list[str]) -> Iterator[Action]:
+def sessions_tables(
+    ctx: RoastContext,
+    collection: Collection,
+    rows: list[dict],
+    inputs: list,
+    subjects: list[str],
+) -> Iterator[Action]:
     """
     The sessions table (and dictionary) of each subject on disk.
 
@@ -743,10 +865,18 @@ def sessions_tables(ctx: RoastContext, collection: Collection,
             continue
         dst = raw / sub / f"{sub}_sessions.tsv"
         yield table_action(
-            ctx, dst, render([{k: v for k, v in r.items()
-                               if k != "participant_id"}
-                              for r in sub_rows], columns),
-            inputs, sidecar=sidecar)
+            ctx,
+            dst,
+            render(
+                [
+                    {k: v for k, v in r.items() if k != "participant_id"}
+                    for r in sub_rows
+                ],
+                columns,
+            ),
+            inputs,
+            sidecar=sidecar,
+        )
         yield WriteJSON(sidecar, dst.with_suffix(".json"), tag="meta")
 
 
@@ -774,25 +904,34 @@ def participant_ids(rows: list[list[str]]) -> list[list[str]]:
     return rows
 
 
-def archive_phenotypes(ctx: RoastContext,
-                       phenotypes: dict) -> Iterator[Action]:
+def archive_phenotypes(
+    ctx: RoastContext, phenotypes: dict
+) -> Iterator[Action]:
     """The `phenotype/` tables of the archive (pristine, repaired)."""
     raw = Path(ctx.layout.raw)
     for rel, path in phenotypes.items():
         dst = raw / "phenotype" / rel
         if rel.endswith(".tsv"):
             text = path.read_text(encoding="utf-8-sig", errors="replace")
-            text = "\n".join("\t".join(unquote(c) for c in line.split("\t"))
-                             for line in text.splitlines())
+            text = "\n".join(
+                "\t".join(unquote(c) for c in line.split("\t"))
+                for line in text.splitlines()
+            )
             fixed = repair_table(text, dst.name)
             if fixed:
                 yield table_action(
-                    ctx, dst, participant_ids(
-                        [r.split("\t") for r in fixed.splitlines()]),
-                    [path], sidecar=None)
+                    ctx,
+                    dst,
+                    participant_ids(
+                        [r.split("\t") for r in fixed.splitlines()]
+                    ),
+                    [path],
+                    sidecar=None,
+                )
         elif rel.endswith(".json"):
-            content = loads(path.read_text(encoding="utf-8-sig",
-                                           errors="replace"))
+            content = loads(
+                path.read_text(encoding="utf-8-sig", errors="replace")
+            )
             if isinstance(content, dict):
                 yield WriteJSON(content, dst, src=path, tag="meta")
 
@@ -804,12 +943,13 @@ roast_prime.finalize = finalize_prime
 #   Archives
 # ----------------------------------------------------------------------
 
+
 def split_name(path: Path) -> tuple[Path, str]:
     """`(stem, extension)` of an output (`.nii.gz` is one extension)."""
     name = path.name
     for ext in (*IMAGES, ".json"):
         if name.endswith(ext):
-            return path.with_name(name[:-len(ext)]), ext
+            return path.with_name(name[: -len(ext)]), ext
     return path.with_name(path.stem), path.suffix
 
 
@@ -838,8 +978,11 @@ def inherited(templates: dict[str, dict], rel: str) -> dict:
     from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
 
     target = PureBidsPath(rel)
-    found = [(name.count("_"), content) for name, content in
-             templates.items() if PureBidsPath(name).applies_to(target)]
+    found = [
+        (name.count("_"), content)
+        for name, content in templates.items()
+        if PureBidsPath(name).applies_to(target)
+    ]
     out = {}
     for _, content in sorted(found, key=lambda x: x[0]):
         out.update(content)
@@ -874,9 +1017,16 @@ class MemberSidecar(WriteJSON):
         Options of `WriteJSON`
     """
 
-    def __init__(self, meta: dict, dst, image: Path, image_name: str,
-                 inherited: dict | None = None, tr: float | None = None,
-                 **kwargs):
+    def __init__(
+        self,
+        meta: dict,
+        dst,
+        image: Path,
+        image_name: str,
+        inherited: dict | None = None,
+        tr: float | None = None,
+        **kwargs,
+    ):
         super().__init__(meta, dst, **kwargs)
         self.image = Path(image)
         self.image_name = image_name
@@ -889,7 +1039,7 @@ class MemberSidecar(WriteJSON):
             if self.image.is_file():
                 with open(self.image, "rb") as f:
                     return header_tr(f, self.image.name)
-        except Exception as e:      # (a missing TR is the error)
+        except Exception as e:  # (a missing TR is the error)
             lg.debug(f"{self.image_name}: {e}")
         return self.tr
 
@@ -904,7 +1054,8 @@ class MemberSidecar(WriteJSON):
                     f"{self.declared[0].name}: no RepetitionTime "
                     f"(REQUIRED) in the sidecar of the archive or in the "
                     f"sidecar templates, and the NIfTI header of "
-                    f"{self.image_name} gives none")
+                    f"{self.image_name} gives none"
+                )
             if source != "template":
                 meta = {**meta, "RepetitionTime": tr}
         return write_json(meta, file, **self.json_opt)
@@ -917,8 +1068,9 @@ def needs_sidecar(meta: dict, given: dict, stem: Path) -> bool:
     return bool(meta) or "RepetitionTime" not in given
 
 
-def read_sidecar(member, dst: Path, tag: str, inherit: dict
-                 ) -> tuple[dict | None, Action | None]:
+def read_sidecar(
+    member, dst: Path, tag: str, inherit: dict
+) -> tuple[dict | None, Action | None]:
     """
     Read and repair the sidecar of an archive.
 
@@ -948,8 +1100,9 @@ def read_sidecar(member, dst: Path, tag: str, inherit: dict
     note = None
     if not data.strip():
         meta = {}
-        note = Note(f"{member.name}: empty sidecar, read as {{}}",
-                    name=dst.name)
+        note = Note(
+            f"{member.name}: empty sidecar, read as {{}}", name=dst.name
+        )
     else:
         try:
             text = data.decode("utf-8-sig")
@@ -958,19 +1111,23 @@ def read_sidecar(member, dst: Path, tag: str, inherit: dict
         try:
             meta = loads(text)
         except ValueError as e:
-            return None, Fail(f"{member.name}: invalid JSON ({e})",
-                              name=dst.name, tag=tag)
+            return None, Fail(
+                f"{member.name}: invalid JSON ({e})", name=dst.name, tag=tag
+            )
         if not isinstance(meta, dict):
-            return None, Fail(f"{member.name}: not a JSON object",
-                              name=dst.name, tag=tag)
+            return None, Fail(
+                f"{member.name}: not a JSON object", name=dst.name, tag=tag
+            )
     meta = repair_sidecar(rename_keys(meta), dst.name)
     # (after the repairs, which turn numbers stored as text to numbers)
     dropped = [k for k, v in meta.items() if not finite(v)]
     if dropped:
         meta = {k: v for k, v in meta.items() if k not in dropped}
-        note = Note(f"{member.name}: {', '.join(dropped)} not a finite "
-                    f"number (NaN or Infinity, not JSON), dropped",
-                    name=dst.name)
+        note = Note(
+            f"{member.name}: {', '.join(dropped)} not a finite "
+            f"number (NaN or Infinity, not JSON), dropped",
+            name=dst.name,
+        )
     if "TaskName" not in inherit:
         meta = task_name(meta, dst.name)
     return meta, note
@@ -1002,7 +1159,7 @@ def member_tr(member) -> float | None:
     try:
         with member.open() as f:
             return header_tr(f, member.name)
-    except Exception as e:          # (a missing TR is the sidecar's error)
+    except Exception as e:  # (a missing TR is the sidecar's error)
         lg.debug(f"{member.name}: {e}")
         return None
 
@@ -1020,8 +1177,11 @@ def bids_labels(rel: str) -> bool:
     parts = rel.split("/")
     if not parts[0].startswith("sub-") or not LABEL.fullmatch(parts[0][4:]):
         return False
-    if len(parts) >= 3 and parts[1].startswith("ses-") and \
-            not LABEL.fullmatch(parts[1][4:]):
+    if (
+        len(parts) >= 3
+        and parts[1].startswith("ses-")
+        and not LABEL.fullmatch(parts[1][4:])
+    ):
         return False
     name = parts[-1]
     if not name.startswith("sub-"):
@@ -1029,11 +1189,10 @@ def bids_labels(rel: str) -> bool:
     stem = EXTENSION.sub("", name)
     entities = stem.split("_")
     if len(entities) > 1 and "-" not in entities[-1]:
-        entities = entities[:-1]            # (the suffix)
+        entities = entities[:-1]  # (the suffix)
     for entity in entities:
         key, dash, value = entity.partition("-")
-        if not dash or not LABEL.fullmatch(key) or \
-                not LABEL.fullmatch(value):
+        if not dash or not LABEL.fullmatch(key) or not LABEL.fullmatch(value):
             return False
     return True
 
@@ -1072,8 +1231,11 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     try:
         templates = read_templates(ctx, collection)
     except (OSError, ValueError) as e:
-        yield Fail(f"sidecar templates of {collection.name}: cannot be "
-                   f"read ({e})", name=path.name, tag="raw")
+        yield Fail(
+            f"sidecar templates of {collection.name}: cannot be read ({e})",
+            name=path.name,
+            tag="raw",
+        )
         return
     staging = collection.participants == "archive" and ctx.wants("meta")
     staged = staged_folder(ctx, path.name)
@@ -1084,13 +1246,14 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
         except archives.ArchiveError as e:
             yield e.fail(tag="raw")
             return
-    derivatives = Derivatives(ctx, collection, path,
-                              labels.map if labels else None)
+    derivatives = Derivatives(
+        ctx, collection, path, labels.map if labels else None
+    )
     # stem -> (image, member name, TR of the member if no image is written)
     images: dict[Path, tuple[Path, str, float | None]] = {}
-    pending: dict[Path, dict] = {}              # stem -> sidecar
+    pending: dict[Path, dict] = {}  # stem -> sidecar
     described: set[Path] = set()
-    sources: dict[str, str] = {}                # output -> member
+    sources: dict[str, str] = {}  # output -> member
     skipped, unsafe = [], []
     reader = None
     # (`wrapper=ANY`: the first wrapper folder that a member shows)
@@ -1104,23 +1267,33 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                     continue
                 found = collection.remap_derivative(member.parts)
                 if found is not None:
-                    yield from derivatives.member(tar, member, *found,
-                                                  sources)
+                    yield from derivatives.member(tar, member, *found, sources)
                     continue
                 if collection.wrapper == ANY and wrapper is None:
                     wrapper = collection.detect_wrapper(member.parts)
-                rel = collection.remap(member.parts,
-                                       labels=labels.map if labels else None,
-                                       wrapper=wrapper)
+                rel = collection.remap(
+                    member.parts,
+                    labels=labels.map if labels else None,
+                    wrapper=wrapper,
+                )
                 if rel is None:
-                    continue            # junk, outside the wrapper
+                    continue  # junk, outside the wrapper
                 if "/" not in rel or rel.startswith("phenotype/"):
                     # top-level files: the archive's tables (staged)
-                    if staging and (rel in ARCHIVE_TABLES or (
-                            rel.startswith("phenotype/") and
-                            rel.endswith((".tsv", ".json")))):
-                        yield WriteBytes(member.read(), staged / rel,
-                                         src=path, staging=True, tag="meta")
+                    if staging and (
+                        rel in ARCHIVE_TABLES
+                        or (
+                            rel.startswith("phenotype/")
+                            and rel.endswith((".tsv", ".json"))
+                        )
+                    ):
+                        yield WriteBytes(
+                            member.read(),
+                            staged / rel,
+                            src=path,
+                            staging=True,
+                            tag="meta",
+                        )
                     continue
                 if not bids_labels(rel):
                     skipped.append(member.path)
@@ -1129,9 +1302,12 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 if not ctx.keeps_subject(first[4:]):
                     continue
                 if rel in sources:
-                    yield Fail(f"{sources[rel]} and {member.path} are both "
-                               f"{rel}: the second is not written",
-                               name=PurePosixPath(rel).name, tag="raw")
+                    yield Fail(
+                        f"{sources[rel]} and {member.path} are both "
+                        f"{rel}: the second is not written",
+                        name=PurePosixPath(rel).name,
+                        tag="raw",
+                    )
                     continue
                 sources[rel] = member.path
                 dst = raw / rel
@@ -1150,12 +1326,21 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                         continue
                     if labels and "IntendedFor" in meta:
                         meta["IntendedFor"] = collection.rewrite_uri(
-                            meta["IntendedFor"], labels=labels.map)
+                            meta["IntendedFor"], labels=labels.map
+                        )
                     if stem in images:
                         described.add(stem)
                         image, name, tr = images[stem]
-                        yield MemberSidecar(meta, dst, image, name, given,
-                                            tr, src=path, tag=tag)
+                        yield MemberSidecar(
+                            meta,
+                            dst,
+                            image,
+                            name,
+                            given,
+                            tr,
+                            src=path,
+                            tag=tag,
+                        )
                     else:
                         pending[stem] = meta
                     continue
@@ -1163,21 +1348,32 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 if ext not in IMAGES:
                     continue
                 tr = None
-                if suffix_of(stem) in TASK_SUFFIXES and \
-                        not ctx.accepts("data"):
+                if suffix_of(stem) in TASK_SUFFIXES and not ctx.accepts(
+                    "data"
+                ):
                     tr = member_tr(member)
                 images[stem] = (dst, member.name, tr)
                 if stem in pending:
                     described.add(stem)
                     yield MemberSidecar(
-                        pending.pop(stem), f"{stem}.json", dst, member.name,
-                        given, tr, src=path, tag=tag)
+                        pending.pop(stem),
+                        f"{stem}.json",
+                        dst,
+                        member.name,
+                        given,
+                        tr,
+                        src=path,
+                        tag=tag,
+                    )
     except archives.ArchiveError as e:
         yield e.fail(tag="raw")
         if getattr(getattr(ctx.selection, "base", None), "sub", None):
             # (`check_subjects` skips it: in the summary of the roast)
-            yield Note(f"{path.name} cannot be read: --sub is not checked "
-                       f"against its subjects", name=path.name)
+            yield Note(
+                f"{path.name} cannot be read: --sub is not checked "
+                f"against its subjects",
+                name=path.name,
+            )
         return
     if ctx.accepts("sidecar"):
         for stem, (image, name, tr) in images.items():
@@ -1185,27 +1381,47 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 continue
             rel = image.relative_to(raw).as_posix()
             given = inherited(templates, rel)
-            meta = {} if "TaskName" in given else \
-                task_name({}, f"{stem.name}.json")
+            meta = (
+                {}
+                if "TaskName" in given
+                else task_name({}, f"{stem.name}.json")
+            )
             if needs_sidecar(meta, given, stem):
-                yield MemberSidecar(meta, f"{stem}.json", image, name, given,
-                                    tr, src=path,
-                                    tag=ctx.selection.key_of(rel) or "raw")
+                yield MemberSidecar(
+                    meta,
+                    f"{stem}.json",
+                    image,
+                    name,
+                    given,
+                    tr,
+                    src=path,
+                    tag=ctx.selection.key_of(rel) or "raw",
+                )
     yield from derivatives.finish()
     if labels and stages_tables(ctx, collection):
-        yield WriteBytes(labels.table().encode("utf-8"), staged / LABELS,
-                         src=path, staging=True, tag="meta")
+        yield WriteBytes(
+            labels.table().encode("utf-8"),
+            staged / LABELS,
+            src=path,
+            staging=True,
+            tag="meta",
+        )
     if labels and labels.kept:
-        yield Note(f"{collection.name}: {len(labels.kept)} subject(s) of "
-                   f"{path.name} whose BIDS label another subject of the "
-                   f"archive has keep the archive's label, e.g. "
-                   f"sub-{labels.kept[0]}", name=path.name)
-    yield from archive_notes(collection, path, pending, skipped, unsafe,
-                             reader)
+        yield Note(
+            f"{collection.name}: {len(labels.kept)} subject(s) of "
+            f"{path.name} whose BIDS label another subject of the "
+            f"archive has keep the archive's label, e.g. "
+            f"sub-{labels.kept[0]}",
+            name=path.name,
+        )
+    yield from archive_notes(
+        collection, path, pending, skipped, unsafe, reader
+    )
 
 
-def archive_labels(collection: Collection, path: Path
-                   ) -> dict[str, tuple[str, str | None]]:
+def archive_labels(
+    collection: Collection, path: Path
+) -> dict[str, tuple[str, str | None]]:
     """
     The labels of the subjects of an archive (`Collection.labels`).
 
@@ -1223,6 +1439,7 @@ def archive_labels(collection: Collection, path: Path
     from brainspresso.datasets.indi.prime.dataset import (  # noqa: PLC0415
         dataset,
     )
+
     index = dataset(collection.name).archive_indexes().for_file(path)
     if index is not None:
         names = [m.parts for m in index.members if m.parts]
@@ -1240,13 +1457,16 @@ class Labels:
     and then keeps the archive's label (listed in `kept`).
     """
 
-    def __init__(self, collection: Collection,
-                 labels: dict[str, tuple[str, str | None]]):
+    def __init__(
+        self, collection: Collection, labels: dict[str, tuple[str, str | None]]
+    ):
         self.collection = collection
         self.map = labels
         self.kept = sorted(
-            label for label, (bids, _) in labels.items()
-            if bids == label and collection.split_label(label)[0] != label)
+            label
+            for label, (bids, _) in labels.items()
+            if bids == label and collection.split_label(label)[0] != label
+        )
 
     def remap(self, parts: tuple[str, ...]) -> str | None:
         """The BIDS path of a member (`Collection.remap`)."""
@@ -1255,8 +1475,10 @@ class Labels:
     def table(self) -> str:
         """The staged map: archive's label, `participant_id`, species."""
         lines = ["label\tparticipant_id\tspecies"]
-        lines += [f"{label}\tsub-{bids}\t{species or 'n/a'}"
-                  for label, (bids, species) in self.map.items()]
+        lines += [
+            f"{label}\tsub-{bids}\t{species or 'n/a'}"
+            for label, (bids, species) in self.map.items()
+        ]
         return "\n".join(lines) + "\n"
 
 
@@ -1269,8 +1491,13 @@ class Derivatives:
     of the images of a non-standard space that had none.
     """
 
-    def __init__(self, ctx: RoastContext, collection: Collection,
-                 path: Path, labels: dict | None = None):
+    def __init__(
+        self,
+        ctx: RoastContext,
+        collection: Collection,
+        path: Path,
+        labels: dict | None = None,
+    ):
         self.ctx = ctx
         self.collection = collection
         self.path = path
@@ -1281,15 +1508,19 @@ class Derivatives:
 
     def extra(self, derivative: Derivative, rel: str, meta: dict) -> dict:
         """Fields that a sidecar lacks (`fields`, `SpatialReference`)."""
-        out = {k: v for k, v in derivative.extra_fields(rel).items()
-               if k not in meta}
+        out = {
+            k: v
+            for k, v in derivative.extra_fields(rel).items()
+            if k not in meta
+        }
         reference = self.collection.spatial_reference(rel)
         if reference and "SpatialReference" not in meta:
             out["SpatialReference"] = reference
         return out
 
-    def member(self, tar, member, derivative: Derivative, rel: str,
-               sources: dict) -> Iterator[Action]:
+    def member(
+        self, tar, member, derivative: Derivative, rel: str, sources: dict
+    ) -> Iterator[Action]:
         """The actions of a member of a derivative."""
         if not self.wanted or not rel or rel in DERIVATIVE_TOP:
             return
@@ -1305,9 +1536,12 @@ class Derivatives:
         # `Selection` would skip as a folder it does not know)
         out = dst.relative_to(ctx.layout.root).as_posix()
         if out in sources:
-            yield Fail(f"{sources[out]} and {member.path} are both {out}: "
-                       f"the second is not written", name=dst.name,
-                       tag=DERIVATIVES)
+            yield Fail(
+                f"{sources[out]} and {member.path} are both {out}: "
+                f"the second is not written",
+                name=dst.name,
+                tag=DERIVATIVES,
+            )
             return
         sources[out] = member.path
         stem, ext = split_name(dst)
@@ -1320,11 +1554,13 @@ class Derivatives:
             if meta is None:
                 return
             self.described.add(stem)
-            meta = {k: self.collection.rewrite_uri(v, derivative,
-                                                   self.labels)
-                    if k in ("Sources", "RawSources", "SpatialReference",
-                             "IntendedFor")
-                    else v for k, v in meta.items()}
+            meta = {
+                k: self.collection.rewrite_uri(v, derivative, self.labels)
+                if k
+                in ("Sources", "RawSources", "SpatialReference", "IntendedFor")
+                else v
+                for k, v in meta.items()
+            }
             meta.update(self.extra(derivative, rel, meta))
             yield WriteJSON(meta, dst, src=self.path, tag=DERIVATIVES)
             return
@@ -1344,11 +1580,17 @@ class Derivatives:
         try:
             meta = loads(text)
         except ValueError as e:
-            return None, Fail(f"{member.name}: invalid JSON ({e})",
-                              name=dst.name, tag=DERIVATIVES)
+            return None, Fail(
+                f"{member.name}: invalid JSON ({e})",
+                name=dst.name,
+                tag=DERIVATIVES,
+            )
         if not isinstance(meta, dict):
-            return None, Fail(f"{member.name}: not a JSON object",
-                              name=dst.name, tag=DERIVATIVES)
+            return None, Fail(
+                f"{member.name}: not a JSON object",
+                name=dst.name,
+                tag=DERIVATIVES,
+            )
         return meta, None
 
     def finish(self) -> Iterator[Action]:
@@ -1360,37 +1602,55 @@ class Derivatives:
                 continue
             extra = self.extra(derivative, rel, {})
             if extra:
-                yield WriteJSON(extra, f"{stem}.json", src=self.path,
-                                tag=DERIVATIVES)
+                yield WriteJSON(
+                    extra, f"{stem}.json", src=self.path, tag=DERIVATIVES
+                )
 
 
-def archive_notes(collection: Collection, path: Path, pending: dict,
-                  skipped: list, unsafe: list, reader) -> Iterator[Note]:
+def archive_notes(
+    collection: Collection,
+    path: Path,
+    pending: dict,
+    skipped: list,
+    unsafe: list,
+    reader,
+) -> Iterator[Note]:
     """The notes of an archive (members not written)."""
     name = path.name
     if pending:
-        yield Note(f"{collection.name}: {len(pending)} sidecar(s) of {name} "
-                   f"without an image, not written, e.g. "
-                   f"{sorted(pending)[0].name}.json", name=name)
+        yield Note(
+            f"{collection.name}: {len(pending)} sidecar(s) of {name} "
+            f"without an image, not written, e.g. "
+            f"{sorted(pending)[0].name}.json",
+            name=name,
+        )
     if skipped:
-        yield Note(f"{collection.name}: {len(skipped)} member(s) of {name} "
-                   f"outside the subject folders (or without BIDS labels), "
-                   f"skipped, e.g. {skipped[0]}", name=name)
+        yield Note(
+            f"{collection.name}: {len(skipped)} member(s) of {name} "
+            f"outside the subject folders (or without BIDS labels), "
+            f"skipped, e.g. {skipped[0]}",
+            name=name,
+        )
     outside = (getattr(reader, "outside", None) or []) + unsafe
     if outside:
-        yield Note(f"{collection.name}: {len(outside)} member(s) of {name} "
-                   f"with an unsafe name, skipped, e.g. {outside[0]}",
-                   name=name)
+        yield Note(
+            f"{collection.name}: {len(outside)} member(s) of {name} "
+            f"with an unsafe name, skipped, e.g. {outside[0]}",
+            name=name,
+        )
     links = getattr(reader, "links", None) or []
     if links:
-        yield Note(f"{collection.name}: {len(links)} link(s) of {name} "
-                   f"(symbolic or hard), skipped, e.g. {links[0]}",
-                   name=name)
+        yield Note(
+            f"{collection.name}: {len(links)} link(s) of {name} "
+            f"(symbolic or hard), skipped, e.g. {links[0]}",
+            name=name,
+        )
 
 
 # ----------------------------------------------------------------------
 #   Subjects
 # ----------------------------------------------------------------------
+
 
 def roasted_subjects(layout) -> set[str] | None:
     """
@@ -1404,8 +1664,7 @@ def roasted_subjects(layout) -> set[str] | None:
     if unreadable_archives(layout):
         return None
     raw = Path(layout.raw)
-    found = {p.name[4:] for p in raw.glob("sub-*")} if raw.is_dir() \
-        else set()
+    found = {p.name[4:] for p in raw.glob("sub-*")} if raw.is_dir() else set()
     shards = False
     for task, record in read_task_states(layout.state).items():
         if task.startswith("roast/raw/"):
@@ -1427,8 +1686,9 @@ def unreadable_archives(layout) -> list[str]:
     return sorted(
         task.removeprefix("roast/raw/")
         for task, record in read_task_states(layout.state).items()
-        if task.startswith("roast/raw/") and
-        archives.UNREADABLE in (record.get("marks") or ()))
+        if task.startswith("roast/raw/")
+        and archives.UNREADABLE in (record.get("marks") or ())
+    )
 
 
 def check_labels(collection: Collection, labels) -> None:
@@ -1458,7 +1718,8 @@ def check_labels(collection: Collection, labels) -> None:
         f"--sub {' '.join(numbers)}: the subject labels of "
         f"{collection.name} are not numbers"
         + (f" (they are like {example})" if example else "")
-        + ": give them as the archive writes them")
+        + ": give them as the archive writes them"
+    )
 
 
 def check_subjects(layout, sub, collection: Collection) -> None:
@@ -1492,20 +1753,26 @@ def check_subjects(layout, sub, collection: Collection) -> None:
     names = {PurePosixPath(key).name for key in collection.archives}
     unreadable = [a for a in unreadable_archives(layout) if a in names]
     if unreadable:
-        lg.warning(f"{collection.name}: --sub is not checked: "
-                   f"{', '.join(unreadable)} cannot be read")
+        lg.warning(
+            f"{collection.name}: --sub is not checked: "
+            f"{', '.join(unreadable)} cannot be read"
+        )
         return
     found = roasted_subjects(layout)
     if found is None:
         return
     check_selected_subjects(
-        Selection(sub=sub), (), found=found,
-        place=f"the archives of {collection.name}")
+        Selection(sub=sub),
+        (),
+        found=found,
+        place=f"the archives of {collection.name}",
+    )
 
 
 # ----------------------------------------------------------------------
 #   Python API
 # ----------------------------------------------------------------------
+
 
 def roast_spec(collection: Collection) -> KeySpec:
     """
@@ -1516,8 +1783,12 @@ def roast_spec(collection: Collection) -> KeySpec:
     """
     keys = ("meta", *collection.keys)
     if collection.derivatives:
-        return KeySpec(collection.key_aliases(), (*keys, DERIVATIVES), keys,
-                       off=(DERIVATIVES,))
+        return KeySpec(
+            collection.key_aliases(),
+            (*keys, DERIVATIVES),
+            keys,
+            off=(DERIVATIVES,),
+        )
     return KeySpec(collection.key_aliases(), keys, keys)
 
 
@@ -1548,21 +1819,28 @@ def python_roast(site: str):
     def options(keys):
         return {"collection": site}
 
-    api = python_api(roast_prime, collection.key_aliases(),
-                     spec=roast_spec(collection),
-                     folder=collection.folder,
-                     templates=collection.templates,
-                     width=collection.width, example=1,
-                     options=options, module=__name__)
+    api = python_api(
+        roast_prime,
+        collection.key_aliases(),
+        spec=roast_spec(collection),
+        folder=collection.folder,
+        templates=collection.templates,
+        width=collection.width,
+        example=1,
+        options=options,
+        module=__name__,
+    )
 
     @functools.wraps(api)
     def roast(root, **kwargs):
-        labels = subject_labels(as_list(kwargs.get("sub", ())),
-                                collection.width)
+        labels = subject_labels(
+            as_list(kwargs.get("sub", ())), collection.width
+        )
         check_labels(collection, labels)
         report = api(root, **kwargs)
-        check_subjects(resolve_layout(root, kwargs.get("layout")), labels,
-                       collection)
+        check_subjects(
+            resolve_layout(root, kwargs.get("layout")), labels, collection
+        )
         return report
 
     return roast

@@ -130,10 +130,10 @@ The usual ones are named, and a stage can use any tuple:
 ```python
 SESSION = ("sub", "ses")
 SUBJECT = ("sub",)
-DATASET = ()                      # one unit per dataset
-GROUP                             # one unit per run, across datasets (special)
+DATASET = ()  # one unit per dataset
+GROUP  # one unit per run, across datasets (special)
 
-level = ("sub", "ses", "task")    # one task per session and task
+level = ("sub", "ses", "task")  # one task per session and task
 ```
 
 A **unit** is the filter "these entities have these values", with an
@@ -211,9 +211,15 @@ The declarations:
 class Inputs:
     t1w: BidsPath = Input(datatype="anat", suffix="T1w")
 
+
 class Outputs:
-    gm: BidsPath = Output(like="t1w", space="T1w", label="GM",
-                          suffix="probseg", extension=".nii.gz")
+    gm: BidsPath = Output(
+        like="t1w",
+        space="T1w",
+        label="GM",
+        suffix="probseg",
+        extension=".nii.gz",
+    )
 ```
 
 **`Input(**conditions, copy=False)`**
@@ -328,12 +334,13 @@ listing:
 
 ```python
 class AFNI(Tool):
-    probe = ("afni", "-ver")                # its command: afni
+    probe = ("afni", "-ver")  # its command: afni
 
-    @command("3dSkullStrip")                # not a Python name: a helper
+    @command("3dSkullStrip")  # not a Python name: a helper
     def skullstrip(self, src, dst):
         """Remove the skull from an image."""
         return ["-input", src, "-prefix", dst]
+
 
 # in a stage: self.tool.skullstrip(inputs.t1w, outputs.brain)
 ```
@@ -367,21 +374,25 @@ one: a host-only tool is fine.
 
 ```python
 class FreeSurfer(Tool):
-    commands = ("mri_convert",)                # recon-all: from the probe
-    requires = "7.4.1"                         # the same version in every method
+    commands = ("mri_convert",)  # recon-all: from the probe
+    requires = "7.4.1"  # the same version in every method
     probe = ("recon-all", "--version")
 
     image = ImageRecipe("freesurfer/freesurfer:7.4.1")
     env = ArchiveRecipe(
         url="https://.../freesurfer-linux-ubuntu22_amd64-7.4.1.tar.gz",  # (to check)
         sha256="...",
-        home="FREESURFER_HOME",                # set to the unpacked folder
-        path=("bin",),                         # added to PATH
+        home="FREESURFER_HOME",  # set to the unpacked folder
+        path=("bin",),  # added to PATH
     )
 
-    def find(self) -> Host | None:             # the host method: discovery
+    def find(self) -> Host | None:  # the host method: discovery
         home = os.environ.get("FREESURFER_HOME")
-        return Host(env={"FREESURFER_HOME": home}, path=(f"{home}/bin",)) if home else None
+        return (
+            Host(env={"FREESURFER_HOME": home}, path=(f"{home}/bin",))
+            if home
+            else None
+        )
 ```
 
 | recipe | method | builds | without root |
@@ -470,7 +481,7 @@ A program can live in two places:
 
 ```python
 class N4Script(Tool):
-    scripts = {"n4": files(__package__) / "n4.py"}   # command -> file
+    scripts = {"n4": files(__package__) / "n4.py"}  # command -> file
     env = CondaRecipe(files(__package__) / "environment.yml")  # SimpleITK
 
     @command("n4")
@@ -686,8 +697,20 @@ from pathlib import Path
 from typing import Literal
 
 from braingrinder import (
-    SESSION, ArchiveRecipe, BidsPath, Config, Grinder, Host, ImageRecipe,
-    Input, Kitchen, MatlabRuntime, Output, Resources, Tool, command,
+    SESSION,
+    ArchiveRecipe,
+    BidsPath,
+    Config,
+    Grinder,
+    Host,
+    ImageRecipe,
+    Input,
+    Kitchen,
+    MatlabRuntime,
+    Output,
+    Resources,
+    Tool,
+    command,
 )
 
 
@@ -695,17 +718,17 @@ class SPM12(Tool):
     """Compiled standalone SPM12 (MATLAB Runtime)."""
 
     name = "spm12"
-    probe = ("spm", "--version")          # (to check); its command: spm
-    requires = "r7771"                    # matched against the probe
-    reads = (".nii",)                     # inputs are decompressed when staged
+    probe = ("spm", "--version")  # (to check); its command: spm
+    requires = "r7771"  # matched against the probe
+    reads = (".nii",)  # inputs are decompressed when staged
     writes = ".nii"
 
     image = ImageRecipe(
         "ghcr.io/<org>/spm12:r7771",
         commands={"spm": ("/opt/spm12/run_spm12.sh", "/opt/mcr")},
     )
-    env = ArchiveRecipe(                  # no MATLAB licence needed
-        url="https://github.com/spm/spm12/releases/...",       # (to check)
+    env = ArchiveRecipe(  # no MATLAB licence needed
+        url="https://github.com/spm/spm12/releases/...",  # (to check)
         sha256="...",
         also=(MatlabRuntime("R2019b"),),  # (to check: the release's MCR)
         commands={"spm": ("{prefix}/spm12/run_spm12.sh", "{prefix}/mcr/v97")},
@@ -746,8 +769,13 @@ class SegmentConfig(Config):
 #: Tissue maps in the space of the T1w
 NATIVE = dict(like="t1w", space="T1w", suffix="probseg", extension=".nii.gz")
 #: What SPM writes next to its input, by output: the prefix of its name
-PREFIXES = {"gm": "c1", "wm": "c2", "csf": "c3", "fwd": "y_",
-            "warped_gm": "wc1"}
+PREFIXES = {
+    "gm": "c1",
+    "wm": "c2",
+    "csf": "c3",
+    "fwd": "y_",
+    "warped_gm": "wc1",
+}
 
 
 class Segment(Grinder):
@@ -759,7 +787,7 @@ class Segment(Grinder):
     Config = SegmentConfig
     tool = SPM12()
     resources = Resources(cpus=1, mem="6G", time="1:00:00")
-    template = files(__package__) / "segment.m.tmpl"     # the batch
+    template = files(__package__) / "segment.m.tmpl"  # the batch
 
     class Inputs:
         t1w: BidsPath = Input(datatype="anat", suffix="T1w")
@@ -771,23 +799,31 @@ class Segment(Grinder):
         fwd: BidsPath = Output(
             like="t1w",
             entities={"from": "T1w", "to": "IXI549Space", "mode": "image"},
-            suffix="xfm", extension=".nii.gz",
+            suffix="xfm",
+            extension=".nii.gz",
         )
         warped_gm: BidsPath | None = Output(
-            like="t1w", space="IXI549Space", label="GM", suffix="probseg",
-            extension=".nii.gz", when="warped",
+            like="t1w",
+            space="IXI549Space",
+            label="GM",
+            suffix="probseg",
+            extension=".nii.gz",
+            when="warped",
         )
 
     def process(self, kitchen: Kitchen, inputs: Inputs, outputs: Outputs):
-        script = kitchen.prep(self.template.read_text(), t1w=inputs.t1w,
-                              **self.config.to_dict())
+        script = kitchen.prep(
+            self.template.read_text(), t1w=inputs.t1w, **self.config.to_dict()
+        )
         self.tool.batch(script)
 
     def pickup(self, inputs: Inputs, outputs: Outputs) -> dict[str, Path]:
         # SPM names its outputs itself, next to its input
         t1w = inputs.t1w
-        return {field: t1w.with_name(prefix + t1w.name)
-                for field, prefix in PREFIXES.items()}
+        return {
+            field: t1w.with_name(prefix + t1w.name)
+            for field, prefix in PREFIXES.items()
+        }
 ```
 
 No `inputs()` or `outputs()`: the declarations are enough. For one
@@ -857,8 +893,15 @@ dependencies:
 from importlib.resources import files
 
 from braingrinder import (
-    SESSION, BidsPath, CondaRecipe, Config, Grinder, ImageRecipe, Input,
-    Output, PythonFunction,
+    SESSION,
+    BidsPath,
+    CondaRecipe,
+    Config,
+    Grinder,
+    ImageRecipe,
+    Input,
+    Output,
+    PythonFunction,
 )
 
 
@@ -881,9 +924,11 @@ class N4(Grinder):
     Config = N4Config
     tool = PythonFunction(
         "bx_n4.correct:run",
-        source=files("bx_n4"),            # mounted, put on PYTHONPATH
-        imports=("SimpleITK",),           # the probe: python -c "import SimpleITK"
-        image=ImageRecipe("ghcr.io/<org>/bx-n4:0.1.0"),  # built from environment.yml
+        source=files("bx_n4"),  # mounted, put on PYTHONPATH
+        imports=("SimpleITK",),  # the probe: python -c "import SimpleITK"
+        image=ImageRecipe(
+            "ghcr.io/<org>/bx-n4:0.1.0"
+        ),  # built from environment.yml
         env=CondaRecipe(files("bx_n4") / "environment.yml"),
         # host: find() looks for a `python` on PATH that imports SimpleITK
     )
@@ -906,7 +951,7 @@ never braingrinder):
 def run(task):
     import SimpleITK as sitk
 
-    cfg = task.config                              # a dict
+    cfg = task.config  # a dict
     img = sitk.ReadImage(task.inputs["t1w"], sitk.sitkFloat32)
     mask = sitk.OtsuThreshold(img, 0, 1, 200)
     n4 = sitk.N4BiasFieldCorrectionImageFilter()
@@ -916,7 +961,7 @@ def run(task):
     bias = sitk.Exp(n4.GetLogBiasFieldAsImage(img))
     sitk.WriteImage(img / bias, task.outputs["corrected"])
     sitk.WriteImage(bias, task.outputs["bias"])
-    return {"corrected": {"BiasCorrectionMethod": "N4"}}   # sidecar fields
+    return {"corrected": {"BiasCorrectionMethod": "N4"}}  # sidecar fields
 ```
 
 How the call works:
@@ -961,6 +1006,7 @@ bx-n4/
 
 ```python
 """N4 bias field correction: n4.py SRC DST [--shrink N] [--iterations N...]."""
+
 import argparse
 
 import SimpleITK as sitk
@@ -970,7 +1016,9 @@ parser.add_argument("src")
 parser.add_argument("dst")
 parser.add_argument("--bias")
 parser.add_argument("--shrink", type=int, default=4)
-parser.add_argument("--iterations", type=int, nargs="+", default=[50, 50, 30, 20])
+parser.add_argument(
+    "--iterations", type=int, nargs="+", default=[50, 50, 30, 20]
+)
 args = parser.parse_args()
 
 img = sitk.ReadImage(args.src, sitk.sitkFloat32)
@@ -992,14 +1040,22 @@ class N4Script(Tool):
     """n4.py, in an environment with SimpleITK."""
 
     scripts = {"n4": files("bx_n4") / "n4.py"}
-    image = ImageRecipe("ghcr.io/<org>/simpleitk:2.4")   # no n4.py inside
+    image = ImageRecipe("ghcr.io/<org>/simpleitk:2.4")  # no n4.py inside
     env = CondaRecipe(files("bx_n4") / "environment.yml")
     # host: find() looks for `python` on PATH
 
     @command("n4")
     def correct(self, src, dst, bias, shrink, iterations):
-        return [src, dst, "--bias", bias, "--shrink", shrink,
-                "--iterations", *iterations]
+        return [
+            src,
+            dst,
+            "--bias",
+            bias,
+            "--shrink",
+            shrink,
+            "--iterations",
+            *iterations,
+        ]
 
 
 class N4(Grinder):
@@ -1019,8 +1075,13 @@ class N4(Grinder):
         bias: BidsPath = Output(like="t1w", desc="n4bias")
 
     def process(self, kitchen, inputs, outputs):
-        self.tool.correct(inputs.t1w, outputs.corrected, outputs.bias,
-                          self.config.shrink, self.config.iterations)
+        self.tool.correct(
+            inputs.t1w,
+            outputs.corrected,
+            outputs.bias,
+            self.config.shrink,
+            self.config.iterations,
+        )
 ```
 
 Compared with the `PythonFunction` version: the script runs (and can be
@@ -1044,17 +1105,21 @@ class MRIQC(BidsApp):
     """MRIQC: image quality metrics."""
 
     name = "mriqc"
-    version = "1"                          # of this definition
+    version = "1"  # of this definition
     code_url = "https://github.com/nipreps/mriqc"
     tool = BidsAppTool(
         "mriqc",
         requires="24.0.2",
-        image=ImageRecipe("nipreps/mriqc:24.0.2"),   # app: the image's entry point
-        env=PythonRecipe("mriqc==24.0.2", commands={"app": ("mriqc",)}),  # (to check: its non-Python dependencies)
+        image=ImageRecipe(
+            "nipreps/mriqc:24.0.2"
+        ),  # app: the image's entry point
+        env=PythonRecipe(
+            "mriqc==24.0.2", commands={"app": ("mriqc",)}
+        ),  # (to check: its non-Python dependencies)
         # host: find() looks for `mriqc` on PATH
     )
-    level = SESSION                        # one task per session
-    group = True                           # then the group level, once
+    level = SESSION  # one task per session
+    group = True  # then the group level, once
 
     # flags (to check against the pinned version)
     participant_flag = "--participant-label"
@@ -1107,11 +1172,11 @@ class FreeSurfer(Tool):
     """FreeSurfer."""
 
     name = "freesurfer"
-    probe = ("recon-all", "--version")        # its command: recon-all
+    probe = ("recon-all", "--version")  # its command: recon-all
     requires = ">=7.4,<7.5"
-    files = {"FS_LICENSE": "~/.freesurfer/license.txt"}   # mounted, read-only
+    files = {"FS_LICENSE": "~/.freesurfer/license.txt"}  # mounted, read-only
     image = ImageRecipe("freesurfer/freesurfer:7.4.1")
-    env = ArchiveRecipe(...)                  # section 3
+    env = ArchiveRecipe(...)  # section 3
     # find(): section 3
 
     def variables(self, kitchen):
@@ -1130,8 +1195,9 @@ class Cross(Stage):
         subject: Claim = Output(path="sub-{sub}_ses-{ses}/", claim=True)
 
     def process(self, kitchen, inputs, outputs):
-        self.tool.recon_all("-s", outputs.subject.name, "-i", inputs.t1w,
-                            "-all")
+        self.tool.recon_all(
+            "-s", outputs.subject.name, "-i", inputs.t1w, "-all"
+        )
 
 
 class Base(Stage):
@@ -1163,12 +1229,17 @@ class Long(Stage):
 
     class Outputs:
         subject: Claim = Output(
-            path="sub-{sub}_ses-{ses}.long.sub-{sub}_base/", claim=True,
+            path="sub-{sub}_ses-{ses}.long.sub-{sub}_base/",
+            claim=True,
         )
 
     def process(self, kitchen, inputs, outputs):
-        self.tool.recon_all("-long", inputs.cross.subject.name,
-                            inputs.base.subject.name, "-all")
+        self.tool.recon_all(
+            "-long",
+            inputs.cross.subject.name,
+            inputs.base.subject.name,
+            "-all",
+        )
 
 
 class FreeSurferLong(Grinder):

@@ -1,4 +1,5 @@
 """`bx oasis1`: OASIS-1 (cross-sectional, adult lifespan, dementia)."""
+
 import re
 from pathlib import Path
 from typing import Annotated
@@ -41,11 +42,15 @@ class DiscOptions(OptionGroup):
         Discs to harvest or roast (empty: all)
     """
 
-    discs: Annotated[tuple[int, ...], Parameter(
-        help="Only these discs (1 to 12; default: all). A named disc "
-             "that is not in sourcedata/ is an error for roast, other "
-             "missing discs are skipped", consume_multiple=True,
-    )] = ()
+    discs: Annotated[
+        tuple[int, ...],
+        Parameter(
+            help="Only these discs (1 to 12; default: all). A named disc "
+            "that is not in sourcedata/ is an error for roast, other "
+            "missing discs are skipped",
+            consume_multiple=True,
+        ),
+    ] = ()
 
     def source_options(self, dataset):
         """
@@ -62,8 +67,10 @@ class DiscOptions(OptionGroup):
             `{"discs": frozenset, "named_discs": frozenset}` (empty
             `--discs`: all, none named)
         """
-        return {"discs": frozenset(self.discs or DISCS),
-                "named_discs": frozenset(self.discs)}
+        return {
+            "discs": frozenset(self.discs or DISCS),
+            "named_discs": frozenset(self.discs),
+        }
 
 
 class OASIS1(Dataset):
@@ -112,8 +119,9 @@ class OASIS1(Dataset):
         dict
             `--discs` (harvest, roast)
         """
-        return {"discs": DiscOptions} if command in ("harvest", "roast") \
-            else {}
+        return (
+            {"discs": DiscOptions} if command in ("harvest", "roast") else {}
+        )
 
     def sources(self, args=None):
         """

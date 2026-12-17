@@ -7,6 +7,7 @@ All assertions about the raw BIDS dataset go through `raw_tree` /
 same assertions hold in both layouts. Fixtures parametrized with
 `LAYOUTS` run each test under both.
 """
+
 import gzip
 import io
 import shutil
@@ -44,6 +45,8 @@ def data_file(package: str, name: str) -> Path:
     if it is not installed)."""
     root = bundled.package_root(package)
     return (root or Path(f"<{package} data not installed>")) / name
+
+
 _EXCLUDED = ("derivatives", "sourcedata", STATE_DIR)
 
 
@@ -94,11 +97,11 @@ def raw_file(ds_root: Path, rel: str) -> Path:
 def nii_bytes(shape=(2, 2, 2), gz=True, value=1, tr=None) -> bytes:
     """A tiny NIfTI image (`tr`: a 4D image with this TR, in seconds)."""
     img = nib.Nifti1Image(
-        np.full(shape, value, dtype=np.int16), np.diag([2., 2., 2., 1.])
+        np.full(shape, value, dtype=np.int16), np.diag([2.0, 2.0, 2.0, 1.0])
     )
     if tr is not None:
         img.header.set_xyzt_units("mm", "sec")
-        img.header.set_zooms((2., 2., 2., tr))
+        img.header.set_zooms((2.0, 2.0, 2.0, tr))
     data = img.to_bytes()
     return gzip.compress(data) if gz else data
 
@@ -110,10 +113,12 @@ def analyze_pair(shape=(2, 2, 2), data=None):
     img = nib.AnalyzeImage(data, np.eye(4))
     hdr = io.BytesIO()
     imgb = io.BytesIO()
-    img.to_file_map({
-        "header": nib.FileHolder(fileobj=hdr),
-        "image": nib.FileHolder(fileobj=imgb),
-    })
+    img.to_file_map(
+        {
+            "header": nib.FileHolder(fileobj=hdr),
+            "image": nib.FileHolder(fileobj=imgb),
+        }
+    )
     return hdr.getvalue(), imgb.getvalue()
 
 
@@ -135,13 +140,15 @@ def make_tar(path: Path, members: dict, mode="w:gz", dirs=()):
 def read_tsv(path: Path) -> list[list[str]]:
     return [
         line.split("\t")
-        for line in Path(path).read_text(encoding="utf-8").splitlines() if line
+        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line
     ]
 
 
 # ----------------------------------------------------------------------
 #   Scope of shards (`roast.scope`)
 # ----------------------------------------------------------------------
+
 
 def scoped_records(ds_root: Path) -> dict[str, dict]:
     """
@@ -167,6 +174,7 @@ def open_spy(monkeypatch, module, name: str = "TarArchive") -> list[str]:
         def opener(path, *args, **kwargs):
             opened.append(Path(path).name)
             return real(path, *args, **kwargs)
+
         return opener
 
     for each in {name, "NestedZipArchive"}:
@@ -179,9 +187,21 @@ def open_spy(monkeypatch, module, name: str = "TarArchive") -> list[str]:
 SCOPE_SCENARIOS = ("narrow", "widen", "back", "seen", "compost")
 
 
-def check_scope(scenario: str, ds_root: Path, roast, opened: list, *,
-                a, b, label_a: str, label_b: str, archives: dict,
-                keys: set, key: str, absent=None):
+def check_scope(
+    scenario: str,
+    ds_root: Path,
+    roast,
+    opened: list,
+    *,
+    a,
+    b,
+    label_a: str,
+    label_b: str,
+    archives: dict,
+    keys: set,
+    key: str,
+    absent=None,
+):
     """
     Check that a roaster's shards are skipped by their scope.
 
@@ -221,9 +241,11 @@ def check_scope(scenario: str, ds_root: Path, roast, opened: list, *,
     absent : subject value of `sub=`, optional
         A subject that no archive holds
     """
+
     def holding(label):
-        return sorted(n for n, (labels, _) in archives.items()
-                      if label in labels)
+        return sorted(
+            n for n, (labels, _) in archives.items() if label in labels
+        )
 
     def written(label):
         return any(p.startswith(f"sub-{label}/") for p in raw_tree(ds_root))
@@ -266,11 +288,11 @@ def check_scope(scenario: str, ds_root: Path, roast, opened: list, *,
                 assert records[task]["seen"] == {"sub": sorted(labels)}
     elif scenario == "compost":
         check(roast(keys=keys))
-        files = {p for p in raw_tree(ds_root)
-                 if p.startswith(f"sub-{label_b}/")}
+        files = {
+            p for p in raw_tree(ds_root) if p.startswith(f"sub-{label_b}/")
+        }
         assert files
-        compost(ds_root, selection=Selection(exclude_sub=[label_b]),
-                yes=True)
+        compost(ds_root, selection=Selection(exclude_sub=[label_b]), yes=True)
         assert not written(label_b)
         del opened[:]
         check(roast(keys=keys, exclude_sub=[b]))
@@ -310,13 +332,16 @@ def check_keys_rerun(ds_root: Path, roast, keys: set, shards: dict):
             shutil.rmtree(state / TASKS_DIR, ignore_errors=True)
             report = roast(keys=set(keys) - {key})
             assert not report.errors, report.errors
-            before = {task: record.get("run") for task, record
-                      in read_task_states(state).items()}
+            before = {
+                task: record.get("run")
+                for task, record in read_task_states(state).items()
+            }
             report = roast(keys=set(keys))
             assert not report.errors, report.errors
             after = scoped_records(ds_root)
             tasks = [task for task in after if task.startswith(prefix)]
             assert tasks, prefix
             for task in tasks:
-                assert after[task]["run"] != before.get(task), \
+                assert after[task]["run"] != before.get(task), (
                     f"{task} skipped when {key!r} is added"
+                )

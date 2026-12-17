@@ -1,5 +1,6 @@
 """Scope of roast shards: `roast.scope`, `RoastPolicy.scope/covers/
 expects/audit`, `RoastContext.keeps_subject`."""
+
 import pytest
 
 from brainspresso.bids.keys import KeyAliases
@@ -11,8 +12,10 @@ from brainspresso.roast.policy import _keeps
 
 KEYS = KeyAliases(
     {"meta": {}, "raw": {"T1w": {}, "bold": {}}, "fs": {}},
-    bids={"T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
-          "bold": {"datatype": ["func"], "suffix": ["bold"]}},
+    bids={
+        "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
+        "bold": {"datatype": ["func"], "suffix": ["bold"]},
+    },
     folders={"fs": ["derivatives/fs"]},
 )
 POLICY = RoastPolicy()
@@ -25,18 +28,23 @@ def root(tmp_path):
 
 
 def ctx_of(root, keys=(), exclude_keys=(), **filters):
-    return make_context(root, KEYS, select_keys=keys,
-                        exclude_keys=exclude_keys, **filters)
+    return make_context(
+        root, KEYS, select_keys=keys, exclude_keys=exclude_keys, **filters
+    )
 
 
 def scope_of(root, declared, **options):
-    return POLICY.scope(ctx_of(root, **options), Shard(lambda c: (),
-                                                       scope=declared))
+    return POLICY.scope(
+        ctx_of(root, **options), Shard(lambda c: (), scope=declared)
+    )
 
 
 def covers(root, declared, old, new, seen=None):
-    return POLICY.covers(scope_of(root, declared, **old),
-                         scope_of(root, declared, **new), seen or {})
+    return POLICY.covers(
+        scope_of(root, declared, **old),
+        scope_of(root, declared, **new),
+        seen or {},
+    )
 
 
 IMAGES = scope(keys=("T1w", "bold"), sub=SEEN)
@@ -46,11 +54,14 @@ IMAGES = scope(keys=("T1w", "bold"), sub=SEEN)
 #   Declarations
 # ----------------------------------------------------------------------
 
+
 def test_scope_declaration():
     assert scope() == {"keys": None, "sub": None}
     assert scope(keys="T1w", sub=SEEN) == {"keys": ["T1w"], "sub": "seen"}
-    assert scope(keys=("b", "a", "a"), sub=["sub-02", "01"]) == \
-        {"keys": ["a", "b"], "sub": ["01", "02"]}
+    assert scope(keys=("b", "a", "a"), sub=["sub-02", "01"]) == {
+        "keys": ["a", "b"],
+        "sub": ["01", "02"],
+    }
     with pytest.raises(ValueError):
         scope(sub="01")
 
@@ -64,18 +75,20 @@ def test_no_scope_without_a_declaration_or_a_key_selection(root):
 
 
 def test_scope_describes_the_roast(root):
-    got = scope_of(root, IMAGES, exclude_keys=["meta"], sub=["01"],
-                   ses=["1"])
+    got = scope_of(root, IMAGES, exclude_keys=["meta"], sub=["01"], ses=["1"])
     assert got["fixed"]["json"] == "yes"
-    assert got["fixed"]["declared"] == {"keys": ["T1w", "bold"],
-                                        "sub": "seen"}
+    assert got["fixed"]["declared"] == {"keys": ["T1w", "bold"], "sub": "seen"}
     assert got["fixed"]["base"]["ses"] == ["1"]
     assert "sub" not in got["fixed"]["base"]
     assert "exclude_sub" not in got["fixed"]["base"]
     assert got["keys"] == ["T1w", "bold"] and got["mode"] == "all"
     assert got["sub"] == {"sub": ["01"], "exclude_sub": []}
-    got = scope_of(root, scope(keys=("T1w",), sub=["01", "02"]),
-                   keys=["T1w"], exclude_sub=["02"])
+    got = scope_of(
+        root,
+        scope(keys=("T1w",), sub=["01", "02"]),
+        keys=["T1w"],
+        exclude_sub=["02"],
+    )
     assert got["keys"] == ["T1w"] and got["mode"] == "keys"
     assert got["sub"] == {"kept": ["01"]}
     assert scope_of(root, IMAGES, exclude_keys=["bold"])["mode"] == "exclude"
@@ -86,6 +99,7 @@ def test_scope_describes_the_roast(root):
 # ----------------------------------------------------------------------
 #   Coverage
 # ----------------------------------------------------------------------
+
 
 def test_covers_keys(root):
     full, t1w = {}, {"keys": ["T1w"]}
@@ -128,31 +142,38 @@ def test_covers_declared_subjects(root):
     assert not covers(root, one, {"exclude_sub": ["01"]}, {})
 
 
-@pytest.mark.parametrize("old, new, expected", [
-    # old: all subjects
-    ({}, {"sub": ["01"]}, True),
-    ({}, {"exclude_sub": ["01"]}, True),
-    ({}, {"sub": ["01"], "exclude_sub": ["01"]}, True),
-    # old: some excluded
-    ({"exclude_sub": ["01"]}, {}, False),
-    ({"exclude_sub": ["01"]}, {"exclude_sub": ["01", "02"]}, True),
-    ({"exclude_sub": ["01"]}, {"sub": ["02"]}, True),
-    ({"exclude_sub": ["01"]}, {"sub": ["01", "02"]}, False),
-    ({"exclude_sub": ["01"]}, {"sub": ["01"], "exclude_sub": ["01"]},
-     True),
-    # old: a list
-    ({"sub": ["01", "02"]}, {}, False),
-    ({"sub": ["01", "02"]}, {"exclude_sub": ["03"]}, False),
-    ({"sub": ["01", "02"]}, {"sub": ["02"]}, True),
-    ({"sub": ["01"]}, {"sub": ["01", "02"]}, False),
-    ({"sub": ["01", "02"]}, {"sub": ["02", "03"],
-                              "exclude_sub": ["03"]}, True),
-    # old: a list and exclusions
-    ({"sub": ["01", "02"], "exclude_sub": ["02"]}, {"sub": ["02"]},
-     False),
-    ({"sub": ["01", "02"], "exclude_sub": ["02"]}, {"sub": ["01"]},
-     True),
-])
+@pytest.mark.parametrize(
+    "old, new, expected",
+    [
+        # old: all subjects
+        ({}, {"sub": ["01"]}, True),
+        ({}, {"exclude_sub": ["01"]}, True),
+        ({}, {"sub": ["01"], "exclude_sub": ["01"]}, True),
+        # old: some excluded
+        ({"exclude_sub": ["01"]}, {}, False),
+        ({"exclude_sub": ["01"]}, {"exclude_sub": ["01", "02"]}, True),
+        ({"exclude_sub": ["01"]}, {"sub": ["02"]}, True),
+        ({"exclude_sub": ["01"]}, {"sub": ["01", "02"]}, False),
+        (
+            {"exclude_sub": ["01"]},
+            {"sub": ["01"], "exclude_sub": ["01"]},
+            True,
+        ),
+        # old: a list
+        ({"sub": ["01", "02"]}, {}, False),
+        ({"sub": ["01", "02"]}, {"exclude_sub": ["03"]}, False),
+        ({"sub": ["01", "02"]}, {"sub": ["02"]}, True),
+        ({"sub": ["01"]}, {"sub": ["01", "02"]}, False),
+        (
+            {"sub": ["01", "02"]},
+            {"sub": ["02", "03"], "exclude_sub": ["03"]},
+            True,
+        ),
+        # old: a list and exclusions
+        ({"sub": ["01", "02"], "exclude_sub": ["02"]}, {"sub": ["02"]}, False),
+        ({"sub": ["01", "02"], "exclude_sub": ["02"]}, {"sub": ["01"]}, True),
+    ],
+)
 def test_covers_subject_filters(root, old, new, expected):
     """Subjects unknown (`sub=None`, or no `seen`): by the filters"""
     for declared in (scope(keys=["T1w"]), IMAGES):
@@ -162,25 +183,36 @@ def test_covers_subject_filters(root, old, new, expected):
 def test_covers_seen_subjects(root):
     """With `seen`: only the subjects that the shard holds matter"""
     seen = {"sub": ["01", "02"]}
-    assert covers(root, IMAGES, {"sub": ["01"]}, {"sub": ["01", "03"]},
-                  seen)
-    assert not covers(root, IMAGES, {"sub": ["01"]},
-                      {"sub": ["01", "02"]}, seen)
-    assert covers(root, IMAGES, {"exclude_sub": ["02"]},
-                  {"exclude_sub": ["03"], "sub": ["01", "03"]}, seen)
+    assert covers(root, IMAGES, {"sub": ["01"]}, {"sub": ["01", "03"]}, seen)
+    assert not covers(
+        root, IMAGES, {"sub": ["01"]}, {"sub": ["01", "02"]}, seen
+    )
+    assert covers(
+        root,
+        IMAGES,
+        {"exclude_sub": ["02"]},
+        {"exclude_sub": ["03"], "sub": ["01", "03"]},
+        seen,
+    )
     assert not covers(root, IMAGES, {"exclude_sub": ["02"]}, {}, seen)
     assert covers(root, IMAGES, {"sub": ["01", "02"]}, {}, seen)
     # (an archive without subjects is covered by any filter)
     assert covers(root, IMAGES, {"sub": ["01"]}, {}, {"sub": []})
     # (`seen` counts for SEEN shards only)
-    assert not covers(root, scope(keys=["T1w"]), {"sub": ["01"]},
-                      {"sub": ["01", "03"]}, seen)
+    assert not covers(
+        root, scope(keys=["T1w"]), {"sub": ["01"]}, {"sub": ["01", "03"]}, seen
+    )
 
 
-@pytest.mark.parametrize("change", [
-    {"json": "no"}, {"json": "only"}, {"ses": ["1"]},
-    {"include": ["*T1w*"]},
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"json": "no"},
+        {"json": "only"},
+        {"ses": ["1"]},
+        {"include": ["*T1w*"]},
+    ],
+)
 def test_other_options_must_be_equal(root, change):
     assert not covers(root, IMAGES, {}, change)
     assert not covers(root, IMAGES, change, {})
@@ -197,6 +229,7 @@ def test_other_declarations_never_cover(root):
 # ----------------------------------------------------------------------
 #   Expected outputs, audit, subjects seen
 # ----------------------------------------------------------------------
+
 
 def test_expects(root):
     ctx = ctx_of(root, keys=["T1w"], sub=["01"])
@@ -217,17 +250,21 @@ def test_audit(root):
     declared = POLICY.scope(ctx, Shard(lambda c: (), scope=IMAGES))
     seen = {"sub": ["01", "02"]}
     assert POLICY.audit(ctx, declared, [t1w, bold], seen) is None
-    assert "sub-02" in POLICY.audit(ctx, declared, [t1w, bold],
-                                    {"sub": ["01"]})
+    assert "sub-02" in POLICY.audit(
+        ctx, declared, [t1w, bold], {"sub": ["01"]}
+    )
     assert "folder of fs" in POLICY.audit(ctx, declared, [fs], seen)
-    declared = POLICY.scope(ctx, Shard(lambda c: (), scope=scope(
-        keys=["T1w"], sub=["01"])))
+    declared = POLICY.scope(
+        ctx, Shard(lambda c: (), scope=scope(keys=["T1w"], sub=["01"]))
+    )
     assert "key 'bold'" in POLICY.audit(ctx, declared, [bold], {})
-    assert "sub-02" in POLICY.audit(ctx, scope_of(root, scope(
-        sub=["01"])), [bold], {})
+    assert "sub-02" in POLICY.audit(
+        ctx, scope_of(root, scope(sub=["01"])), [bold], {}
+    )
     # (no declared keys or subjects: nothing to check)
-    assert POLICY.audit(ctx, scope_of(root, scope()), [t1w, bold, fs],
-                        {}) is None
+    assert (
+        POLICY.audit(ctx, scope_of(root, scope()), [t1w, bold, fs], {}) is None
+    )
 
 
 def test_keeps_subject_reports_the_subject(root):
@@ -254,8 +291,15 @@ def test_covers_with_glob_subjects(root):
         ({"exclude_sub": ["0*"]}, {"exclude_sub": ["0*"]}, True),
         ({"exclude_sub": ["02"]}, {"sub": ["01"]}, True),
     ]:
-        assert covers(root, declared, {"keys": ["T1w"], **old},
-                      {"keys": ["T1w"], **new}) is covered, (old, new)
+        assert (
+            covers(
+                root,
+                declared,
+                {"keys": ["T1w"], **old},
+                {"keys": ["T1w"], **new},
+            )
+            is covered
+        ), (old, new)
 
 
 def test_recorded_subject_filters_with_globs():

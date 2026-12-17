@@ -1,17 +1,16 @@
 """COBRE harvest: the files of the NITRC project (login required)."""
+
 from brainspresso.datasets.indi.cobre.roaster import roast_cobre
 from brainspresso.sources.nitrc import NITRC
 
-URLBASE = 'https://fcon_1000.projects.nitrc.org/indi/retro/COBRE'
+URLBASE = "https://fcon_1000.projects.nitrc.org/indi/retro/COBRE"
 URLS = {
-    'meta': [
-        f'{URLBASE}/COBRE_parameters_rest.csv',
-        f'{URLBASE}/COBRE_parameters_mprage.csv',
-        f'{URLBASE}/COBRE_phenotypic_data.csv',
+    "meta": [
+        f"{URLBASE}/COBRE_parameters_rest.csv",
+        f"{URLBASE}/COBRE_parameters_mprage.csv",
+        f"{URLBASE}/COBRE_phenotypic_data.csv",
     ],
-    'raw': [
-        f'{URLBASE}/COBRE_scan_data.tgz'
-    ],
+    "raw": [f"{URLBASE}/COBRE_scan_data.tgz"],
 }
 
 

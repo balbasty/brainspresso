@@ -24,6 +24,7 @@ Notes
 * The ETag of an object is its MD5 only if it was uploaded in a single
   part (multipart ETags end with `-<nparts>`); see `S3Object.md5`.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -76,8 +77,10 @@ class S3Object:
             mtime=self.mtime,
             digests={"md5": self.md5} if self.md5 else {},
             # (the ETag keys the archive indexes, `sources.index`)
-            meta={"key": self.key, **({"etag": self.etag} if self.etag
-                                      else {})},
+            meta={
+                "key": self.key,
+                **({"etag": self.etag} if self.etag else {}),
+            },
         )
 
 
@@ -173,7 +176,7 @@ class S3Bucket:
                     if r.status in RETRY_STATUSES and (
                         attempt + 1 < self.max_attempts
                     ):
-                        await asyncio.sleep(2 ** attempt)
+                        await asyncio.sleep(2**attempt)
                         continue
                     if r.status == 403:
                         raise PermissionError(
@@ -186,7 +189,7 @@ class S3Bucket:
             except (aiohttp.ClientConnectionError, asyncio.TimeoutError):
                 if attempt + 1 >= self.max_attempts:
                     raise
-                await asyncio.sleep(2 ** attempt)
+                await asyncio.sleep(2**attempt)
         raise RuntimeError(f"Could not list s3://{self.bucket}")
 
     async def _iter_pages(
@@ -258,8 +261,10 @@ class S3Bucket:
 
     def list_all(self, prefix: str = "", recursive: bool = True) -> list:
         """List objects (synchronous version of `list`, returns a list)."""
+
         async def run():
             return [obj async for obj in self.list(prefix, recursive)]
+
         return asyncio.run(run())
 
     def iter_all(self, prefix: str = "") -> Iterator[S3Object]:
@@ -306,8 +311,9 @@ class S3Prefix(Source):
     title = "S3"
     jobs = 4
 
-    def __init__(self, bucket, prefix: str = "", *, keep=None, rename=None,
-                 **kwargs):
+    def __init__(
+        self, bucket, prefix: str = "", *, keep=None, rename=None, **kwargs
+    ):
         super().__init__(**kwargs)
         self._bucket = bucket
         self.prefix = prefix.strip("/") + "/" if prefix.strip("/") else ""
@@ -349,8 +355,11 @@ class S3Prefix(Source):
         out = []
         try:
             objects = bucket.list_all(root + prefix)
-        except (aiohttp.ClientConnectionError, asyncio.TimeoutError,
-                PermissionError) as e:
+        except (
+            aiohttp.ClientConnectionError,
+            asyncio.TimeoutError,
+            PermissionError,
+        ) as e:
             raise SourceUnavailable(
                 f"s3://{bucket.bucket}/{root + prefix}: "
                 f"[{type(e).__name__}] {e}"
@@ -359,17 +368,22 @@ class S3Prefix(Source):
         # ABIDE-I `<sub>/mri/transforms` beside `<sub>/mri/transforms/*`)
         # cannot be saved beside it: the directory holds the data
         folders = {k.rpartition("/")[0] for k in (o.key for o in objects)}
-        folders = {"/".join(f.split("/")[:n]) for f in folders
-                   for n in range(1, f.count("/") + 2)}
+        folders = {
+            "/".join(f.split("/")[:n])
+            for f in folders
+            for n in range(1, f.count("/") + 2)
+        }
         for obj in objects:
-            rel = obj.key[len(root):]
+            rel = obj.key[len(root) :]
             if not rel or rel.endswith("/"):
                 continue
             if any(p.startswith(".") for p in rel.split("/")):
                 continue
             if obj.key in folders:
-                lg.debug(f"s3://{bucket.bucket}/{obj.key}: skipped (also "
-                         f"a directory of the bucket)")
+                lg.debug(
+                    f"s3://{bucket.bucket}/{obj.key}: skipped (also "
+                    f"a directory of the bucket)"
+                )
                 continue
             out.append(obj.entry(bucket.url(obj.key), rel))
         return out

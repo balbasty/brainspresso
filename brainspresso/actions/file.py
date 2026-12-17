@@ -20,6 +20,7 @@ it into place on success, while it still holds its lock. Hence:
 Waiting for a lock times out (`timeout`, default `locks.lock_timeout()`)
 with a `LockTimeout` that names the file and what holds it.
 """
+
 import time
 from logging import getLogger
 from pathlib import Path
@@ -31,9 +32,14 @@ from brainspresso.actions.locks import FileLock, LockError, LockTimeout
 lg = getLogger(__name__)
 
 __all__ = [
-    "File", "Files", "FileObj", "FileObjMixin", "OpenedFile",
+    "File",
+    "Files",
+    "FileObj",
+    "FileObjMixin",
+    "OpenedFile",
     "folder_in_the_way",
-    "LockError", "LockTimeout",
+    "LockError",
+    "LockTimeout",
 ]
 
 
@@ -190,17 +196,17 @@ class File:
     # Apache License Version 2.0
 
     def __init__(
-            self,
-            filename: str | Path,
-            mode: str | None = None,
-            *,
-            timeout: float | None = None,
+        self,
+        filename: str | Path,
+        mode: str | None = None,
+        *,
+        timeout: float | None = None,
     ) -> None:
         self.mode = mode
         self.timeout = timeout
         self.filename: Path = Path(filename)
         self.tempdir: Path = self.filename.with_name(
-            self.filename.name + '.tmp'
+            self.filename.name + ".tmp"
         )
         self.tempname: Path = self.tempdir / self.filename.name
         self.safename = None
@@ -242,8 +248,8 @@ class File:
             A context that opens the file object when entered
         """
         if not self._entered:
-            raise ValueError('File.open() called outside of context manager')
-        mode = mode or self.mode or 'rb'
+            raise ValueError("File.open() called outside of context manager")
+        mode = mode or self.mode or "rb"
         return OpenedFile(self, mode, **kwargs)
 
     # ------------------------------------------------------------------
@@ -265,12 +271,11 @@ class File:
         if self.lock is not None:
             if writer and not self.lock.exclusive:
                 raise LockError(
-                    f'Cannot write {self.filename}: it is read in this '
-                    f'context (lock upgrades are not supported)'
+                    f"Cannot write {self.filename}: it is read in this "
+                    f"context (lock upgrades are not supported)"
                 )
             return
-        lock = FileLock(self.filename, exclusive=writer,
-                        timeout=self.timeout)
+        lock = FileLock(self.filename, exclusive=writer, timeout=self.timeout)
         lock.acquire()
         self.lock = lock
         if not writer:
@@ -285,7 +290,7 @@ class File:
             else:
                 self.tempname.unlink(missing_ok=True)
             # Read-modify-write: start from the current file
-            if 'a' in mode or ('r' in mode and '+' in mode):
+            if "a" in mode or ("r" in mode and "+" in mode):
                 if self.filename.exists():
                     copy2(self.filename, self.tempname)
         except BaseException:
@@ -296,7 +301,7 @@ class File:
 
     def __enter__(self) -> "File":
         """Enter the context, locking the file if a mode was given."""
-        mode = self.mode or ''
+        mode = self.mode or ""
         self.writable = _is_writer(mode) if mode else None
         self.readable = _is_reader(mode) if mode else None
         self.discard = False
@@ -316,7 +321,9 @@ class File:
             # exception, and if the output was not discarded (identical
             # to the file already there); while the lock is held.
             if (
-                self._writing and exc_type is None and not self.discard
+                self._writing
+                and exc_type is None
+                and not self.discard
                 and self.tempname.exists()
             ):
                 try:
@@ -334,8 +341,9 @@ class File:
     def _cleanup(self) -> None:
         """Remove the temporary folder (still locked), then unlock."""
         try:
-            if self._writing or (self.lock is not None and
-                                 self.lock.exclusive):
+            if self._writing or (
+                self.lock is not None and self.lock.exclusive
+            ):
                 if self.tempdir.exists():
                     rmtree(self.tempdir, ignore_errors=True)
         finally:
@@ -417,8 +425,10 @@ class Files:
                 lg.error(f"Error while exiting a file: {e!r}")
             raise errors[0]
         for e in errors:
-            lg.error(f"Error while exiting a file (after {exc_type.__name__}"
-                     f": {exc_val}): {e!r}")
+            lg.error(
+                f"Error while exiting a file (after {exc_type.__name__}"
+                f": {exc_val}): {e!r}"
+            )
 
     def open(self, *a, **k) -> "OpenedFile" | Tuple["OpenedFile"]:
         r"""
@@ -473,17 +483,17 @@ class FileObjMixin:
         """
         if self.fileobj is None:
             raise ValueError(
-                f'FileObj.{name}() called outside of context manager'
+                f"FileObj.{name}() called outside of context manager"
             )
 
     def tell(self) -> int:
         """Return the current position."""
-        self.error_if_notincontext('tell')
+        self.error_if_notincontext("tell")
         return self.fileobj.tell()
 
     def seek(self, *a, **k):
         """Move to a position (as `IO.seek`)."""
-        self.error_if_notincontext('seek')
+        self.error_if_notincontext("seek")
         return self.fileobj.seek(*a, **k)
 
     def write(self, blob: bytes | str) -> "FileObjMixin":
@@ -500,11 +510,11 @@ class FileObjMixin:
         FileObjMixin
             self
         """
-        self.error_if_notincontext('write')
+        self.error_if_notincontext("write")
         tic = time.time()
         self.fileobj.write(blob)
         toc = time.time()
-        self._update_write_speed(len(blob), toc-tic)
+        self._update_write_speed(len(blob), toc - tic)
         return self
 
     def read(self, nbytes: int | None = None) -> bytes | str:
@@ -521,20 +531,20 @@ class FileObjMixin:
         bytes | str
             Data read
         """
-        self.error_if_notincontext('read')
+        self.error_if_notincontext("read")
         tic = time.time()
         blob = self.fileobj.read(nbytes)
         toc = time.time()
-        self._update_read_speed(len(blob), toc-tic)
+        self._update_read_speed(len(blob), toc - tic)
         return blob
 
     def readline(self) -> str:
         """Read one line."""
-        self.error_if_notincontext('readline')
+        self.error_if_notincontext("readline")
         tic = time.time()
         line = self.fileobj.readline()
         toc = time.time()
-        self._update_read_speed(len(line), toc-tic)
+        self._update_read_speed(len(line), toc - tic)
         return line
 
     def readlines(self, nlines: int) -> Iterable[str]:
@@ -551,34 +561,34 @@ class FileObjMixin:
         list[str]
             Lines read
         """
-        self.error_if_notincontext('readlines')
+        self.error_if_notincontext("readlines")
         tic = time.time()
         line = self.fileobj.readlines(nlines)
         toc = time.time()
-        self._update_read_speed(len(line), toc-tic)
+        self._update_read_speed(len(line), toc - tic)
         return line
 
     def __iter__(self):
         """Iterate over lines."""
-        self.error_if_notincontext('__iter__')
+        self.error_if_notincontext("__iter__")
         lines = iter(self.fileobj)
         while True:
             try:
                 tic = time.time()
                 line = next(lines)
                 toc = time.time()
-                self._update_read_speed(len(line), toc-tic)
+                self._update_read_speed(len(line), toc - tic)
                 yield line
             except StopIteration:
                 return
 
     def __next__(self) -> str:
         """Read the next line."""
-        self.error_if_notincontext('__next__')
+        self.error_if_notincontext("__next__")
         tic = time.time()
         line = self.fileobj.__next__()
         toc = time.time()
-        self._update_read_speed(len(line), toc-tic)
+        self._update_read_speed(len(line), toc - tic)
         return line
 
     def append(self, blob: bytes | str) -> "FileObjMixin":
@@ -640,14 +650,14 @@ class FileObj(FileObjMixin, File):
     """
 
     def __init__(
-            self,
-            filename: str | Path,
-            mode: str | None = 'rb',
-            *,
-            timeout: float | None = None,
+        self,
+        filename: str | Path,
+        mode: str | None = "rb",
+        *,
+        timeout: float | None = None,
     ):
         if mode is None:
-            raise ValueError('mode must be provided')
+            raise ValueError("mode must be provided")
         super().__init__(filename, mode, timeout=timeout)
         self.fileobj = None
         self.total_read = 0
@@ -662,7 +672,8 @@ class FileObj(FileObjMixin, File):
         super().__enter__()
         try:
             self.fileobj = self.safename.open(
-                self.mode, **_text_options(self.mode, {}))
+                self.mode, **_text_options(self.mode, {})
+            )
         except BaseException as e:
             super().__exit__(type(e), e, e.__traceback__)
             raise
@@ -705,7 +716,7 @@ class OpenedFile(FileObjMixin):
         if mode is None:
             mode = file.mode
         if mode is None:
-            raise ValueError('A mode must be provided')
+            raise ValueError("A mode must be provided")
         self.file = file
         self.mode = mode
         self.kwargs = kwargs
@@ -722,25 +733,28 @@ class OpenedFile(FileObjMixin):
     def __enter__(self) -> "OpenedFile":
         """Open the file object (locking the file if not yet locked)."""
         mode = self.mode
-        if mode == 'b' or mode == 't':
-            mode = 'r' + mode
+        if mode == "b" or mode == "t":
+            mode = "r" + mode
 
         self.writable = _is_writer(mode)
         self.readable = _is_reader(mode)
 
         if self.writable and self.file.writable is False:
             raise ValueError(
-                'File was not opened in write mode, '
-                'so file object cannot be opened in write mode.')
+                "File was not opened in write mode, "
+                "so file object cannot be opened in write mode."
+            )
         if self.readable and self.file.readable is False:
             raise ValueError(
-                'File was not opened in read mode, '
-                'so file object cannot be opened in read mode.')
+                "File was not opened in read mode, "
+                "so file object cannot be opened in read mode."
+            )
 
         # protection deferred to here (`File(path)` without mode)
         self.file.protect(mode)
         self.fileobj: IO = self.file.safename.open(
-            mode, **_text_options(mode, self.kwargs))
+            mode, **_text_options(mode, self.kwargs)
+        )
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:

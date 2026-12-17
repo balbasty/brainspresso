@@ -1,4 +1,5 @@
 """FreeSurfer surfaces and annotations to GIfTI (`freesurfer.io`)."""
+
 import logging
 
 import nibabel as nib
@@ -29,7 +30,7 @@ def test_annotation(tmp_path, offset):
     dst = tmp_path / "x_dseg.label.gii"
     nibabel_fs2gii(tmp_path / "lh.aparc.annot", dst, offset=offset)
     gii = nib.load(dst)
-    data, = gii.darrays
+    (data,) = gii.darrays
     assert data.intent == nib.nifti1.intent_codes["label"]
     assert data.data.dtype == "int32"
     assert data.data.tolist() == [2 + offset, offset, 1 + offset, 0]
@@ -62,11 +63,16 @@ def test_bidsify_annotations(tmp_path, year):
             annot(src / "label" / f"{hemi}h.{name}.annot")
     actions = {a.dst.name: a for a in bidsify(src, dst, [], json="no")}
     assert set(actions) == {
-        f"sub-01_hemi-{h}_atlas-{atlas}_dseg.label.gii" for h in "LR"
-        for atlas in ("DesikanKilliany", "Destrieux")}
-    offsets = {name.split("_dseg")[0][7:]: a.offset
-               for name, a in actions.items()}
-    assert offsets == {"hemi-L_atlas-DesikanKilliany": 1000,
-                       "hemi-R_atlas-DesikanKilliany": 2000,
-                       "hemi-L_atlas-Destrieux": 0,
-                       "hemi-R_atlas-Destrieux": 0}
+        f"sub-01_hemi-{h}_atlas-{atlas}_dseg.label.gii"
+        for h in "LR"
+        for atlas in ("DesikanKilliany", "Destrieux")
+    }
+    offsets = {
+        name.split("_dseg")[0][7:]: a.offset for name, a in actions.items()
+    }
+    assert offsets == {
+        "hemi-L_atlas-DesikanKilliany": 1000,
+        "hemi-R_atlas-DesikanKilliany": 2000,
+        "hemi-L_atlas-Destrieux": 0,
+        "hemi-R_atlas-Destrieux": 0,
+    }

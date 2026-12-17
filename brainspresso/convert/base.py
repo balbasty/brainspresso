@@ -8,6 +8,7 @@ chained. What it raises while writing its output (a full disk, a
 folder that cannot be written) passes through unchanged: such an error
 is not the input's. A missing optional package stays an `ImportError`.
 """
+
 from __future__ import annotations
 
 import math
@@ -22,18 +23,32 @@ from nibabel.filebasedimages import ImageFileError
 from nibabel.spatialimages import HeaderDataError
 from nibabel.wrapstruct import WrapStructError
 
-__all__ = ["MAX_BYTES", "READ_ERRORS", "ConvertError", "check_size",
-           "input_errors", "name_of"]
+__all__ = [
+    "MAX_BYTES",
+    "READ_ERRORS",
+    "ConvertError",
+    "check_size",
+    "input_errors",
+    "name_of",
+]
 
 #: Largest plausible image (bytes): a header that declares more is
 #: corrupt (sizes are computed with Python integers, which do not
 #: overflow as `np.prod` does)
-MAX_BYTES = 2 ** 40
+MAX_BYTES = 2**40
 
 #: What reading a corrupt input raises (`input_errors` converts them)
 READ_ERRORS: tuple[type[BaseException], ...] = (
-    OSError, EOFError, ValueError, KeyError, IndexError, struct.error,
-    zlib.error, ImageFileError, HeaderDataError, WrapStructError,
+    OSError,
+    EOFError,
+    ValueError,
+    KeyError,
+    IndexError,
+    struct.error,
+    zlib.error,
+    ImageFileError,
+    HeaderDataError,
+    WrapStructError,
 )
 
 
@@ -62,9 +77,12 @@ def name_of(path: str | os.PathLike | object) -> str:
 
 
 @contextmanager
-def input_errors(name: str, what: str = "cannot be read", *,
-                 errors: tuple[type[BaseException], ...] = READ_ERRORS,
-                 ) -> Iterator[None]:
+def input_errors(
+    name: str,
+    what: str = "cannot be read",
+    *,
+    errors: tuple[type[BaseException], ...] = READ_ERRORS,
+) -> Iterator[None]:
     """
     Convert what reading an input raises to a `ConvertError`.
 
@@ -91,12 +109,17 @@ def input_errors(name: str, what: str = "cannot be read", *,
     except ConvertError:
         raise
     except errors as e:
-        raise ConvertError(f"{name}: {what} ({type(e).__name__}: {e})") \
-            from e
+        raise ConvertError(f"{name}: {what} ({type(e).__name__}: {e})") from e
 
 
-def check_size(name: str, shape, itemsize: int, available: int | None = None,
-               *, field: str = "dimensions") -> int:
+def check_size(
+    name: str,
+    shape,
+    itemsize: int,
+    available: int | None = None,
+    *,
+    field: str = "dimensions",
+) -> int:
     """
     Check the size of the data that a header declares.
 
@@ -127,9 +150,12 @@ def check_size(name: str, shape, itemsize: int, available: int | None = None,
     shape = [int(n) for n in shape]
     nbytes = math.prod(shape) * int(itemsize)
     if min(shape, default=1) < 1 or nbytes > MAX_BYTES:
-        raise ConvertError(f"{name}: implausible {field} {shape} "
-                           f"({nbytes} bytes; corrupt header?)")
+        raise ConvertError(
+            f"{name}: implausible {field} {shape} "
+            f"({nbytes} bytes; corrupt header?)"
+        )
     if available is not None and available < nbytes:
-        raise ConvertError(f"{name}: truncated data: {available} bytes for "
-                           f"{nbytes} expected")
+        raise ConvertError(
+            f"{name}: truncated data: {available} bytes for {nbytes} expected"
+        )
     return nbytes

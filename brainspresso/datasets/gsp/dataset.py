@@ -1,4 +1,5 @@
 """`bx gsp`: Brain Genomics Superstruct Project."""
+
 from pathlib import Path
 
 from brainspresso.datasets.base import Dataset, KeySpec
@@ -27,7 +28,7 @@ class GSP(Dataset):
     help = HELP
     keys = KeySpec(None, KEYS, KEYS)
     subject_width = 4
-    has_sessions = True         # (roast; harvest: the parts hold all)
+    has_sessions = True  # (roast; harvest: the parts hold all)
     harvest_subjects = False
     credentials = "token"
     harvest_jobs = 1

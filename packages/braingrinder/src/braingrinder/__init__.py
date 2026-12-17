@@ -12,6 +12,7 @@ See `docs/design/grinders-draft.md` in brainspresso. The public API:
 * `Kitchen`: the temporary folder of a task;
 * `grind`, `run_task`, `Report`: running locally.
 """
+
 from brainfilter import BidsPath
 
 from braingrinder.config import Config
@@ -32,10 +33,34 @@ from braingrinder.tools import (
 from braingrinder.units import DATASET, SESSION, SUBJECT, Unit, find_units
 
 __all__ = [
-    "DATASET", "SESSION", "SUBJECT",
-    "BidsPath", "Blocked", "Claim", "Config", "Environment", "Grinder",
-    "Host", "Image", "ImageRecipe", "Input", "Installation", "Kitchen",
-    "NoInstallation", "Output", "Report", "Resources", "Script", "Stage",
-    "TaskResult", "Tool", "ToolError", "Unit", "command", "find_units",
-    "grind", "install", "run_task",
+    "DATASET",
+    "SESSION",
+    "SUBJECT",
+    "BidsPath",
+    "Blocked",
+    "Claim",
+    "Config",
+    "Environment",
+    "Grinder",
+    "Host",
+    "Image",
+    "ImageRecipe",
+    "Input",
+    "Installation",
+    "Kitchen",
+    "NoInstallation",
+    "Output",
+    "Report",
+    "Resources",
+    "Script",
+    "Stage",
+    "TaskResult",
+    "Tool",
+    "ToolError",
+    "Unit",
+    "command",
+    "find_units",
+    "grind",
+    "install",
+    "run_task",
 ]

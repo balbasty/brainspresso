@@ -14,6 +14,7 @@ subjects are in its derivative dataset (counted in the README; not in the
 merged participants table, which lists raw subjects, and not merged in
 the merged layouts, whose roast names its `derivatives/`).
 """
+
 from pathlib import Path
 
 from brainspresso.datasets.composite import (
@@ -59,8 +60,11 @@ def species_of(child) -> list[str]:
     path = Path(child.raw) / "participants.tsv"
     if not path.is_file():
         return []
-    lines = [line.split("\t") for line in
-             path.read_text(encoding="utf-8").splitlines() if line]
+    lines = [
+        line.split("\t")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line
+    ]
     if not lines or "species" not in lines[0]:
         return []
     i = lines[0].index("species")
@@ -78,9 +82,12 @@ class PrimeUmbrella(CompositeDataset):
     def help(self):
         """Help of the umbrella."""
         return HELP.format(
-            sites=", ".join(COLLECTIONS), page=PAGE,
-            licences=licence_expression(c.licence
-                                        for c in COLLECTIONS.values()))
+            sites=", ".join(COLLECTIONS),
+            page=PAGE,
+            licences=licence_expression(
+                c.licence for c in COLLECTIONS.values()
+            ),
+        )
 
     def member_names(self):
         """Every collection: `<site>` -> `prime-<site>`."""
@@ -113,40 +120,62 @@ class PrimeUmbrella(CompositeDataset):
     def info_row(self, site):
         """Site, command, species, licence, access, title."""
         c = COLLECTIONS[site]
-        return (site, c.name, ", ".join(c.species_names), c.licence,
-                c.access, c.title)
+        return (
+            site,
+            c.name,
+            ", ".join(c.species_names),
+            c.licence,
+            c.access,
+            c.title,
+        )
 
     def description(self, members):
         """The merged description: what to cite, PRIME-DE first."""
         out = super().description(members)
         out["Name"] = f"PRIME-DE: {len(members)} collection" + (
-            "s" if len(members) != 1 else "")
-        own = [f"{COLLECTIONS[s].name}: " + "; ".join(
-            c.text.rstrip(".") + (f" ({c.url})" if c.url else "")
-            for c in COLLECTIONS[s].citations)
-            for s in members if COLLECTIONS[s].citations]
+            "s" if len(members) != 1 else ""
+        )
+        own = [
+            f"{COLLECTIONS[s].name}: "
+            + "; ".join(
+                c.text.rstrip(".") + (f" ({c.url})" if c.url else "")
+                for c in COLLECTIONS[s].citations
+            )
+            for s in members
+            if COLLECTIONS[s].citations
+        ]
         out["HowToAcknowledge"] = (
             f"Cite the PRIME-DE data descriptor: "
             f"{PRIME_DE.text.rstrip('.')} ({PRIME_DE.url})"
-            + (f", and the publications of the collections ("
-               f"{'. '.join(own)})" if own else "")
+            + (
+                f", and the publications of the collections ({'. '.join(own)})"
+                if own
+                else ""
+            )
             + ". Acknowledge each contributing site as its INDI page "
-            "asks: " + ", ".join(f"{COLLECTIONS[s].name} "
-                                 f"({COLLECTIONS[s].url})" for s in members)
-            + ".")
-        out["ReferencesAndLinks"] = list(dict.fromkeys(
-            [PAGE, *out.get("ReferencesAndLinks", ())]))
+            "asks: "
+            + ", ".join(
+                f"{COLLECTIONS[s].name} ({COLLECTIONS[s].url})"
+                for s in members
+            )
+            + "."
+        )
+        out["ReferencesAndLinks"] = list(
+            dict.fromkeys([PAGE, *out.get("ReferencesAndLinks", ())])
+        )
         return out
 
     def readme(self, layout, members, codes=None):
         """The collections it holds: species, subjects, licence, page."""
         lines = [
-            "# PRIME-DE", "",
+            "# PRIME-DE",
+            "",
             "The PRIMatE Data Exchange (PRIME-DE, INDI) is a resource of "
             "non-human primate MRI, contributed by laboratories as "
             "*collections* (" + PAGE + "). This folder holds "
             f"{len(members)} of them, each converted by brainspresso "
-            "(`bx prime-<site>`).", "",
+            "(`bx prime-<site>`).",
+            "",
             "| Site | Collection | Species | Subjects | License | Page |",
             "|------|------------|---------|----------|---------|------|",
         ]
@@ -154,35 +183,51 @@ class PrimeUmbrella(CompositeDataset):
             c = COLLECTIONS[site]
             # (a derivatives collection: the subjects of its derivative
             # dataset, its raw dataset has none)
-            folder = Path(child.derivative(c.afni_name).root) \
-                if c.kind == "derivative" else Path(child.raw)
-            n = len([p for p in folder.glob("sub-*") if p.is_dir()]) \
-                if folder.is_dir() else 0
+            folder = (
+                Path(child.derivative(c.afni_name).root)
+                if c.kind == "derivative"
+                else Path(child.raw)
+            )
+            n = (
+                len([p for p in folder.glob("sub-*") if p.is_dir()])
+                if folder.is_dir()
+                else 0
+            )
             licence = member_description(child).get("License", c.licence)
             # (a mixed collection: its species, whatever its table knows)
-            found = sorted(set(species_of(child)) | set(
-                c.species_names if c.mixed else ()))
+            found = sorted(
+                set(species_of(child))
+                | set(c.species_names if c.mixed else ())
+            )
             species = ", ".join(f"*{x}*" for x in found or c.species_names)
             lines.append(
                 f"| {site} | {c.title} | {species} | "
                 f"{n or c.sample or '-'} | {licence} | "
-                f"[{c.page}]({INDI_PAGES}/{c.page}) |")
-        licences = [member_description(child).get(
-            "License", COLLECTIONS[site].licence)
-            for site, child in members.items()]
+                f"[{c.page}]({INDI_PAGES}/{c.page}) |"
+            )
+        licences = [
+            member_description(child).get("License", COLLECTIONS[site].licence)
+            for site, child in members.items()
+        ]
         lines += [
-            "", "## Terms of use", "",
+            "",
+            "## Terms of use",
+            "",
             f"License: {licence_expression(licences) or '-'}. Each "
             "collection has its own license and terms, in the README and "
             "`dataset_description.json` of its dataset; the column "
             "`license` of `participants.tsv` gives that of each subject. "
             "INDI asks users to register with NITRC and with the 1000 "
             "Functional Connectomes Project before using PRIME-DE data.",
-            "", "## How to cite", "",
+            "",
+            "## How to cite",
+            "",
             "Cite the PRIME-DE data descriptor, and acknowledge each "
-            "contributing site as its page asks:", "",
+            "contributing site as its page asks:",
+            "",
             f"* {PRIME_DE.text} {PRIME_DE.url}",
-            "", "## Layout",
+            "",
+            "## Layout",
         ]
         lines += self.layout_notes(layout, codes)
         return "\n".join(lines) + "\n"

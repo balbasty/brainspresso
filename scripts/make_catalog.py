@@ -19,6 +19,7 @@ deprecated aliases, which config files refuse) and `CHOICES` (the
 choices of each option over every dataset). `GROUPS` names the help
 panel (`Dataset.help_group`) of the entries outside `DEFAULT_GROUP`.
 """
+
 import importlib
 import inspect
 import json
@@ -28,7 +29,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
+sys.path.insert(0, str(ROOT))  # (this checkout, not an installed copy)
 
 from brainspresso.config import FORBIDDEN  # noqa: E402
 from brainspresso.datasets import catalog  # noqa: E402
@@ -42,7 +43,7 @@ from brainspresso.datasets.register import (  # noqa: E402
 
 CATALOG = ROOT / "brainspresso" / "datasets" / "catalog.py"
 # Datasets kept out of the command line
-SKIP = {"adni1"}            # not usable yet (as before step 4)
+SKIP = {"adni1"}  # not usable yet (as before step 4)
 
 
 def datasets() -> dict[str, tuple[str, Dataset]]:
@@ -53,43 +54,61 @@ def datasets() -> dict[str, tuple[str, Dataset]]:
         module = ".".join(path.relative_to(ROOT).with_suffix("").parts)
         mod = importlib.import_module(module)
         for attr, obj in vars(mod).items():
-            if inspect.isclass(obj) and issubclass(obj, Dataset) and \
-                    obj.__module__ == module and \
-                    isinstance(obj.__dict__.get("name"), str) and obj.name:
+            if (
+                inspect.isclass(obj)
+                and issubclass(obj, Dataset)
+                and obj.__module__ == module
+                and isinstance(obj.__dict__.get("name"), str)
+                and obj.name
+            ):
                 if obj.name not in SKIP:
                     out[obj.name] = (f"{module}:{attr}", obj())
             # a function that loads several datasets by name
             # (`f(name) -> Dataset`; PRIME-DE collections)
             names = getattr(obj, "catalog_names", None)
-            if callable(obj) and isinstance(names, tuple) and \
-                    getattr(obj, "__module__", None) == module:
+            if (
+                callable(obj)
+                and isinstance(names, tuple)
+                and getattr(obj, "__module__", None) == module
+            ):
                 for name in names:
                     out[name] = (f"{module}:{attr}", obj(name))
             # an INDI project (`indi.dataset.project_dataset`)
             project = getattr(obj, "project", None)
-            if callable(obj) and inspect.isclass(project) and \
-                    issubclass(project, Project) and \
-                    project.__module__ == module and project.name:
+            if (
+                callable(obj)
+                and inspect.isclass(project)
+                and issubclass(project, Project)
+                and project.__module__ == module
+                and project.name
+            ):
                 out[project.name] = (f"{module}:{attr}", obj(project.name))
     return dict(sorted(out.items()))
 
 
 def entries() -> dict[str, tuple[str, str]]:
     """`name: (import path, summary)` of every dataset."""
-    return {name: (path, ds.summary)
-            for name, (path, ds) in datasets().items()}
+    return {
+        name: (path, ds.summary) for name, (path, ds) in datasets().items()
+    }
 
 
 def arguments() -> dict[str, tuple[str, ...]]:
     """`name: argument names` of the datasets that take arguments."""
-    return {name: tuple(a.name for a in ds.arguments)
-            for name, (_, ds) in datasets().items() if ds.arguments}
+    return {
+        name: tuple(a.name for a in ds.arguments)
+        for name, (_, ds) in datasets().items()
+        if ds.arguments
+    }
 
 
 def groups() -> dict[str, str]:
     """`name: help panel` of the datasets outside `DEFAULT_GROUP`."""
-    return {name: ds.help_group for name, (_, ds) in datasets().items()
-            if ds.help_group != DEFAULT_GROUP}
+    return {
+        name: ds.help_group
+        for name, (_, ds) in datasets().items()
+        if ds.help_group != DEFAULT_GROUP
+    }
 
 
 def render_groups(table: dict[str, str]) -> str:
@@ -104,8 +123,10 @@ def keys() -> dict[str, tuple[str, ...]]:
     for _, ds in datasets().values():
         for command in command_names(ds):
             out.setdefault(command, set()).update(
-                k for k, o in config_options(ds, command).items()
-                if k not in FORBIDDEN and o.deprecated is None)
+                k
+                for k, o in config_options(ds, command).items()
+                if k not in FORBIDDEN and o.deprecated is None
+            )
     return {c: tuple(sorted(v)) for c, v in sorted(out.items())}
 
 
@@ -128,8 +149,9 @@ def choices() -> dict[str, tuple[str, ...]]:
                     free.add(name)
                 else:
                     out.setdefault(name, set()).update(o.choices)
-    return {k: tuple(sorted(v)) for k, v in sorted(out.items())
-            if k not in free}
+    return {
+        k: tuple(sorted(v)) for k, v in sorted(out.items()) if k not in free
+    }
 
 
 def deprecated() -> dict[str, tuple[str, str]]:
@@ -151,11 +173,15 @@ def _line(name: str, values: tuple, indent: int = 4) -> str:
     line = f"{pad}{q(name)}: ({', '.join(map(q, values))}{comma}),"
     if len(line) <= 79:
         return line
-    if all(len(f"{pad}    {q(v)},") <= 79 for v in values) and \
-            len(values) <= 3:
-        body = "\n".join(f"{pad}    {q(v)}," + (
-            "  # noqa: E501" if len(f"{pad}    {q(v)},") > 79 else "")
-            for v in values)
+    if (
+        all(len(f"{pad}    {q(v)},") <= 79 for v in values)
+        and len(values) <= 3
+    ):
+        body = "\n".join(
+            f"{pad}    {q(v)},"
+            + ("  # noqa: E501" if len(f"{pad}    {q(v)},") > 79 else "")
+            for v in values
+        )
         return f"{pad}{q(name)}: (\n{body}\n{pad}),"
     rows, row = [], pad + "   "
     for v in values:
@@ -192,7 +218,9 @@ def _replace(text: str, block: str, body: str) -> str:
     """Replace a generated block of `catalog.py`."""
     return re.sub(
         rf"(    # BEGIN {block}[^\n]*\n)(.*?)(    # END {block})",
-        lambda m: m.group(1) + body + m.group(3), text, flags=re.S,
+        lambda m: m.group(1) + body + m.group(3),
+        text,
+        flags=re.S,
     )
 
 

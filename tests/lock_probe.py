@@ -15,6 +15,7 @@ Used by the tests (`test_locks_identity.py`), and run by CI on each OS
 * POSIX: whether `flock` and `lockf` locks of two processes conflict
   (informative: they do on BSD/macOS, not on local Linux filesystems).
 """
+
 import json
 import os
 import platform
@@ -27,7 +28,7 @@ from pathlib import Path
 
 try:
     import fcntl
-except ImportError:                     # (Windows)
+except ImportError:  # (Windows)
     fcntl = None
 
 from brainspresso.actions import locks
@@ -54,9 +55,12 @@ sys.stdin.read()
 
 
 def _held_by_child(path, kind):
-    proc = subprocess.Popen([sys.executable, "-c", HOLD, str(path), kind],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            text=True)
+    proc = subprocess.Popen(
+        [sys.executable, "-c", HOLD, str(path), kind],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
     assert proc.stdout.readline().strip() == "ready"
     return proc
 
@@ -101,11 +105,18 @@ def ofd_getlk(folder) -> dict:
         query = ofd.flock(fcntl.F_WRLCK)
         answer = fcntl.fcntl(fd2, ofd.command(get=True), query)
         l_type, l_whence, l_start, l_len, l_pid = struct.unpack(
-            locks._FLOCK, answer[:struct.calcsize(locks._FLOCK)])
+            locks._FLOCK, answer[: struct.calcsize(locks._FLOCK)]
+        )
         ofd.unlock(fd1)
-        return {"l_type": l_type, "l_whence": l_whence, "l_start": l_start,
-                "l_len": l_len, "l_pid": l_pid, "size": len(answer),
-                "F_WRLCK": fcntl.F_WRLCK}
+        return {
+            "l_type": l_type,
+            "l_whence": l_whence,
+            "l_start": l_start,
+            "l_len": l_len,
+            "l_pid": l_pid,
+            "size": len(answer),
+            "F_WRLCK": fcntl.F_WRLCK,
+        }
     finally:
         os.close(fd2)
         os.close(fd1)
@@ -129,7 +140,8 @@ def conflicts_with_child(folder, child: str, mine) -> bool:
 def report(folder) -> dict:
     """What was verified on this platform."""
     out = {
-        "platform": sys.platform, "machine": platform.machine(),
+        "platform": sys.platform,
+        "machine": platform.machine(),
         "python": platform.python_version(),
         "mechanisms": [m.name for m in locks._MECHANISMS],
         "second_descriptor_conflicts": second_descriptor_conflicts(folder),
@@ -138,14 +150,18 @@ def report(folder) -> dict:
         out["F_OFD_SETLK_named"] = hasattr(fcntl, "F_OFD_SETLK")
         out["ofd_getlk"] = ofd_getlk(folder)
         out["child_lockf_excludes_ofd"] = conflicts_with_child(
-            folder, "lockf", locks._OFDLock())
+            folder, "lockf", locks._OFDLock()
+        )
         out["child_ofd_excludes_lockf"] = conflicts_with_child(
-            folder, "ofd", locks._ClassicLock())
+            folder, "ofd", locks._ClassicLock()
+        )
     if fcntl is not None:
         out["child_flock_excludes_lockf"] = conflicts_with_child(
-            folder, "flock", locks._ClassicLock())
+            folder, "flock", locks._ClassicLock()
+        )
         out["child_lockf_excludes_flock"] = conflicts_with_child(
-            folder, "lockf", locks._FlockLock())
+            folder, "lockf", locks._FlockLock()
+        )
     return out
 
 

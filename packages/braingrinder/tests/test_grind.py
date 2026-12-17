@@ -1,4 +1,5 @@
 """Running grinders locally: units, the kitchen, conversions, reports."""
+
 from __future__ import annotations
 
 import json
@@ -54,8 +55,9 @@ class Shout(Grinder):
 
     class Outputs:
         loud: BidsPath = Output(like="t1w", desc="loud")
-        quiet: BidsPath | None = Output(like="t1w", desc="quiet",
-                                        when="also_quiet")
+        quiet: BidsPath | None = Output(
+            like="t1w", desc="quiet", when="also_quiet"
+        )
 
     def process(self, kitchen, inputs, outputs):
         self.tool.shout(inputs.t1w, outputs.loud)
@@ -71,8 +73,11 @@ def test_grind_runs_each_unit(raw, upper, tmp_path):
     scratch = tmp_path / "scratch"
     report = Shout().grind(raw, installation=upper, scratch=scratch)
     assert statuses(report) == {
-        "sub-01/ses-1": "done", "sub-01/ses-2": "done", "sub-02": "done",
-        "sub-03": "blocked", "sub-04": "blocked",
+        "sub-01/ses-1": "done",
+        "sub-01/ses-2": "done",
+        "sub-02": "done",
+        "sub-03": "blocked",
+        "sub-04": "blocked",
     }
     assert report.ok
     reasons = {r.unit: r.reason for r in report.results}
@@ -82,20 +87,24 @@ def test_grind_runs_each_unit(raw, upper, tmp_path):
     # decompressed for the tool, compressed again when served
     loud = out / "sub-01/ses-1/anat/sub-01_ses-1_desc-loud_T1w.nii.gz"
     assert gunzipped(loud) == "HELLO 01-1"
-    assert gunzipped(out / "sub-02/anat/sub-02_desc-loud_T1w.nii.gz") == \
-        "HELLO 02"
+    assert (
+        gunzipped(out / "sub-02/anat/sub-02_desc-loud_T1w.nii.gz")
+        == "HELLO 02"
+    )
     # what the option did not ask for is not written
     assert not list(out.rglob("*desc-quiet*"))
-    sidecar = json.loads(loud.with_name(
-        "sub-01_ses-1_desc-loud_T1w.json").read_text())
+    sidecar = json.loads(
+        loud.with_name("sub-01_ses-1_desc-loud_T1w.json").read_text()
+    )
     assert sidecar == {
         "Sources": ["bids:raw:sub-01/ses-1/anat/sub-01_ses-1_T1w.nii.gz"],
     }
     description = json.loads((out / "dataset_description.json").read_text())
     assert description["DatasetType"] == "derivative"
     assert description["GeneratedBy"][0]["Name"] == "shout"
-    assert description["GeneratedBy"][0]["Description"] == \
-        "Upper-case each T1w."
+    assert (
+        description["GeneratedBy"][0]["Description"] == "Upper-case each T1w."
+    )
     assert description["DatasetLinks"] == {"raw": "../.."}
     # kitchens are cleaned
     assert list(scratch.iterdir()) == []
@@ -115,8 +124,7 @@ def test_grind_selects_subjects_and_sessions(raw, upper):
 
 
 def test_options_change_the_outputs(raw, upper):
-    report = Shout(also_quiet=True).grind(raw, installation=upper,
-                                          sub="02")
+    report = Shout(also_quiet=True).grind(raw, installation=upper, sub="02")
     assert statuses(report) == {"sub-02": "done"}
     quiet = raw / "derivatives/shout/sub-02/anat/sub-02_desc-quiet_T1w.nii.gz"
     assert gunzipped(quiet) == "hello 02"
@@ -163,8 +171,13 @@ class Failing(Shout):
 
 
 def test_a_failed_task_is_reported_and_its_kitchen_kept(raw, upper, tmp_path):
-    report = Failing().grind(raw, installation=upper, sub="02",
-                             scratch=tmp_path / "s", keep_failed=True)
+    report = Failing().grind(
+        raw,
+        installation=upper,
+        sub="02",
+        scratch=tmp_path / "s",
+        keep_failed=True,
+    )
     [result] = report.results
     assert result.status == "failed"
     assert "exited with status 3" in result.reason
@@ -172,13 +185,17 @@ def test_a_failed_task_is_reported_and_its_kitchen_kept(raw, upper, tmp_path):
     kitchen = Path(result.kitchen)
     assert (kitchen / "logs" / "error.txt").exists()
     task = json.loads((kitchen / "task.json").read_text())
-    assert task["unit"] == {"level": ["sub", "ses"], "labels": ["02", None],
-                            "dataset": str(raw)}
+    assert task["unit"] == {
+        "level": ["sub", "ses"],
+        "labels": ["02", None],
+        "dataset": str(raw),
+    }
     assert task["inputs"]["t1w"].endswith("raw/sub-02/anat/sub-02_T1w.nii.gz")
     log = next((kitchen / "logs").glob("*-upper.log")).read_text()
     assert "--fail" in log
-    report = Failing().grind(raw, installation=upper, sub="02",
-                             scratch=tmp_path / "t")
+    report = Failing().grind(
+        raw, installation=upper, sub="02", scratch=tmp_path / "t"
+    )
     assert report.results[0].kitchen is None
     assert list((tmp_path / "t").iterdir()) == []
 

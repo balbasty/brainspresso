@@ -1,4 +1,5 @@
 """Download of a single remote file into a local file."""
+
 import asyncio
 import datetime
 import os
@@ -67,13 +68,13 @@ class IfExists:
     ```
     """
 
-    Choice = Literal['skip', 'overwrite', 'different', 'refresh', 'error']
+    Choice = Literal["skip", "overwrite", "different", "refresh", "error"]
 
     class Enum(_Enum):
         """Singleton values of the `ifexists` option."""
 
         SKIP = S = 1
-        OVERWRITE = O = 2       # noqa: E741
+        OVERWRITE = O = 2  # noqa: E741
         DIFFERENT = D = 3
         REFRESH = R = 4
         ERROR = E = 5
@@ -178,14 +179,14 @@ class Downloader:
         src: str | ParseResult,
         dst: str | Path | None = None,
         *,
-        ifexists: IfExists.Enum | IfExists.Choice = 'different',
+        ifexists: IfExists.Enum | IfExists.Choice = "different",
         chunk_size: int = CHUNK_SIZE,
         session: aiohttp.ClientSession | None = None,
         auth: Callable[[aiohttp.ClientSession], None] = None,
         size: int | None = None,
         mtime: datetime.datetime | None = None,
         digests: dict[str, str] | None = None,
-        ifnodigest: Literal['restart', 'continue'] = 'continue',
+        ifnodigest: Literal["restart", "continue"] = "continue",
         max_attempts: int = 6,
         get_opt: dict = {},
         insecure: bool = False,
@@ -233,13 +234,13 @@ class Downloader:
             servers it redirects to).
         """
         # backward compatibility (typo)
-        max_attempts = kwargs.pop('max_attemps', max_attempts)
+        max_attempts = kwargs.pop("max_attemps", max_attempts)
         if kwargs:
-            raise TypeError(f'Unexpected arguments: {list(kwargs)}')
+            raise TypeError(f"Unexpected arguments: {list(kwargs)}")
         if not isinstance(src, ParseResult):
             src = urlparse(src)
         self.src = src
-        dst = Path(dst or '.')
+        dst = Path(dst or ".")
         if dst.is_dir():
             dst = dst / PurePosixPath(src.path).name
         self.dst = dst
@@ -300,26 +301,26 @@ class Downloader:
 
     async def _should_overwrite(self) -> AsyncIterator[dict | bool]:
         if not (await lexists(self.dst)):
-            lg.info(f'File {self.dst!s} does not exits: download')
+            lg.info(f"File {self.dst!s} does not exits: download")
             yield True
             return
 
         ifexists = IfExists.current or self.ifexists
 
         if ifexists is IfExists.ERROR:
-            lg.error(f'File {self.dst!s} already exists')
-            yield {'status': 'error', 'message': 'already exists'}
+            lg.error(f"File {self.dst!s} already exists")
+            yield {"status": "error", "message": "already exists"}
             yield False
             return
 
         if ifexists is IfExists.SKIP:
-            lg.info(f'File {self.dst!s} already exists: skip')
-            yield {'status': 'skipped', 'message': 'already exists'}
+            lg.info(f"File {self.dst!s} already exists: skip")
+            yield {"status": "skipped", "message": "already exists"}
             yield False
             return
 
         if ifexists is IfExists.OVERWRITE:
-            lg.info(f'File {self.dst!s} already exists: overwrite')
+            lg.info(f"File {self.dst!s} already exists: overwrite")
             yield True
             return
 
@@ -327,11 +328,11 @@ class Downloader:
             size = await self.size
             dst = await run_async(self.dst.resolve)
             stat = await aos.stat(dst)
-            if (size is not None and size != stat.st_size):
+            if size is not None and size != stat.st_size:
                 lg.info(
-                    f'Size of {self.dst!s} does not match size on server '
-                    f'({naturalsize(size)} != {naturalsize(stat.st_size)})'
-                    f': redownloading'
+                    f"Size of {self.dst!s} does not match size on server "
+                    f"({naturalsize(size)} != {naturalsize(stat.st_size)})"
+                    f": redownloading"
                 )
                 yield True
                 return
@@ -342,15 +343,15 @@ class Downloader:
                     get_digest, self.dst, checkalgo
                 )
                 if checksum == local_checksum:
-                    lg.info(f'File {self.dst!s} is same as remote: skip')
-                    yield {'status': 'skipped', 'message': 'already exists'}
+                    lg.info(f"File {self.dst!s} is same as remote: skip")
+                    yield {"status": "skipped", "message": "already exists"}
                     yield False
                     return
                 else:
                     lg.info(
-                        f'Checksum of {self.dst!s} does not match '
-                        f'checksum on server ({checksum} != {local_checksum})'
-                        f': redownloading'
+                        f"Checksum of {self.dst!s} does not match "
+                        f"checksum on server ({checksum} != {local_checksum})"
+                        f": redownloading"
                     )
 
             yield True
@@ -360,16 +361,14 @@ class Downloader:
             mtime = await self.mtime
             if mtime is None:
                 lg.warning(
-                    f'{self.dst!s} - no mtime in the record: '
-                    f'redownloading'
+                    f"{self.dst!s} - no mtime in the record: redownloading"
                 )
                 yield True
                 return
             size = await self.size
             if size is None:
                 lg.warning(
-                    f'{self.dst!s} - no size in the record: '
-                    f'redownloading'
+                    f"{self.dst!s} - no size in the record: redownloading"
                 )
                 yield True
                 return
@@ -378,21 +377,21 @@ class Downloader:
             local_mtime = datetime.datetime.fromtimestamp(local_stat.st_mtime)
             local_mtime = local_mtime.astimezone(datetime.timezone.utc)
             if local_mtime == mtime and local_size == size:
-                lg.info(f'File {self.dst!s} is fresh enough: skip')
-                yield {'status': 'skipped', 'message': 'already exists'}
+                lg.info(f"File {self.dst!s} is fresh enough: skip")
+                yield {"status": "skipped", "message": "already exists"}
                 yield False
                 return
             else:
                 lg.info(
-                    f'File {self.dst!s} is not fresh '
-                    f'({naturalsize(size)} != {naturalsize(local_size)} ||'
-                    f'{naturaldate(mtime)} != {naturaldate(local_mtime)})'
-                    f': redownload'
+                    f"File {self.dst!s} is not fresh "
+                    f"({naturalsize(size)} != {naturalsize(local_size)} ||"
+                    f"{naturaldate(mtime)} != {naturaldate(local_mtime)})"
+                    f": redownload"
                 )
                 yield True
                 return
 
-        lg.info(f'File {self.dst!s} (uncaught case): redownload')
+        lg.info(f"File {self.dst!s} (uncaught case): redownload")
         yield True
         return
 
@@ -438,24 +437,24 @@ class Downloader:
                 msg = _format_exc(exc)
                 status = getattr(exc, "status", None)
                 if status is not None and status not in RETRY_STATUSES:
-                    lg.info(f'Download failed: {self.dst!s} | {msg}')
-                    yield {'status': 'error', 'message': msg}
+                    lg.info(f"Download failed: {self.dst!s} | {msg}")
+                    yield {"status": "error", "message": msg}
                     return
                 if 1 + attempt >= self.max_attempts:
                     lg.info(
-                        f'Download failed after {self.max_attempts} '
-                        f'attempts: {self.dst!s} | {msg}'
+                        f"Download failed after {self.max_attempts} "
+                        f"attempts: {self.dst!s} | {msg}"
                     )
-                    yield {'status': 'error', 'message': msg}
+                    yield {"status": "error", "message": msg}
                     return
                 delay = _retry_delay(exc, attempt)
                 lg.info(
-                    f'Failed to download {self.dst!s} on attempt '
-                    f'#{attempt+1:d}: {msg}. Retrying in {delay:.1f}s.'
+                    f"Failed to download {self.dst!s} on attempt "
+                    f"#{attempt + 1:d}: {msg}. Retrying in {delay:.1f}s."
                 )
                 yield {
-                    'status': f'retry {attempt+1}',
-                    'message': msg,
+                    "status": f"retry {attempt + 1}",
+                    "message": msg,
                 }
                 await asyncio.sleep(delay)
 
@@ -467,7 +466,6 @@ class Downloader:
             checkalgo=checkalgo,
             ifnochecksum=self.ifnodigest,
         ) as local_file:
-
             assert local_file.offset is not None
             if self._size is not None and local_file.offset == self._size:
                 # Exit early when downloaded == size, as making
@@ -492,7 +490,6 @@ class Downloader:
                     insecure=self.insecure,
                     if_range=local_file.validator,
                 ) as remote_file:
-
                     if remote_file.offset != local_file.offset:
                         # Server sent the full file: restart from 0
                         await local_file.truncate()
@@ -504,49 +501,47 @@ class Downloader:
                         self._size = size
                     elif size is not None and size != self._size:
                         lg.warning(
-                            f'{self.dst!s}: expected size {self._size} '
-                            f'but server announces {size}'
+                            f"{self.dst!s}: expected size {self._size} "
+                            f"but server announces {size}"
                         )
                     size = self._size
                     if self._mtime is None:
                         self._mtime = await remote_file.mtime
                     self._stat_done = True
                     if remote_file.validator and not downloaded:
-                        await local_file.set_validator(
-                            remote_file.validator
-                        )
-                    yield {'size': size}
+                        await local_file.set_validator(remote_file.validator)
+                    yield {"size": size}
 
                     warned = False
                     mean_speed = 0
                     tic = time.time()
                     async for chunk in remote_file:
                         if len(head) < HEAD_BYTES:
-                            head += chunk[:HEAD_BYTES - len(head)]
+                            head += chunk[: HEAD_BYTES - len(head)]
                         nbytes = len(chunk)
                         downloaded += nbytes
-                        out = {'done': downloaded}
+                        out = {"done": downloaded}
                         if size:
                             if downloaded > size and not warned:
                                 warned = True
                                 lg.warning(
-                                    'Downloaded %d bytes although size '
-                                    'was told to be just %d.',
-                                    downloaded, size,
+                                    "Downloaded %d bytes although size "
+                                    "was told to be just %d.",
+                                    downloaded,
+                                    size,
                                 )
-                            out['done%'] = 100 * downloaded / size
+                            out["done%"] = 100 * downloaded / size
                         await local_file.append(chunk)
 
                         # Update total speed
                         toc = time.time()
                         mean_speed = _update_speed(
-                            mean_speed, downloaded - nbytes,
-                            nbytes, toc-tic
+                            mean_speed, downloaded - nbytes, nbytes, toc - tic
                         )
                         tic = toc
-                        out['dspeed'] = remote_file.mean_speed
-                        out['wspeed'] = local_file.mean_speed
-                        out['tspeed'] = mean_speed
+                        out["dspeed"] = remote_file.mean_speed
+                        out["wspeed"] = local_file.mean_speed
+                        out["tspeed"] = mean_speed
                         yield out
 
             # ----------------------------------------------------------
@@ -555,23 +550,26 @@ class Downloader:
             # ----------------------------------------------------------
             if self._size is not None and downloaded < self._size:
                 raise aiohttp.ClientPayloadError(
-                    f'Connection closed after {downloaded} of '
-                    f'{self._size} bytes'
+                    f"Connection closed after {downloaded} of "
+                    f"{self._size} bytes"
                 )
 
-            if not head and local_file.offset == 0 and \
-                    local_file.tempname.exists():
+            if (
+                not head
+                and local_file.offset == 0
+                and local_file.tempname.exists()
+            ):
                 head = local_file.tempname.read_bytes()[:HEAD_BYTES]
             page = error_page(head, self.dst)
             if page is not None:
                 # A page of the server (an error, a login form) instead of
                 # the file: not saved, not retried
                 local_file.discard()
-                lg.info(f'{self.dst!s}: the server returned a page: {page}')
+                lg.info(f"{self.dst!s}: the server returned a page: {page}")
                 yield {
-                    'status': 'error',
-                    'message': f'the server returned a page instead of the '
-                               f'file: {page}',
+                    "status": "error",
+                    "message": f"the server returned a page instead of the "
+                    f"file: {page}",
                 }
                 return
 
@@ -580,24 +578,23 @@ class Downloader:
                 if dlchecksum != checksum:
                     # Corrupted: delete partial file, do not retry
                     local_file.discard()
-                    msg = (
-                        f'{checkalgo}: '
-                        f'downloaded {dlchecksum} != {checksum}'
-                    )
-                    lg.info(f'{self.dst!s} is different: {msg}.')
+                    msg = f"{checkalgo}: downloaded {dlchecksum} != {checksum}"
+                    lg.info(f"{self.dst!s} is different: {msg}.")
                     yield {
-                        'checksum': 'differs',
-                        'status': 'error',
-                        'message': msg,
+                        "checksum": "differs",
+                        "status": "error",
+                        "message": msg,
                     }
                     return
                 lg.info(
-                    'Verified that %s has correct %s %s',
-                    self.dst, checkalgo, dlchecksum
+                    "Verified that %s has correct %s %s",
+                    self.dst,
+                    checkalgo,
+                    dlchecksum,
                 )
-                yield {'checksum': 'ok'}
+                yield {"checksum": "ok"}
             else:
-                yield {'checksum': '-'}
+                yield {"checksum": "-"}
 
         # File has been renamed to its final name
         if str(self.dst).lower().endswith(GZIP_SUFFIXES):
@@ -605,18 +602,22 @@ class Downloader:
             if not complete:
                 # Truncated as served (its size and checksum agree with
                 # the server): kept, reported (`collect_truncated`)
-                lg.warning(f'{self.dst!s}: its gzip stream is truncated or '
-                           f'corrupt (as on the server)')
-                yield {'truncated': True,
-                       'message': 'truncated or corrupt on the server'}
+                lg.warning(
+                    f"{self.dst!s}: its gzip stream is truncated or "
+                    f"corrupt (as on the server)"
+                )
+                yield {
+                    "truncated": True,
+                    "message": "truncated or corrupt on the server",
+                }
         mtime = self._mtime
         if mtime is not None:
-            yield {'status': 'setting mtime'}
+            yield {"status": "setting mtime"}
             times = (time.time(), mtime.timestamp())
             dst = await run_async(self.dst.resolve)
             await run_async(os.utime, dst, times)
 
-        yield {'status': 'done'}
+        yield {"status": "done"}
 
 
 #: Downloads whose gzip stream is checked (`gzip_complete`)
@@ -659,8 +660,11 @@ def gzip_complete(path, chunk: int = 1 << 22) -> bool:
                     if decomp is None:
                         decomp = zlib.decompressobj(wbits=31)
                     decomp.decompress(data, 1 << 20)
-                    data = decomp.unused_data if decomp.eof \
+                    data = (
+                        decomp.unused_data
+                        if decomp.eof
                         else decomp.unconsumed_tail
+                    )
     except (OSError, zlib.error):
         return False
     return decomp is not None and decomp.eof
@@ -698,12 +702,16 @@ def error_page(head: bytes, name) -> str | None:
         return None
     text = head.lstrip()
     if not text.startswith(b"<") or not re.search(
-            rb"<(html|\?xml|!doctype|error)\b", text[:512], re.IGNORECASE):
+        rb"<(html|\?xml|!doctype|error)\b", text[:512], re.IGNORECASE
+    ):
         return None
     words = []
     for tag in (rb"title", rb"h1", rb"h3", rb"Code", rb"Message"):
-        match = re.search(rb"<" + tag + rb"[^>]*>(.*?)</" + tag + rb">", text,
-                          re.IGNORECASE | re.DOTALL)
+        match = re.search(
+            rb"<" + tag + rb"[^>]*>(.*?)</" + tag + rb">",
+            text,
+            re.IGNORECASE | re.DOTALL,
+        )
         if match:
             word = re.sub(rb"\s+", b" ", match[1]).strip()
             if word and word.decode("utf-8", "replace") not in words:
@@ -714,7 +722,7 @@ def error_page(head: bytes, name) -> str | None:
 def _format_exc(exc: BaseException) -> str:
     msg = str(exc)
     name = exc.__class__.__name__
-    return f'[{name}] {msg}' if msg else f'[{name}]'
+    return f"[{name}] {msg}" if msg else f"[{name}]"
 
 
 def _retry_delay(exc: BaseException, attempt: int) -> float:
@@ -726,7 +734,7 @@ def _retry_delay(exc: BaseException, attempt: int) -> float:
             return min(300.0, float(retry_after))
         except ValueError:
             pass
-    return min(60.0, 2.0 ** attempt) * (0.5 + random.random())
+    return min(60.0, 2.0**attempt) * (0.5 + random.random())
 
 
 def _update_speed(old_speed, prev_bytes, nbytes, time):
@@ -735,8 +743,8 @@ def _update_speed(old_speed, prev_bytes, nbytes, time):
     MOM = 0.9
     new_speed = nbytes / time
     if old_speed:
-        mean_speed = (1-MOM) * prev_bytes / old_speed + MOM * time
-        mean_speed = ((1-MOM) * prev_bytes + MOM * nbytes) / mean_speed
+        mean_speed = (1 - MOM) * prev_bytes / old_speed + MOM * time
+        mean_speed = ((1 - MOM) * prev_bytes + MOM * nbytes) / mean_speed
     else:
         mean_speed = new_speed
     return mean_speed

@@ -14,6 +14,7 @@ the command line does not give from the config files and
 `BRAINSPRESSO_OPT_*` variables; `bx --config FILE` (before the dataset,
 repeatable) adds files. `bx config show|paths` shows them.
 """
+
 import difflib
 import json
 import logging
@@ -97,12 +98,14 @@ def dataset_app(name: str, loader: Loader | None = None) -> cyclopts.App:
         config_options,
         register,
     )
+
     try:
         dataset = load(name)
         app = register(dataset)
     except Exception as e:
         logging.getLogger(__name__).warning(
-            f"Dataset {name} is unavailable [{type(e).__name__}: {e}]")
+            f"Dataset {name} is unavailable [{type(e).__name__}: {e}]"
+        )
         return broken(name, CATALOG[name][1], e)
     if loader is not None:
         loader.datasets[name] = dataset
@@ -110,8 +113,12 @@ def dataset_app(name: str, loader: Loader | None = None) -> cyclopts.App:
     return app
 
 
-def build_app(first: str | None = None, *, all: bool = False,
-              loader: Loader | None = None) -> cyclopts.App:
+def build_app(
+    first: str | None = None,
+    *,
+    all: bool = False,
+    loader: Loader | None = None,
+) -> cyclopts.App:
     """
     Build the root app.
 
@@ -147,6 +154,7 @@ def build_app(first: str | None = None, *, all: bool = False,
 #   `bx config`
 # ----------------------------------------------------------------------
 
+
 def _toml(value) -> str:
     """Format a value as TOML (`"x"`, `["a", "b"]`, `true`)."""
     if isinstance(value, (tuple, list, set, frozenset)):
@@ -165,8 +173,11 @@ def _line(key: str, value, origin, dataset=None) -> str:
 
     An unset `layout` of a dataset with a `default_layout` shows it.
     """
-    if value is None and key == "layout" and \
-            getattr(dataset, "default_layout", None) is not None:
+    if (
+        value is None
+        and key == "layout"
+        and getattr(dataset, "default_layout", None) is not None
+    ):
         return f"{key} = {_toml(dataset.default_layout)}  # dataset default"
     if value is None:
         value = EFFECTIVE.get(key)
@@ -179,8 +190,10 @@ def _registered(loader: Loader, name: str):
     """Build the app of a dataset for `bx config` (its dataset too)."""
     if name not in CATALOG:
         close = difflib.get_close_matches(name, CATALOG, n=1)
-        raise ConfigError(f"Unknown dataset {name!r}" + (
-            f" (did you mean {close[0]!r}?)" if close else ""))
+        raise ConfigError(
+            f"Unknown dataset {name!r}"
+            + (f" (did you mean {close[0]!r}?)" if close else "")
+        )
     app = build_app(name, loader=loader)
     if name not in loader.datasets:
         raise ConfigError(f"Dataset {name} is unavailable")
@@ -199,12 +212,18 @@ def show_sections(loader: Loader) -> None:
     merged: dict = {}
     for layer in loader.layers(root):
         for entry in layer.entries:
-            name = ".".join((*entry.parts, *(
-                [entry.command] if entry.command else []))) or "defaults"
+            name = (
+                ".".join(
+                    (*entry.parts, *([entry.command] if entry.command else []))
+                )
+                or "defaults"
+            )
             table = merged.setdefault((entry.rank, name), {})
             for key in entry.values:
-                table[key] = (config.plain_value(entry, key), Origin(
-                    layer.kind, entry.source, entry.section))
+                table[key] = (
+                    config.plain_value(entry, key),
+                    Origin(layer.kind, entry.source, entry.section),
+                )
     if not merged:
         print("No config values (`bx config paths` lists the files)")
     for (_, name), table in sorted(merged.items()):
@@ -234,30 +253,35 @@ def show_options(loader: Loader, name: str, tokens=()) -> None:
         command_names,  # lazy: startup time (`bx --help`)
         config_options,
     )
+
     app, dataset = _registered(loader, name)
     tokens = list(tokens)
     commands = command_names(dataset)
     if tokens and tokens[0] in commands:
         commands, tokens = (tokens[0],), tokens[1:]
     elif tokens and tokens[0] in config.COMMANDS:
-        raise ConfigError(f"{name} has no command {tokens[0]!r} "
-                          f"({', '.join(commands)})")
+        raise ConfigError(
+            f"{name} has no command {tokens[0]!r} ({', '.join(commands)})"
+        )
     for command in commands:
         loader.report = None
         try:
-            _, bound, _ = app.parse_args([name, command, *tokens],
-                                         exit_on_error=False,
-                                         print_error=False)
+            _, bound, _ = app.parse_args(
+                [name, command, *tokens],
+                exit_on_error=False,
+                print_error=False,
+            )
         except MissingArgumentError as e:
-            missing = getattr(getattr(e.argument, "field_info", None),
-                              "name", None)
+            missing = getattr(
+                getattr(e.argument, "field_info", None), "name", None
+            )
             if missing in {a.name for a in dataset.arguments}:
                 show_unbound(loader, dataset, command, tokens)
                 continue
-            app.parse_args([name, command, *tokens])    # prints, exits
+            app.parse_args([name, command, *tokens])  # prints, exits
             raise
         except CycloptsError:
-            app.parse_args([name, command, *tokens])    # prints, exits
+            app.parse_args([name, command, *tokens])  # prints, exits
             raise
         report = loader.report or {}
         origins = report.get("origins", {})
@@ -265,15 +289,18 @@ def show_options(loader: Loader, name: str, tokens=()) -> None:
         print(f"[{section}]")
         for key, option in config_options(dataset, command).items():
             if option.deprecated is not None:
-                continue                # (hidden aliases)
+                continue  # (hidden aliases)
             if option.group is None:
                 value = bound.arguments.get(option.field, option.default)
             else:
                 group = bound.arguments.get(option.group)
-                value = getattr(group, option.field) if group is not None \
+                value = (
+                    getattr(group, option.field)
+                    if group is not None
                     else option.default
+                )
                 if group is not None and option.field == "sidecars":
-                    value = group.sidecar_policy      # (with its aliases)
+                    value = group.sidecar_policy  # (with its aliases)
                 elif group is not None and option.field == "lock_wait":
                     value = lock_wait(group)
             origin = origins.get(key, Origin("built-in"))
@@ -313,35 +340,49 @@ def show_unbound(loader: Loader, dataset, command: str, tokens=()) -> None:
     from brainspresso.datasets.register import (  # noqa: PLC0415
         config_options,  # lazy: startup time (`bx --help`)
     )
+
     options = config_options(dataset, command)
     parts, own = config.dataset_parts(dataset)
     location = _location(tokens)
     root, folder = loader.locate(parts, command, **location)
-    found = config.resolve(loader.layers(root, folder), parts, command,
-                           options, own=own,
-                           everywhere=lambda: loader.everywhere(dataset))
+    found = config.resolve(
+        loader.layers(root, folder),
+        parts,
+        command,
+        options,
+        own=own,
+        everywhere=lambda: loader.everywhere(dataset),
+    )
     names = " ".join(a.name.upper() for a in dataset.arguments)
     print(f"[{'.'.join((*parts, command))}]")
-    print(f"# without {names}: `bx config show {dataset.name} {command} "
-          f"{names}` also reads [{dataset.name}.<{names}>] sections and "
-          f"the dataset file")
+    print(
+        f"# without {names}: `bx config show {dataset.name} {command} "
+        f"{names}` also reads [{dataset.name}.<{names}>] sections and "
+        f"the dataset file"
+    )
     for key, option in options.items():
         if option.deprecated is not None:
-            continue                    # (hidden aliases)
+            continue  # (hidden aliases)
         if key in location:
             value, origin = location[key], Origin("CLI")
         elif key in config.LOCATION and location:
             # (one location: the other is not read from config)
             value, origin = option.default, Origin("built-in")
         else:
-            value, origin = found.get(key, (option.default,
-                                            Origin("built-in")))
+            value, origin = found.get(
+                key, (option.default, Origin("built-in"))
+            )
         print(_line(key, value, origin, dataset))
     print()
 
 
-def show_paths(loader: Loader, name: str | None = None, arguments=(),
-               path: str | None = None, out: str | None = None) -> None:
+def show_paths(
+    loader: Loader,
+    name: str | None = None,
+    arguments=(),
+    path: str | None = None,
+    out: str | None = None,
+) -> None:
     """
     Print the files that are looked up, and whether they exist.
 
@@ -362,22 +403,25 @@ def show_paths(loader: Loader, name: str | None = None, arguments=(),
         command = arguments.pop(0)
     if name is not None:
         _, dataset = _registered(loader, name)
-        dataset = dataset.bind(**dict(zip(
-            (a.name for a in dataset.arguments), arguments)))
+        dataset = dataset.bind(
+            **dict(zip((a.name for a in dataset.arguments), arguments))
+        )
         parts, _ = config.dataset_parts(dataset)
         if len(arguments) >= len(dataset.arguments):
             folder = dataset.folder_name
     try:
-        root, folder = loader.locate(parts, command, path=path, out=out,
-                                     folder=folder)
+        root, folder = loader.locate(
+            parts, command, path=path, out=out, folder=folder
+        )
     except ConfigError as e:
         print(f"({e})")
         root = get_tree_path(path)
         folder = out or (root / folder if folder is not None else None)
-    print(f"{'command':9} {command:8} (the sections that locate the "
-          f"files)")
-    rows = [("user", config.user_dir() / config.FILENAME),
-            ("root", config.located_file(root))]
+    print(f"{'command':9} {command:8} (the sections that locate the files)")
+    rows = [
+        ("user", config.user_dir() / config.FILENAME),
+        ("root", config.located_file(root)),
+    ]
     if folder is not None:
         rows.append(("dataset", config.located_file(folder)))
     rows += [("--config", f) for f in loader.files]
@@ -402,7 +446,9 @@ def config_app(loader: Loader) -> cyclopts.App:
     cyclopts.App
     """
     app = cyclopts.App(
-        name="config", group="Config", help_format="markdown",
+        name="config",
+        group="Config",
+        help_format="markdown",
         help="Show config values and the files they come from.",
     )
 
@@ -436,8 +482,12 @@ def config_app(loader: Loader) -> cyclopts.App:
             sys.exit(1)
 
     @app.command
-    def paths(dataset: str | None = None, *arguments: str,
-              path: str | None = None, out: str | None = None):
+    def paths(
+        dataset: str | None = None,
+        *arguments: str,
+        path: str | None = None,
+        out: str | None = None,
+    ):
         """
         List the config files that are looked up, and which exist.
 
@@ -487,8 +537,9 @@ def global_options(tokens: list[str]) -> tuple[list[str], list[str]]:
         `--config` without a file
     """
     files, tokens = [], list(tokens)
-    while tokens and (tokens[0] == "--config"
-                      or tokens[0].startswith("--config=")):
+    while tokens and (
+        tokens[0] == "--config" or tokens[0].startswith("--config=")
+    ):
         token = tokens.pop(0)
         if token.startswith("--config="):
             value = token.partition("=")[2]
@@ -520,14 +571,18 @@ def main(tokens=None):
     try:
         files, tokens = global_options(tokens)
         loader = Loader(files)
-        result = build_app(tokens[0] if tokens else None,
-                           loader=loader)(tokens)
+        result = build_app(tokens[0] if tokens else None, loader=loader)(
+            tokens
+        )
     except ConfigError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
     # the console script calls `sys.exit(main())`: only an exit status
-    return result if isinstance(result, int) and \
-        not isinstance(result, bool) else None
+    return (
+        result
+        if isinstance(result, int) and not isinstance(result, bool)
+        else None
+    )
 
 
 _app = None

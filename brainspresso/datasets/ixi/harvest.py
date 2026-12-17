@@ -21,37 +21,40 @@ from brainspresso.sources.xnat_listing import list_project_files
 # ----------------------------------------------------------------------
 #   NITRC-IR (XNAT project "ixi"), the current host
 # ----------------------------------------------------------------------
-NITRC_SERVER = 'https://www.nitrc.org/ir'
-NITRC_PROJECT = 'ixi'
+NITRC_SERVER = "https://www.nitrc.org/ir"
+NITRC_PROJECT = "ixi"
 
 # XNAT scan ID -> brainspresso key
 SCAN2KEY = {
-    'T1': 'T1w', 'T2': 'T2w', 'PD': 'PDw', 'MRA': 'angio', 'DTI': 'dwi',
+    "T1": "T1w",
+    "T2": "T2w",
+    "PD": "PDw",
+    "MRA": "angio",
+    "DTI": "dwi",
 }
 
 # ----------------------------------------------------------------------
 #   Original host (Imperial College), now offline
 # ----------------------------------------------------------------------
-URLBASE = 'https://biomedic.doc.ic.ac.uk/brain-development/downloads/IXI'
+URLBASE = "https://biomedic.doc.ic.ac.uk/brain-development/downloads/IXI"
 URLS = {
-    'meta': [f'{URLBASE}/IXI.xls'],
-    'T1w': [f'{URLBASE}/IXI-T1.tar'],
-    'T2w': [f'{URLBASE}/IXI-T2.tar'],
-    'PDw': [f'{URLBASE}/IXI-PD.tar'],
-    'angio': [f'{URLBASE}/IXI-MRA.tar'],
-    'dwi': [
-        f'{URLBASE}/IXI-DTI.tar',
-        f'{URLBASE}/bvecs.txt',
-        f'{URLBASE}/bvals.txt',
+    "meta": [f"{URLBASE}/IXI.xls"],
+    "T1w": [f"{URLBASE}/IXI-T1.tar"],
+    "T2w": [f"{URLBASE}/IXI-T2.tar"],
+    "PDw": [f"{URLBASE}/IXI-PD.tar"],
+    "angio": [f"{URLBASE}/IXI-MRA.tar"],
+    "dwi": [
+        f"{URLBASE}/IXI-DTI.tar",
+        f"{URLBASE}/bvecs.txt",
+        f"{URLBASE}/bvals.txt",
     ],
 }
 IMAGES = ("T1w", "T2w", "PDw", "angio", "dwi")
 
 
-
 def experiment_subject(label: str) -> int | None:
     """'12_HH' -> 12"""
-    head = label.split('_')[0]
+    head = label.split("_")[0]
     return int(head) if head.isdigit() else None
 
 
@@ -65,6 +68,7 @@ def roast_ixi(ctx):
     from brainspresso.datasets.ixi.roaster import (  # noqa: PLC0415
         roast_ixi,  # lazy: import cycle (roaster -> dataset -> harvest)
     )
+
     return roast_ixi(ctx)
 
 
@@ -90,8 +94,9 @@ class NitrcIR(Source):
     user: str | None = None
     password: str | None = None
 
-    def __init__(self, server: str | None = None,
-                 project: str | None = None, **kwargs):
+    def __init__(
+        self, server: str | None = None, project: str | None = None, **kwargs
+    ):
         super().__init__(**kwargs)
         if server is not None:
             self.server = server
@@ -101,18 +106,27 @@ class NitrcIR(Source):
     def auth(self):
         if not self.user:
             return None
-        return XnatAuth(self.server, self.user, self.password or "",
-                        password_required=False)
+        return XnatAuth(
+            self.server,
+            self.user,
+            self.password or "",
+            password_required=False,
+        )
 
     def list(self, selection=None, keys=None) -> list[RemoteEntry]:
         wants = keys if callable(keys) else Wants(keys)
-        basic = aiohttp.BasicAuth(self.user, self.password or "") \
-            if self.user else None
+        basic = (
+            aiohttp.BasicAuth(self.user, self.password or "")
+            if self.user
+            else None
+        )
         try:
             experiments, files = list_project_files(
-                self.server, self.project,
-                lambda exp: self.keeps_subject(selection,
-                                               exp.get("label", "")),
+                self.server,
+                self.project,
+                lambda exp: self.keeps_subject(
+                    selection, exp.get("label", "")
+                ),
                 auth=basic,
             )
         except aiohttp.ClientResponseError as e:
@@ -125,21 +139,31 @@ class NitrcIR(Source):
         except (aiohttp.ClientConnectionError, OSError) as e:
             raise SourceUnavailable(f"{self.server}: {e}") from e
         # Session metadata (scan date) for reference
-        out = [RemoteEntry("nitrc_experiments.json", meta={
-            "generated": True,
-            "content": json.dumps(
-                {e["label"]: {"ID": e["ID"], "date": e.get("date")}
-                 for e in experiments}, indent=2),
-        })]
+        out = [
+            RemoteEntry(
+                "nitrc_experiments.json",
+                meta={
+                    "generated": True,
+                    "content": json.dumps(
+                        {
+                            e["label"]: {"ID": e["ID"], "date": e.get("date")}
+                            for e in experiments
+                        },
+                        indent=2,
+                    ),
+                },
+            )
+        ]
 
         # Subject prefix (IXI###-Site-####) of each experiment, from its
         # image file names, used to name its b-values/vectors.
         prefixes = {}
         for f in files:
             m = f.meta
-            if m["collection"] == 'NIfTI' and f.name.startswith('IXI'):
-                prefixes.setdefault(m["experiment"],
-                                    '-'.join(f.name.split('-')[:3]))
+            if m["collection"] == "NIfTI" and f.name.startswith("IXI"):
+                prefixes.setdefault(
+                    m["experiment"], "-".join(f.name.split("-")[:3])
+                )
 
         for f in files:
             m = f.meta
@@ -147,12 +171,12 @@ class NitrcIR(Source):
             if key is None or not wants(key):
                 continue
             folder = f"IXI-{m['scan']}"
-            if m["collection"] == 'NIfTI':
+            if m["collection"] == "NIfTI":
                 local = f"{folder}/{f.name}"
-            elif m["collection"] in ('bval', 'bvec'):
+            elif m["collection"] in ("bval", "bvec"):
                 prefix = prefixes.get(m["experiment"], m["experiment"])
                 local = f"{folder}/{prefix}-{m['collection']}s.txt"
-            else:       # SNAPSHOTS (QC thumbnails)
+            else:  # SNAPSHOTS (QC thumbnails)
                 continue
             f.meta["local"] = local
             out.append(f)
@@ -185,8 +209,10 @@ def sources() -> dict:
     }
 
 
-DEFAULTS = {**{key: ["nitrc", "imperial"] for key in IMAGES},
-            "meta": ["bundled"]}
+DEFAULTS = {
+    **{key: ["nitrc", "imperial"] for key in IMAGES},
+    "meta": ["bundled"],
+}
 
 
 def nitrc_downloaders(
@@ -204,9 +230,9 @@ def nitrc_downloaders(
 ):
     """Downloaders of the IXI files hosted on NITRC-IR, into the source
     folder `src`"""
-    source = NitrcIR(server, project).configure(user=user,
-                                                password=password)
+    source = NitrcIR(server, project).configure(user=user, password=password)
     options = DownloadOptions(ifexists=ifexists, chunk_size=chunk_size)
-    entries = source.list(subject_selection(sub, exclude_sub, width=3),
-                          Wants(keys))
+    entries = source.list(
+        subject_selection(sub, exclude_sub, width=3), Wants(keys)
+    )
     return source.downloaders(entries, src, options)

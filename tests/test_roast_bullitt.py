@@ -1,4 +1,5 @@
 """Tests of the Bullitt roast step."""
+
 import json
 import logging
 import re
@@ -27,8 +28,13 @@ from brainspresso.datasets.bullitt.dataset import Bullitt
 from brainspresso.datasets.bullitt.roaster import roast as roast_api
 from brainspresso.roast import make_context
 
-TEMPLATES = (Path(__file__).parents[1] / "brainspresso" / "datasets"
-             / "bullitt" / "templates")
+TEMPLATES = (
+    Path(__file__).parents[1]
+    / "brainspresso"
+    / "datasets"
+    / "bullitt"
+    / "templates"
+)
 #: The participants table, in brainspresso-data-nc
 PARTICIPANTS = data_file("nc", "bullitt/participants.tsv")
 TRE = b"ObjectType = Scene\nNDims = 3\n"
@@ -69,8 +75,12 @@ SOURCE = {
     "Phantoms/phantom.mha": mha_bytes(7),
 }
 
-META = {"README", "dataset_description.json", "participants.json",
-        "participants.tsv"}
+META = {
+    "README",
+    "dataset_description.json",
+    "participants.json",
+    "participants.tsv",
+}
 DERIV_META = {"README", "dataset_description.json", ".bidsignore"}
 
 
@@ -79,15 +89,23 @@ def anat(sub, suffix, ext=("nii.gz", "json")):
     return {f"sub-{sub}/anat/sub-{sub}_{suffix}.{e}" for e in ext}
 
 
-RAW = (anat("001", "acq-flash_T1w") | anat("001", "acq-mprage_T1w")
-       | anat("001", "T2w") | anat("001", "angio")
-       | anat("002", "acq-flash_T1w") | anat("002", "T2w")
-       | anat("002", "angio")
-       | anat("003", "acq-mprage_T1w"))
+RAW = (
+    anat("001", "acq-flash_T1w")
+    | anat("001", "acq-mprage_T1w")
+    | anat("001", "T2w")
+    | anat("001", "angio")
+    | anat("002", "acq-flash_T1w")
+    | anat("002", "T2w")
+    | anat("002", "angio")
+    | anat("003", "acq-mprage_T1w")
+)
 BRAIN = "sub-001/anat/sub-001_acq-flash_desc-brain_T1w"
-DERIV = {f"{BRAIN}.nii.gz", f"{BRAIN}.json",
-         "sub-001/anat/sub-001_desc-vessels_tubes.tre",
-         "sub-002/anat/sub-002_desc-vessels_tubes.tre"}
+DERIV = {
+    f"{BRAIN}.nii.gz",
+    f"{BRAIN}.json",
+    "sub-001/anat/sub-001_desc-vessels_tubes.tre",
+    "sub-002/anat/sub-002_desc-vessels_tubes.tre",
+}
 
 
 def make_source(root):
@@ -121,13 +139,14 @@ def roast(root, *flags, **kwargs):
 def deriv_tree(root) -> set[str]:
     """Files of `derivatives/bullitt/`."""
     drv = root / "derivatives" / "bullitt"
-    return {p.relative_to(drv).as_posix() for p in drv.rglob("*")
-            if p.is_file()}
+    return {
+        p.relative_to(drv).as_posix() for p in drv.rglob("*") if p.is_file()
+    }
 
 
 def test_age_units():
     """`age` in years: BIDS unit "year" (not "years")"""
-    for name in ('participants.json',):
+    for name in ("participants.json",):
         meta = json.loads((roaster.TEMPLATES / name).read_text())
         assert meta["age"]["Units"] == "year"
 
@@ -139,8 +158,12 @@ def test_roast_all(root):
     assert deriv_tree(root) == DERIV_META | DERIV
     # nothing else at the top of the dataset
     top = {p.name for p in root.iterdir()}
-    expected = {".brainspresso", "dataset_description.json", "derivatives",
-                "sourcedata"}
+    expected = {
+        ".brainspresso",
+        "dataset_description.json",
+        "derivatives",
+        "sourcedata",
+    }
     if layout.kind == "study":
         expected |= {"rawbids", "README"}
         study = json.loads((root / "dataset_description.json").read_text())
@@ -152,81 +175,109 @@ def test_roast_all(root):
 
 def test_images(root):
     roast(root)
-    for suffix, value in [("acq-flash_T1w", 1), ("acq-mprage_T1w", 6),
-                          ("T2w", 2), ("angio", 3)]:
-        img = nib.load(raw_file(root, f"sub-001/anat/sub-001_{suffix}"
-                                      ".nii.gz"))
+    for suffix, value in [
+        ("acq-flash_T1w", 1),
+        ("acq-mprage_T1w", 6),
+        ("T2w", 2),
+        ("angio", 3),
+    ]:
+        img = nib.load(raw_file(root, f"sub-001/anat/sub-001_{suffix}.nii.gz"))
         assert img.shape == (4, 3, 2)
         assert np.all(np.asarray(img.dataobj) == value)
         assert nib.aff2axcodes(img.affine) == ("L", "P", "S")
     drv = root / "derivatives" / "bullitt"
     img = nib.load(drv / f"{BRAIN}.nii.gz")
     assert np.all(np.asarray(img.dataobj) == 5)
-    assert (drv / "sub-002/anat/sub-002_desc-vessels_tubes.tre"
-            ).read_bytes() == TRE
+    assert (
+        drv / "sub-002/anat/sub-002_desc-vessels_tubes.tre"
+    ).read_bytes() == TRE
 
 
 @pytest.mark.requires_data_nc
 def test_sidecars_and_templates(root):
     roast(root)
     for suffix in ("acq-flash_T1w", "acq-mprage_T1w", "T2w", "angio"):
-        assert json.loads(raw_file(
-            root, f"sub-001/anat/sub-001_{suffix}.json").read_text()
+        assert json.loads(
+            raw_file(root, f"sub-001/anat/sub-001_{suffix}.json").read_text()
         ) == json.loads((TEMPLATES / f"{suffix}.json").read_text())
-    assert raw_file(root, "README").read_bytes() == \
-        (TEMPLATES / "README").read_bytes()
+    assert (
+        raw_file(root, "README").read_bytes()
+        == (TEMPLATES / "README").read_bytes()
+    )
     # trimmed to the subjects on disk (legacy: the 109 rows of the
     # template)
     template = PARTICIPANTS.read_text().splitlines()
-    assert raw_file(root, "participants.tsv").read_text().splitlines() \
+    assert (
+        raw_file(root, "participants.tsv").read_text().splitlines()
         == template[:4]
+    )
     for name in ("participants.json",):
-        assert json.loads(raw_file(root, name).read_text()) == \
-            json.loads((TEMPLATES / name).read_text())
-    description = json.loads(raw_file(
-        root, "dataset_description.json").read_text())
+        assert json.loads(raw_file(root, name).read_text()) == json.loads(
+            (TEMPLATES / name).read_text()
+        )
+    description = json.loads(
+        raw_file(root, "dataset_description.json").read_text()
+    )
     assert description["DatasetType"] == "raw"
-    assert description["Name"] == json.loads(
-        (TEMPLATES / "dataset_description.json").read_text())["Name"]
+    assert (
+        description["Name"]
+        == json.loads((TEMPLATES / "dataset_description.json").read_text())[
+            "Name"
+        ]
+    )
 
     drv = root / "derivatives" / "bullitt"
     assert json.loads((drv / f"{BRAIN}.json").read_text()) == {
-        "SkullStripped": True}
-    assert (drv / "README").read_bytes() == \
-        (TEMPLATES / "derivatives_README").read_bytes()
-    assert (drv / ".bidsignore").read_bytes() == \
-        (TEMPLATES / "derivatives_bidsignore").read_bytes()
+        "SkullStripped": True
+    }
+    assert (drv / "README").read_bytes() == (
+        TEMPLATES / "derivatives_README"
+    ).read_bytes()
+    assert (drv / ".bidsignore").read_bytes() == (
+        TEMPLATES / "derivatives_bidsignore"
+    ).read_bytes()
     description = json.loads((drv / "dataset_description.json").read_text())
     assert description["DatasetType"] == "derivative"
-    url = {"study": "../../rawbids/", "flat": "../../"}[
-        layout_of(root).kind]
+    url = {"study": "../../rawbids/", "flat": "../../"}[layout_of(root).kind]
     assert description["SourceDatasets"][0] == {"URL": url}
     assert "kitware" in description["SourceDatasets"][1]["URL"]
 
 
 def test_keys(root):
     roast(root, "--keys", "T2w", "--sidecars", "no", fails=True)
-    assert raw_tree(root) == {"sub-001/anat/sub-001_T2w.nii.gz",
-                              "sub-002/anat/sub-002_T2w.nii.gz"}
+    assert raw_tree(root) == {
+        "sub-001/anat/sub-001_T2w.nii.gz",
+        "sub-002/anat/sub-002_T2w.nii.gz",
+    }
     assert not (root / "derivatives").exists()
 
 
 def test_exclude_keys(root):
-    roast(root, "--exclude-keys", "meta", "angio", "T2w", "flash",
-          "skullstripped")
-    assert raw_tree(root) == anat("001", "acq-mprage_T1w") | \
-        anat("003", "acq-mprage_T1w")
+    roast(
+        root,
+        "--exclude-keys",
+        "meta",
+        "angio",
+        "T2w",
+        "flash",
+        "skullstripped",
+    )
+    assert raw_tree(root) == anat("001", "acq-mprage_T1w") | anat(
+        "003", "acq-mprage_T1w"
+    )
     # (legacy: no derivative dataset files without the meta key)
     assert deriv_tree(root) == DERIV_META | {
         "sub-001/anat/sub-001_desc-vessels_tubes.tre",
-        "sub-002/anat/sub-002_desc-vessels_tubes.tre"}
+        "sub-002/anat/sub-002_desc-vessels_tubes.tre",
+    }
 
 
 @pytest.mark.parametrize("subs", [["2"], ["002"], ["sub-002"]])
 def test_subjects(root, subs):
     roast(root, "--keys", "flash", "angio", "--sub", *subs)
-    assert raw_tree(root) == anat("002", "acq-flash_T1w") | \
-        anat("002", "angio")
+    assert raw_tree(root) == anat("002", "acq-flash_T1w") | anat(
+        "002", "angio"
+    )
 
 
 def test_exclude_subjects(root):
@@ -235,8 +286,17 @@ def test_exclude_subjects(root):
 
 
 def test_sidecars_only_raw(root):
-    roast(root, "--keys", "meta", "flash", "mprage", "T2w", "angio",
-          "--sidecars", "only")
+    roast(
+        root,
+        "--keys",
+        "meta",
+        "flash",
+        "mprage",
+        "T2w",
+        "angio",
+        "--sidecars",
+        "only",
+    )
     assert raw_tree(root) == META | {p for p in RAW if p.endswith(".json")}
 
 
@@ -274,8 +334,11 @@ def test_scope_of_subject_shards(root, monkeypatch):
     assert calls
     scoped_records(root)
     del calls[:]
-    for options in ({"exclude_keys": "meta"}, {"sub": [1]},
-                    {"exclude_keys": "meta", "sub": [2]}):
+    for options in (
+        {"exclude_keys": "meta"},
+        {"sub": [1]},
+        {"exclude_keys": "meta", "sub": [2]},
+    ):
         assert not roast_api(root, display=False, **options).errors
     assert calls == []
     roast_api(root, json="no", sub=[1], display=False)
@@ -289,22 +352,24 @@ def test_keys_of_subject_shards(root):
     full = {"meta", *roaster.RAW, *roaster.DERIVATIVES}
 
     def roast_keys(keys):
-        return roast_api(root, exclude_keys=sorted(full - keys),
-                         display=False)
+        return roast_api(root, exclude_keys=sorted(full - keys), display=False)
 
-    check_keys_rerun(root, roast_keys, full,
-                     {"roast/subjects/": sorted(full - {"meta"})})
+    check_keys_rerun(
+        root, roast_keys, full, {"roast/subjects/": sorted(full - {"meta"})}
+    )
 
 
 # ----------------------------------------------------------------------
 #   Bugs of the legacy roaster
 # ----------------------------------------------------------------------
 
+
 def test_sidecars_only_derivatives(root):
     """Legacy: `--sidecars only` wrote the derivative images (and `.tre`)"""
     roast(root, "--keys", "skullstripped", "vessels", "--sidecars", "only")
     assert {p for p in deriv_tree(root) if p.startswith("sub-")} == {
-        f"{BRAIN}.json"}
+        f"{BRAIN}.json"
+    }
 
 
 def test_sidecars_only_never_writes_images(root):
@@ -318,7 +383,8 @@ def test_sidecars_no_derivatives(root):
     image"""
     roast(root, "--keys", "skullstripped", "--sidecars", "no", fails=True)
     assert {p for p in deriv_tree(root) if p.startswith("sub-")} == {
-        f"{BRAIN}.nii.gz"}
+        f"{BRAIN}.nii.gz"
+    }
 
 
 def test_derivatives_without_meta(root):
@@ -333,6 +399,7 @@ def test_derivatives_without_meta(root):
 #   Engine port
 # ----------------------------------------------------------------------
 
+
 def test_api_keys_and_subjects(root):
     """`roast(keys=)` takes a bare string; subjects as `--sub`"""
     report = roast_api(root, keys="T2w", sub=[2], json="no", display=False)
@@ -340,8 +407,7 @@ def test_api_keys_and_subjects(root):
     assert raw_tree(root) == {"sub-002/anat/sub-002_T2w.nii.gz"}
 
 
-@pytest.mark.parametrize("subs", [["sub-001"], ["001"], ["1"], [1],
-                                  ["1:2"]])
+@pytest.mark.parametrize("subs", [["sub-001"], ["001"], ["1"], [1], ["1:2"]])
 def test_api_subject_values(root, subs):
     roast_api(root, keys=["angio"], sub=subs, display=False)
     assert raw_tree(root) == anat("001", "angio")
@@ -349,17 +415,24 @@ def test_api_subject_values(root, subs):
 
 def test_api_subject_file(root, tmp_path):
     (tmp_path / "subs.txt").write_text("sub-001\nsub-002\n")
-    roast_api(root, keys="mprage", exclude_sub=[str(tmp_path / "subs.txt")],
-              display=False)
+    roast_api(
+        root,
+        keys="mprage",
+        exclude_sub=[str(tmp_path / "subs.txt")],
+        display=False,
+    )
     assert raw_tree(root) == anat("003", "acq-mprage_T1w")
 
 
-@pytest.mark.parametrize("keys, expected", [
-    ("raw", RAW),
-    ("T1w", {p for p in RAW if "_T1w" in p}),
-    ("anat", RAW),
-    ("derivatives", set()),
-])
+@pytest.mark.parametrize(
+    "keys, expected",
+    [
+        ("raw", RAW),
+        ("T1w", {p for p in RAW if "_T1w" in p}),
+        ("anat", RAW),
+        ("derivatives", set()),
+    ],
+)
 def test_key_groups(root, keys, expected):
     """Groups select their keys (and name them: missing scans are
     errors)"""
@@ -380,19 +453,21 @@ def test_default_roast_has_no_errors(root):
 
 def test_missing_scans_named(root):
     """A missing scan is an error when `--keys` names its key"""
-    report = roast_api(root, keys=["mprage", "skullstripped"],
-                       display=False)
+    report = roast_api(root, keys=["mprage", "skullstripped"], display=False)
     assert sorted(name for _, name, _ in report.errors) == [
         "sub-002_acq-flash_desc-brain_T1w.nii.gz",
         "sub-002_acq-mprage_T1w.nii.gz",
         "sub-003_acq-flash_desc-brain_T1w.nii.gz",
     ]
-    assert raw_tree(root) == anat("001", "acq-mprage_T1w") | \
-        anat("003", "acq-mprage_T1w")
+    assert raw_tree(root) == anat("001", "acq-mprage_T1w") | anat(
+        "003", "acq-mprage_T1w"
+    )
     # (through a group, in any case)
     report = roast_api(root, keys="T1W", display=False)
     assert sorted(name for _, name, _ in report.errors) == [
-        "sub-002_acq-mprage_T1w.nii.gz", "sub-003_acq-flash_T1w.nii.gz"]
+        "sub-002_acq-mprage_T1w.nii.gz",
+        "sub-003_acq-flash_T1w.nii.gz",
+    ]
     # (no image is written: no error)
     report = roast_api(root, keys="T1w", json="only", display=False)
     assert not report.errors
@@ -403,14 +478,22 @@ def test_missing_scans_named_cli(root):
     assert roaster.roast_options(spec.default) == {"named": []}
     assert roaster.roast_options(()) == {"named": []}
     assert roaster.roast_options(["raw"]) == {
-        "named": ["T2w", "angio", "flash", "mprage"]}
+        "named": ["T2w", "angio", "flash", "mprage"]
+    }
     # (keys that cover every choice still name them: review of #36)
     assert roaster.roast_options(["raw", "derivatives", "meta"]) == {
-        "named": ["T2w", "angio", "flash", "mprage", "skullstripped",
-                  "vessels"]}
+        "named": [
+            "T2w",
+            "angio",
+            "flash",
+            "mprage",
+            "skullstripped",
+            "vessels",
+        ]
+    }
 
 
-MISSING_ALL = [     # missing scans and auxiliary files of the fixture
+MISSING_ALL = [  # missing scans and auxiliary files of the fixture
     "sub-002_acq-flash_desc-brain_T1w.nii.gz",
     "sub-002_acq-mprage_T1w.nii.gz",
     "sub-003_T2w.nii.gz",
@@ -425,20 +508,25 @@ def errors(caplog):
     """Names of the errors logged by the engine since the last call (not
     read from the display: its columns wrap with the width of the
     terminal)."""
-    names = {record.getMessage().split(": ")[0]
-             for record in caplog.records
-             if record.name == "brainspresso.actions.engine"
-             and record.levelno >= logging.ERROR}
+    names = {
+        record.getMessage().split(": ")[0]
+        for record in caplog.records
+        if record.name == "brainspresso.actions.engine"
+        and record.levelno >= logging.ERROR
+    }
     caplog.clear()
     return sorted(n for n in names if re.fullmatch(r"sub-\d{3}_\S+", n))
 
 
-@pytest.mark.parametrize("keys, missing", [
-    (["raw", "derivatives", "meta"], MISSING_ALL),
-    (["raw", "derivatives"], MISSING_ALL),
-    (list(roaster.ROAST_KEYS), []),     # (the CLI default)
-    ([], []),
-])
+@pytest.mark.parametrize(
+    "keys, missing",
+    [
+        (["raw", "derivatives", "meta"], MISSING_ALL),
+        (["raw", "derivatives"], MISSING_ALL),
+        (list(roaster.ROAST_KEYS), []),  # (the CLI default)
+        ([], []),
+    ],
+)
 def test_missing_scans_named_by_cli_keys(root, caplog, keys, missing):
     """`--keys` that cover every key name them (only the CLI default,
     or no `--keys`, names nothing)"""
@@ -459,20 +547,25 @@ def test_named_keys_rerun_shards(root, caplog):
 def test_shard_inputs(root):
     """Only the files that the actions read, for the wanted keys"""
     roast_api(root, keys="T2w", json="no", display=False)
-    state = read_task_states(layout_of(root).state)[
-        "roast/subjects/sub-001"]
+    state = read_task_states(layout_of(root).state)["roast/subjects/sub-001"]
     # touching a file that the run does not read: skipped
     dti = root / "sourcedata" / "Normal-001/DTI/Normal001-DTI.mha"
     dti.write_bytes(dti.read_bytes() + b"\n")
     roast_api(root, keys="T2w", json="no", display=False)
-    assert read_task_states(layout_of(root).state)[
-        "roast/subjects/sub-001"] == state
-    ctx = make_context(layout_of(root), roaster.KEYS, select_keys=["T2w"],
-                       json="no", templates=TEMPLATES)
-    assert roaster.shard_inputs(
-        ctx,
-        root / "sourcedata" / "Normal-001") == [
-        root / "sourcedata" / "Normal-001/T2/Normal001-T2.mha"]
+    assert (
+        read_task_states(layout_of(root).state)["roast/subjects/sub-001"]
+        == state
+    )
+    ctx = make_context(
+        layout_of(root),
+        roaster.KEYS,
+        select_keys=["T2w"],
+        json="no",
+        templates=TEMPLATES,
+    )
+    assert roaster.shard_inputs(ctx, root / "sourcedata" / "Normal-001") == [
+        root / "sourcedata" / "Normal-001/T2/Normal001-T2.mha"
+    ]
 
 
 def test_missing_source(root):
@@ -501,11 +594,14 @@ def test_missing_sidecar_template(root, monkeypatch, tmp_path):
     monkeypatch.setattr(roaster, "TEMPLATES", templates)
     report = roast_api(root, keys="T2w", sub="1:3", display=False)
     assert sorted(name for _, name, _ in report.errors) == [
-        "sub-001_T2w.json", "sub-002_T2w.json"]
-    assert raw_tree(root) == {"sub-001/anat/sub-001_T2w.nii.gz",
-                              "sub-002/anat/sub-002_T2w.nii.gz"}
-    report = roast_api(root, keys="T2w", sub="1:3", json="no",
-                       display=False)
+        "sub-001_T2w.json",
+        "sub-002_T2w.json",
+    ]
+    assert raw_tree(root) == {
+        "sub-001/anat/sub-001_T2w.nii.gz",
+        "sub-002/anat/sub-002_T2w.nii.gz",
+    }
+    report = roast_api(root, keys="T2w", sub="1:3", json="no", display=False)
     assert not report.errors
 
 
@@ -513,7 +609,7 @@ def test_corrupt_image_is_an_error(root):
     corrupt(root / "sourcedata" / "Normal-001/T2/Normal001-T2.mha")
     report = roast_api(root, display=False)
     assert [name for _, name, _ in report.errors] == ["sub-001_T2w.nii.gz"]
-    assert "gzip" in report.errors[0][2]   # (neither zlib nor gzip data)
+    assert "gzip" in report.errors[0][2]  # (neither zlib nor gzip data)
     assert report.status == "partial"
 
 
@@ -521,13 +617,15 @@ def test_truncated_header_is_an_error(root):
     """A header that ends at `ElementDataFile = ` is a truncated header
     (was "Is a directory": the folder of the file read as its data)"""
     path = root / "sourcedata" / "Normal-001/T2/Normal001-T2.mha"
-    path.write_bytes(path.read_bytes().split(b"ElementDataFile")[0] +
-                     b"ElementDataFile = ")
+    path.write_bytes(
+        path.read_bytes().split(b"ElementDataFile")[0] + b"ElementDataFile = "
+    )
     report = roast_api(root, display=False)
     assert [name for _, name, _ in report.errors] == ["sub-001_T2w.nii.gz"]
     assert report.errors[0][2].startswith(
         "Normal001-T2.mha: incomplete MetaImage header: empty "
-        "ElementDataFile (truncated header?)")
+        "ElementDataFile (truncated header?)"
+    )
     assert raw_tree(root) == META | (RAW - {"sub-001/anat/sub-001_T2w.nii.gz"})
 
 
@@ -540,7 +638,8 @@ def test_participants_rows(root, caplog):
         "\n"
         "sub-002\t\tM\n"
         "sub-x\t1\tM\n"
-        "sub-003\t20\n")
+        "sub-003\t20\n"
+    )
     roast_api(root, keys=["meta", "T2w", "mprage"], display=False)
     assert read_tsv(raw_file(root, "participants.tsv")) == [
         ["participant_id", "age", "sex"],
@@ -551,24 +650,30 @@ def test_participants_rows(root, caplog):
     assert "'sub-003' with 2 cells (skipped)" in caplog.text
 
 
-@pytest.mark.parametrize("content", [b"", b"\n", b"age\tsex\n",
-                                     "participant_id\té\n".encode("latin1")])
+@pytest.mark.parametrize(
+    "content",
+    [b"", b"\n", b"age\tsex\n", "participant_id\té\n".encode("latin1")],
+)
 def test_participants_unreadable(root, content):
     """An empty, headless or non-UTF-8 participants table is an error"""
     (root / "sourcedata" / "participants.tsv").write_bytes(content)
-    report = roast_api(root, keys=["meta", "T2w"], sub=[1],
-                       display=False)
+    report = roast_api(root, keys=["meta", "T2w"], sub=[1], display=False)
     assert [name for _, name, _ in report.errors] == ["participants.tsv"]
-    assert raw_tree(root) == META - {"participants.tsv"} | \
-        {"sub-001/anat/sub-001_T2w.nii.gz", "sub-001/anat/sub-001_T2w.json"}
+    assert raw_tree(root) == META - {"participants.tsv"} | {
+        "sub-001/anat/sub-001_T2w.nii.gz",
+        "sub-001/anat/sub-001_T2w.json",
+    }
 
 
 def test_participants_bom(root):
     (root / "sourcedata" / "participants.tsv").write_text(
-        "\ufeffparticipant_id \tage\n001\t54\n", encoding="utf-8")
+        "\ufeffparticipant_id \tage\n001\t54\n", encoding="utf-8"
+    )
     roast_api(root, keys=["meta", "T2w"], display=False)
     assert read_tsv(raw_file(root, "participants.tsv")) == [
-        ["participant_id", "age"], ["sub-001", "54"]]
+        ["participant_id", "age"],
+        ["sub-001", "54"],
+    ]
 
 
 @pytest.mark.requires_data_nc
@@ -576,15 +681,15 @@ def test_template_participants():
     rows = roaster.participants(PARTICIPANTS)
     assert len(rows) == 110
     assert all(len(r) == len(rows[0]) for r in rows)
-    assert [r[0] for r in rows[1:]] == [f"sub-{i:03d}" for i in
-                                       range(1, 110)]
+    assert [r[0] for r in rows[1:]] == [f"sub-{i:03d}" for i in range(1, 110)]
 
 
 def test_shards(root):
     roast_api(root, display=False)
     states = read_task_states(layout_of(root).state)
-    assert {f"roast/subjects/sub-{s}" for s in ("001", "002", "003")} \
-        <= set(states)
+    assert {f"roast/subjects/sub-{s}" for s in ("001", "002", "003")} <= set(
+        states
+    )
 
 
 def test_subject_folder_names(root, caplog):
@@ -602,7 +707,11 @@ def test_participants_without_data_package(root, no_data):
     assert not report.errors
     original = layout_of(root).original(raw_file(root, "participants.tsv"))
     assert read_tsv(original) == [
-        ["participant_id"], ["sub-001"], ["sub-002"], ["sub-003"]]
+        ["participant_id"],
+        ["sub-001"],
+        ["sub-002"],
+        ["sub-003"],
+    ]
     [note] = [m for _, _, m in report.notes]
     assert "brainspresso-data-nc package (`data-nc` extra)" in note
     assert "pip install" in note

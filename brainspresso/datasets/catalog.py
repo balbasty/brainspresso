@@ -20,6 +20,7 @@ sections are named after the catalog names (`[abide1.roast]`).
 of the entries that are not in `DEFAULT_GROUP`, so that `bx --help`
 lists the datasets in several panels without importing them.
 """
+
 from importlib import import_module
 
 #: Help panel of the datasets (`bx --help`), unless `GROUPS` names another
@@ -404,6 +405,7 @@ def load(name: str):
     from brainspresso.datasets.base import (  # noqa: PLC0415
         Dataset,  # lazy: startup time (`bx --help`)
     )
+
     path, _ = CATALOG[name]
     module, _, attr = path.partition(":")
     obj = getattr(import_module(module), attr)
@@ -412,6 +414,5 @@ def load(name: str):
     elif not isinstance(obj, Dataset):
         obj = obj(name)
     if obj.name != name:
-        raise ValueError(f"Catalog entry {name!r} loads dataset "
-                         f"{obj.name!r}")
+        raise ValueError(f"Catalog entry {name!r} loads dataset {obj.name!r}")
     return obj

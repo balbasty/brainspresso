@@ -35,6 +35,7 @@ roast that keeps no more (fewer subjects, `meta` toggled) skips it; its
 sidecar templates (paths, hashes) are its `Shard.config`. A corrupt
 tarball is one `Fail` of that shard, named after the tarball.
 """  # noqa: E501
+
 from functools import partial
 from logging import getLogger
 from pathlib import Path, PurePosixPath
@@ -63,12 +64,15 @@ TEMPLATES = Path(__file__).parent / "templates"
 TARBALL = "COBRE_scan_data.tgz"
 PHENOTYPES = "COBRE_phenotypic_data.csv"
 
-WIDTH = 7               # subject labels: `sub-0040000`
+WIDTH = 7  # subject labels: `sub-0040000`
 
-KEYS = KeyAliases({"meta", "T1w", "func"}, bids={
-    "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
-    "func": {"datatype": ["func"], "suffix": ["bold"]},
-})
+KEYS = KeyAliases(
+    {"meta", "T1w", "func"},
+    bids={
+        "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
+        "func": {"datatype": ["func"], "suffix": ["bold"]},
+    },
+)
 
 # member name -> (key, datatype, entities, suffix)
 SCANS = {
@@ -117,9 +121,14 @@ def roast_cobre(ctx: RoastContext) -> Iterator:
         if not tarball.exists():
             yield Fail(f"{TARBALL} not found", name=TARBALL, tag="scans")
             return
-        yield Shard(roast_scans, tag="scans", id="roast/scans",
-                    inputs=[tarball], config=sidecar_config(ctx),
-                    scope=scope(keys=("T1w", "func"), sub=SEEN))
+        yield Shard(
+            roast_scans,
+            tag="scans",
+            id="roast/scans",
+            inputs=[tarball],
+            config=sidecar_config(ctx),
+            scope=scope(keys=("T1w", "func"), sub=SEEN),
+        )
 
 
 def sidecar_config(ctx: RoastContext) -> dict:
@@ -137,13 +146,15 @@ def sidecar_config(ctx: RoastContext) -> dict:
         `{name: [path, sha256] | None}` (`roast.sidecars.template_config`):
         a changed template re-runs the shard
     """
-    return template_config(ctx.resource, [
-        f"{suffix}.json" for _, _, _, suffix in SCANS.values()])
+    return template_config(
+        ctx.resource, [f"{suffix}.json" for _, _, _, suffix in SCANS.values()]
+    )
 
 
 # ----------------------------------------------------------------------
 #   Metadata
 # ----------------------------------------------------------------------
+
 
 def roast_meta(ctx: RoastContext) -> Iterator[Action]:
     """
@@ -160,15 +171,21 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
         Copies of the templates, then the pristine participants table
     """
     raw = ctx.layout.raw
-    yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                    "participants.json"])
+    yield from copy_templates(
+        ctx, ["README", "dataset_description.json", "participants.json"]
+    )
     phenotypes = ctx.source / PHENOTYPES
     if not phenotypes.exists():
-        yield Fail(f"{PHENOTYPES} not found", name="participants.tsv",
-                   tag="meta")
+        yield Fail(
+            f"{PHENOTYPES} not found", name="participants.tsv", tag="meta"
+        )
         return
-    yield table_action(ctx, raw / "participants.tsv",
-                       partial(participant_rows, phenotypes), phenotypes)
+    yield table_action(
+        ctx,
+        raw / "participants.tsv",
+        partial(participant_rows, phenotypes),
+        phenotypes,
+    )
 
 
 def participant_label(value: str) -> str:
@@ -189,8 +206,9 @@ def participant_label(value: str) -> str:
     return f"{int(value):0{WIDTH}d}" if value.isdigit() else value
 
 
-def participant_row(row: list[str],
-                    warned: set | None = None) -> list[str] | None:
+def participant_row(
+    row: list[str], warned: set | None = None
+) -> list[str] | None:
     """
     Convert a row of `COBRE_phenotypic_data.csv`.
 
@@ -215,8 +233,10 @@ def participant_row(row: list[str],
     if not any(row):
         return None
     if len(row) < 6 or not row[0]:
-        lg.warning(f"{PHENOTYPES}: row skipped (no subject, or fewer "
-                   f"than 6 cells): {row}")
+        lg.warning(
+            f"{PHENOTYPES}: row skipped (no subject, or fewer "
+            f"than 6 cells): {row}"
+        )
         return None
     age, gender, hand, kind, diagnosis = row[1:6]
     codes = diagnosis.split() if diagnosis != "None" else []
@@ -225,10 +245,12 @@ def participant_row(row: list[str],
         warned = set() if warned is None else warned
         if subtype not in warned and "Disenrolled" not in row:
             warned.add(subtype)
-            lg.warning(f"{PHENOTYPES}: {subtype!r} (diagnosis "
-                       f"{diagnosis!r}, subject {row[0]}) is not a "
-                       f"subtype ({', '.join(SUBTYPES)}): icd9_subtype "
-                       f"n/a (warned once)")
+            lg.warning(
+                f"{PHENOTYPES}: {subtype!r} (diagnosis "
+                f"{diagnosis!r}, subject {row[0]}) is not a "
+                f"subtype ({', '.join(SUBTYPES)}): icd9_subtype "
+                f"n/a (warned once)"
+            )
         subtype = "n/a"
     out = [
         f"sub-{participant_label(row[0])}",
@@ -280,6 +302,7 @@ def participant_rows(path_csv) -> list[list[str]]:
 #   Images
 # ----------------------------------------------------------------------
 
+
 def parse_member(name: str) -> tuple[str, tuple] | None:
     """
     Parse a member of the tarball.
@@ -325,7 +348,7 @@ def roast_scans(ctx: RoastContext) -> Iterator[Action]:
     the tarball is decompressed once. Its size is unknown until then,
     so the progress group has no total.
     """
-    defaults = []                   # bold images given `DOCUMENTED_TR`
+    defaults = []  # bold images given `DOCUMENTED_TR`
     try:
         with archives.reading(ctx.source / TARBALL, opener=TarArchive) as tar:
             for member in tar:
@@ -336,27 +359,46 @@ def roast_scans(ctx: RoastContext) -> Iterator[Action]:
                 # (every subject is reported, before the key prunes it)
                 if not (ctx.keeps_subject(sub) and ctx.wants(key)):
                     continue
-                stem = (ctx.layout.raw / f"sub-{sub}" / datatype /
-                        f"sub-{sub}_{entities}{suffix}")
+                stem = (
+                    ctx.layout.raw
+                    / f"sub-{sub}"
+                    / datatype
+                    / f"sub-{sub}_{entities}{suffix}"
+                )
                 image = Path(f"{stem}.nii.gz")
                 yield ExtractMember(tar.archive, member.info, image, tag=key)
                 yield from sidecar_actions(
-                    ctx, stem, suffix, key, image, member.open,
+                    ctx,
+                    stem,
+                    suffix,
+                    key,
+                    image,
+                    member.open,
                     PurePosixPath(member.name).name,
-                    on_default=partial(defaults.append, stem.name))
+                    on_default=partial(defaults.append, stem.name),
+                )
                 ctx.progress(advance=1)
     except archives.ArchiveError as e:
         yield e.fail(tag="scans")
     if defaults:
-        lg.warning(f"{len(defaults)} bold image(s) without a usable "
-                   f"RepetitionTime in their NIfTI header: "
-                   f"{DOCUMENTED_TR} s, the TR of the COBRE fact sheet "
-                   f"(templates/README), e.g. {defaults[0]}")
+        lg.warning(
+            f"{len(defaults)} bold image(s) without a usable "
+            f"RepetitionTime in their NIfTI header: "
+            f"{DOCUMENTED_TR} s, the TR of the COBRE fact sheet "
+            f"(templates/README), e.g. {defaults[0]}"
+        )
 
 
-def sidecar_actions(ctx: RoastContext, stem: Path, suffix: str, key: str,
-                    image: Path, open_image, image_name: str,
-                    on_default=None) -> Iterator[Action]:
+def sidecar_actions(
+    ctx: RoastContext,
+    stem: Path,
+    suffix: str,
+    key: str,
+    image: Path,
+    open_image,
+    image_name: str,
+    on_default=None,
+) -> Iterator[Action]:
     """
     Write the sidecar of an image (after the image: its header is read).
 
@@ -391,13 +433,21 @@ def sidecar_actions(ctx: RoastContext, stem: Path, suffix: str, key: str,
         return
     sidecar = ctx.resource(f"{suffix}.json")
     if sidecar is None:
-        yield Fail(f"{suffix}.json not found", name=f"{stem.name}.json",
-                   tag=key)
+        yield Fail(
+            f"{suffix}.json not found", name=f"{stem.name}.json", tag=key
+        )
         return
     yield from template_sidecar(
-        Path(sidecar), stem, key, bold=suffix == "bold", image=image,
-        open_image=open_image, image_name=image_name,
-        default_tr=DOCUMENTED_TR, on_default=on_default)
+        Path(sidecar),
+        stem,
+        key,
+        bold=suffix == "bold",
+        image=image,
+        open_image=open_image,
+        image_name=image_name,
+        default_tr=DOCUMENTED_TR,
+        on_default=on_default,
+    )
 
 
 # ----------------------------------------------------------------------
@@ -405,5 +455,6 @@ def sidecar_actions(ctx: RoastContext, stem: Path, suffix: str, key: str,
 # ----------------------------------------------------------------------
 
 #: Roast `<root>` (the `COBRE` folder): `roast(root, keys=..., sub=...)`
-roast = python_api(roast_cobre, KEYS, folder="COBRE",
-                   width=WIDTH, example=40000)
+roast = python_api(
+    roast_cobre, KEYS, folder="COBRE", width=WIDTH, example=40000
+)

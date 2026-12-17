@@ -1,4 +1,5 @@
 """`bx unc-wisconsin`: UNC-Wisconsin Rhesus Macaque Neurodevelopment."""
+
 from pathlib import Path
 
 from brainspresso.datasets.base import Dataset, KeySpec
@@ -16,8 +17,18 @@ UNC-Wisconsin Rhesus Macaque Neurodevelopment Database
 * **Citation**      https://doi.org/10.3389/fnins.2017.00029
 """
 
-ROAST_KEYS = ("meta", "T1w", "T2w", "dwi", "reg", "dti-qc", "dti-proc",
-              "raw", "anat", "derivatives")
+ROAST_KEYS = (
+    "meta",
+    "T1w",
+    "T2w",
+    "dwi",
+    "reg",
+    "dti-qc",
+    "dti-proc",
+    "raw",
+    "anat",
+    "derivatives",
+)
 
 
 class UNCWisconsin(Dataset):

@@ -10,6 +10,7 @@ template files missing from a wheel). Commands whose optional
 dependencies are missing are stubs that print the hint (see
 `brainspresso.utils.deps`).
 """
+
 import ast
 import importlib
 import importlib.metadata
@@ -63,11 +64,28 @@ def test_dataset_import(dataset):
 def test_cli_commands():
     commands = set(app._commands)
     expected = {
-        "abide1", "abide2", "adhd200", "cobre", "corr", "gsp", "ixi",
-        "oasis1", "oasis2", "oasis3", "openneuro", "unc-wisconsin",
+        "abide1",
+        "abide2",
+        "adhd200",
+        "cobre",
+        "corr",
+        "gsp",
+        "ixi",
+        "oasis1",
+        "oasis2",
+        "oasis3",
+        "openneuro",
+        "unc-wisconsin",
         "bullitt",
-        "fcon1000", "nki-rs", "hbn", "sald", "slim", "mpi-lemon", "acpi",
-        "natview", "simon",
+        "fcon1000",
+        "nki-rs",
+        "hbn",
+        "sald",
+        "slim",
+        "mpi-lemon",
+        "acpi",
+        "natview",
+        "simon",
     }
     assert expected <= commands
 
@@ -99,7 +117,9 @@ print(json.dumps({
 def test_missing_optional_dependencies():
     out = subprocess.run(
         [sys.executable, "-c", HIDE_DEPS],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     # Nothing is logged about missing extras
     assert out.stderr == ""
@@ -128,8 +148,11 @@ def test_package_data():
     templates = root / "datasets" / "oasis" / "iii" / "templates"
     assert any((templates / "phenotype" / "UDSv3").glob("*.json"))
     bullitt = root / "datasets" / "bullitt" / "templates"
-    for name in ("participants.json", "acq-flash_T1w.json",
-                 "derivatives_bidsignore"):
+    for name in (
+        "participants.json",
+        "acq-flash_T1w.json",
+        "derivatives_bidsignore",
+    ):
         assert (bullitt / name).exists()
     # INDI: templates and fill-in indexes next to each project
     indi = root / "datasets" / "indi"
@@ -137,8 +160,14 @@ def test_package_data():
         assert (indi / name / "templates" / "_fill.json").exists()
     assert (indi / "hbn" / "templates" / ".bidsignore").exists()
     assert (indi / "fcon1000" / "templates" / "_sites.tsv").exists()
-    assert (indi / "simon" / "templates" / "derivatives" / "niak"
-            / "dataset_description.json").exists()
+    assert (
+        indi
+        / "simon"
+        / "templates"
+        / "derivatives"
+        / "niak"
+        / "dataset_description.json"
+    ).exists()
     for path in ("abide/i", "abide/ii", "corr", "cobre"):
         assert any((indi / path / "templates").rglob("*.json")), path
     # gradient tables of ABIDE-II NYU, for the sessions without theirs
@@ -153,8 +182,7 @@ def test_package_data():
     assert not list((root / "freesurfer").glob("lut/*"))
     assert not (root / "datasets" / "ixi" / "templates" / "IXI.xls").exists()
     assert not (bullitt / "participants.tsv").exists()
-    assert not (indi / "fcon1000" / "templates" / "_participants.tsv"
-                ).exists()
+    assert not (indi / "fcon1000" / "templates" / "_participants.tsv").exists()
     for path in ("abide/i", "abide/ii"):
         assert not (indi / path / "templates" / "phenotype").exists()
     if not editable():
@@ -168,32 +196,43 @@ def test_package_data():
     assert "exclude =\n    packages\n" in cfg
     assert "data-open =\n    brainspresso-data-open>=" in cfg
     assert "data-nc =\n    brainspresso-data-nc>=" in cfg
-    assert ("data =\n    brainspresso[data-open]\n"
-            "    brainspresso[data-nc]\n") in cfg
+    assert (
+        "data =\n    brainspresso[data-open]\n    brainspresso[data-nc]\n"
+    ) in cfg
     assert "prime-data =\n    brainspresso[data]\n" in cfg
     data = repo / "packages" / "brainspresso-data-nc"
     for site in ("ecnu", "ecnu-chen"):
-        assert (data / "src" / "brainspresso_data_nc" / "prime" / site
-                / "participants.tsv").exists()
+        assert (
+            data
+            / "src"
+            / "brainspresso_data_nc"
+            / "prime"
+            / site
+            / "participants.tsv"
+        ).exists()
     # the page tables as fetched (test fixtures) are not installed
     assert list((data / "pages").glob("*.csv"))
     assert "pages" not in (data / "pyproject.toml").read_text()
     # brainspresso-prime-data: an empty package that installs both
-    prime_data = (repo / "packages" / "brainspresso-prime-data"
-                  / "pyproject.toml").read_text()
+    prime_data = (
+        repo / "packages" / "brainspresso-prime-data" / "pyproject.toml"
+    ).read_text()
     assert "packages = []" in prime_data
     assert '"brainspresso-data-nc>=0.6.0"' in prime_data
     assert '"brainspresso-data-open>=0.1.0"' in prime_data
     # (it resolves only once they are on PyPI: the README says so, and
     # how to install them from a checkout)
-    shim = (repo / "packages" / "brainspresso-prime-data" / "README.md"
-            ).read_text(encoding="utf-8")
+    shim = (
+        repo / "packages" / "brainspresso-prime-data" / "README.md"
+    ).read_text(encoding="utf-8")
     assert "only resolves once both packages are published" in shim
-    assert ("pip install ./packages/brainspresso-data-nc "
-            "./packages/brainspresso-data-open") in shim
+    assert (
+        "pip install ./packages/brainspresso-data-nc "
+        "./packages/brainspresso-data-open"
+    ) in shim
     for name in CATALOG:
         folder = load(name).template_dir
-        if folder is not None and name != "natview":     # (none)
+        if folder is not None and name != "natview":  # (none)
             assert folder.is_dir(), name
     # printouts are not shipped
     assert not list(root.rglob("*.pdf"))
@@ -221,8 +260,11 @@ def editable() -> bool:
 
 def licence_ids(expression: str) -> set[str]:
     """SPDX identifiers of an expression (`MIT AND CC-BY-4.0`)."""
-    return {i for i in SPDX_ID.findall(expression)
-            if i not in ("AND", "OR", "WITH")}
+    return {
+        i
+        for i in SPDX_ID.findall(expression)
+        if i not in ("AND", "OR", "WITH")
+    }
 
 
 def _glob(pattern: str) -> re.Pattern:
@@ -262,16 +304,20 @@ def licence_of(path: str, annotations) -> str:
 def module_licences(path: Path) -> dict[str, str]:
     """`LICENCES` of the module of a data package (read, not imported)."""
     for node in ast.parse(path.read_text(encoding="utf-8")).body:
-        if isinstance(node, ast.Assign) and \
-                [t.id for t in node.targets] == ["LICENCES"]:
+        if isinstance(node, ast.Assign) and [t.id for t in node.targets] == [
+            "LICENCES"
+        ]:
             return ast.literal_eval(node.value)
     raise AssertionError(f"{path}: no LICENCES")
 
 
 def package_files(root: Path) -> list[Path]:
     """Files of an installed package (not the bytecode)."""
-    return [p for p in root.rglob("*") if p.is_file()
-            and "__pycache__" not in p.parts and p.suffix != ".pyc"]
+    return [
+        p
+        for p in root.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+    ]
 
 
 def shipped(path: str, patterns: list[str]) -> bool:
@@ -292,10 +338,14 @@ def shipped(path: str, patterns: list[str]) -> bool:
 def package_data_patterns() -> list[str]:
     """`[options.package_data]` of setup.cfg (`*`)."""
     import configparser  # noqa: PLC0415
+
     cfg = configparser.ConfigParser(inline_comment_prefixes=("#",))
     cfg.read(REPO / "setup.cfg", encoding="utf-8")
-    return [line.strip() for line in
-            cfg["options.package_data"]["*"].splitlines() if line.strip()]
+    return [
+        line.strip()
+        for line in cfg["options.package_data"]["*"].splitlines()
+        if line.strip()
+    ]
 
 
 def core_expression() -> str:
@@ -323,11 +373,13 @@ def test_core_licences():
             found.setdefault(i, set()).add(rel)
     expression = core_expression()
     assert set(found) == licence_ids(expression), {
-        k: sorted(v)[:3] for k, v in found.items()}
+        k: sorted(v)[:3] for k, v in found.items()
+    }
     assert expression.startswith("MIT AND ")
     # (what is not MIT: the OASIS-3 dictionaries)
-    assert {Path(p).parts[2] for i, v in found.items() if i != "MIT"
-            for p in v} == {"oasis"}
+    assert {
+        Path(p).parts[2] for i, v in found.items() if i != "MIT" for p in v
+    } == {"oasis"}
     assert all("phenotype" in p for p in found["LicenseRef-NACC-UDS"])
     cfg = (REPO / "setup.cfg").read_text(encoding="utf-8")
     for i in licence_ids(expression):
@@ -336,7 +388,8 @@ def test_core_licences():
     meta = importlib.metadata.metadata("brainspresso")
     assert meta["License-Expression"] == expression
     assert "License :: OSI Approved :: MIT License" not in (
-        meta.get_all("Classifier") or [])
+        meta.get_all("Classifier") or []
+    )
 
 
 @pytest.mark.parametrize("name", sorted(DATA_PACKAGES))
@@ -353,7 +406,7 @@ def test_data_package_licences(name):
     assert "License ::" not in pyproject
     annotations = reuse_licences()
     src = folder / "src" / module
-    found = {"MIT"}     # (the code)
+    found = {"MIT"}  # (the code)
     licences = module_licences(src / "__init__.py")
     for path in package_files(src):
         rel = path.relative_to(REPO).as_posix()
@@ -373,8 +426,9 @@ def test_data_package_licences(name):
     texts = {p.stem for p in (folder / "LICENSES").glob("*.txt")}
     assert texts == declared
     for i in declared:
-        assert (folder / "LICENSES" / f"{i}.txt").read_bytes() == \
-            (REPO / "LICENSES" / f"{i}.txt").read_bytes(), i
+        assert (folder / "LICENSES" / f"{i}.txt").read_bytes() == (
+            REPO / "LICENSES" / f"{i}.txt"
+        ).read_bytes(), i
     # installed: the metadata is that of the checkout
     try:
         meta = importlib.metadata.metadata(name)
@@ -388,16 +442,24 @@ def test_freesurfer_licence():
     """The FreeSurfer lookup tables carry every term of the FreeSurfer
     Software License, prefaced with the sentence of its Part B 1(b)"""
     text = (REPO / "LICENSES" / "LicenseRef-FreeSurfer.txt").read_text(
-        encoding="utf-8")
+        encoding="utf-8"
+    )
     assert text.startswith(
-        'All or portions of this licensed product (such portions are the '
+        "All or portions of this licensed product (such portions are the "
         '"Software") have been obtained under license from The General '
         'Hospital Corporation "MGH" and are subject to the following terms '
-        'and conditions:\n')
+        "and conditions:\n"
+    )
     assert "PART B. DOWNLOADING AGREEMENT" in text
     assert "Version 1.0 (February 2011)" in text
-    data = REPO / "packages" / "brainspresso-data-open" / "src" \
-        / "brainspresso_data_open" / "freesurfer"
+    data = (
+        REPO
+        / "packages"
+        / "brainspresso-data-open"
+        / "src"
+        / "brainspresso_data_open"
+        / "freesurfer"
+    )
     assert (data / "LICENSE.txt").read_text(encoding="utf-8") == text
     assert len(list((data / "lut").glob("*.txt"))) == 4
 
@@ -408,13 +470,19 @@ def test_data_nc_readme():
     from brainspresso.datasets.indi.prime.collections import (  # noqa: PLC0415
         COLLECTIONS,
     )
+
     folder = REPO / "packages" / "brainspresso-data-nc"
     readme = (folder / "README.md").read_text(encoding="utf-8")
-    names = {"CC-BY-NC-SA-4.0": "CC BY-NC-SA 4.0",
-             "LicenseRef-PRIME-DE-DUA": "`LicenseRef-PRIME-DE-DUA`"}
+    names = {
+        "CC-BY-NC-SA-4.0": "CC BY-NC-SA 4.0",
+        "LicenseRef-PRIME-DE-DUA": "`LicenseRef-PRIME-DE-DUA`",
+    }
     tables = folder / "src" / "brainspresso_data_nc" / "prime"
     for site in sorted(p.name for p in tables.iterdir()):
-        [line] = [line for line in readme.splitlines()
-                  if line.startswith(f"| `prime/{site}/`")]
+        [line] = [
+            line
+            for line in readme.splitlines()
+            if line.startswith(f"| `prime/{site}/`")
+        ]
         assert names[COLLECTIONS[site].licence] in line, site
         assert COLLECTIONS[site].url in line, site

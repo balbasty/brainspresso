@@ -17,6 +17,7 @@ resolve under `from __future__ import annotations`).
 This module does not use `from __future__ import annotations`: cyclopts
 reads the annotations of the fields.
 """
+
 import dataclasses
 import functools
 import logging
@@ -36,8 +37,7 @@ from brainspresso.utils.ui import human2bytes
 lg = logging.getLogger(__name__)
 
 #: `harvest --if-exists` (no "update": downloads cannot tell an edit)
-HarvestIfExists = Literal['skip', 'overwrite', 'different', 'refresh',
-                          'error']
+HarvestIfExists = Literal["skip", "overwrite", "different", "refresh", "error"]
 
 Many = Parameter(consume_multiple=True)
 Strings = tuple[str, ...]
@@ -141,10 +141,12 @@ def option_group(title: str, sort_key: float):
     callable
         Class decorator
     """
+
     def decorate(cls):
         cls = dataclasses.dataclass(frozen=True)(cls)
         cls.panel = (title, sort_key)
         return Parameter(name="*", group=panel(title, sort_key))(cls)
+
     return decorate
 
 
@@ -205,7 +207,8 @@ def group_panels(dataset, name: str, group: type) -> tuple[Group, ...]:
         return (panel(*dataset.panels[name]),)
     if group.by_source:
         found = source_panels(
-            dataset, [f.name for f in dataclasses.fields(group)])
+            dataset, [f.name for f in dataclasses.fields(group)]
+        )
         if found:
             return found
     return (panel(*group.panel),)
@@ -319,18 +322,25 @@ class OptionGroup:
         types = cls.choices(dataset, command)
         helps = cls.helps(dataset, command)
         defaults = dict(cls.defaults(dataset, command))
-        defaults.update({
-            k: v for k, v in
-            dict(dataset.option_defaults.get(command, {})).items()
-            if k in names
-        })
+        defaults.update(
+            {
+                k: v
+                for k, v in dict(
+                    dataset.option_defaults.get(command, {})
+                ).items()
+                if k in names
+            }
+        )
         if not types and not defaults and not helps:
             return cls
         hints = field_hints(cls)
         fields = []
         for f in dataclasses.fields(cls):
-            if f.name not in types and f.name not in defaults and \
-                    f.name not in helps:
+            if (
+                f.name not in types
+                and f.name not in defaults
+                and f.name not in helps
+            ):
                 continue
             hint = hints[f.name]
             meta = getattr(hint, "__metadata__", ())
@@ -343,9 +353,11 @@ class OptionGroup:
             default = defaults.get(f.name, f.default)
             fields.append((f.name, hint, dataclasses.field(default=default)))
         new = dataclasses.make_dataclass(
-            cls.__name__, fields, bases=(cls,), frozen=True,
-            namespace={"__module__": cls.__module__,
-                       "__doc__": cls.__doc__},
+            cls.__name__,
+            fields,
+            bases=(cls,),
+            frozen=True,
+            namespace={"__module__": cls.__module__, "__doc__": cls.__doc__},
         )
         return Parameter(name="*", group=panel(*cls.panel))(new)
 
@@ -379,13 +391,17 @@ def literal(values) -> Any:
 #   Selection
 # ----------------------------------------------------------------------
 
+
 @option_group("Keys", Panel.KEYS)
 class KeyOptions(OptionGroup):
     """`--keys`, `--exclude-keys` (see `Dataset.keys_for`)."""
 
-    keys: Annotated[Strings, _many(
-        "Only these keys (data categories of the dataset; default: all)"
-    )] = ()
+    keys: Annotated[
+        Strings,
+        _many(
+            "Only these keys (data categories of the dataset; default: all)"
+        ),
+    ] = ()
     exclude_keys: Annotated[Strings, _many("Not these keys")] = ()
 
     @classmethod
@@ -395,8 +411,10 @@ class KeyOptions(OptionGroup):
         choices = spec.all_choices() if spec is not None else None
         if choices is None:
             return {}
-        return {"keys": tuple[literal(choices), ...],
-                "exclude_keys": tuple[literal(choices), ...]}
+        return {
+            "keys": tuple[literal(choices), ...],
+            "exclude_keys": tuple[literal(choices), ...],
+        }
 
     @classmethod
     def helps(cls, dataset, command):
@@ -404,13 +422,16 @@ class KeyOptions(OptionGroup):
         if command != "roast":
             return {}
         spec = dataset.keys_for(command)
-        off = f" ({', '.join(spec.off)}: only if asked for with `--keys`)" \
-            if spec is not None and spec.off else ""
+        off = (
+            f" ({', '.join(spec.off)}: only if asked for with `--keys`)"
+            if spec is not None and spec.off
+            else ""
+        )
         return {
             "keys": "Only these keys (data categories of the dataset; "
-                    "default: all" + off + ")",
+            "default: all" + off + ")",
             "exclude_keys": "Not these keys. Without `--keys`, files that "
-                            "match no key are kept",
+            "match no key are kept",
         }
 
     @classmethod
@@ -424,10 +445,13 @@ class KeyOptions(OptionGroup):
 class SubjectOptions(OptionGroup):
     """`--sub`, `--exclude-sub`."""
 
-    sub: Annotated[Strings, _many(
-        "Only these subjects (labels, with or without `sub-`; a file "
-        "lists one per line). Default: all"
-    )] = ()
+    sub: Annotated[
+        Strings,
+        _many(
+            "Only these subjects (labels, with or without `sub-`; a file "
+            "lists one per line). Default: all"
+        ),
+    ] = ()
     exclude_sub: Annotated[Strings, _many("Not these subjects")] = ()
 
     @classmethod
@@ -435,31 +459,36 @@ class SubjectOptions(OptionGroup):
         """Harvest by archive indexes: what `--sub` decides."""
         if command != "harvest" or dataset.harvest_subjects:
             return {}
-        head = ("Only these subjects (labels, with or without `sub-`; a "
-                "file lists one per line). Default: all. Archives are "
-                "downloaded whole; with bundled indexes that match the "
-                "host copies, ")
-        tail = ("a subject that no archive holds is reported before any "
-                "download (otherwise every archive is downloaded, with a "
-                "warning)")
+        head = (
+            "Only these subjects (labels, with or without `sub-`; a "
+            "file lists one per line). Default: all. Archives are "
+            "downloaded whole; with bundled indexes that match the "
+            "host copies, "
+        )
+        tail = (
+            "a subject that no archive holds is reported before any "
+            "download (otherwise every archive is downloaded, with a "
+            "warning)"
+        )
         if dataset.index_skip:
             return {
                 "sub": head + "an archive that holds none of them (and "
-                       "nothing else that roast reads) is not downloaded, "
-                       "and " + tail,
+                "nothing else that roast reads) is not downloaded, "
+                "and " + tail,
                 "exclude_sub": "Not these subjects (an archive whose "
-                               "matching index holds only these is not "
-                               "downloaded)",
+                "matching index holds only these is not "
+                "downloaded)",
             }
         return {"sub": head + tail}
+
 
 @option_group("Selection", Panel.SELECTION)
 class SessionOptions(OptionGroup):
     """`--ses`."""
 
-    ses: Annotated[Strings, _many(
-        "Only these sessions (labels, with or without `ses-`)"
-    )] = ()
+    ses: Annotated[
+        Strings, _many("Only these sessions (labels, with or without `ses-`)")
+    ] = ()
 
 
 @option_group("Selection", Panel.SELECTION)
@@ -475,8 +504,7 @@ class SiteOptions(OptionGroup):
         names = dataset.site_names
         if not names:
             return {}
-        return {"site": f"Only these sites (default: all): "
-                         f"{', '.join(names)}"}
+        return {"site": f"Only these sites (default: all): {', '.join(names)}"}
 
     def source_options(self, dataset):
         """Return the per-run `site` (and `exclude_site`) of the sources."""
@@ -497,76 +525,101 @@ class SiteOptions(OptionGroup):
 class FilterOptions(OptionGroup):
     """BIDS filters: datatype, suffix, task, globs, participants."""
 
-    datatype: Annotated[Strings, _many(
-        "Only these datatypes (anat, func, dwi, fmap, perf...)"
-    )] = ()
-    suffix: Annotated[Strings, _many(
-        "Only these suffixes (T1w, T2w, bold, dwi...)"
-    )] = ()
+    datatype: Annotated[
+        Strings, _many("Only these datatypes (anat, func, dwi, fmap, perf...)")
+    ] = ()
+    suffix: Annotated[
+        Strings, _many("Only these suffixes (T1w, T2w, bold, dwi...)")
+    ] = ()
     task: Annotated[Strings, _many("Only these tasks")] = ()
-    include: Annotated[Strings, _many(
-        "Only data files matching these glob patterns (relative to the "
-        "BIDS root, e.g. `\"sub-*/anat/*\"`)"
-    )] = ()
-    exclude: Annotated[Strings, _many(
-        "Not the files matching these glob patterns"
-    )] = ()
-    where: Annotated[Strings, _many(
-        "Only participants matching these queries on participants.tsv "
-        "columns, e.g. `\"age>=60\"` or `\"sex==F\"` (all must match)"
-    )] = ()
+    include: Annotated[
+        Strings,
+        _many(
+            "Only data files matching these glob patterns (relative to the "
+            'BIDS root, e.g. `"sub-*/anat/*"`)'
+        ),
+    ] = ()
+    exclude: Annotated[
+        Strings, _many("Not the files matching these glob patterns")
+    ] = ()
+    where: Annotated[
+        Strings,
+        _many(
+            "Only participants matching these queries on participants.tsv "
+            'columns, e.g. `"age>=60"` or `"sex==F"` (all must match)'
+        ),
+    ] = ()
 
     def filters(self) -> dict[str, Strings]:
         """Return the `Selection` filters (without `where`)."""
-        return {"datatype": self.datatype, "suffix": self.suffix,
-                "task": self.task, "include": self.include,
-                "exclude": self.exclude}
+        return {
+            "datatype": self.datatype,
+            "suffix": self.suffix,
+            "task": self.task,
+            "include": self.include,
+            "exclude": self.exclude,
+        }
 
 
 @option_group("Filters", Panel.FILTERS)
 class RoastFilterOptions(OptionGroup):
     """BIDS filters of a roast: datatype, suffix, task."""
 
-    datatype: Annotated[Strings, _many(
-        "Only these datatypes (anat, func, dwi, fmap, perf...)"
-    )] = ()
-    suffix: Annotated[Strings, _many(
-        "Only these suffixes (T1w, T2w, bold, dwi...)"
-    )] = ()
+    datatype: Annotated[
+        Strings, _many("Only these datatypes (anat, func, dwi, fmap, perf...)")
+    ] = ()
+    suffix: Annotated[
+        Strings, _many("Only these suffixes (T1w, T2w, bold, dwi...)")
+    ] = ()
     task: Annotated[Strings, _many("Only these tasks")] = ()
 
     def filters(self) -> dict[str, Strings]:
         """Return the `Selection` filters."""
-        return {"datatype": self.datatype, "suffix": self.suffix,
-                "task": self.task}
+        return {
+            "datatype": self.datatype,
+            "suffix": self.suffix,
+            "task": self.task,
+        }
 
 
 @option_group("Harvest", Panel.COMMAND)
 class HostedOptions(OptionGroup):
     """Options of harvests of hosted BIDS datasets (`--folders`: Filters)."""
 
-    folders: Annotated[Strings, _many(
-        "Also download these optional folders",
-        group=panel("Filters", Panel.FILTERS),
-    )] = ()
-    trim: Annotated[bool, Parameter(
-        help="Rewrite participants/sessions/scans tables so that they only "
-        "list what is present locally (originals in `.brainspresso/orig/`)"
-    )] = True
-    list: Annotated[bool, Parameter(
-        help="Print the selected files before downloading"
-    )] = False
-    sidecars: Annotated[Literal["yes", "no", "only"], Parameter(
-        help="Sidecars: \"yes\" fetches them; \"no\" does not fetch the "
-        "JSON sidecars of the data files (bval/bvec and tables are still "
-        "fetched); \"only\" fetches the sidecars and metadata only, not "
-        "the images"
-    )] = "yes"
-    repair: Annotated[bool, Parameter(
-        help="Repair common defects of the metadata when it is roasted "
-        "(numbers stored as text, invalid JSON, tables...; the pristine "
-        "copies in `sourcedata/` are never changed)"
-    )] = True
+    folders: Annotated[
+        Strings,
+        _many(
+            "Also download these optional folders",
+            group=panel("Filters", Panel.FILTERS),
+        ),
+    ] = ()
+    trim: Annotated[
+        bool,
+        Parameter(
+            help="Rewrite participants/sessions/scans tables so that they only "  # noqa: E501
+            "list what is present locally (originals in `.brainspresso/orig/`)"
+        ),
+    ] = True
+    list: Annotated[
+        bool, Parameter(help="Print the selected files before downloading")
+    ] = False
+    sidecars: Annotated[
+        Literal["yes", "no", "only"],
+        Parameter(
+            help='Sidecars: "yes" fetches them; "no" does not fetch the '
+            "JSON sidecars of the data files (bval/bvec and tables are still "
+            'fetched); "only" fetches the sidecars and metadata only, not '
+            "the images"
+        ),
+    ] = "yes"
+    repair: Annotated[
+        bool,
+        Parameter(
+            help="Repair common defects of the metadata when it is roasted "
+            "(numbers stored as text, invalid JSON, tables...; the pristine "
+            "copies in `sourcedata/` are never changed)"
+        ),
+    ] = True
 
     @classmethod
     def choices(cls, dataset, command):
@@ -580,25 +633,32 @@ class HostedOptions(OptionGroup):
 #   Sources and credentials
 # ----------------------------------------------------------------------
 
+
 @option_group("Roast", Panel.COMMAND)
 class HostedRoastOptions(OptionGroup):
     """`roast --repair/--no-repair` of datasets hosted as BIDS."""
 
-    repair: Annotated[bool, Parameter(
-        help="Repair common defects of the metadata (from the pristine "
-        "copies in `sourcedata/`, which are never changed); "
-        "`--no-repair` restores their content"
-    )] = True
+    repair: Annotated[
+        bool,
+        Parameter(
+            help="Repair common defects of the metadata (from the pristine "
+            "copies in `sourcedata/`, which are never changed); "
+            "`--no-repair` restores their content"
+        ),
+    ] = True
 
 
 @option_group("Sources", Panel.SOURCES)
 class SourceOptions(OptionGroup):
     """`--source`: sources to use instead of the per-key defaults."""
 
-    source: Annotated[Strings, _many(
-        "Sources to use instead of the defaults (in this order); for "
-        "roast, the source whose data are roasted"
-    )] = ()
+    source: Annotated[
+        Strings,
+        _many(
+            "Sources to use instead of the defaults (in this order); for "
+            "roast, the source whose data are roasted"
+        ),
+    ] = ()
 
     @classmethod
     def choices(cls, dataset, command):
@@ -640,8 +700,10 @@ class TokenOptions(OptionGroup):
 
 #: Fields of harvest read by every source (`Panel.SOURCES`)
 _SOURCES = panel("Sources", Panel.SOURCES)
-_LOCK_WAIT = Parameter(help="Seconds to wait for a dataset in use by "
-                            "another command (default: fail at once)")
+_LOCK_WAIT = Parameter(
+    help="Seconds to wait for a dataset in use by "
+    "another command (default: fail at once)"
+)
 # `--wait SECONDS`: the deprecated name of `--lock-wait` (harvest and
 # compost only: on roast, `--wait` is kept for the execution flag
 # `--wait/--detach` of grind, §7)
@@ -674,8 +736,9 @@ def lock_wait(group) -> float:
         return float(new or 0)
     deprecated("--wait", "--lock-wait")
     if new is not None and float(old) != float(new):
-        raise UsageError(f"--wait {old:g} and --lock-wait {new:g} "
-                         f"contradict each other")
+        raise UsageError(
+            f"--wait {old:g} and --lock-wait {new:g} contradict each other"
+        )
     return float(old)
 
 
@@ -683,29 +746,47 @@ def lock_wait(group) -> float:
 class HarvestOptions(OptionGroup):
     """Options of downloads."""
 
-    if_exists: Annotated[HarvestIfExists, Parameter(
-        help="Behaviour if a file already exists. skip: leave existing "
-        "files alone (default; pristine copies in sourcedata/ still follow "
-        "the remote dataset); different: replace a file whose size, digest "
-        "or content differs (edits of generated files included); "
-        "overwrite: replace every file; refresh: replace a file whose "
-        "mtime differs; error: refuse an existing file"
-    )] = "skip"
-    jobs: Annotated[int | None, Parameter(
-        help="Number of parallel downloads (default: that of the source)",
-        group=_SOURCES,
-    )] = None
-    packet: Annotated[int | str, Parameter(
-        help="Packet size to download, in bytes", group=_SOURCES,
-    )] = naturalsize(CHUNK_SIZE)
-    insecure: Annotated[bool | None, Parameter(
-        help="Do not verify TLS certificates (default: that of the source)",
-        group=_SOURCES,
-    )] = None
-    dry_run: Annotated[bool, Parameter(
-        help="Print what would be downloaded, then exit (nothing is "
-        "written)"
-    )] = False
+    if_exists: Annotated[
+        HarvestIfExists,
+        Parameter(
+            help="Behaviour if a file already exists. skip: leave existing "
+            "files alone (default; pristine copies in sourcedata/ still "
+            "follow "
+            "the remote dataset); different: replace a file whose size, "
+            "digest "
+            "or content differs (edits of generated files included); "
+            "overwrite: replace every file; refresh: replace a file whose "
+            "mtime differs; error: refuse an existing file"
+        ),
+    ] = "skip"
+    jobs: Annotated[
+        int | None,
+        Parameter(
+            help="Number of parallel downloads (default: that of the source)",
+            group=_SOURCES,
+        ),
+    ] = None
+    packet: Annotated[
+        int | str,
+        Parameter(
+            help="Packet size to download, in bytes",
+            group=_SOURCES,
+        ),
+    ] = naturalsize(CHUNK_SIZE)
+    insecure: Annotated[
+        bool | None,
+        Parameter(
+            help="Do not verify TLS certificates (default: that of the source)",  # noqa: E501
+            group=_SOURCES,
+        ),
+    ] = None
+    dry_run: Annotated[
+        bool,
+        Parameter(
+            help="Print what would be downloaded, then exit (nothing is "
+            "written)"
+        ),
+    ] = False
     lock_wait: Annotated[float | None, _LOCK_WAIT] = None
     wait: Annotated[float | None, _WAIT] = None
 
@@ -720,31 +801,46 @@ class HarvestOptions(OptionGroup):
     def helps(cls, dataset, command):
         """`--jobs`, `--insecure`: the defaults of the sources."""
         out = {}
-        defaults = {**cls.defaults(dataset, command),
-                    **dict(dataset.option_defaults.get(command, {}))}
+        defaults = {
+            **cls.defaults(dataset, command),
+            **dict(dataset.option_defaults.get(command, {})),
+        }
         jobs = _per_source(dataset, "jobs", DEFAULT_JOBS)
         # a default of the dataset replaces those of the sources (and
         # without sources, there is nothing to list)
         if defaults.get("jobs") is not None or not jobs:
             out["jobs"] = "Number of parallel downloads"
         else:
-            out["jobs"] = ("Number of parallel downloads (default: that "
-                           "of the source: " + ", ".join(
-                               f"{name} {'/'.join(map(str, values))}"
-                               for name, values in jobs.items()) + ")")
+            out["jobs"] = (
+                "Number of parallel downloads (default: that "
+                "of the source: "
+                + ", ".join(
+                    f"{name} {'/'.join(map(str, values))}"
+                    for name, values in jobs.items()
+                )
+                + ")"
+            )
         insecure = _per_source(dataset, "insecure", False)
         if defaults.get("insecure") is not None or not insecure:
             out["insecure"] = "Do not verify TLS certificates"
         else:
-            names = [name + ("" if values == [True] else " (some files)")
-                     for name, values in insecure.items() if True in values]
+            names = [
+                name + ("" if values == [True] else " (some files)")
+                for name, values in insecure.items()
+                if True in values
+            ]
             out["insecure"] = (
                 "Do not verify TLS certificates (default: that of the "
-                "source: " + (", ".join(names) + " do not verify them"
-                              if len(names) > 1 else
-                              f"{names[0]} does not verify them"
-                              if names else "every source verifies them")
-                + ")")
+                "source: "
+                + (
+                    ", ".join(names) + " do not verify them"
+                    if len(names) > 1
+                    else f"{names[0]} does not verify them"
+                    if names
+                    else "every source verifies them"
+                )
+                + ")"
+            )
         return out
 
     def runtime(self, **fixed):
@@ -761,9 +857,12 @@ class HarvestOptions(OptionGroup):
         sources.base.DownloadOptions
         """
         return DownloadOptions(
-            ifexists=self.if_exists, jobs=self.jobs,
-            chunk_size=human2bytes(self.packet), insecure=self.insecure,
-            dry_run=self.dry_run, **fixed,
+            ifexists=self.if_exists,
+            jobs=self.jobs,
+            chunk_size=human2bytes(self.packet),
+            insecure=self.insecure,
+            dry_run=self.dry_run,
+            **fixed,
         )
 
 
@@ -779,30 +878,42 @@ class RoastOptions(OptionGroup):
     take.
     """
 
-    sidecars: Annotated[Literal["yes", "no", "only"] | None, Parameter(
-        help="Sidecars: \"yes\" writes them; \"no\" skips the JSON "
-        "sidecars (bval/bvec and tables are still written); \"only\" "
-        "writes the sidecars and metadata only, not the images. Default: "
-        "\"yes\""
-    )] = None
-    json: Annotated[Literal["yes", "no", "only"] | None, Parameter(
-        show=False, help="Deprecated: use `--sidecars`"
-    )] = None
-    no_json: Annotated[bool, Parameter(
-        name="--no-json", negative="", show=False,
-        help="Deprecated: use `--sidecars no`"
-    )] = False
-    if_exists: Annotated[IfExists.Choice, Parameter(
-        help="Behaviour when a file already exists. skip: leave existing "
-        "files alone (default; tables are still trimmed to what is on "
-        "disk); update: rewrite the sidecars and metadata files whose "
-        "content changed, keep the ones you edited (with a warning; a "
-        "file without a recorded hash is backed up to "
-        ".brainspresso/replaced/ first); different: rewrite the files "
-        "whose content changed, edits included; overwrite: rewrite "
-        "everything; refresh: rewrite a file whose mtime differs from its "
-        "sources'; error: refuse an existing file"
-    )] = "skip"
+    sidecars: Annotated[
+        Literal["yes", "no", "only"] | None,
+        Parameter(
+            help='Sidecars: "yes" writes them; "no" skips the JSON '
+            'sidecars (bval/bvec and tables are still written); "only" '
+            "writes the sidecars and metadata only, not the images. Default: "
+            '"yes"'
+        ),
+    ] = None
+    json: Annotated[
+        Literal["yes", "no", "only"] | None,
+        Parameter(show=False, help="Deprecated: use `--sidecars`"),
+    ] = None
+    no_json: Annotated[
+        bool,
+        Parameter(
+            name="--no-json",
+            negative="",
+            show=False,
+            help="Deprecated: use `--sidecars no`",
+        ),
+    ] = False
+    if_exists: Annotated[
+        IfExists.Choice,
+        Parameter(
+            help="Behaviour when a file already exists. skip: leave existing "
+            "files alone (default; tables are still trimmed to what is on "
+            "disk); update: rewrite the sidecars and metadata files whose "
+            "content changed, keep the ones you edited (with a warning; a "
+            "file without a recorded hash is backed up to "
+            ".brainspresso/replaced/ first); different: rewrite the files "
+            "whose content changed, edits included; overwrite: rewrite "
+            "everything; refresh: rewrite a file whose mtime differs from its "
+            "sources'; error: refuse an existing file"
+        ),
+    ] = "skip"
     jobs: Annotated[int, Parameter(help="Number of processes")] = 1
     lock_wait: Annotated[float | None, _LOCK_WAIT] = None
 
@@ -835,9 +946,13 @@ class RoastOptions(OptionGroup):
             given.append(("--no-json", "no"))
         values = {value for _, value in given}
         if len(values) > 1:
-            raise UsageError(" and ".join(
-                f"{flag} {value}" if flag != "--no-json" else flag
-                for flag, value in given) + " contradict each other")
+            raise UsageError(
+                " and ".join(
+                    f"{flag} {value}" if flag != "--no-json" else flag
+                    for flag, value in given
+                )
+                + " contradict each other"
+            )
         return values.pop() if values else "yes"
 
 
@@ -879,44 +994,72 @@ def _per_source(dataset, attr: str, default) -> dict[str, list]:
 class CompostOptions(OptionGroup):
     """Options of compost."""
 
-    sourcedata: Annotated[bool | None, Parameter(
-        help="Delete source data. Default: only if no BIDS filter is given"
-    )] = None
-    nested: Annotated[bool, Parameter(
-        help="Also delete `derivatives/*/sourcedata/` (raw files unpacked "
-        "while roasting, e.g. FreeSurfer outputs)"
-    )] = False
-    keep: Annotated[Strings, _many(
-        "Do not delete source files matching these glob patterns "
-        "(relative to the dataset folder, `*` matches `/`), e.g. "
-        "`\"*.xls\"`"
-    )] = ()
-    derivatives: Annotated[bool, Parameter(
-        help="Apply subject and session filters to `derivatives/*/` too"
-    )] = False
-    trim: Annotated[bool, Parameter(
-        help="Rewrite participants/sessions/scans tables, and the phenotype "
-        "tables that a roast wrote (pristine copy in `.brainspresso/orig/`), "
-        "so that they only list what is left"
-    )] = True
-    force: Annotated[bool, Parameter(
-        help="Delete source data even if no BIDS subject is found (the "
-        "dataset does not seem to have been roasted)"
-    )] = False
-    ignore_runs: Annotated[bool, Parameter(
-        help="Go on although other commands left run records (a run that "
-        "crashed, or locks that this filesystem does not share between "
-        "machines): only if no other command runs"
-    )] = False
-    yes: Annotated[bool, Parameter(
-        name=["--yes", "-y"], help="Do not ask for confirmation"
-    )] = False
-    dry_run: Annotated[bool, Parameter(
-        help="Print the files that would be deleted, then exit"
-    )] = False
-    list: Annotated[bool, Parameter(
-        help="Print the files to delete before asking for confirmation"
-    )] = False
+    sourcedata: Annotated[
+        bool | None,
+        Parameter(
+            help="Delete source data. Default: only if no BIDS filter is given"
+        ),
+    ] = None
+    nested: Annotated[
+        bool,
+        Parameter(
+            help="Also delete `derivatives/*/sourcedata/` (raw files unpacked "
+            "while roasting, e.g. FreeSurfer outputs)"
+        ),
+    ] = False
+    keep: Annotated[
+        Strings,
+        _many(
+            "Do not delete source files matching these glob patterns "
+            "(relative to the dataset folder, `*` matches `/`), e.g. "
+            '`"*.xls"`'
+        ),
+    ] = ()
+    derivatives: Annotated[
+        bool,
+        Parameter(
+            help="Apply subject and session filters to `derivatives/*/` too"
+        ),
+    ] = False
+    trim: Annotated[
+        bool,
+        Parameter(
+            help=(
+                "Rewrite participants/sessions/scans tables, and the "
+                "phenotype tables that a roast wrote (pristine copy in "
+                "`.brainspresso/orig/`), so that they only list what is left"
+            )
+        ),
+    ] = True
+    force: Annotated[
+        bool,
+        Parameter(
+            help="Delete source data even if no BIDS subject is found (the "
+            "dataset does not seem to have been roasted)"
+        ),
+    ] = False
+    ignore_runs: Annotated[
+        bool,
+        Parameter(
+            help="Go on although other commands left run records (a run that "
+            "crashed, or locks that this filesystem does not share between "
+            "machines): only if no other command runs"
+        ),
+    ] = False
+    yes: Annotated[
+        bool,
+        Parameter(name=["--yes", "-y"], help="Do not ask for confirmation"),
+    ] = False
+    dry_run: Annotated[
+        bool,
+        Parameter(help="Print the files that would be deleted, then exit"),
+    ] = False
+    list: Annotated[
+        bool,
+        Parameter(
+            help="Print the files to delete before asking for confirmation"
+        ),
+    ] = False
     lock_wait: Annotated[float | None, _LOCK_WAIT] = None
     wait: Annotated[float | None, _WAIT] = None
 
@@ -924,13 +1067,13 @@ class CompostOptions(OptionGroup):
 
 
 _LAYOUT_HELP = (
-    "Layout of the dataset: \"study\" (raw dataset in `rawbids/`) or "
-    "\"flat\" (raw dataset at the root){sites}. Default: the layout of an "
-    "existing dataset, else \"{default}\""
+    'Layout of the dataset: "study" (raw dataset in `rawbids/`) or '
+    '"flat" (raw dataset at the root){sites}. Default: the layout of an '
+    'existing dataset, else "{default}"'
 )
 _SITES_HELP = (
-    "; \"sites\": one dataset per site (with the layout of existing sites, "
-    "else study), \"sites:study\", \"sites:flat\""
+    '; "sites": one dataset per site (with the layout of existing sites, '
+    'else study), "sites:study", "sites:flat"'
 )
 
 
@@ -940,12 +1083,18 @@ class LayoutOptions(OptionGroup):
 
     deprecated = {"site_layout": ("layout", "--layout sites:<layout>")}
 
-    layout: Annotated[Literal["study", "flat"] | None, Parameter(
-        help=_LAYOUT_HELP.format(sites=_SITES_HELP, default=DEFAULT_LAYOUT)
-    )] = None
-    site_layout: Annotated[Literal["study", "flat"] | None, Parameter(
-        show=False, help="Deprecated: use `--layout sites:<layout>`"
-    )] = None
+    layout: Annotated[
+        Literal["study", "flat"] | None,
+        Parameter(
+            help=_LAYOUT_HELP.format(sites=_SITES_HELP, default=DEFAULT_LAYOUT)
+        ),
+    ] = None
+    site_layout: Annotated[
+        Literal["study", "flat"] | None,
+        Parameter(
+            show=False, help="Deprecated: use `--layout sites:<layout>`"
+        ),
+    ] = None
 
     @classmethod
     def choices(cls, dataset, command):
@@ -955,8 +1104,11 @@ class LayoutOptions(OptionGroup):
     @classmethod
     def helps(cls, dataset, command):
         """Without site layouts, the help does not describe them."""
-        sites = _SITES_HELP if any(
-            str(x).startswith("sites") for x in dataset.layouts) else ""
+        sites = (
+            _SITES_HELP
+            if any(str(x).startswith("sites") for x in dataset.layouts)
+            else ""
+        )
         default = dataset.default_layout or DEFAULT_LAYOUT
         if sites and default == DEFAULT_LAYOUT:
             return {}
@@ -979,7 +1131,7 @@ class LayoutOptions(OptionGroup):
         if self.site_layout is not None:
             default = getattr(dataset, "default_layout", None) or ""
             if value is None and default.startswith("sites"):
-                value = "sites"     # (the dataset's default: sites)
+                value = "sites"  # (the dataset's default: sites)
             if value != "sites":
                 raise UsageError(
                     f"--site-layout requires --layout sites (use "
@@ -987,10 +1139,15 @@ class LayoutOptions(OptionGroup):
                 )
             deprecated("--site-layout", f"--layout sites:{self.site_layout}")
             value = f"sites:{self.site_layout}"
-        if value is not None and dataset is not None \
-                and value not in dataset.layouts:
-            raise UsageError(f"Layout {value!r} is not available for "
-                             f"{dataset.name}: {', '.join(dataset.layouts)}")
+        if (
+            value is not None
+            and dataset is not None
+            and value not in dataset.layouts
+        ):
+            raise UsageError(
+                f"Layout {value!r} is not available for "
+                f"{dataset.name}: {', '.join(dataset.layouts)}"
+            )
         return value
 
 
@@ -999,9 +1156,10 @@ class LogOptions(OptionGroup):
     """`--log`, `--level`."""
 
     log: Annotated[str | None, Parameter(help="Path to log file")] = None
-    level: Annotated[str, Parameter(
-        help="Logging level (debug: tracebacks of user errors too)"
-    )] = "info"
+    level: Annotated[
+        str,
+        Parameter(help="Logging level (debug: tracebacks of user errors too)"),
+    ] = "info"
 
 
 #: Standard groups: `Args` field -> group

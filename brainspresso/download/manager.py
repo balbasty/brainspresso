@@ -1,6 +1,12 @@
 """Parallel execution of downloads, with a progress table."""
-__all__ = ["DownloadManager", "DownloadTable", "DEFAULT_JOBS",
-           "collect_failures", "collect_truncated"]
+
+__all__ = [
+    "DownloadManager",
+    "DownloadTable",
+    "DEFAULT_JOBS",
+    "collect_failures",
+    "collect_truncated",
+]
 import asyncio
 import time
 import warnings
@@ -88,8 +94,8 @@ class DownloadTable(LogSafeTabular):
             "status",
             "message",
         )
-        kwargs.setdefault('style', get_style(hide_if_missing=False))
-        kwargs.setdefault('columns', rec_fields),
+        kwargs.setdefault("style", get_style(hide_if_missing=False))
+        (kwargs.setdefault("columns", rec_fields),)
         super().__init__(*args, **kwargs)
 
 
@@ -114,14 +120,14 @@ class DownloadManager:
     REFRESH_INTERVAL: float = 0.25
 
     def __init__(
-            self,
-            downloaders: Iterable[Downloader],
-            ifexists: IfExists.Choice | None = None,
-            on_error: Literal["yield", "raise"] = "yield",
-            path: Literal["name", "full", "abs", "short"] = "name",
-            jobs: int | None = None,
-            tabular_jobs: int | None = None,
-            jobs_per_host: int | None = None,
+        self,
+        downloaders: Iterable[Downloader],
+        ifexists: IfExists.Choice | None = None,
+        on_error: Literal["yield", "raise"] = "yield",
+        path: Literal["name", "full", "abs", "short"] = "name",
+        jobs: int | None = None,
+        tabular_jobs: int | None = None,
+        jobs_per_host: int | None = None,
     ):
         """
         Prepare the downloads.
@@ -170,13 +176,14 @@ class DownloadManager:
             warnings.warn(
                 "DownloadManager.run: the 'threaded' mode has been removed. "
                 "Downloads now run concurrently in a single event loop.",
-                DeprecationWarning, stacklevel=2,
+                DeprecationWarning,
+                stacklevel=2,
             )
         return asyncio.run(self.run_async())
 
     def _iter_jobs(self):
         """Yield (display path, downloader) pairs."""
-        if self.path[0] == 's':
+        if self.path[0] == "s":
             # Shorten path, but we need to access all downloaders which
             # might be slow is the input is a looooong generator
             self.downloaders = list(self.downloaders)
@@ -188,7 +195,7 @@ class DownloadManager:
 
     async def run_async(self):
         """Run all downloads (async version of `run`)."""
-        guard = {'yield': _Guard, 'raise': lambda x: x}[self.on_error]
+        guard = {"yield": _Guard, "raise": lambda x: x}[self.on_error]
         queue: asyncio.Queue = asyncio.Queue(maxsize=4 * self.jobs)
         last_emit: dict[str, float] = {}
         pending: dict[str, dict] = {}
@@ -313,7 +320,7 @@ class DownloadManager:
         try:
             return sorted(
                 (x for x, count in counter.items() if count >= len(paths)),
-                key=lambda x: len(str(x))
+                key=lambda x: len(str(x)),
             )[-1]
         except LookupError:
             return None

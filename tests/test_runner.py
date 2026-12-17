@@ -1,5 +1,6 @@
 """Engine (`actions.engine`) and roast layer (`roast`): action outputs,
 claims, kinds, shards, key aliases."""
+
 import json
 from pathlib import Path
 
@@ -19,9 +20,11 @@ from brainspresso.roast import (
 
 KEYS = KeyAliases(
     {"meta": {}, "raw": {"anat": {"T1w", "TSE"}, "dwi": {}}},
-    bids={"T1w": {"suffix": ["T1w"]},
-          "TSE": {"suffix": ["T2w"], "entities": {"acq": ["TSE"]}},
-          "dwi": {"datatype": ["dwi"]}},
+    bids={
+        "T1w": {"suffix": ["T1w"]},
+        "TSE": {"suffix": ["T2w"], "entities": {"acq": ["TSE"]}},
+        "dwi": {"datatype": ["dwi"]},
+    },
 )
 
 
@@ -35,8 +38,11 @@ def ctx_of(layout, **kw) -> RoastContext:
 
 
 def tree(root: Path) -> set[str]:
-    return {p.relative_to(root).as_posix()
-            for p in Path(root).rglob("*") if p.is_file()}
+    return {
+        p.relative_to(root).as_posix()
+        for p in Path(root).rglob("*")
+        if p.is_file()
+    }
 
 
 def text(dst, value="x", **kw):
@@ -50,6 +56,7 @@ def run(roaster, ctx, **kw):
 # ----------------------------------------------------------------------
 #   Key aliases
 # ----------------------------------------------------------------------
+
 
 def test_key_aliases():
     assert KEYS.leaves == {"meta", "T1w", "TSE", "dwi"}
@@ -69,9 +76,14 @@ def test_key_aliases():
     assert sel.keeps("participants.tsv")
     assert sel.keeps("sub-01/sub-01_sessions.tsv")
     assert not sel.wants("meta")
-    assert sel.select([f"{anat}_T1w.nii.gz", f"{anat}_T1w.json",
-                       f"{anat}_T2w.nii.gz", f"{anat}_T2w.json"]) == [
-        f"{anat}_T1w.json", f"{anat}_T1w.nii.gz"]
+    assert sel.select(
+        [
+            f"{anat}_T1w.nii.gz",
+            f"{anat}_T1w.json",
+            f"{anat}_T2w.nii.gz",
+            f"{anat}_T2w.json",
+        ]
+    ) == [f"{anat}_T1w.json", f"{anat}_T1w.nii.gz"]
 
     # all keys: everything, even files that no key describes
     sel = KEYS.selection(sub=["01"])
@@ -98,6 +110,7 @@ def test_key_aliases():
 #   Selection on outputs and claims
 # ----------------------------------------------------------------------
 
+
 def test_selection_on_outputs(layout):
     raw = layout.raw
 
@@ -112,15 +125,19 @@ def test_selection_on_outputs(layout):
         yield text(drv / "sub-01" / "anat" / "sub-01_desc-x_mask.nii.gz")
         yield text(layout.source / "sub-02" / "unpacked.txt")
 
-    report = run(roaster, ctx_of(layout, select_keys=["T1w", "dwi"],
-                                 exclude_sub=["01"]))
+    report = run(
+        roaster, ctx_of(layout, select_keys=["T1w", "dwi"], exclude_sub=["01"])
+    )
     assert tree(raw) - tree(layout.source) - tree(layout.derivatives) >= {
-        "sub-02/anat/sub-02_T1w.nii.gz", "sub-02/dwi/sub-02_dwi.nii.gz"}
+        "sub-02/anat/sub-02_T1w.nii.gz",
+        "sub-02/dwi/sub-02_dwi.nii.gz",
+    }
     assert not (raw / "sub-01").exists()
     assert not (raw / "sub-02/anat/sub-02_T2w.nii.gz").exists()
     # outside the raw dataset: subject filters only
     assert tree(layout.derivatives) == {
-        "pipe/sub-02/anat/sub-02_desc-x_mask.nii.gz"}
+        "pipe/sub-02/anat/sub-02_desc-x_mask.nii.gz"
+    }
     assert (layout.source / "sub-02" / "unpacked.txt").exists()
     assert report.total("done") == 4
     assert len(report.outputs) == 4
@@ -129,14 +146,20 @@ def test_selection_on_outputs(layout):
 def test_claims(layout, tmp_path):
     """Outputs only known once an archive is opened"""
     raw = layout.raw
-    archive = make_tar(tmp_path / "ses.tar.gz", {
-        "x/T1.nii.gz": b"t1", "x/T1.json": b"{}",
-        "x/T2.nii.gz": b"t2", "x/README": b"ignored",
-    })
+    archive = make_tar(
+        tmp_path / "ses.tar.gz",
+        {
+            "x/T1.nii.gz": b"t1",
+            "x/T1.json": b"{}",
+            "x/T2.nii.gz": b"t2",
+            "x/README": b"ignored",
+        },
+    )
     opened = []
 
     def opener(path):
         from brainspresso.utils.archive import TarArchive
+
         opened.append(path)
         return TarArchive(path)
 
@@ -150,8 +173,9 @@ def test_claims(layout, tmp_path):
                     return None
                 return anat / f"sub-{sub}_ses-1_{stem}w.{ext}"
 
-            yield ExtractMembers(archive, Claim(anat), rename,
-                                 opener=opener, tag="anat")
+            yield ExtractMembers(
+                archive, Claim(anat), rename, opener=opener, tag="anat"
+            )
 
     ctx = ctx_of(layout, select_keys=["T1w"], sub=["02"], json="no")
     report = run(roaster, ctx)
@@ -161,7 +185,8 @@ def test_claims(layout, tmp_path):
     assert not (raw / "sub-01").exists()
     assert report.counts["anat"]["done"] == 1
     assert report.outputs == [
-        raw / "sub-02/ses-1/anat/sub-02_ses-1_T1w.nii.gz"]
+        raw / "sub-02/ses-1/anat/sub-02_ses-1_T1w.nii.gz"
+    ]
 
     # second run: the claim still runs (outputs unknown), members exist
     report = run(roaster, ctx_of(layout, select_keys=["T1w"], sub=["02"]))
@@ -188,17 +213,21 @@ def test_claims_yield_actions_only(layout):
 
     def roaster(ctx):
         yield Action([], None, nothing, claim=Claim(ses / "anat"), tag="a")
-        yield Action([], None, writes_itself, claim=Claim(ses / "func"),
-                     tag="b")
-        yield Action([], None, both, tag="c",
-                     claim=Claim([ses / "func", ses / "perf"]))
+        yield Action(
+            [], None, writes_itself, claim=Claim(ses / "func"), tag="b"
+        )
+        yield Action(
+            [], None, both, tag="c", claim=Claim([ses / "func", ses / "perf"])
+        )
 
     report = run(roaster, ctx_of(layout))
     assert report.counts["a"] == {"empty": 1}
     assert report.counts["b"] == {"error": 1}
     assert report.counts["c"] == {"done": 2}
-    assert tree(ses) == {"func/sub-01_ses-1_task-x_bold.nii.gz",
-                         "perf/sub-01_ses-1_asl.nii.gz"}
+    assert tree(ses) == {
+        "func/sub-01_ses-1_task-x_bold.nii.gz",
+        "perf/sub-01_ses-1_asl.nii.gz",
+    }
     # a list of folders: selected if any of them can be
     report = run(roaster, ctx_of(layout, select_keys=["dwi"]))
     assert report.counts == {}
@@ -246,8 +275,9 @@ def test_multi_output_and_ifexists(layout):
 
     # an action's own `ifexists` wins over the runner's
     def own(ctx):
-        yield Action([], names, write, input="path", ifexists="overwrite",
-                     kind="data")
+        yield Action(
+            [], names, write, input="path", ifexists="overwrite", kind="data"
+        )
 
     run(own, ctx_of(layout, ifexists="skip"))
     assert calls == [3, 3, 3]
@@ -274,12 +304,17 @@ def test_json_policy(layout, policy):
         yield WriteJSON({}, anat / "sub-01_T1w.extra", kind="sidecar")
 
     run(roaster, ctx_of(layout, json=policy))
-    tables = {"participants.tsv", "participants.json",
-              "dataset_description.json", "phenotype/test.json"}
+    tables = {
+        "participants.tsv",
+        "participants.json",
+        "dataset_description.json",
+        "phenotype/test.json",
+    }
     data = {"sub-01/anat/sub-01_T1w.nii.gz"}
     sidecars = {"sub-01/anat/sub-01_T1w.json", "sub-01/anat/sub-01_T1w.extra"}
-    expected = tables | {"yes": data | sidecars, "no": data,
-                         "only": sidecars}[policy]
+    expected = (
+        tables | {"yes": data | sidecars, "no": data, "only": sidecars}[policy]
+    )
     assert raw_tree(layout.root) == expected
 
 
@@ -293,11 +328,16 @@ def test_errors_are_counted(layout):
         yield text(raw / "sub-02" / "anat" / "sub-02_T1w.nii.gz", tag="b")
         raise ValueError("broken roaster")
 
-    broken.tag = "b"        # progress group of a roaster
+    broken.tag = "b"  # progress group of a roaster
 
     def roaster(ctx):
-        yield Action([], raw / "sub-01" / "anat" / "sub-01_T1w.nii.gz",
-                     fail, input="path", tag="a")
+        yield Action(
+            [],
+            raw / "sub-01" / "anat" / "sub-01_T1w.nii.gz",
+            fail,
+            input="path",
+            tag="a",
+        )
         yield text(raw / "sub-01" / "anat" / "sub-01_T2w.nii.gz", tag="a")
         yield broken
         yield text(raw / "README", tag="a")
@@ -306,7 +346,9 @@ def test_errors_are_counted(layout):
     assert report.counts["a"] == {"error": 1, "done": 2}
     assert report.counts["b"] == {"done": 1, "error": 1}
     assert {e[2] for e in report.errors} == {
-        "boom", "ValueError: broken roaster"}
+        "boom",
+        "ValueError: broken roaster",
+    }
     assert (raw / "README").exists()
     assert not (raw / "sub-01/anat/sub-01_T1w.nii.gz").exists()
     runs = json.loads(layout.manifest.read_text())["runs"]
@@ -316,16 +358,18 @@ def test_errors_are_counted(layout):
 
 # Shards must be picklable: module-level functions
 def shard_subject(ctx, sub):
-    assert ctx.tag == "subjects"        # tag of the running roaster
+    assert ctx.tag == "subjects"  # tag of the running roaster
     ctx.progress(total=2, tag=f"sub-{sub}")
     anat = ctx.layout.raw / f"sub-{sub}" / "anat"
     for suffix in ("T1w", "T2w"):
-        yield text(anat / f"sub-{sub}_{suffix}.nii.gz", f"{sub}{suffix}",
-                   tag="anat")
+        yield text(
+            anat / f"sub-{sub}_{suffix}.nii.gz", f"{sub}{suffix}", tag="anat"
+        )
         ctx.progress(advance=1, tag=f"sub-{sub}")
     if sub == "03":
-        yield Action([], anat / f"sub-{sub}_PDw.nii.gz", _fail,
-                     input="path", tag="anat")
+        yield Action(
+            [], anat / f"sub-{sub}_PDw.nii.gz", _fail, input="path", tag="anat"
+        )
     ctx.progress(advance=1, tag="subjects")
 
 
@@ -346,23 +390,32 @@ def test_shards(layout, jobs):
     report = run(sharded, ctx_of(layout, exclude_sub=["02"]), jobs=jobs)
     raw = layout.raw
     assert raw_tree(layout.root) == {
-        "README", *(f"sub-{s}/anat/sub-{s}_{x}.nii.gz"
-                    for s in ("01", "03") for x in ("T1w", "T2w"))}
+        "README",
+        *(
+            f"sub-{s}/anat/sub-{s}_{x}.nii.gz"
+            for s in ("01", "03")
+            for x in ("T1w", "T2w")
+        ),
+    }
     assert (raw / "sub-03/anat/sub-03_T2w.nii.gz").read_text() == "03T2w"
     assert report.counts["anat"] == {"done": 4, "error": 1}
     assert report.counts["meta"] == {"done": 1}
     # progress reported from the shards (also from worker processes)
     assert report.progress == {
-        "subjects": (3, 3), "sub-01": (2, 2), "sub-02": (2, 2),
-        "sub-03": (2, 2)}
+        "subjects": (3, 3),
+        "sub-01": (2, 2),
+        "sub-02": (2, 2),
+        "sub-03": (2, 2),
+    }
 
 
 def test_unpicklable_shard_runs_in_main_process(layout):
     raw = layout.raw
 
     def roaster(ctx):
-        def local(ctx):     # a closure cannot be pickled
+        def local(ctx):  # a closure cannot be pickled
             yield text(raw / "README")
+
         yield local
 
     report = run(roaster, ctx_of(layout), jobs=2)
@@ -373,6 +426,7 @@ def test_unpicklable_shard_runs_in_main_process(layout):
 #   Tables, finalize, resources
 # ----------------------------------------------------------------------
 
+
 def test_tables_trimmed_and_finalize(layout):
     raw = layout.raw
     seen = {}
@@ -381,9 +435,12 @@ def test_tables_trimmed_and_finalize(layout):
         rows = "participant_id\tage\nsub-01\t1\nsub-02\t2\nsub-03\t3\n"
         yield text(layout.original(raw / "participants.tsv"), rows)
         for sub in ("01", "02", "03"):
-            yield text(layout.original(
-                raw / f"sub-{sub}" / f"sub-{sub}_sessions.tsv"),
-                "session_id\nses-1\nses-2\n")
+            yield text(
+                layout.original(
+                    raw / f"sub-{sub}" / f"sub-{sub}_sessions.tsv"
+                ),
+                "session_id\nses-1\nses-2\n",
+            )
         yield text(raw / "sub-01/ses-1/anat/sub-01_ses-1_T1w.nii.gz")
         yield text(raw / "sub-03/ses-2/anat/sub-03_ses-2_T1w.nii.gz")
 
@@ -396,11 +453,18 @@ def test_tables_trimmed_and_finalize(layout):
     run(roaster, ctx_of(layout, exclude_sub=["03"]))
     assert seen["subjects"] == ["sub-01"]
     assert read_tsv(raw / "participants.tsv") == [
-        ["participant_id", "age"], ["sub-01", "1"], ["sub-02", "2"]]
+        ["participant_id", "age"],
+        ["sub-01", "1"],
+        ["sub-02", "2"],
+    ]
     assert read_tsv(raw / "sub-01/sub-01_sessions.tsv") == [
-        ["session_id"], ["ses-1"]]
+        ["session_id"],
+        ["ses-1"],
+    ]
     assert read_tsv(raw / "sub-02/sub-02_sessions.tsv") == [
-        ["session_id"], ["ses-1"]]
+        ["session_id"],
+        ["ses-1"],
+    ]
     # excluded subject: its pristine table was not written either
     assert not layout.original(raw / "sub-03/sub-03_sessions.tsv").exists()
     assert not (raw / "sub-03").exists()
@@ -410,9 +474,15 @@ def test_tables_trimmed_and_finalize(layout):
     # a later roast (other subjects) trims from the pristine tables again
     run(roaster, ctx_of(layout, sub=["03"]))
     assert [r[0] for r in read_tsv(raw / "participants.tsv")] == [
-        "participant_id", "sub-01", "sub-02", "sub-03"]
+        "participant_id",
+        "sub-01",
+        "sub-02",
+        "sub-03",
+    ]
     assert read_tsv(raw / "sub-03/sub-03_sessions.tsv") == [
-        ["session_id"], ["ses-2"]]
+        ["session_id"],
+        ["ses-2"],
+    ]
 
 
 def test_resource(layout, tmp_path):
@@ -426,12 +496,12 @@ def test_resource(layout, tmp_path):
     assert ctx.resource("README") == layout.source / "README"
     assert ctx.resource("site/T1w.json") == templates / "site" / "T1w.json"
     assert ctx.resource("missing.json") is None
-    assert RoastContext(layout).resource("README") == \
-        layout.source / "README"
+    assert RoastContext(layout).resource("README") == layout.source / "README"
 
 
 def test_ifexists_context_is_restored():
     from brainspresso.actions import IfExists
+
     before = IfExists.current
     with IfExists("skip"):
         with IfExists("overwrite"):
@@ -444,12 +514,19 @@ def test_ifexists_context_is_restored():
 #   Review fixes (2b-ii-fix)
 # ----------------------------------------------------------------------
 
+
 def shard_copies(ctx, sub, template):
     """Every shard reads the same template"""
     from brainspresso.actions import CopyJSON
+
     for k in range(40):
-        yield CopyJSON(template, ctx.layout.raw / f"sub-{sub:02d}" / "anat"
-                       / f"sub-{sub:02d}_run-{k}_T1w.json")
+        yield CopyJSON(
+            template,
+            ctx.layout.raw
+            / f"sub-{sub:02d}"
+            / "anat"
+            / f"sub-{sub:02d}_run-{k}_T1w.json",
+        )
 
 
 def shared_template(ctx):
@@ -493,13 +570,21 @@ def test_key_classification():
     """A path has one key (first match); unclassified files follow
     their scans; category-only key sets keep no data and no claim"""
     keys = KeyAliases(
-        {"meta": {}, "fs": {}, "anat": {"TSE", "T2w"}, "func": {"bold"},
-         "perf": {"asl"}, "ct": {"CT"}},
-        bids={"TSE": {"suffix": ["T2w"], "entities": {"acq": ["TSE"]}},
-              "T2w": {"suffix": ["T2w"], "datatype": ["anat"]},
-              "bold": {"datatype": ["func"], "suffix": ["bold"]},
-              "asl": {"datatype": ["perf"], "suffix": ["asl"]},
-              "CT": {"datatype": ["ct"], "suffix": ["CT"]}},
+        {
+            "meta": {},
+            "fs": {},
+            "anat": {"TSE", "T2w"},
+            "func": {"bold"},
+            "perf": {"asl"},
+            "ct": {"CT"},
+        },
+        bids={
+            "TSE": {"suffix": ["T2w"], "entities": {"acq": ["TSE"]}},
+            "T2w": {"suffix": ["T2w"], "datatype": ["anat"]},
+            "bold": {"datatype": ["func"], "suffix": ["bold"]},
+            "asl": {"datatype": ["perf"], "suffix": ["asl"]},
+            "CT": {"datatype": ["ct"], "suffix": ["CT"]},
+        },
     )
     b = "sub-1/ses-1/"
     tse = b + "anat/sub-1_ses-1_acq-TSE_T2w.nii.gz"
@@ -546,9 +631,10 @@ def test_key_classification():
 def nested_leaf(ctx, site, i):
     import os
     import time
+
     anat = ctx.layout.raw / f"sub-{site}{i}" / "anat"
     yield WriteJSON({"pid": os.getpid()}, anat / f"sub-{site}{i}_T1w.json")
-    time.sleep(ctx.options.get("sleep", 0))     # leaves run concurrently
+    time.sleep(ctx.options.get("sleep", 0))  # leaves run concurrently
 
 
 def nested_site(ctx, site):
@@ -567,7 +653,7 @@ def nested_top(ctx):
     for site in ("a", "b"):
         yield Shard(nested_site, site, tag="sites")
 
-    def local(ctx):             # unpicklable: driven in the main process
+    def local(ctx):  # unpicklable: driven in the main process
         yield Shard(nested_leaf, "c", 0)
 
     def local_finalize(ctx):
@@ -580,6 +666,7 @@ def nested_top(ctx):
 @pytest.mark.parametrize("jobs", [1, 6])
 def test_nested_shards(layout, jobs):
     import os
+
     order = []
 
     def top(ctx):
@@ -590,8 +677,9 @@ def test_nested_shards(layout, jobs):
         yield from ()
 
     top.finalize = finalize
-    report = run(top, ctx_of(layout, options={"sleep": 0.5 * (jobs > 1)}),
-                 jobs=jobs)
+    report = run(
+        top, ctx_of(layout, options={"sleep": 0.5 * (jobs > 1)}), jobs=jobs
+    )
     assert not report.errors
     leaves = list(layout.raw.rglob("*_T1w.json"))
     assert len(leaves) == 7
@@ -609,16 +697,20 @@ def test_nested_shards(layout, jobs):
 def crashing(ctx, i, main_pid):
     import os
     import time
+
     if os.getpid() != main_pid:
         if i == 1:
-            os._exit(1)         # a worker dies (segfault, OOM killer...)
+            os._exit(1)  # a worker dies (segfault, OOM killer...)
         # The other worker holds its shard (the first one) until the
         # broken pool kills it: so no other shard starts in a worker,
         # however late the worker of shard 1 is spawned (a sleep here
         # let one worker run shards 0, 2..5 before shard 1 crashed).
         time.sleep(60)
-    yield text(ctx.layout.raw / f"sub-{i:02d}" / "anat" /
-               f"sub-{i:02d}_T1w.nii.gz", str(os.getpid()), tag="anat")
+    yield text(
+        ctx.layout.raw / f"sub-{i:02d}" / "anat" / f"sub-{i:02d}_T1w.nii.gz",
+        str(os.getpid()),
+        tag="anat",
+    )
 
 
 @pytest.mark.parametrize("pause", [0, 0.4])
@@ -627,8 +719,11 @@ def test_worker_death_does_not_abort_the_roast(layout, pause):
     import time
 
     def roaster(ctx):
-        yield text(layout.original(layout.raw / "participants.tsv"),
-                   "participant_id\nsub-00\nsub-05\nsub-99\n", tag="meta")
+        yield text(
+            layout.original(layout.raw / "participants.tsv"),
+            "participant_id\nsub-00\nsub-05\nsub-99\n",
+            tag="meta",
+        )
         for i in range(6):
             yield Shard(crashing, i, os.getpid(), id=f"roast/sub-{i:02d}")
             # (pause: the pool breaks while the roaster yields shards)
@@ -638,8 +733,9 @@ def test_worker_death_does_not_abort_the_roast(layout, pause):
     assert report.status == "partial"
     died = [e for e in report.errors if "worker process died" in e[2]]
     assert died and len(report.errors) == len(died)
-    done = {p.parts[-3]: p.read_text()
-            for p in layout.raw.rglob("*_T1w.nii.gz")}
+    done = {
+        p.parts[-3]: p.read_text() for p in layout.raw.rglob("*_T1w.nii.gz")
+    }
     assert "sub-01" not in done and "sub-05" in done
     assert report.counts["anat"]["done"] + len(died) == 6
     # shards that had not started ran in the main process
@@ -661,8 +757,11 @@ def test_unpicklable_context_runs_in_main_process(layout):
 
 def test_failed_roast_still_runs_common_steps(layout):
     def roaster(ctx):
-        yield text(layout.original(layout.raw / "participants.tsv"),
-                   "participant_id\nsub-01\n", tag="meta")
+        yield text(
+            layout.original(layout.raw / "participants.tsv"),
+            "participant_id\nsub-01\n",
+            tag="meta",
+        )
         yield text(layout.raw / "sub-01" / "anat" / "sub-01_T1w.nii.gz")
         raise KeyboardInterrupt
 
@@ -684,16 +783,27 @@ def test_pristine_tables_follow_new_harvests(layout):
     def roaster(ctx):
         n = ctx.options["n"]
         for k in range(n):
-            yield text(raw / "sub-01" / f"ses-{k}" / "anat" /
-                       f"sub-01_ses-{k}_T1w.nii.gz")
+            yield text(
+                raw
+                / "sub-01"
+                / f"ses-{k}"
+                / "anat"
+                / f"sub-01_ses-{k}_T1w.nii.gz"
+            )
         rows = "session_id\n" + "".join(f"ses-{k}\n" for k in range(n))
-        yield Action([], layout.original(raw / "sub-01/sub-01_sessions.tsv"),
-                     lambda f: calls.append(f.write(rows)), mode="t")
+        yield Action(
+            [],
+            layout.original(raw / "sub-01/sub-01_sessions.tsv"),
+            lambda f: calls.append(f.write(rows)),
+            mode="t",
+        )
 
     for n in (1, 2, 2):
         report = run(roaster, ctx_of(layout, options={"n": n}))
         assert read_tsv(raw / "sub-01/sub-01_sessions.tsv") == [
-            ["session_id"], *([f"ses-{k}"] for k in range(n))]
+            ["session_id"],
+            *([f"ses-{k}"] for k in range(n)),
+        ]
     # the identical table is not replaced (counted as skipped)
     assert report.counts["roast"] == {"skipped": 3}
     # an explicit policy wins
@@ -705,6 +815,7 @@ def test_kinds_and_json_policy(layout):
     a `Fail`; tables ignore the sidecar policy"""
     from brainspresso.actions import Fail
     from brainspresso.bids.kinds import default_kind
+
     raw = layout.raw
     assert default_kind("dwi.bval") == default_kind("x_dwi.bvec") == "meta"
 
@@ -717,10 +828,24 @@ def test_kinds_and_json_policy(layout):
         yield Fail("missing input", name="x", tag="fail")
 
     for policy, expected in [
-        ("only", {"dwi.bval", "sub-01/dwi/sub-01_dwi.bvec",
-                  "sub-01/dwi/sub-01_dwi.json", "participants.tsv"}),
-        ("no", {"dwi.bval", "sub-01/dwi/sub-01_dwi.bvec",
-                "sub-01/dwi/sub-01_dwi.nii.gz", "participants.tsv"}),
+        (
+            "only",
+            {
+                "dwi.bval",
+                "sub-01/dwi/sub-01_dwi.bvec",
+                "sub-01/dwi/sub-01_dwi.json",
+                "participants.tsv",
+            },
+        ),
+        (
+            "no",
+            {
+                "dwi.bval",
+                "sub-01/dwi/sub-01_dwi.bvec",
+                "sub-01/dwi/sub-01_dwi.nii.gz",
+                "participants.tsv",
+            },
+        ),
     ]:
         for path in raw.rglob("*"):
             if path.is_file() and ".brainspresso" not in path.parts:
@@ -734,8 +859,11 @@ def test_staging_and_category_folders(layout):
     """The JSON policy skips `staging` actions only (no implicit
     exemption of sourcedata/); writes in the folder of an unwanted
     category are dropped by the runner"""
-    keys = KeyAliases({"meta", "T1w", "fs"}, bids={"T1w": {
-        "suffix": ["T1w"]}}, folders={"fs": ["derivatives/fs"]})
+    keys = KeyAliases(
+        {"meta", "T1w", "fs"},
+        bids={"T1w": {"suffix": ["T1w"]}},
+        folders={"fs": ["derivatives/fs"]},
+    )
     drv = layout.derivative("fs")
     unpacked = drv.source / "sub-01" / "mri" / "aseg.mgz"
     loose = layout.source / "sub-01" / "loose.nii.gz"
@@ -750,8 +878,10 @@ def test_staging_and_category_folders(layout):
     assert unpacked.exists() and not loose.exists()
     assert (drv.root / "sub-01/anat/sub-01_dseg.json").exists()
     unpacked.unlink()
-    report = run(roaster, make_context(layout, keys, select_keys=["T1w"],
-                                       ifexists="overwrite"))
+    report = run(
+        roaster,
+        make_context(layout, keys, select_keys=["T1w"], ifexists="overwrite"),
+    )
     assert not unpacked.exists() and loose.exists()
     assert report.total("done") == 1
 
@@ -759,11 +889,17 @@ def test_staging_and_category_folders(layout):
 # Task state
 def stateful(ctx, sub, archive):
     from brainspresso.utils.archive import TarArchive
+
     ctx.progress(total=1, tag="units")
     with TarArchive(archive) as tar:
         for member in tar:
-            yield WriteText("x", ctx.layout.raw / f"sub-{sub}" / "anat" /
-                            f"sub-{sub}_{member.name}")
+            yield WriteText(
+                "x",
+                ctx.layout.raw
+                / f"sub-{sub}"
+                / "anat"
+                / f"sub-{sub}_{member.name}",
+            )
     (ctx.layout.root / f"opened-{sub}").touch()
     ctx.progress(advance=1, tag="units")
 
@@ -771,19 +907,29 @@ def stateful(ctx, sub, archive):
 @pytest.mark.parametrize("jobs", [1, 2])
 def test_task_state_and_skip(layout, tmp_path, jobs):
     from brainspresso.actions.state import read_task_states
+
     archive = make_tar(tmp_path / "a.tar", {"T1w.nii.gz": b"1"})
     opened = layout.root / "opened-01"
 
     def roaster(ctx):
-        yield Shard(stateful, "01", archive, id="roast/sub-01",
-                    inputs=[archive], unit={"sub": "01"}, tag="anat")
+        yield Shard(
+            stateful,
+            "01",
+            archive,
+            id="roast/sub-01",
+            inputs=[archive],
+            unit={"sub": "01"},
+            tag="anat",
+        )
 
     report = run(roaster, ctx_of(layout), jobs=jobs)
     state = read_task_states(layout.state)["roast/sub-01"]
     assert state["status"] == "done" and state["unit"] == {"sub": "01"}
     assert state["outputs"] == [
         (layout.raw / "sub-01/anat/sub-01_T1w.nii.gz")
-        .relative_to(layout.root).as_posix()]
+        .relative_to(layout.root)
+        .as_posix()
+    ]
     assert state["counts"] == {"anat": {"done": 1}}
     assert state["progress"] == {"units": [1, 1]}
     assert state["started"] and state["finished"]
@@ -801,6 +947,7 @@ def test_task_state_and_skip(layout, tmp_path, jobs):
         assert opened.exists()
         opened.unlink()
     import os
+
     os.utime(archive, (1, 1))
     run(roaster, ctx_of(layout), jobs=jobs)
     assert opened.exists()
@@ -810,6 +957,7 @@ def test_task_state_and_skip(layout, tmp_path, jobs):
 
 def slow_units(ctx):
     import time
+
     ctx.progress(total=4, tag="units")
     ctx.progress(advance=1, tag="units")
     time.sleep(1.5)
@@ -819,19 +967,26 @@ def slow_units(ctx):
 
 def test_progress_read_from_task_state(layout):
     import time
+
     rows = []
 
     def roaster(ctx):
         yield Shard(slow_units, id="roast/slow")
 
     start = time.monotonic()
-    report = run_roast(roaster, ctx_of(layout), jobs=2,
-                       display=lambda row: rows.append(
-                           (time.monotonic() - start, row)))
+    report = run_roast(
+        roaster,
+        ctx_of(layout),
+        jobs=2,
+        display=lambda row: rows.append((time.monotonic() - start, row)),
+    )
     assert report.progress["units"] == (4, 4)
     # 25% shown while the shard was running, not only when it returned
-    early = [t for t, row in rows
-             if row.get("modality") == "units" and row.get("progress") == 25]
+    early = [
+        t
+        for t, row in rows
+        if row.get("modality") == "units" and row.get("progress") == 25
+    ]
     end = max(t for t, row in rows if row.get("status") == "done")
     assert early and early[0] < end - 0.5
 
@@ -856,7 +1011,7 @@ def test_ctx_source(layout, tmp_path):
         seen.append(ctx.source)
         yield Shard(shard, source=other)
         yield shard
-        yield Shard(parent, source=other)     # nested: that of its parent
+        yield Shard(parent, source=other)  # nested: that of its parent
 
     run(roaster, ctx_of(layout))
     assert seen == [layout.source, other, layout.source, other]
@@ -864,6 +1019,7 @@ def test_ctx_source(layout, tmp_path):
 
 def test_helpers(layout, tmp_path):
     from brainspresso.roast import copy_templates, subject_shards
+
     templates = tmp_path / "templates"
     templates.mkdir()
     (templates / "README").write_text("readme")
@@ -872,50 +1028,65 @@ def test_helpers(layout, tmp_path):
 
     def subject(ctx, sub, extra):
         calls.append((sub, extra))
-        yield text(ctx.layout.raw / f"sub-{sub}" / "anat" /
-                   f"sub-{sub}_T1w.nii.gz", tag="anat")
+        yield text(
+            ctx.layout.raw / f"sub-{sub}" / "anat" / f"sub-{sub}_T1w.nii.gz",
+            tag="anat",
+        )
 
     def roaster(ctx):
-        yield from copy_templates(ctx, ["README", "participants.json",
-                                        "missing.json"])
+        yield from copy_templates(
+            ctx, ["README", "participants.json", "missing.json"]
+        )
         yield from subject_shards(ctx, ["01", "02", "03"], subject, "x")
 
-    report = run(roaster, ctx_of(layout, templates=templates,
-                                 exclude_sub=["02"]))
+    report = run(
+        roaster, ctx_of(layout, templates=templates, exclude_sub=["02"])
+    )
     assert (layout.raw / "README").read_text() == "readme"
     assert report.counts["meta"] == {"done": 2, "error": 1}
     assert "missing.json not found" in report.errors[0][2]
     assert calls == [("01", "x"), ("03", "x")]
     assert report.progress["subjects"] == (2, 2)
     from brainspresso.actions.state import read_task_states
+
     assert set(read_task_states(layout.state)) == {
-        "roast/subjects/sub-01", "roast/subjects/sub-03"}
+        "roast/subjects/sub-01",
+        "roast/subjects/sub-03",
+    }
 
 
 def test_missing_resource_is_a_clear_error(layout):
     from brainspresso.actions import CopyJSON
 
     def roaster(ctx):
-        yield CopyJSON(ctx.resource("nope.json"),
-                       layout.raw / "dataset_description.json")
+        yield CopyJSON(
+            ctx.resource("nope.json"), layout.raw / "dataset_description.json"
+        )
 
     report = run(roaster, ctx_of(layout))
     assert report.errors[0][2].startswith(
-        "No source to copy to dataset_description.json")
+        "No source to copy to dataset_description.json"
+    )
 
 
 def test_key_sidecars_follow_their_data_files():
     # the sidecar of a data file in a datatype folder follows its data
     # file, whose key may not be the first one that may describe it
-    keys = KeyAliases({"TSE", "T2w", "bold", "FDG", "PIB"}, bids={
-        "TSE": {"suffix": ["T2w"], "entities": {"acq": ["TSE"]}},
-        "T2w": {"suffix": ["T2w"]},
-        "bold": {"datatype": ["func"], "suffix": ["bold"]},
-        "FDG": {"suffix": ["pet"], "entities": {"trc": ["FDG"]}},
-        "PIB": {"suffix": ["pet"], "entities": {"trc": ["PIB"]}},
-    })
-    anat, func, pet = "sub-01/anat/sub-01", "sub-01/func/sub-01", \
-        "sub-01/pet/sub-01"
+    keys = KeyAliases(
+        {"TSE", "T2w", "bold", "FDG", "PIB"},
+        bids={
+            "TSE": {"suffix": ["T2w"], "entities": {"acq": ["TSE"]}},
+            "T2w": {"suffix": ["T2w"]},
+            "bold": {"datatype": ["func"], "suffix": ["bold"]},
+            "FDG": {"suffix": ["pet"], "entities": {"trc": ["FDG"]}},
+            "PIB": {"suffix": ["pet"], "entities": {"trc": ["PIB"]}},
+        },
+    )
+    anat, func, pet = (
+        "sub-01/anat/sub-01",
+        "sub-01/func/sub-01",
+        "sub-01/pet/sub-01",
+    )
     sel = keys.selection(["TSE"])
     for ext in ("nii.gz", "json"):
         assert not sel.keeps(f"{anat}_T2w.{ext}")
@@ -933,11 +1104,14 @@ def test_key_sidecars_follow_their_data_files():
 
 def test_key_metadata_meets_the_base_filters():
     # `keeps` and `could_keep` agree on the metadata of a key selection
-    keys = KeyAliases({"T1w", "bold", "dwi"}, bids={
-        "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
-        "bold": {"datatype": ["func"], "suffix": ["bold"]},
-        "dwi": {"datatype": ["dwi"], "suffix": ["dwi"]},
-    })
+    keys = KeyAliases(
+        {"T1w", "bold", "dwi"},
+        bids={
+            "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
+            "bold": {"datatype": ["func"], "suffix": ["bold"]},
+            "dwi": {"datatype": ["dwi"], "suffix": ["dwi"]},
+        },
+    )
     sel = keys.selection(["T1w", "bold"], suffix=["pet"])
     assert sel.could_keep("sub-01/meg") is False
     assert not sel.keeps("sub-01/meg/sub-01_headshape.pos")
@@ -951,32 +1125,41 @@ def test_key_metadata_meets_the_base_filters():
 def test_key_branches_meet_the_base_filters():
     # the filters of a key meet those of the roast (`--suffix`,
     # `--task`...), rather than replace them
-    keys = KeyAliases({"T1w", "T2w", "bold"}, bids={
-        "T1w": {"suffix": ["T1w"]},
-        "T2w": {"suffix": ["T2w"]},
-        "bold": {"datatype": ["func"], "suffix": ["bold"],
-                 "entities": {"task": ["rest"]}},
-    })
+    keys = KeyAliases(
+        {"T1w", "T2w", "bold"},
+        bids={
+            "T1w": {"suffix": ["T1w"]},
+            "T2w": {"suffix": ["T2w"]},
+            "bold": {
+                "datatype": ["func"],
+                "suffix": ["bold"],
+                "entities": {"task": ["rest"]},
+            },
+        },
+    )
     sel = keys.selection(["T1w", "bold"], suffix=["T1w"])
     branch = {k.name: k.branch for k in sel.predicates}
     assert branch["T1w"].suffix == {"T1w"}
-    assert branch["bold"] is None       # (no suffix in common)
+    assert branch["bold"] is None  # (no suffix in common)
     assert sel.could_keep("sub-01/func/sub-01_task-rest_bold") is False
     assert sel.could_keep("sub-01/anat/sub-01_T1w") is True
     sel = keys.selection(["bold"], task=["motor"])
     assert {k.name: k.branch for k in sel.predicates}["bold"] is None
     assert sel.could_keep("sub-01/func") is False
     sel = keys.selection(["bold"], task=["r*"])
-    assert {k.name: k.branch for k in sel.predicates}["bold"].task == \
-        {"rest"}
+    assert {k.name: k.branch for k in sel.predicates}["bold"].task == {"rest"}
     assert sel.could_keep("sub-01/func/sub-01_task-rest") is True
 
 
 def test_exclude_keys_alone_keeps_unmatched():
     # `--exclude-keys` alone: files that match no key are kept
-    keys = KeyAliases({"T1w", "T2w"}, bids={
-        "T1w": {"suffix": ["T1w"]}, "T2w": {"suffix": ["T2w"]},
-    })
+    keys = KeyAliases(
+        {"T1w", "T2w"},
+        bids={
+            "T1w": {"suffix": ["T1w"]},
+            "T2w": {"suffix": ["T2w"]},
+        },
+    )
     anat = "sub-01/anat/sub-01"
     sel = keys.selection(exclude_keys=["T2w"])
     assert sel.exclude_only
@@ -985,9 +1168,9 @@ def test_exclude_keys_alone_keeps_unmatched():
     assert sel.keeps(f"{anat}_T1w.nii.gz")
     assert sel.keeps(f"{anat}_FLAIR.nii.gz")
     assert sel.keeps(f"{anat}_FLAIR.json")
-    assert sel.select([f"{anat}_FLAIR.nii.gz", f"{anat}_FLAIR.json",
-                       f"{anat}_T2w.nii.gz"]) == [
-        f"{anat}_FLAIR.json", f"{anat}_FLAIR.nii.gz"]
+    assert sel.select(
+        [f"{anat}_FLAIR.nii.gz", f"{anat}_FLAIR.json", f"{anat}_T2w.nii.gz"]
+    ) == [f"{anat}_FLAIR.json", f"{anat}_FLAIR.nii.gz"]
     # files of no key may be in a claim
     assert sel.could_keep("sub-01/anat") is not False
     # with --keys, only what the keys describe

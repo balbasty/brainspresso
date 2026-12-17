@@ -101,6 +101,7 @@ its declaration; a declaration found wrong makes the shard never
 skippable by its scope. A shard that declares nothing is skipped as
 above.
 """
+
 from __future__ import annotations
 
 import copy
@@ -144,12 +145,21 @@ from brainspresso.utils.tabular import bidsify_tab
 lg = getLogger(__name__)
 
 __all__ = [
-    "Context", "Engine", "LocalExecutor", "OUTCOMES", "Policy",
-    "Producer", "Rejected", "Report", "Shard", "run",
+    "Context",
+    "Engine",
+    "LocalExecutor",
+    "OUTCOMES",
+    "Policy",
+    "Producer",
+    "Rejected",
+    "Report",
+    "Shard",
+    "run",
 ]
 
-Producer = Callable[["Context"], Union[Iterator[Union[Action, "Producer"]],
-                                       None]]
+Producer = Callable[
+    ["Context"], Union[Iterator[Union[Action, "Producer"]], None]
+]
 #: Final statuses of an action
 OUTCOMES = ("done", "skipped", "error", "empty")
 #: Seconds between reads of the state files of running shards
@@ -162,6 +172,7 @@ _SIGNATURE_VERSION = 2
 # ----------------------------------------------------------------------
 #   Context and policy
 # ----------------------------------------------------------------------
+
 
 class Context:
     """
@@ -278,8 +289,9 @@ class Policy:
     context: it should hold no open resource.
     """
 
-    def accept(self, action: Action, ctx: Context, *,
-               staging: bool = False) -> bool:
+    def accept(
+        self, action: Action, ctx: Context, *, staging: bool = False
+    ) -> bool:
         """
         Decide whether an action runs.
 
@@ -403,8 +415,9 @@ class Policy:
         """
         return True
 
-    def audit(self, ctx: Context, scope: dict, outputs: list[str],
-              seen: dict) -> str | None:
+    def audit(
+        self, ctx: Context, scope: dict, outputs: list[str], seen: dict
+    ) -> str | None:
         """
         Check the outputs of a scoped shard against its scope.
 
@@ -464,9 +477,20 @@ class Shard:
         Keyword arguments of `fn` (none of the names above)
     """
 
-    def __init__(self, fn, *args, tag=None, id=None, inputs=None,
-                 advance=None, unit=None, source=None, config=None,
-                 scope=None, **kwargs):
+    def __init__(
+        self,
+        fn,
+        *args,
+        tag=None,
+        id=None,
+        inputs=None,
+        advance=None,
+        unit=None,
+        source=None,
+        config=None,
+        scope=None,
+        **kwargs,
+    ):
         self.fn, self.args, self.kwargs = fn, args, kwargs
         self.tag, self.id, self.advance = tag, id, advance
         self.inputs = list(inputs) if inputs is not None else None
@@ -485,8 +509,9 @@ class Shard:
         fin = getattr(self.fn, "finalize", None)
         if fin is None:
             return None
-        return Shard(fin, *self.args, tag=self.tag, source=self.source,
-                     **self.kwargs)
+        return Shard(
+            fin, *self.args, tag=self.tag, source=self.source, **self.kwargs
+        )
 
     def __repr__(self):
         """Name of the function and arguments."""
@@ -497,6 +522,7 @@ class Shard:
 # ----------------------------------------------------------------------
 #   Report
 # ----------------------------------------------------------------------
+
 
 @dataclass
 class Report:
@@ -605,9 +631,12 @@ class _Reporter:
 class _MainReporter(_Reporter):
     """Counts, collects and displays events (main process)."""
 
-    def __init__(self, out: Callable[[dict], Any] | None = None,
-                 report: Report | None = None,
-                 root: Path | None = None):
+    def __init__(
+        self,
+        out: Callable[[dict], Any] | None = None,
+        report: Report | None = None,
+        root: Path | None = None,
+    ):
         super().__init__()
         self.out = out
         self.report = report if report is not None else Report()
@@ -679,8 +708,13 @@ class _MainReporter(_Reporter):
             if (progress or {}).get(tag) != old.get(tag):
                 self._show_progress(tag)
 
-    def skipped_task(self, record: dict, tag: str, name: str,
-                     expects: Callable[[Path], bool] | None = None) -> None:
+    def skipped_task(
+        self,
+        record: dict,
+        tag: str,
+        name: str,
+        expects: Callable[[Path], bool] | None = None,
+    ) -> None:
         """
         Count a shard skipped as unchanged: what it did last time.
 
@@ -698,8 +732,11 @@ class _MainReporter(_Reporter):
                     self.report.counts[group]["skipped"] += 1
         else:
             for group, counts in (record.get("counts") or {}).items():
-                done = sum(n for outcome, n in counts.items()
-                           if outcome in ("done", "skipped"))
+                done = sum(
+                    n
+                    for outcome, n in counts.items()
+                    if outcome in ("done", "skipped")
+                )
                 self.report.counts[group]["skipped"] += done
         for group, (total, advance) in (record.get("progress") or {}).items():
             self._progress(group, total, advance)
@@ -711,8 +748,14 @@ class _MainReporter(_Reporter):
             # may be about what it does not want, e.g. other subjects)
             for tag_, path, message in record.get("notes") or []:
                 self.report.notes.append((tag_, path, message))
-        self._show({"modality": tag, "path": name, "status": "skipped",
-                    "message": "unchanged since the last run"})
+        self._show(
+            {
+                "modality": tag,
+                "path": name,
+                "status": "skipped",
+                "message": "unchanged since the last run",
+            }
+        )
 
     def close(self, tags: Iterable[str]) -> None:
         """Show the final row of every progress group."""
@@ -743,21 +786,36 @@ class _TaskState:
     is empty).
     """
 
-    def __init__(self, ctx: Context, task: str, run: str, *,
-                 signature: str | None = None, unit: dict | None = None,
-                 scope: dict | None = None, carry: dict | None = None,
-                 policy: Policy | None = None):
+    def __init__(
+        self,
+        ctx: Context,
+        task: str,
+        run: str,
+        *,
+        signature: str | None = None,
+        unit: dict | None = None,
+        scope: dict | None = None,
+        carry: dict | None = None,
+        policy: Policy | None = None,
+    ):
         self.state, self.root, self.task = ctx.state, ctx.root, task
         self.ctx, self.policy = ctx, policy
         self.scope, self.carry = scope, carry
         self._seen: dict[str, set] = {}
         self._groups: list[list] = []
         self.record = {
-            "stage": ctx.stage, "pipeline": getattr(ctx, "pipeline", None),
+            "stage": ctx.stage,
+            "pipeline": getattr(ctx, "pipeline", None),
             "unit": dict(unit or {}),
-            "status": "running", "config_hash": signature,
-            "started": now(), "finished": None, "error": None,
-            "outputs": [], "run": run, "counts": {}, "progress": {},
+            "status": "running",
+            "config_hash": signature,
+            "started": now(),
+            "finished": None,
+            "error": None,
+            "outputs": [],
+            "run": run,
+            "counts": {},
+            "progress": {},
             "children": 0,
         }
         self.last = 0.0
@@ -769,7 +827,7 @@ class _TaskState:
         self.last = time.monotonic()
         try:
             write_task_state(self.state, self.task, self.record)
-        except OSError as e:          # progress is a convenience
+        except OSError as e:  # progress is a convenience
             lg.warning(f"Could not write the state of {self.task}: {e}")
 
     def outcome(self, tag, outcome, message="", path="", mark=None) -> None:
@@ -783,7 +841,8 @@ class _TaskState:
         if outcome == "done" and message:
             # (notes: replayed when the shard is skipped, `skipped_task`)
             self.record.setdefault("notes", []).append(
-                [tag, str(path), message])
+                [tag, str(path), message]
+            )
         if time.monotonic() - self.last > WRITE_INTERVAL:
             self.write()
 
@@ -822,38 +881,46 @@ class _TaskState:
     def _record_scope(self) -> None:
         """Add `scopes` and `seen` to the record of a done scoped shard."""
         record, carry = self.record, self.carry or {}
-        seen = {entity: sorted(values)
-                for entity, values in sorted(self._seen.items())}
+        seen = {
+            entity: sorted(values)
+            for entity, values in sorted(self._seen.items())
+        }
         message = None
         if self.policy is not None:
             try:
-                message = self.policy.audit(self.ctx, self.scope,
-                                            list(record["outputs"]), seen)
-            except Exception as e:      # (a wrong declaration, or a bug)
+                message = self.policy.audit(
+                    self.ctx, self.scope, list(record["outputs"]), seen
+                )
+            except Exception as e:  # (a wrong declaration, or a bug)
                 message = f"audit failed ({type(e).__name__}: {e})"
         for entity, values in (carry.get("seen") or {}).items():
             seen[entity] = sorted(set(seen.get(entity, ())) | set(values))
         if carry.get("outputs"):
-            outputs = list(dict.fromkeys([*carry["outputs"],
-                                          *record["outputs"]]))
+            outputs = list(
+                dict.fromkeys([*carry["outputs"], *record["outputs"]])
+            )
             record["outputs"] = outputs
-        groups = {json.dumps(g): g
-                  for g in [*(carry.get("groups") or []), *self._groups]}
+        groups = {
+            json.dumps(g): g
+            for g in [*(carry.get("groups") or []), *self._groups]
+        }
         if message:
-            lg.warning(f"{self.task}: {message}: its scope is not "
-                       f"recorded (it is not skipped by it)")
+            lg.warning(
+                f"{self.task}: {message}: its scope is not "
+                f"recorded (it is not skipped by it)"
+            )
             scopes = []
         else:
-            scopes = [s for s in carry.get("scopes") or []
-                      if s != self.scope]
+            scopes = [s for s in carry.get("scopes") or [] if s != self.scope]
             scopes = [*scopes, self.scope][-MAX_SCOPES:]
         record["scopes"] = scopes
         record["seen"] = seen
         record["groups"] = list(groups.values())
 
 
-def _signature(ctx: Context, policy: Policy, shard: Shard,
-               scope: dict | None = None) -> str | None:
+def _signature(
+    ctx: Context, policy: Policy, shard: Shard, scope: dict | None = None
+) -> str | None:
     """
     Input signature of a shard.
 
@@ -871,13 +938,18 @@ def _signature(ctx: Context, policy: Policy, shard: Shard,
         except OSError:
             inputs.append([str(path), None, None])
     config = getattr(shard, "config", None)
-    blob = json.dumps({
-        "version": _SIGNATURE_VERSION, "inputs": inputs,
-        # (the policy's part is the scope, in the record)
-        **(policy.fingerprint(ctx) if scope is None else {"scoped": True}),
-        # (a key no policy fingerprint uses)
-        **({"shard_config": config} if config is not None else {}),
-    }, sort_keys=True, default=str)
+    blob = json.dumps(
+        {
+            "version": _SIGNATURE_VERSION,
+            "inputs": inputs,
+            # (the policy's part is the scope, in the record)
+            **(policy.fingerprint(ctx) if scope is None else {"scoped": True}),
+            # (a key no policy fingerprint uses)
+            **({"shard_config": config} if config is not None else {}),
+        },
+        sort_keys=True,
+        default=str,
+    )
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -899,6 +971,7 @@ class _Plan:
 #   Execution
 # ----------------------------------------------------------------------
 
+
 class LocalExecutor:
     """
     The local backend of the submit protocol.
@@ -919,12 +992,15 @@ class LocalExecutor:
 
     def __init__(self, jobs: int):
         self.pool = ProcessPoolExecutor(
-            jobs, mp_context=multiprocessing.get_context("spawn"),
-            initializer=hold_shared, initargs=(held_states(),),
+            jobs,
+            mp_context=multiprocessing.get_context("spawn"),
+            initializer=hold_shared,
+            initargs=(held_states(),),
         )
 
-    def submit(self, task: Callable[[], Any],
-               resources: dict | None = None) -> Future:
+    def submit(
+        self, task: Callable[[], Any], resources: dict | None = None
+    ) -> Future:
         """
         Submit a task.
 
@@ -953,7 +1029,7 @@ class _Pending:
     tag: str
     task: str
     auto: bool
-    started: Path | None = None     # start marker (local pool)
+    started: Path | None = None  # start marker (local pool)
     plan: _Plan | None = None
 
 
@@ -980,20 +1056,25 @@ class _ShardTask:
         if self.started is not None:
             try:
                 Path(self.started).touch()
-            except OSError as e:          # (loud without state files)
-                log = lg.debug if _state_usable(self.ctx.state) \
-                    else lg.warning
+            except OSError as e:  # (loud without state files)
+                log = lg.debug if _state_usable(self.ctx.state) else lg.warning
                 log(f"Could not mark {self.task} as started: {e}")
         ctx = copy.copy(self.ctx)
         reporter = _Reporter()
         ctx._reporter = reporter
-        engine = Engine(ctx, reporter, self.policy, run=self.run,
-                        worker=True)
-        reporter.tasks.append(_TaskState(
-            ctx, self.task, self.run, signature=self.signature,
-            unit=self.shard.unit, scope=self.scope, carry=self.carry,
-            policy=self.policy,
-        ))
+        engine = Engine(ctx, reporter, self.policy, run=self.run, worker=True)
+        reporter.tasks.append(
+            _TaskState(
+                ctx,
+                self.task,
+                self.run,
+                signature=self.signature,
+                unit=self.shard.unit,
+                scope=self.scope,
+                carry=self.carry,
+                policy=self.policy,
+            )
+        )
         try:
             engine.run_shard(self.shard, self.tag)
             # finalize hooks go back to the main process if they can;
@@ -1031,7 +1112,7 @@ def _state_usable(state) -> bool:
         return False
     folder = Path(state) / TASKS_DIR
     while not folder.exists() and folder.parent != folder:
-        folder = folder.parent          # (created on the first write)
+        folder = folder.parent  # (created on the first write)
     return folder.is_dir() and os.access(folder, os.W_OK)
 
 
@@ -1059,21 +1140,23 @@ def _marker_folder(state=None) -> Path | None:
     me, host = os.getpid(), _host()
     tmp = Path(tempfile.gettempdir())
     # (`mkdtemp` suffixes: lowercase letters, digits and "_")
-    pattern = re.compile(rf"^{re.escape(MARKERS_PREFIX + host)}-(\d+)"
-                         rf"-[a-z0-9_]+$")
+    pattern = re.compile(
+        rf"^{re.escape(MARKERS_PREFIX + host)}-(\d+)"
+        rf"-[a-z0-9_]+$"
+    )
     try:
         for folder in tmp.glob(f"{MARKERS_PREFIX}{host}-*"):
             match = pattern.match(folder.name)
-            if match and int(match[1]) != me \
-                    and not pid_alive(int(match[1])):
+            if match and int(match[1]) != me and not pid_alive(int(match[1])):
                 shutil.rmtree(folder, ignore_errors=True)
-        return Path(tempfile.mkdtemp(
-            prefix=f"{MARKERS_PREFIX}{host}-{me}-"))
+        return Path(tempfile.mkdtemp(prefix=f"{MARKERS_PREFIX}{host}-{me}-"))
     except OSError as e:
         log = lg.debug if _state_usable(state) else lg.warning
-        log(f"Could not create the start markers of shards in {tmp} "
+        log(
+            f"Could not create the start markers of shards in {tmp} "
             f"({e}): if a worker dies, only state files tell which "
-            f"shards had started")
+            f"shards had started"
+        )
         return None
 
 
@@ -1086,8 +1169,10 @@ def _picklable(obj, warn: bool = True) -> bool:
         pickle.dumps(obj)
     except Exception as e:
         if warn:
-            lg.warning(f"{_name(obj)} is not picklable ({e}): "
-                       f"run in the current process")
+            lg.warning(
+                f"{_name(obj)} is not picklable ({e}): "
+                f"run in the current process"
+            )
         return False
     return True
 
@@ -1113,14 +1198,21 @@ class Engine:
         yields are handed back to the main process)
     """
 
-    def __init__(self, ctx: Context, reporter: _Reporter,
-                 policy: Policy | None = None, *, run: str,
-                 executor=None, worker: bool = False):
+    def __init__(
+        self,
+        ctx: Context,
+        reporter: _Reporter,
+        policy: Policy | None = None,
+        *,
+        run: str,
+        executor=None,
+        worker: bool = False,
+    ):
         self.ctx, self.reporter = ctx, reporter
         self.policy = policy if policy is not None else Policy()
         self.run, self.executor, self.worker = run, executor, worker
         self.pending: dict[Future, _Pending] = {}
-        self.deferred: list[tuple[Shard, str]] = []     # worker only
+        self.deferred: list[tuple[Shard, str]] = []  # worker only
         self.finalizers: list[tuple[Producer, str]] = []
         self.count = 0
         self.mtimes: dict[str, int] = {}
@@ -1201,9 +1293,12 @@ class Engine:
                 self.dispatch(item, tag)
             else:
                 self.reporter.outcome(
-                    tag, _name(producer), "error",
+                    tag,
+                    _name(producer),
+                    "error",
                     f"{_name(producer)} yielded {type(item).__name__}, "
-                    f"not an Action or a producer")
+                    f"not an Action or a producer",
+                )
             if self.pending:
                 self.poll()
 
@@ -1221,8 +1316,9 @@ class Engine:
             The exception
         """
         lg.error(f"{_name(producer)}: {e}\n{traceback.format_exc()}")
-        self.reporter.outcome(tag, _name(producer), "error",
-                              f"{type(e).__name__}: {e}")
+        self.reporter.outcome(
+            tag, _name(producer), "error", f"{type(e).__name__}: {e}"
+        )
 
     # ------------------------------------------------------------------
     #   Shards
@@ -1241,15 +1337,18 @@ class Engine:
         tag = getattr(item, "tag", None) or tag
         if self.worker:
             if _picklable(item, warn=False):
-                self.deferred.append((item, tag))       # to the main process
+                self.deferred.append((item, tag))  # to the main process
                 return
             self.run_shard(item, tag)
             return
         plan = self.plan(item)
         if plan.skip is not None:
             self.reporter.skipped_task(
-                plan.skip, tag, _name(item),
-                None if plan.scope is None else self._expects)
+                plan.skip,
+                tag,
+                _name(item),
+                None if plan.scope is None else self._expects,
+            )
             # its `finalize` runs all the same (once per run)
             finalize = getattr(item, "finalize", None)
             if finalize is not None:
@@ -1278,11 +1377,18 @@ class Engine:
         tracked = bool(task_id) and not self.worker
         if tracked:
             plan = plan if plan is not None else self.plan(shard, skip=False)
-            self.reporter.tasks.append(_TaskState(
-                self.ctx, task_id, self.run, signature=plan.signature,
-                unit=shard.unit, scope=plan.scope, carry=plan.carry,
-                policy=self.policy,
-            ))
+            self.reporter.tasks.append(
+                _TaskState(
+                    self.ctx,
+                    task_id,
+                    self.run,
+                    signature=plan.signature,
+                    unit=shard.unit,
+                    scope=plan.scope,
+                    carry=plan.carry,
+                    policy=self.policy,
+                )
+            )
         finished = False
         try:
             self.drive(shard, tag)
@@ -1294,7 +1400,8 @@ class Engine:
             if tracked:
                 # (an interrupted shard is not done: never skipped)
                 self.reporter.tasks.pop().finish(
-                    None if finished else "failed")
+                    None if finished else "failed"
+                )
 
     def _expects(self, path: Path) -> bool:
         return self.policy.expects(path, self.ctx)
@@ -1331,14 +1438,18 @@ class Engine:
         if IfExists.from_any(self.ctx.ifexists) is not IfExists.SKIP:
             return plan
         record = read_task(self.ctx.state, shard.id)
-        if not record or record.get("status") != "done" \
-                or record.get("children"):
+        if (
+            not record
+            or record.get("status") != "done"
+            or record.get("children")
+        ):
             return plan
         root = Path(self.ctx.root)
         outputs = [root / p for p in record.get("outputs") or []]
         if scope is None:
-            if record.get("config_hash") == plan.signature \
-                    and all(p.exists() for p in outputs):
+            if record.get("config_hash") == plan.signature and all(
+                p.exists() for p in outputs
+            ):
                 plan.skip = record
             return plan
 
@@ -1348,20 +1459,24 @@ class Engine:
         if record.get("config_hash") != plan.signature:
             return plan
         seen = record.get("seen") or {}
-        if any(self._covers(old, scope, seen)
-               for old in record.get("scopes") or []):
+        if any(
+            self._covers(old, scope, seen)
+            for old in record.get("scopes") or []
+        ):
             if expected():
                 plan.skip = record
-            return plan     # (an expected output is gone: from scratch)
+            return plan  # (an expected output is gone: from scratch)
         if all(p.exists() for p in outputs):
-            plan.carry = {key: record.get(key)
-                          for key in ("scopes", "outputs", "seen", "groups")}
+            plan.carry = {
+                key: record.get(key)
+                for key in ("scopes", "outputs", "seen", "groups")
+            }
         return plan
 
     def _covers(self, old, new: dict, seen: dict) -> bool:
         try:
             return bool(self.policy.covers(old, new, seen))
-        except Exception as e:      # (a malformed record)
+        except Exception as e:  # (a malformed record)
             lg.debug(f"covers: {type(e).__name__}: {e}")
             return False
 
@@ -1382,11 +1497,11 @@ class Engine:
         if plan is None:
             plan = self.plan(shard, skip=False)
         if not isinstance(shard, Shard):
-            shard = Shard(shard, tag=tag,
-                          source=getattr(shard, "source", None))
+            shard = Shard(
+                shard, tag=tag, source=getattr(shard, "source", None)
+            )
         self.count += 1
-        task_id = shard.id or \
-            f"{self.ctx.stage}/.auto/{self.run}-{self.count}"
+        task_id = shard.id or f"{self.ctx.stage}/.auto/{self.run}-{self.count}"
         started = None
         if isinstance(self.executor, LocalExecutor):
             # whether it started, if its worker dies (its state file
@@ -1398,9 +1513,16 @@ class Engine:
             if self.markers is not None:
                 started = self.markers / f"{self.count}.started"
         task = _ShardTask(
-            shard, self.ctx, self.policy, tag, task_id, self.run,
-            plan.signature, str(started) if started is not None else None,
-            plan.scope, plan.carry,
+            shard,
+            self.ctx,
+            self.policy,
+            tag,
+            task_id,
+            self.run,
+            plan.signature,
+            str(started) if started is not None else None,
+            plan.scope,
+            plan.carry,
         )
         try:
             future = self.executor.submit(task)
@@ -1409,8 +1531,9 @@ class Engine:
             self.stop_pool(e)
             self.run_shard(shard, tag, plan)
             return
-        self.pending[future] = _Pending(shard, tag, task_id, not shard.id,
-                                        started, plan)
+        self.pending[future] = _Pending(
+            shard, tag, task_id, not shard.id, started, plan
+        )
 
     def poll(self, block: bool = False) -> None:
         """
@@ -1422,12 +1545,14 @@ class Engine:
             Wait until all shards are collected
         """
         while self.pending:
-            done, _ = wait(list(self.pending),
-                           timeout=POLL_INTERVAL if block else 0,
-                           return_when=FIRST_COMPLETED)
+            done, _ = wait(
+                list(self.pending),
+                timeout=POLL_INTERVAL if block else 0,
+                return_when=FIRST_COMPLETED,
+            )
             for future in done:
-                if future in self.pending:      # (not collected by a
-                    self.collect(future)        # shard run meanwhile)
+                if future in self.pending:  # (not collected by a
+                    self.collect(future)  # shard run meanwhile)
             self.read_progress()
             if not block:
                 return
@@ -1450,8 +1575,9 @@ class Engine:
             self.mtimes[pending.task] = mtime
             record = read_task(self.ctx.state, pending.task)
             if record and record.get("run") == self.run:
-                self.reporter.live_progress(pending.task,
-                                            record.get("progress"))
+                self.reporter.live_progress(
+                    pending.task, record.get("progress")
+                )
 
     def collect(self, future: Future) -> None:
         """
@@ -1470,8 +1596,12 @@ class Engine:
         except (BrokenProcessPool, CancelledError):
             self.broken(pending)
         except Exception as e:
-            self.reporter.outcome(pending.tag, _name(pending.shard), "error",
-                                  f"{type(e).__name__}: {e}")
+            self.reporter.outcome(
+                pending.tag,
+                _name(pending.shard),
+                "error",
+                f"{type(e).__name__}: {e}",
+            )
         else:
             self.reporter.replay(events)
             self.finalizers.extend(finalizers)
@@ -1479,11 +1609,9 @@ class Engine:
                 self.dispatch(shard, tag)
         if pending.auto and self.ctx.state is not None:
             try:
-                task_path(self.ctx.state, pending.task).unlink(
-                    missing_ok=True)
-            except OSError as e:          # (a state folder in a bad way)
-                lg.debug(f"Could not remove the state of "
-                         f"{pending.task}: {e}")
+                task_path(self.ctx.state, pending.task).unlink(missing_ok=True)
+            except OSError as e:  # (a state folder in a bad way)
+                lg.debug(f"Could not remove the state of {pending.task}: {e}")
 
     def broken(self, pending: _Pending) -> None:
         """
@@ -1505,23 +1633,26 @@ class Engine:
         if self.ctx.state is not None:
             record = read_task(self.ctx.state, pending.task)
             if not record or record.get("run") != self.run:
-                record = None                   # (or from another run)
+                record = None  # (or from another run)
         started = record is not None or (
-            pending.started is not None and pending.started.exists())
+            pending.started is not None and pending.started.exists()
+        )
         if not started:
             self.run_shard(pending.shard, pending.tag, pending.plan)
             return
         self.reporter.outcome(
-            pending.tag, _name(pending.shard), "error",
+            pending.tag,
+            _name(pending.shard),
+            "error",
             "the worker process died while this shard ran (it, or "
-            "a shard running at the same time, crashed it)")
+            "a shard running at the same time, crashed it)",
+        )
         if record is not None:
             record["status"], record["error"] = "failed", "worker died"
             try:
                 write_task_state(self.ctx.state, pending.task, record)
-            except OSError as e:      # the error is counted all the same
-                lg.warning(f"Could not write the state of "
-                           f"{pending.task}: {e}")
+            except OSError as e:  # the error is counted all the same
+                lg.warning(f"Could not write the state of {pending.task}: {e}")
 
     def stop_pool(self, error: Exception | None = None) -> None:
         """
@@ -1534,12 +1665,14 @@ class Engine:
         """
         if self.executor is None:
             return
-        lg.error(f"A worker process died{f' ({error})' if error else ''}"
-                 f": the remaining shards run in the main process")
+        lg.error(
+            f"A worker process died{f' ({error})' if error else ''}"
+            f": the remaining shards run in the main process"
+        )
         executor, self.executor = self.executor, None
         try:
             executor.shutdown()
-        except Exception as e:      # already broken
+        except Exception as e:  # already broken
             lg.debug(f"shutdown: {e}")
 
     def close(self) -> None:
@@ -1555,8 +1688,9 @@ class Engine:
     # ------------------------------------------------------------------
     #   Actions
     # ------------------------------------------------------------------
-    def run_action(self, action: Action, tag: str,
-                   staging: bool = False) -> list[Path]:
+    def run_action(
+        self, action: Action, tag: str, staging: bool = False
+    ) -> list[Path]:
         """
         Accept and run one action (and the sub-actions it yields).
 
@@ -1639,6 +1773,7 @@ def _digests(paths: Iterable[Path]) -> dict[str, str]:
 #   Entry point
 # ----------------------------------------------------------------------
 
+
 def run(
     producer: Producer,
     ctx: Context,
@@ -1703,8 +1838,14 @@ def run(
     return report
 
 
-def _run_all(producer, ctx: Context, policy: Policy,
-             reporter: _MainReporter, jobs: int, executor=None) -> None:
+def _run_all(
+    producer,
+    ctx: Context,
+    policy: Policy,
+    reporter: _MainReporter,
+    jobs: int,
+    executor=None,
+) -> None:
     if executor is None and jobs > 1:
         if _picklable((ctx, policy), warn=False):
             executor = LocalExecutor(jobs)
@@ -1712,17 +1853,20 @@ def _run_all(producer, ctx: Context, policy: Policy,
             try:
                 pickle.dumps((ctx, policy))
             except Exception as e:
-                lg.warning(f"The context or the policy cannot be pickled "
-                           f"({e}): everything runs in the main process")
-    engine = Engine(ctx, reporter, policy, run=uuid.uuid4().hex,
-                    executor=executor)
+                lg.warning(
+                    f"The context or the policy cannot be pickled "
+                    f"({e}): everything runs in the main process"
+                )
+    engine = Engine(
+        ctx, reporter, policy, run=uuid.uuid4().hex, executor=executor
+    )
     try:
         engine.drive(producer, ctx.tag)
         while True:
             engine.poll(block=True)
             if not engine.finalizers:
                 break
-            finalize, tag = engine.finalizers.pop()     # children first
+            finalize, tag = engine.finalizers.pop()  # children first
             engine.drive(finalize, tag)
     finally:
         engine.close()

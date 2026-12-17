@@ -65,6 +65,7 @@ TSV files
   `session_id` with a `ses-` prefix; rows that repeat a session (one
   row per scan) are merged, dropping the columns that differ.
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -77,23 +78,51 @@ from typing import Callable, Iterable
 
 lg = getLogger(__name__)
 
-NUMERIC_KEYS = frozenset({
-    "MagneticFieldStrength", "RepetitionTime", "EchoTime", "EchoTime1",
-    "EchoTime2", "FlipAngle", "InversionTime", "EffectiveEchoSpacing",
-    "TotalReadoutTime", "SliceThickness", "SpacingBetweenSlices",
-    "PartialFourier", "ParallelReductionFactorInPlane",
-    "MultibandAccelerationFactor", "DwellTime", "PixelBandwidth",
-    "AcquisitionDuration", "DelayTime", "NumberOfVolumesDiscardedByScanner",
-    "NumberOfVolumesDiscardedByUser", "PhaseResolution",
-    "PercentPhaseFieldOfView", "PercentSampling",
-})
-LIST_KEYS = frozenset({
-    "Authors", "Funding", "ReferencesAndLinks", "EthicsApprovals",
-})
-STRING_KEYS = frozenset({
-    "Acknowledgements", "HowToAcknowledge", "License", "DatasetDOI",
-    "Name", "BIDSVersion",
-})
+NUMERIC_KEYS = frozenset(
+    {
+        "MagneticFieldStrength",
+        "RepetitionTime",
+        "EchoTime",
+        "EchoTime1",
+        "EchoTime2",
+        "FlipAngle",
+        "InversionTime",
+        "EffectiveEchoSpacing",
+        "TotalReadoutTime",
+        "SliceThickness",
+        "SpacingBetweenSlices",
+        "PartialFourier",
+        "ParallelReductionFactorInPlane",
+        "MultibandAccelerationFactor",
+        "DwellTime",
+        "PixelBandwidth",
+        "AcquisitionDuration",
+        "DelayTime",
+        "NumberOfVolumesDiscardedByScanner",
+        "NumberOfVolumesDiscardedByUser",
+        "PhaseResolution",
+        "PercentPhaseFieldOfView",
+        "PercentSampling",
+    }
+)
+LIST_KEYS = frozenset(
+    {
+        "Authors",
+        "Funding",
+        "ReferencesAndLinks",
+        "EthicsApprovals",
+    }
+)
+STRING_KEYS = frozenset(
+    {
+        "Acknowledgements",
+        "HowToAcknowledge",
+        "License",
+        "DatasetDOI",
+        "Name",
+        "BIDSVersion",
+    }
+)
 MISSING = frozenset({"", "N/A", "NA", "NaN", "nan", "NULL", "null", "None"})
 #: Misspelt keys -> their BIDS name (taken when the BIDS name is absent)
 KEY_TYPOS = {
@@ -110,19 +139,50 @@ KEY_ABBREVIATIONS = {
 TASK_SUFFIXES = frozenset({"bold", "cbv", "phase"})
 #: Order of the entities in BIDS file names
 ENTITY_ORDER = (
-    "sub", "ses", "sample", "task", "tracksys", "acq", "nuc", "voi", "ce",
-    "trc", "stain", "rec", "dir", "run", "mod", "echo", "flip", "inv", "mt",
-    "part", "proc", "hemi", "space", "split", "recording", "chunk", "seg",
-    "res", "den", "label", "desc",
+    "sub",
+    "ses",
+    "sample",
+    "task",
+    "tracksys",
+    "acq",
+    "nuc",
+    "voi",
+    "ce",
+    "trc",
+    "stain",
+    "rec",
+    "dir",
+    "run",
+    "mod",
+    "echo",
+    "flip",
+    "inv",
+    "mt",
+    "part",
+    "proc",
+    "hemi",
+    "space",
+    "split",
+    "recording",
+    "chunk",
+    "seg",
+    "res",
+    "den",
+    "label",
+    "desc",
 )
-MONTHS = {m: i + 1 for i, m in enumerate(
-    "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
-)}
+MONTHS = {
+    m: i + 1
+    for i, m in enumerate(
+        "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    )
+}
 
 
 # ----------------------------------------------------------------------
 #   JSON
 # ----------------------------------------------------------------------
+
 
 def loads(text: str):
     """Parse JSON, repairing common syntax errors if needed."""
@@ -135,12 +195,11 @@ def loads(text: str):
         return json.loads(fixed, strict=False)
     except json.JSONDecodeError:
         pass
-    fixed = re.sub(r":\s*,", ":", fixed)                  # "a" :, 7
-    fixed = re.sub(r",(\s*[}\]])", r"\1", fixed)          # trailing comma
-    fixed = re.sub(r"'([^'\"\n]*)'", r'"\1"', fixed)      # 'single'
+    fixed = re.sub(r":\s*,", ":", fixed)  # "a" :, 7
+    fixed = re.sub(r",(\s*[}\]])", r"\1", fixed)  # trailing comma
+    fixed = re.sub(r"'([^'\"\n]*)'", r'"\1"', fixed)  # 'single'
     # missing comma at the end of a line: `"a": 1\n "b": 2`
-    fixed = re.sub(r'([0-9"\]}]|true|false|null)(\s*\n\s*")', r"\1,\2",
-                   fixed)
+    fixed = re.sub(r'([0-9"\]}]|true|false|null)(\s*\n\s*")', r"\1,\2", fixed)
     return json.loads(fixed, strict=False)
 
 
@@ -152,20 +211,20 @@ def to_number(value, key: str = ""):
     try:
         number = float(text)
         if not math.isfinite(number):
-            return None         # ("NaN", "inf": no JSON number)
+            return None  # ("NaN", "inf": no JSON number)
         return int(number) if number.is_integer() else number
     except ValueError:
         pass
-    m = re.fullmatch(r"([0-9.]+)\s*/\s*([0-9.]+)", text)        # 6/8
+    m = re.fullmatch(r"([0-9.]+)\s*/\s*([0-9.]+)", text)  # 6/8
     if m:
         return round(float(m.group(1)) / float(m.group(2)), 10)
-    m = re.fullmatch(r"(\d+)-([A-Z][a-z]{2})", text)            # 8-Jul
+    m = re.fullmatch(r"(\d+)-([A-Z][a-z]{2})", text)  # 8-Jul
     if m and m.group(2) in MONTHS and key == "PartialFourier":
         return MONTHS[m.group(2)] / int(m.group(1))
-    m = re.fullmatch(r"(\d+):(\d{2})", text)                    # 6:00
+    m = re.fullmatch(r"(\d+):(\d{2})", text)  # 6:00
     if m and key == "AcquisitionDuration":
         return int(m.group(1)) * 60 + int(m.group(2))
-    m = re.fullmatch(r"([0-9.]+)\s*T", text)                    # 3T
+    m = re.fullmatch(r"([0-9.]+)\s*T", text)  # 3T
     if m and key == "MagneticFieldStrength":
         return float(m.group(1)) if "." in m.group(1) else int(m.group(1))
     return None
@@ -193,8 +252,12 @@ def fix_sidecar(meta: dict, name: str = "") -> dict:
         out[key] = value
     tr = out.get("RepetitionTime")
     timing = out.get("SliceTiming")
-    if isinstance(tr, (int, float)) and isinstance(timing, list) and \
-            timing and all(isinstance(t, (int, float)) for t in timing):
+    if (
+        isinstance(tr, (int, float))
+        and isinstance(timing, list)
+        and timing
+        and all(isinstance(t, (int, float)) for t in timing)
+    ):
         if max(timing) > tr and max(timing) / 1000 < tr:
             out["SliceTiming"] = [round(t / 1000, 6) for t in timing]
     return out
@@ -246,9 +309,11 @@ def repair_sidecar(
     mt = re.search(r"_mt-(on|off)_", name)
     if mt and "MTState" not in fixed:
         fixed["MTState"] = mt.group(1) == "on"
-    if name.endswith("_MP2RAGE.json") and \
-            "RepetitionTimePreparation" not in fixed and \
-            isinstance(fixed.get("RepetitionTime"), (int, float)):
+    if (
+        name.endswith("_MP2RAGE.json")
+        and "RepetitionTimePreparation" not in fixed
+        and isinstance(fixed.get("RepetitionTime"), (int, float))
+    ):
         fixed["RepetitionTimePreparation"] = fixed.pop("RepetitionTime")
     if name.endswith("_phasediff.json"):
         fixed = _phasediff(name, fixed, sibling)
@@ -275,8 +340,11 @@ def task_name(meta: dict, name: str) -> dict:
     dict
         `meta`, or a copy with `TaskName` when it lacks one
     """
-    match = re.search(r"(?:^|_)task-([A-Za-z0-9]+)_(?:[^_]+_)*?"
-                      r"([A-Za-z0-9]+)\.json$", name)
+    match = re.search(
+        r"(?:^|_)task-([A-Za-z0-9]+)_(?:[^_]+_)*?"
+        r"([A-Za-z0-9]+)\.json$",
+        name,
+    )
     if match and match.group(2) in TASK_SUFFIXES and "TaskName" not in meta:
         return {**meta, "TaskName": match.group(1)}
     return meta
@@ -317,8 +385,12 @@ def rename_keys(meta: dict) -> dict:
         name = KEY_TYPOS.get(key)
         if key in KEY_ABBREVIATIONS:
             bids, largest = KEY_ABBREVIATIONS[key]
-            number = value if isinstance(value, (int, float)) and \
-                not isinstance(value, bool) else _plain_number(value)
+            number = (
+                value
+                if isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                else _plain_number(value)
+            )
             if number is not None and 0 < number < largest:
                 name, value = bids, number
         if name is not None and name not in meta and name not in out:
@@ -369,8 +441,9 @@ def repair_json(path: Path) -> bool:
         return False
     if not isinstance(meta, dict):
         return False
-    fixed = repair_sidecar(meta, path.name,
-                           lambda name: read_sibling(path.with_name(name)))
+    fixed = repair_sidecar(
+        meta, path.name, lambda name: read_sibling(path.with_name(name))
+    )
     try:
         unchanged = json.loads(text) == fixed
     except json.JSONDecodeError:
@@ -389,8 +462,11 @@ def _phasediff(name: str, meta: dict, sibling) -> dict:
     magnitude = sibling(name.replace("_phasediff.json", "_magnitude1.json"))
     te1 = magnitude.get("EchoTime") if isinstance(magnitude, dict) else None
     te2 = meta["EchoTime"]
-    if isinstance(te1, (int, float)) and isinstance(te2, (int, float)) \
-            and te1 < te2:
+    if (
+        isinstance(te1, (int, float))
+        and isinstance(te2, (int, float))
+        and te1 < te2
+    ):
         meta = dict(meta)
         meta["EchoTime1"], meta["EchoTime2"] = te1, te2
     return meta
@@ -399,6 +475,7 @@ def _phasediff(name: str, meta: dict, sibling) -> dict:
 # ----------------------------------------------------------------------
 #   File names
 # ----------------------------------------------------------------------
+
 
 def reorder_entities(path: str) -> str:
     """
@@ -458,8 +535,11 @@ def repair_name(path: str) -> str:
     out, i = [], 0
     while i < len(tokens):
         token = tokens[i]
-        if token in ENTITY_ORDER and i + 2 < len(tokens) and \
-                re.fullmatch(r"[A-Za-z0-9]+", tokens[i + 1]):
+        if (
+            token in ENTITY_ORDER
+            and i + 2 < len(tokens)
+            and re.fullmatch(r"[A-Za-z0-9]+", tokens[i + 1])
+        ):
             out.append(f"{token}-{tokens[i + 1]}")
             i += 2
             continue
@@ -472,6 +552,7 @@ def repair_name(path: str) -> str:
 # ----------------------------------------------------------------------
 #   TSV
 # ----------------------------------------------------------------------
+
 
 def read_rows(text: str) -> list[list[str]]:
     """Parse TSV text into rows (blank lines dropped)."""
@@ -506,8 +587,11 @@ def unquote(cell: str) -> str:
         The cell without its quotes (others: as they are)
     """
     text = cell.strip()
-    if len(text) >= 2 and text[0] == text[-1] == '"' and \
-            '"' not in text[1:-1].replace('""', ""):
+    if (
+        len(text) >= 2
+        and text[0] == text[-1] == '"'
+        and '"' not in text[1:-1].replace('""', "")
+    ):
         return text[1:-1].replace('""', '"')
     return cell
 
@@ -533,8 +617,10 @@ def repair_table(text: str, name: str = "") -> str | None:
     if not rows:
         return None
     header = [c.strip() for c in rows[0]]
-    body = [[("n/a" if c.strip() in MISSING else c.strip()) for c in r]
-            for r in rows[1:]]
+    body = [
+        [("n/a" if c.strip() in MISSING else c.strip()) for c in r]
+        for r in rows[1:]
+    ]
     body = [r + ["n/a"] * (len(header) - len(r)) for r in body]
     if name == "participants.tsv" and header[0] == "participant_id":
         for r in body:
@@ -578,7 +664,9 @@ def _sessions(header: list[str], body: list[list[str]]):
     if all(len(g) == 1 for g in groups.values()):
         return header, body
     varying = {
-        j for g in groups.values() for j in range(len(header))
+        j
+        for g in groups.values()
+        for j in range(len(header))
         if len({r[j] for r in g}) > 1
     }
     keep = [j for j in range(len(header)) if j not in varying]
@@ -593,15 +681,27 @@ def _sessions(header: list[str], body: list[list[str]]):
 
 # free-text tags found in `IntendedFor` -> datatype
 INTENDED_TAGS = {
-    "fmri": "func", "func": "func", "bold": "func", "rest": "func",
-    "dwi": "dwi", "dti": "dwi", "diffusion": "dwi",
-    "asl": "perf", "perf": "perf", "anat": "anat",
+    "fmri": "func",
+    "func": "func",
+    "bold": "func",
+    "rest": "func",
+    "dwi": "dwi",
+    "dti": "dwi",
+    "diffusion": "dwi",
+    "asl": "perf",
+    "perf": "perf",
+    "anat": "anat",
 }
 IMAGE_EXTENSIONS = (".nii.gz", ".nii")
 
 
-def intended_for(meta: dict, path: str | Path, root: Path,
-                 trim: bool = False, present: Iterable[str] = ()) -> dict:
+def intended_for(
+    meta: dict,
+    path: str | Path,
+    root: Path,
+    trim: bool = False,
+    present: Iterable[str] = (),
+) -> dict:
     """
     Repair (and trim) `IntendedFor` of a field map sidecar's content.
 
@@ -640,8 +740,11 @@ def intended_for(meta: dict, path: str | Path, root: Path,
         return meta
     subject = root / rel.parts[0]
     rel_subject = rel.parts[0]
-    session = subject / rel.parts[1] \
-        if len(rel.parts) > 2 and rel.parts[1].startswith("ses-") else None
+    session = (
+        subject / rel.parts[1]
+        if len(rel.parts) > 2 and rel.parts[1].startswith("ses-")
+        else None
+    )
     targets = meta["IntendedFor"]
     targets = [targets] if isinstance(targets, str) else list(targets or [])
 
@@ -655,8 +758,9 @@ def intended_for(meta: dict, path: str | Path, root: Path,
             folder = (session or subject) / datatype
             prefix = folder.relative_to(root).as_posix() + "/"
             names = {p.name for p in folder.glob("*")} | {
-                p[len(prefix):] for p in present
-                if p.startswith(prefix) and "/" not in p[len(prefix):]
+                p[len(prefix) :]
+                for p in present
+                if p.startswith(prefix) and "/" not in p[len(prefix) :]
             }
             out += sorted(
                 (folder / name).relative_to(subject).as_posix()
@@ -667,7 +771,7 @@ def intended_for(meta: dict, path: str | Path, root: Path,
             continue
         if trim:
             if target.startswith("bids::"):
-                rel = target[len("bids::"):]
+                rel = target[len("bids::") :]
             else:
                 rel = f"{rel_subject}/{target}"
             exists = (root / rel).exists() or rel in present
@@ -694,8 +798,7 @@ def fix_intended_for(path: Path, root: Path, trim: bool = False) -> bool:
         meta = loads(path.read_text(encoding="utf-8"))
     except UnicodeDecodeError as e:
         # (not rewritten: replacement characters would be lossy)
-        lg.warning(f"{path}: not valid UTF-8, IntendedFor not repaired "
-                   f"({e})")
+        lg.warning(f"{path}: not valid UTF-8, IntendedFor not repaired ({e})")
         return False
     except (json.JSONDecodeError, OSError):
         return False
@@ -711,11 +814,15 @@ def _bidsignore(root: Path) -> list[str]:
     if not path.exists():
         return []
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    return [line.strip().lstrip("/") for line in lines
-            if line.strip() and not line.startswith("#")]
+    return [
+        line.strip().lstrip("/")
+        for line in lines
+        if line.strip() and not line.startswith("#")
+    ]
 
 
 # ----------------------------------------------------------------------
+
 
 def repair(paths: Iterable[Path]) -> list[Path]:
     """Repair JSON and TSV files (others are ignored)."""

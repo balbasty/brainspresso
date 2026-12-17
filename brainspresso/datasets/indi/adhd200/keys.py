@@ -19,7 +19,7 @@ allkeys: dict = {
             },
             "qa": {
                 "mriqc",
-            }
+            },
         },
     }
 }

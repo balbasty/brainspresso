@@ -16,6 +16,7 @@ Actions: stage-agnostic units of work that write files, and their engine.
 Stage layers build on it: `brainspresso.roast` (convert sources to
 BIDS), grind (preprocessing, `docs/design/architecture.md` §7).
 """
+
 from . import (
     action,  # noqa: F401
     engine,  # noqa: F401

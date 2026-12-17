@@ -1,4 +1,5 @@
 """`bx oasis2`: OASIS-2 (longitudinal, dementia)."""
+
 import re
 from pathlib import Path
 from typing import Annotated
@@ -44,11 +45,15 @@ class PartOptions(OptionGroup):
         Parts to harvest or roast (empty: all)
     """
 
-    parts: Annotated[tuple[int, ...], Parameter(
-        help="Only these parts (1, 2; default: all). A named part that "
-             "is not in sourcedata/ is an error for roast, other missing "
-             "parts are skipped", consume_multiple=True,
-    )] = ()
+    parts: Annotated[
+        tuple[int, ...],
+        Parameter(
+            help="Only these parts (1, 2; default: all). A named part that "
+            "is not in sourcedata/ is an error for roast, other missing "
+            "parts are skipped",
+            consume_multiple=True,
+        ),
+    ] = ()
 
     def source_options(self, dataset):
         """
@@ -65,8 +70,10 @@ class PartOptions(OptionGroup):
             `{"parts": frozenset, "named_parts": frozenset}` (empty
             `--parts`: all, none named)
         """
-        return {"parts": frozenset(self.parts or PARTS),
-                "named_parts": frozenset(self.parts)}
+        return {
+            "parts": frozenset(self.parts or PARTS),
+            "named_parts": frozenset(self.parts),
+        }
 
 
 class OASIS2(Dataset):
@@ -78,7 +85,7 @@ class OASIS2(Dataset):
     help = HELP
     keys = KeySpec(None, KEYS, KEYS)
     subject_width = 4
-    has_sessions = True         # (roast; harvest: parts hold every session)
+    has_sessions = True  # (roast; harvest: parts hold every session)
     harvest_subjects = False
     template_dir = Path(__file__).parent / "templates"
     requires = {"roast": ("openpyxl",)}
@@ -116,8 +123,9 @@ class OASIS2(Dataset):
         dict
             `--parts` (harvest, roast)
         """
-        return {"parts": PartOptions} if command in ("harvest", "roast") \
-            else {}
+        return (
+            {"parts": PartOptions} if command in ("harvest", "roast") else {}
+        )
 
     def sources(self, args=None):
         """

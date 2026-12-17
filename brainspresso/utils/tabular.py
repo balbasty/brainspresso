@@ -40,7 +40,8 @@ def datefmt(v, fmt="%Y-%m-%d/%H:%M:%S"):
 def summary_dates(values):
     return (
         ["%s>" % datefmt(min(values)), "%s<" % datefmt(max(values))]
-        if values else []
+        if values
+        else []
     )
 
 
@@ -68,7 +69,7 @@ def get_style(hide_if_missing=True, has_size=True):
             interval=[
                 [0, 10, "red"],
                 [10, 100, "yellow"],
-                [100, None, "green"]
+                [100, None, "green"],
             ]
         ),
     )
@@ -90,9 +91,9 @@ def get_style(hide_if_missing=True, has_size=True):
         color=dict(
             interval=[
                 [0, MB, "orangered"],
-                [MB, 10*MB, "red"],
-                [10*MB, 100*MB, "yellow"],
-                [100*MB, GB, "greenyellow"],
+                [MB, 10 * MB, "red"],
+                [10 * MB, 100 * MB, "yellow"],
+                [100 * MB, GB, "greenyellow"],
                 [GB, None, "green"],
             ]
         ),
@@ -112,7 +113,7 @@ def get_style(hide_if_missing=True, has_size=True):
                 # min=0.3  # not supported yet by pyout,
                 # https://github.com/pyout/pyout/issues/85
             ),
-            aggregate=lambda _: "Summary:"
+            aggregate=lambda _: "Summary:",
             # TODO: seems to be wrong
             # width="auto"
             # summary=lambda x: "TOTAL: %d" % len(x)
@@ -126,23 +127,20 @@ def get_style(hide_if_missing=True, has_size=True):
             align="center",
             color=dict(interval=[[0, 1, "green"], [1, None, "red"]]),
             aggregate=lambda x: (
-                f"{sum(map(bool, x))} with errors"
-                if any(x) else ""
+                f"{sum(map(bool, x))} with errors" if any(x) else ""
             ),
         ),
         "status": dict(
-            color=dict(lookup={
-                "skipped": "yellow",
-                "done": "green",
-                "error": "red"
-            }),
+            color=dict(
+                lookup={"skipped": "yellow", "done": "green", "error": "red"}
+            ),
             aggregate=counts,
         ),
         "message": dict(
             color=dict(
                 re_lookup=[
                     ["^exists", "yellow"],
-                    ["^(failed|error|ERROR)", "red"]
+                    ["^(failed|error|ERROR)", "red"],
                 ]
             ),
             aggregate=counts,
@@ -179,9 +177,7 @@ def get_style(hide_if_missing=True, has_size=True):
             for f in ("path",):
                 STYLE[f]["hide"] = False
         else:
-            lg.warning(
-                "pyout without 'hide' support. Expect too many columns"
-            )
+            lg.warning("pyout without 'hide' support. Expect too many columns")
 
     if not sys.stdout.isatty():
         # TODO: ATM width in the final mode is hardcoded
@@ -196,7 +192,6 @@ def get_style(hide_if_missing=True, has_size=True):
 
 
 class LogSafeTabular(pyout.Tabular):
-
     @staticmethod
     def exclude_all(r):
         return False
@@ -276,20 +271,22 @@ def bidsify_tab(hide_if_missing=True):
         "header_": {"bold": True},
         "default_": {"missing": ""},
         "status": {
-            "color": {"lookup": {
-                SKIP: "blue",
-                ONGOING: "yellow",
-                PENDING: "yellow",
-                DONE: "green",
-                ERROR: "red",
-            }},
+            "color": {
+                "lookup": {
+                    SKIP: "blue",
+                    ONGOING: "yellow",
+                    PENDING: "yellow",
+                    DONE: "green",
+                    ERROR: "red",
+                }
+            },
             "aggregate": counts,
         },
         "message": {
             "color": {
                 "re_lookup": [
                     ["^exists", "yellow"],
-                    ["^(failed|error|ERROR)", "red"]
+                    ["^(failed|error|ERROR)", "red"],
                 ]
             },
             "aggregate": counts,
@@ -326,7 +323,7 @@ def bidsify_tab(hide_if_missing=True):
                 "interval": [
                     [0, 10, "red"],
                     [10, 100, "yellow"],
-                    [100, None, "green"]
+                    [100, None, "green"],
                 ]
             },
         },
@@ -369,9 +366,7 @@ def bidsify_tab(hide_if_missing=True):
             main_style["modality"]["hide"] = False
             summary_style["path"]["hide"] = False
         else:
-            lg.warning(
-                "pyout without 'hide' support. Expect too many columns"
-            )
+            lg.warning("pyout without 'hide' support. Expect too many columns")
 
     main = MemorizingTabular(main_columns, memorize="error", style=main_style)
     summary = LogSafeTabular(summary_columns, style=summary_style)
@@ -382,10 +377,10 @@ def bidsify_tab(hide_if_missing=True):
 
     # 2. Use summary tabular context to display memorized statuses
     if any(map(len, main.memorized.values())):
-        print('')
+        print("")
         with summary:
             for statuses in main.memorized.values():
                 for status in statuses:
-                    if not status.get('path', ''):
+                    if not status.get("path", ""):
                         continue
                     summary(status)

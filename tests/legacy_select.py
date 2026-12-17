@@ -60,6 +60,7 @@ Selection rules
 An empty selection therefore keeps every file of a valid BIDS dataset
 outside of the optional folders.
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -68,10 +69,25 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import Collection, Iterable, Iterator, Mapping
 
-DATATYPES = frozenset({
-    "anat", "func", "dwi", "fmap", "perf", "beh", "eeg", "meg", "ieeg",
-    "pet", "micr", "nirs", "motion", "mrs", "emg",
-})
+DATATYPES = frozenset(
+    {
+        "anat",
+        "func",
+        "dwi",
+        "fmap",
+        "perf",
+        "beh",
+        "eeg",
+        "meg",
+        "ieeg",
+        "pet",
+        "micr",
+        "nirs",
+        "motion",
+        "mrs",
+        "emg",
+    }
+)
 # Metadata that describe the data files with the same suffix
 SIDECAR_EXTENSIONS = frozenset({".json", ".bval", ".bvec"})
 # Companion suffix -> entities that only qualify the companion (the data
@@ -80,7 +96,8 @@ SIDECAR_EXTENSIONS = frozenset({".json", ".bval", ".bvec"})
 # against `bidsschematools` by the tests when it is installed.
 COMPANIONS: dict[str, frozenset] = {
     # tables (subject and session level)
-    "scans": frozenset(), "sessions": frozenset(),
+    "scans": frozenset(),
+    "sessions": frozenset(),
     # task events and physiological recordings of any modality
     "events": frozenset(),
     "physio": frozenset({"recording"}),
@@ -95,7 +112,8 @@ COMPANIONS: dict[str, frozenset] = {
     "headshape": frozenset(),
     "markers": frozenset({"space"}),
     # ASL
-    "aslcontext": frozenset(), "asllabeling": frozenset(),
+    "aslcontext": frozenset(),
+    "asllabeling": frozenset(),
     # PET: blood measurements, one per `recording-` (manual, autosampler)
     "blood": frozenset({"recording"}),
 }
@@ -108,16 +126,35 @@ SESSION_COMPANIONS = {
 # Entities whose values are indices: `run-01` is `run-1`
 INDEX_ENTITIES = frozenset({"run", "echo", "flip", "inv", "chunk", "split"})
 OPTIONAL_FOLDERS = (
-    "derivatives", "sourcedata", "code", "stimuli", "docs", "logs",
+    "derivatives",
+    "sourcedata",
+    "code",
+    "stimuli",
+    "docs",
+    "logs",
 )
 # Dataset-level files, always kept
-TOP_LEVEL_FILES = frozenset({
-    "dataset_description.json", "participants.tsv", "participants.json",
-    "samples.tsv", "samples.json", "genetic_info.json",
-    "README", "README.md", "README.txt", "README.rst",
-    "LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE.rst",
-    "CHANGES", "CITATION.cff", ".bidsignore",
-})
+TOP_LEVEL_FILES = frozenset(
+    {
+        "dataset_description.json",
+        "participants.tsv",
+        "participants.json",
+        "samples.tsv",
+        "samples.json",
+        "genetic_info.json",
+        "README",
+        "README.md",
+        "README.txt",
+        "README.rst",
+        "LICENSE",
+        "LICENSE.md",
+        "LICENSE.txt",
+        "LICENSE.rst",
+        "CHANGES",
+        "CITATION.cff",
+        ".bidsignore",
+    }
+)
 
 _DIR_ENTITY = re.compile(r"(sub|ses)-([A-Za-z0-9]+)")
 
@@ -125,8 +162,12 @@ _DIR_ENTITY = re.compile(r"(sub|ses)-([A-Za-z0-9]+)")
 #: BIDS entities and of the command line): a `TypeError` names the new
 #: one (`check_former_names`)
 FORMER_NAMES = {
-    "subs": "sub", "exclude_subs": "exclude_sub", "sessions": "ses",
-    "datatypes": "datatype", "suffixes": "suffix", "tasks": "task",
+    "subs": "sub",
+    "exclude_subs": "exclude_sub",
+    "sessions": "ses",
+    "datatypes": "datatype",
+    "suffixes": "suffix",
+    "tasks": "task",
 }
 
 
@@ -149,8 +190,10 @@ def check_former_names(function: str, kwargs) -> None:
     """
     old = sorted(FORMER_NAMES.keys() & set(kwargs))
     if old:
-        raise TypeError(f"{function}() got an unexpected keyword argument "
-                        f"{old[0]!r} (use {FORMER_NAMES[old[0]]!r})")
+        raise TypeError(
+            f"{function}() got an unexpected keyword argument "
+            f"{old[0]!r} (use {FORMER_NAMES[old[0]]!r})"
+        )
 
 
 @dataclass(frozen=True)
@@ -177,7 +220,7 @@ class BidsName:
         if not parts:
             return cls(path, {}, None, "", None)
         dirs = {}
-        i = 0                    # index of the first non sub/ses directory
+        i = 0  # index of the first non sub/ses directory
         for key in ("sub", "ses"):
             match = _DIR_ENTITY.fullmatch(parts[i])
             if i == len(parts) - 1 or not match or match[1] != key:
@@ -191,7 +234,7 @@ class BidsName:
             if i + 1 < len(parts) - 1:
                 # file of a directory-format recording
                 name = parts[i + 1]
-                unit = "/".join(parts[:i + 2])
+                unit = "/".join(parts[: i + 2])
         elif len(parts) > 1 and parts[-2] in DATATYPES:
             datatype = parts[-2]
         entities, suffix, extension = _parse_filename(name)
@@ -216,8 +259,9 @@ class BidsName:
         """Whether this is a metadata file (sidecar or companion)."""
         if self.unit is not None:
             return False
-        return (self.extension in SIDECAR_EXTENSIONS
-                or self.companion is not None)
+        return (
+            self.extension in SIDECAR_EXTENSIONS or self.companion is not None
+        )
 
     @property
     def directory(self) -> PurePosixPath:
@@ -261,7 +305,7 @@ def _norm(key: str, value) -> str:
 
 def _strip(value, prefix: str) -> str:
     value = str(value)
-    return value[len(prefix):] if value.startswith(prefix) else value
+    return value[len(prefix) :] if value.startswith(prefix) else value
 
 
 def _fold(verdicts: Iterable[bool | None]) -> bool | None:
@@ -357,7 +401,7 @@ class Selection:
     task: Collection[str] = ()
     include: Collection[str] = ()
     exclude: Collection[str] = ()
-    folders: Collection[str] = ()     # subset of OPTIONAL_FOLDERS
+    folders: Collection[str] = ()  # subset of OPTIONAL_FOLDERS
     entities: Mapping[str, Collection[str]] = field(default_factory=dict)
 
     def __post_init__(self):
@@ -405,7 +449,7 @@ class Selection:
             return False
         return label not in self.exclude_sub
 
-    keep_subject = keeps_subject      # backward compatibility
+    keep_subject = keeps_subject  # backward compatibility
 
     def keeps(self, relpath: str, partial: bool = False) -> bool | None:
         """
@@ -440,8 +484,9 @@ class Selection:
         if kind == _SKIP:
             return False
         if kind == _FOLDER:
-            ok = relpath.split("/")[0] in self.folders \
-                and self._keeps_folder_file(relpath)
+            ok = relpath.split("/")[
+                0
+            ] in self.folders and self._keeps_folder_file(relpath)
         elif kind == _DATA:
             ok = self._keeps_data(name, self._filters())
         elif kind == _META:
@@ -478,8 +523,9 @@ class Selection:
                 fragment = part
                 break
         entities, suffix, extension = _parse_filename(fragment or "")
-        name = BidsName(relpath, {**dirs, **entities}, suffix, extension,
-                        datatype)
+        name = BidsName(
+            relpath, {**dirs, **entities}, suffix, extension, datatype
+        )
         verdict = self._check(name, self._filters(), missing=None)
         return self._unless_excluded(verdict)
 
@@ -496,7 +542,7 @@ class Selection:
         """Return the subset of `paths` to keep (sorted)."""
         filters = self._filters()
         data, meta, kept = [], [], set()
-        units = {}      # path -> path of its recording
+        units = {}  # path -> path of its recording
         for path in paths:
             kind, name = _classify(path)
             if kind == _DATA:
@@ -508,8 +554,9 @@ class Selection:
             elif kind == _DATASET:
                 kept.add(path)
             elif kind == _FOLDER:
-                if path.split("/")[0] in self.folders and \
-                        self._keeps_folder_file(path):
+                if path.split("/")[
+                    0
+                ] in self.folders and self._keeps_folder_file(path):
                     kept.add(path)
 
         # Index all data files by directory ancestors, with their verdict
@@ -539,8 +586,9 @@ class Selection:
             verdict = _inherits(m, by_dir)
             if verdict:
                 kept.add(m.path)
-            elif (verdict is None or m.suffix in self.suffix) \
-                    and self._keeps_data(m, filters):
+            elif (
+                verdict is None or m.suffix in self.suffix
+            ) and self._keeps_data(m, filters):
                 kept.add(m.path)
                 index(m, True, promoted)
             else:
@@ -558,17 +606,27 @@ class Selection:
     # ------------------------------------------------------------------
     def _filters(self) -> dict[str, set[str]]:
         """Entity filters (shortcuts included), with normalised values."""
-        filters = {"sub": self.sub, "ses": self.ses,
-                   "task": self.task, **self.entities}
-        return {k: {_norm(k, v) for v in values}
-                for k, values in filters.items() if values}
+        filters = {
+            "sub": self.sub,
+            "ses": self.ses,
+            "task": self.task,
+            **self.entities,
+        }
+        return {
+            k: {_norm(k, v) for v in values}
+            for k, values in filters.items()
+            if values
+        }
 
     def _glob(self, path: str, patterns) -> bool:
         return any(fnmatch.fnmatchcase(path, pat) for pat in patterns)
 
     def _excluded(self, path: str) -> bool:
-        return bool(self.exclude) and self._glob(path, self.exclude) \
+        return (
+            bool(self.exclude)
+            and self._glob(path, self.exclude)
             and path != "dataset_description.json"
+        )
 
     def _keeps_data(self, name: BidsName, filters) -> bool:
         return bool(self._check(name, filters, missing=False))
@@ -601,14 +659,21 @@ class Selection:
         elif self.exclude_sub and missing is None:
             yield None
         if self.datatype:
-            yield missing if name.datatype is None else \
-                name.datatype in self.datatype
+            yield (
+                missing
+                if name.datatype is None
+                else name.datatype in self.datatype
+            )
         if self.suffix and own is None:
-            yield missing if name.suffix is None else \
-                name.suffix in self.suffix
+            yield (
+                missing if name.suffix is None else name.suffix in self.suffix
+            )
         if self.include:
-            yield self._glob(name.unit or name.path, self.include) \
-                if missing is False else missing
+            yield (
+                self._glob(name.unit or name.path, self.include)
+                if missing is False
+                else missing
+            )
 
     def _keeps_folder_file(self, path: str, missing=True) -> bool | None:
         """
@@ -629,8 +694,9 @@ class Selection:
         elif self.sub or self.exclude_sub:
             verdicts.append(missing)
         if self.ses:
-            verdicts.append(entities["ses"] in self.ses
-                            if "ses" in entities else missing)
+            verdicts.append(
+                entities["ses"] in self.ses if "ses" in entities else missing
+            )
         return _fold(verdicts)
 
 
@@ -690,7 +756,10 @@ def _applies(meta: BidsName, data: BidsName) -> bool:
     for key, value in meta.entities.items():
         if key in own or entities.get(key) == value:
             continue
-        if key not in INDEX_ENTITIES or key not in entities \
-                or _norm(key, entities[key]) != _norm(key, value):
+        if (
+            key not in INDEX_ENTITIES
+            or key not in entities
+            or _norm(key, entities[key]) != _norm(key, value)
+        ):
             return False
     return True

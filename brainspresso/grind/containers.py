@@ -8,14 +8,14 @@ are installed on the host). Raw data is mounted read-only, the
 derivative and scratch folders read-write, and the container runs as
 the calling user.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Mapping, Protocol, Sequence, runtime_checkable
 
-__all__ = ["RUNTIMES", "Container", "ContainerRuntime", "Mount",
-           "get_runtime"]
+__all__ = ["RUNTIMES", "Container", "ContainerRuntime", "Mount", "get_runtime"]
 
 #: Names of the container runtimes
 RUNTIMES = ("docker", "apptainer", "none")

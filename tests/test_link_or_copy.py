@@ -3,6 +3,7 @@
 the copy where a link fails, and `IfExists` (a rewrite never writes into
 the source of a link).
 """
+
 import hashlib
 import os
 from pathlib import Path
@@ -45,12 +46,26 @@ def no_links(monkeypatch):
 
 
 def test_text_files():
-    for name in ("x.json", "sub-1_dwi.bval", "sub-1_dwi.bvec", "README",
-                 "README.md", "participants.tsv", ".bidsignore", "CHANGES",
-                 "x.TSV"):
+    for name in (
+        "x.json",
+        "sub-1_dwi.bval",
+        "sub-1_dwi.bvec",
+        "README",
+        "README.md",
+        "participants.tsv",
+        ".bidsignore",
+        "CHANGES",
+        "x.TSV",
+    ):
         assert is_text_file(name), name
-    for name in ("x.nii.gz", "x.nii", "x_physio.tsv.gz", "x.mgz", "x.tar",
-                 "readmesh.nii.gz"):
+    for name in (
+        "x.nii.gz",
+        "x.nii",
+        "x_physio.tsv.gz",
+        "x.mgz",
+        "x.tar",
+        "readmesh.nii.gz",
+    ):
         assert not is_text_file(name), name
 
 
@@ -127,7 +142,7 @@ def test_rewrites_never_write_into_the_source(tmp_path):
     old = tmp_path / "old.nii.gz"
     os.link(image, old)
     write(image, b"new image")
-    assert dst.read_bytes() == b"image"         # (still the old file)
+    assert dst.read_bytes() == b"image"  # (still the old file)
     LinkOrCopy(image, dst, ifexists="overwrite")()
     assert dst.samefile(image) and dst.read_bytes() == b"new image"
     assert old.read_bytes() == b"image"
@@ -172,8 +187,9 @@ def test_compare_and_digests(tmp_path):
     # ... and an existing output is kept
     other = write(tmp_path / "a" / "y.nii.gz", b"other")
     LinkOrCopy(other, dst)()
-    bad = LinkOrCopy(image, dst, ifexists="overwrite",
-                     digests={"sha256": "0" * 64})
+    bad = LinkOrCopy(
+        image, dst, ifexists="overwrite", digests={"sha256": "0" * 64}
+    )
     assert "error" in run(bad)
     assert dst.read_bytes() == b"other" and dst.samefile(other)
     assert image.read_bytes() == b"image"
@@ -237,6 +253,7 @@ def test_only_link_errors_fall_back(tmp_path, monkeypatch):
 
     def broken(src, dst, *args, **kwargs):
         raise OSError(5, "Input/output error")
+
     monkeypatch.setattr(os, "link", broken)
     dst = tmp_path / "b" / "x.nii.gz"
     assert run(LinkOrCopy(image, dst)) == ["error"]

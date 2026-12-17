@@ -18,6 +18,7 @@ Each scan (or assessor) is one entry, saved as
 `project`, `subject`, `experiment`, `id`, `type` ("scan"/"assessor"),
 `record` (the XNAT record: `ID`, `type`, `label`...).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -72,9 +73,15 @@ class XNATClient:
         Maximum number of attempts of a request.
     """
 
-    def __init__(self, server: str = DEFAULT_SERVER,
-                 auth: XnatAuth | None = None, *, jobs: int = 8,
-                 insecure: bool = False, max_attempts: int = 5):
+    def __init__(
+        self,
+        server: str = DEFAULT_SERVER,
+        auth: XnatAuth | None = None,
+        *,
+        jobs: int = 8,
+        insecure: bool = False,
+        max_attempts: int = 5,
+    ):
         self.server = server.rstrip("/")
         self.auth = auth
         self.jobs = jobs
@@ -99,7 +106,7 @@ class XNATClient:
                     f"{self.server}/data/JSESSION", **self._opt
                 ) as r:
                     await r.read()
-            except Exception:       # logout is best effort
+            except Exception:  # logout is best effort
                 pass
         await self.session.close()
         self.session = None
@@ -120,15 +127,20 @@ class XNATClient:
                     async with self.session.get(
                         url, params={"format": "json"}, **self._opt
                     ) as r:
-                        if r.status in (401, 403) and self.auth and \
-                                not authenticated:
+                        if (
+                            r.status in (401, 403)
+                            and self.auth
+                            and not authenticated
+                        ):
                             authenticated = True
                             await r.read()
                             await self.auth(self.session)
                             continue
-                        if r.status in RETRY_STATUSES and \
-                                attempt + 1 < self.max_attempts:
-                            await asyncio.sleep(2 ** attempt)
+                        if (
+                            r.status in RETRY_STATUSES
+                            and attempt + 1 < self.max_attempts
+                        ):
+                            await asyncio.sleep(2**attempt)
                             attempt += 1
                             continue
                         if r.status in (401, 403):
@@ -140,7 +152,7 @@ class XNATClient:
                 except (aiohttp.ClientConnectionError, asyncio.TimeoutError):
                     if attempt + 1 >= self.max_attempts:
                         raise
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
                 attempt += 1
         raise RuntimeError(f"Could not get {url}")
 
@@ -164,8 +176,9 @@ class XNATClient:
         """List the subjects of a project."""
         return await self.results(f"{self._base(project)}/subjects")
 
-    async def experiments(self, project: str,
-                          subject: str | None = None) -> list[dict]:
+    async def experiments(
+        self, project: str, subject: str | None = None
+    ) -> list[dict]:
         """List the experiments of a project (or of a subject)."""
         return await self.results(
             f"{self._base(project, subject)}/experiments"
@@ -183,8 +196,9 @@ class XNATClient:
             f"{self._base(project, subject, experiment)}/assessors"
         )
 
-    def archive_url(self, project, subject, experiment, id,
-                    type: str = "scan") -> str:
+    def archive_url(
+        self, project, subject, experiment, id, type: str = "scan"
+    ) -> str:
         """URL of the tar.gz archive of a scan or assessor."""
         base = self._base(project, subject, experiment)
         return f"{self.server}/data/{base}/{type}s/{id}/files?format=tar.gz"
@@ -229,8 +243,13 @@ class XNAT(Source):
     password: str | None = None
     list_jobs: int = 8
 
-    def __init__(self, project: str | None = None, *,
-                 server: str | None = None, **kwargs):
+    def __init__(
+        self,
+        project: str | None = None,
+        *,
+        server: str | None = None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         if project is not None:
             self.project = project
@@ -250,15 +269,20 @@ class XNAT(Source):
             return None
         auth = self.__dict__.get("_auth")
         if auth is None or (self.user and auth.user != self.user):
-            auth = XnatAuth(self.server, self.user, self.password,
-                            insecure=self.insecure)
+            auth = XnatAuth(
+                self.server, self.user, self.password, insecure=self.insecure
+            )
             self._auth = auth
         return auth
 
     def client(self) -> XNATClient:
         """Return a client of the server (with the login hook)."""
-        return XNATClient(self.server, self.auth(), jobs=self.list_jobs,
-                          insecure=self.insecure)
+        return XNATClient(
+            self.server,
+            self.auth(),
+            jobs=self.list_jobs,
+            insecure=self.insecure,
+        )
 
     def local_path(self, entry: RemoteEntry) -> str | None:
         """Path of an entry: `<experiment>/<id>.tar.gz`."""
@@ -268,33 +292,43 @@ class XNAT(Source):
     #   Hooks
     # ------------------------------------------------------------------
 
-    def keep_experiment(self, subject: dict, experiment: dict,
-                        wants) -> bool:
+    def keep_experiment(self, subject: dict, experiment: dict, wants) -> bool:
         """Whether to list an experiment (hook; default: True)."""
         return True
 
-    def keep_scan(self, subject: dict, experiment: dict, scan: dict,
-                  wants) -> bool:
+    def keep_scan(
+        self, subject: dict, experiment: dict, scan: dict, wants
+    ) -> bool:
         """Whether to fetch a scan (hook; default: True)."""
         return True
 
-    def keep_assessor(self, subject: dict, experiment: dict,
-                      assessor: dict, wants) -> bool:
+    def keep_assessor(
+        self, subject: dict, experiment: dict, assessor: dict, wants
+    ) -> bool:
         """Whether to fetch an assessor (hook; default: False)."""
         return False
 
     def subject_ids(self, subjects: list[dict], selection) -> list[dict]:
         """Subjects to list (pruned with the label mapping)."""
-        return [s for s in subjects
-                if self.keeps_subject(selection, s.get("label", ""))]
+        return [
+            s
+            for s in subjects
+            if self.keeps_subject(selection, s.get("label", ""))
+        ]
 
     def extra(self, client: XNATClient, selection, wants) -> list:
         """Entries outside the subject tree (coroutine allowed)."""
         return []
 
     # ------------------------------------------------------------------
-    def entry(self, client: XNATClient, subject: dict, experiment: dict,
-              record: dict, type: str = "scan") -> RemoteEntry:
+    def entry(
+        self,
+        client: XNATClient,
+        subject: dict,
+        experiment: dict,
+        record: dict,
+        type: str = "scan",
+    ) -> RemoteEntry:
         """Build the entry of a scan or assessor record.
 
         Parameters
@@ -311,18 +345,25 @@ class XNAT(Source):
         RemoteEntry
         """
         sub, exp = subject["label"], experiment["label"]
-        id = record["ID"] if type == "scan" else record.get(
-            "label", record["ID"])
+        id = (
+            record["ID"]
+            if type == "scan"
+            else record.get("label", record["ID"])
+        )
         return RemoteEntry(
             path=f"{exp}/{id}.tar.gz",
             url=client.archive_url(self.project, sub, exp, id, type),
-            meta={"project": self.project, "subject": sub,
-                  "experiment": exp, "id": id, "type": type,
-                  "record": record},
+            meta={
+                "project": self.project,
+                "subject": sub,
+                "experiment": exp,
+                "id": id,
+                "type": type,
+                "record": record,
+            },
         )
 
-    async def list_async(self, selection=None, keys=None
-                         ) -> list[RemoteEntry]:
+    async def list_async(self, selection=None, keys=None) -> list[RemoteEntry]:
         """List scans and assessors (async version of `list`).
 
         Parameters
@@ -350,15 +391,18 @@ class XNAT(Source):
             async def subject_entries(subject):
                 entries = []
                 experiments = await client.experiments(
-                    self.project, subject["label"])
+                    self.project, subject["label"]
+                )
                 for exp in experiments:
                     if not self.keep_experiment(subject, exp, wants):
                         continue
                     scans, assessors = await asyncio.gather(
-                        client.scans(self.project, subject["label"],
-                                     exp["label"]),
-                        client.assessors(self.project, subject["label"],
-                                         exp["label"]),
+                        client.scans(
+                            self.project, subject["label"], exp["label"]
+                        ),
+                        client.assessors(
+                            self.project, subject["label"], exp["label"]
+                        ),
                     )
                     entries += [
                         self.entry(client, subject, exp, s, "scan")
@@ -405,8 +449,9 @@ class XNAT(Source):
             ) from e
 
 
-def filter_list(full_list: Iterable[str],
-                patterns: str | Iterable[str] | None) -> list[str]:
+def filter_list(
+    full_list: Iterable[str], patterns: str | Iterable[str] | None
+) -> list[str]:
     """Elements of a list that match glob patterns (all if None)."""
     full_list = list(full_list)
     if not patterns:

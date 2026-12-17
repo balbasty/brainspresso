@@ -1,4 +1,5 @@
 """Tests of `scripts/migrate_layout.py` (old `rawdata/` layout)."""
+
 import importlib.util
 import json
 from pathlib import Path
@@ -18,13 +19,15 @@ DESC = {"Name": "X", "BIDSVersion": "1.8.0", "License": "CC0"}
 
 def write(path: Path, content="x"):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content if isinstance(content, str)
-                    else json.dumps(content))
+    path.write_text(
+        content if isinstance(content, str) else json.dumps(content)
+    )
 
 
 def files(root: Path) -> set[str]:
-    return {p.relative_to(root).as_posix()
-            for p in root.rglob("*") if p.is_file()}
+    return {
+        p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
+    }
 
 
 def snapshot(root: Path) -> dict:
@@ -56,12 +59,16 @@ def oasis2(ds):
 def oasis3(ds, same=True):
     common(ds)
     write(ds / "sessions.json", "{}")
-    write(ds / "rawdata" / "dataset_description.json",
-          DESC if same else {"Name": "other"})
+    write(
+        ds / "rawdata" / "dataset_description.json",
+        DESC if same else {"Name": "other"},
+    )
     write(ds / "rawdata" / "phenotype" / "x.tsv")
     drv = ds / "derivatives" / "freesurfer"
-    write(drv / "dataset_description.json",
-          {"Name": "fs", "SourceDatasets": [{"URL": "../../rawdata/"}]})
+    write(
+        drv / "dataset_description.json",
+        {"Name": "fs", "SourceDatasets": [{"URL": "../../rawdata/"}]},
+    )
     write(drv / "sourcedata" / "fs.tar.gz")
     write(drv / "sub-01" / "stats.txt")
 
@@ -73,14 +80,20 @@ def abide(ds):
 
 
 SHAPES = {"ixi": ixi, "oasis2": oasis2, "oasis3": oasis3, "abide": abide}
-ROOT_RAW = {"dataset_description.json", "README", "participants.tsv",
-            "participants.json", "sessions.json"}
+ROOT_RAW = {
+    "dataset_description.json",
+    "README",
+    "participants.tsv",
+    "participants.json",
+    "sessions.json",
+}
 
 
 def old_raw(ds: Path) -> set[str]:
-    out = {f[len("rawdata/"):] for f in files(ds) if f.startswith("rawdata/")}
-    return out | {f for f in files(ds) if f in ROOT_RAW
-                  or f.startswith("phenotype/")}
+    out = {f[len("rawdata/") :] for f in files(ds) if f.startswith("rawdata/")}
+    return out | {
+        f for f in files(ds) if f in ROOT_RAW or f.startswith("phenotype/")
+    }
 
 
 @pytest.mark.parametrize("kind", ["study", "flat"])
@@ -91,16 +104,18 @@ def test_migrate(tmp_path, shape, kind):
     raw_before = old_raw(ds)
     before = snapshot(ds)
     assert mig.main([str(ds), "--layout", kind]) == 0
-    assert snapshot(ds) == before              # dry run moves nothing
+    assert snapshot(ds) == before  # dry run moves nothing
 
     assert mig.main([str(ds), "--layout", kind, "--apply"]) == 0
     layout = Layout.detect(ds)
     assert layout.kind == kind
     assert read_manifest(ds / ".brainspresso")["layout"] == kind
     assert not (ds / "rawdata").exists()
-    raw_after = {f for f in files(layout.raw)
-                 if not f.startswith((".brainspresso/", "sourcedata/",
-                                      "derivatives/"))}
+    raw_after = {
+        f
+        for f in files(layout.raw)
+        if not f.startswith((".brainspresso/", "sourcedata/", "derivatives/"))
+    }
     if kind == "study":
         assert raw_after == raw_before
         top = json.loads((ds / "dataset_description.json").read_text())
@@ -110,7 +125,8 @@ def test_migrate(tmp_path, shape, kind):
     assert (ds / "sourcedata" / "archive.tar").read_text() == "big"
     for f, data in before.items():
         if f.startswith("derivatives/") and not f.endswith(
-                "dataset_description.json"):
+            "dataset_description.json"
+        ):
             assert (ds / f).read_bytes() == data
     for drv in layout.list_derivatives():
         desc = json.loads(drv.description.read_text())
@@ -194,8 +210,9 @@ def test_stdlib_backend_matches(tmp_path, monkeypatch, kind):
     mig.migrate(tmp_path / "std", kind, apply=True)
     for f in files(tmp_path / "lib"):
         if f.endswith("dataset_description.json"):
-            assert json.loads((tmp_path / "lib" / f).read_text()) == \
-                json.loads((tmp_path / "std" / f).read_text()), f
+            assert json.loads(
+                (tmp_path / "lib" / f).read_text()
+            ) == json.loads((tmp_path / "std" / f).read_text()), f
     assert Layout.detect(tmp_path / "std").kind == kind
     man = read_manifest(tmp_path / "std" / ".brainspresso")
     assert man["schema"] == 1 and man["runs"][-1]["stage"] == "migrate"
@@ -205,8 +222,10 @@ def test_recursive(tmp_path):
     ixi(tmp_path / "IXI")
     abide(tmp_path / "ABIDE")
     write(tmp_path / "other" / "README")
-    assert mig.main([str(tmp_path), "--layout", "flat", "--recursive",
-                     "--apply"]) == 0
+    assert (
+        mig.main([str(tmp_path), "--layout", "flat", "--recursive", "--apply"])
+        == 0
+    )
     assert Layout.detect(tmp_path / "IXI").kind == "flat"
     assert Layout.detect(tmp_path / "ABIDE").kind == "flat"
 
@@ -220,15 +239,23 @@ def test_old_manifest_files_rewritten(tmp_path, monkeypatch, backend, kind):
     monkeypatch.setattr(mig, "BACKEND", backend)
     ds = tmp_path / "DS"
     ixi(ds)
-    write(ds / ".brainspresso" / "manifest.json", {"files": {
-        "rawdata/sub-01/anat/sub-01_T1w.nii.gz": {"size": 1},
-        "README": {"size": 2}}})
+    write(
+        ds / ".brainspresso" / "manifest.json",
+        {
+            "files": {
+                "rawdata/sub-01/anat/sub-01_T1w.nii.gz": {"size": 1},
+                "README": {"size": 2},
+            }
+        },
+    )
     assert mig.main([str(ds), "--layout", kind, "--apply"]) == 0
     man = read_manifest(ds / ".brainspresso")
     pre = "rawbids/" if kind == "study" else ""
     assert man["schema"] == 1
-    assert set(man["files"]) == {pre + "sub-01/anat/sub-01_T1w.nii.gz",
-                                 pre + "README"}
+    assert set(man["files"]) == {
+        pre + "sub-01/anat/sub-01_T1w.nii.gz",
+        pre + "README",
+    }
     for key in man["files"]:
         assert (ds / key).is_file()
 
@@ -251,27 +278,52 @@ def test_partial_failure_rolls_back(tmp_path, monkeypatch, kind, fail_at):
         return orig(self, target)
 
     monkeypatch.setattr(Path, "replace", flaky)
-    assert mig.main([str(ds), str(tmp_path / "A"), "--layout", kind,
-                     "--apply"]) == 1
+    assert (
+        mig.main([str(ds), str(tmp_path / "A"), "--layout", kind, "--apply"])
+        == 1
+    )
     assert snapshot(ds) == before
     assert {p for p in ds.rglob("*") if p.is_dir()} == dirs
-    assert Layout.detect(tmp_path / "A").kind == kind   # next dataset ran
+    assert Layout.detect(tmp_path / "A").kind == kind  # next dataset ran
 
 
 SOURCES = [
-    ([{"URL": "../../"}],
-     {"study": [{"URL": "../../rawbids/"}], "flat": [{"URL": "../../"}]}),
-    ([{"URL": "x"}, {"URL": "../../rawbids/"}],
-     {"study": [{"URL": "../../rawbids/"}, {"URL": "x"}],
-      "flat": [{"URL": "../../"}, {"URL": "x"}, {"URL": "../../rawbids/"}]}),
-    ([{"URL": "../../rawbids"}],
-     {"study": [{"URL": "../../rawbids/"}],
-      "flat": [{"URL": "../../"}, {"URL": "../../rawbids"}]}),
-    ([{"URL": "../../rawdata"}, {"URL": "./../../rawdata/phenotype/"},
-      {"URL": "../../"}],
-     {"study": [{"URL": "../../rawbids/"},
-                {"URL": "../../rawbids/phenotype"}],
-      "flat": [{"URL": "../../"}, {"URL": "../../phenotype"}]}),
+    (
+        [{"URL": "../../"}],
+        {"study": [{"URL": "../../rawbids/"}], "flat": [{"URL": "../../"}]},
+    ),
+    (
+        [{"URL": "x"}, {"URL": "../../rawbids/"}],
+        {
+            "study": [{"URL": "../../rawbids/"}, {"URL": "x"}],
+            "flat": [
+                {"URL": "../../"},
+                {"URL": "x"},
+                {"URL": "../../rawbids/"},
+            ],
+        },
+    ),
+    (
+        [{"URL": "../../rawbids"}],
+        {
+            "study": [{"URL": "../../rawbids/"}],
+            "flat": [{"URL": "../../"}, {"URL": "../../rawbids"}],
+        },
+    ),
+    (
+        [
+            {"URL": "../../rawdata"},
+            {"URL": "./../../rawdata/phenotype/"},
+            {"URL": "../../"},
+        ],
+        {
+            "study": [
+                {"URL": "../../rawbids/"},
+                {"URL": "../../rawbids/phenotype"},
+            ],
+            "flat": [{"URL": "../../"}, {"URL": "../../phenotype"}],
+        },
+    ),
 ]
 
 
@@ -305,18 +357,34 @@ def test_refuse_corrupt_manifest(tmp_path, monkeypatch, backend):
 
 
 def test_recursive_bad_path(tmp_path, capsys):
-    assert mig.main([str(tmp_path / "missing"), "--layout", "flat",
-                     "--recursive"]) == 1
+    assert (
+        mig.main(
+            [str(tmp_path / "missing"), "--layout", "flat", "--recursive"]
+        )
+        == 1
+    )
     write(tmp_path / "file")
-    assert mig.main([str(tmp_path / "file"), "--layout", "flat",
-                     "--recursive"]) == 1
+    assert (
+        mig.main([str(tmp_path / "file"), "--layout", "flat", "--recursive"])
+        == 1
+    )
     assert "is not a directory" in capsys.readouterr().err
 
 
 def test_recursive_path_is_dataset(tmp_path):
     ixi(tmp_path / "IXI")
-    assert mig.main([str(tmp_path / "IXI"), "--layout", "flat",
-                     "--recursive", "--apply"]) == 0
+    assert (
+        mig.main(
+            [
+                str(tmp_path / "IXI"),
+                "--layout",
+                "flat",
+                "--recursive",
+                "--apply",
+            ]
+        )
+        == 0
+    )
     assert Layout.detect(tmp_path / "IXI").kind == "flat"
 
 

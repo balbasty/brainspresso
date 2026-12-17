@@ -6,6 +6,7 @@ Interfaces only (see `brainspresso.grind`). As `roast.RoastContext` and
 the engine whose producer is `Stage.run`, so reporting, task states,
 file locks and the submit seam are shared with roast.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -156,8 +157,9 @@ class GrindPolicy(Policy):
     its scratch folder) are rejected.
     """
 
-    def accept(self, action: Action, ctx: GrindContext, *,
-               staging: bool = False) -> bool:
+    def accept(
+        self, action: Action, ctx: GrindContext, *, staging: bool = False
+    ) -> bool:
         """
         Decide whether an action of a task runs.
 

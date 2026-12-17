@@ -15,6 +15,7 @@ The default is s3, then nitrc, for raw data and phenotypes; derivatives
 are only on xnat (`--source xnat`). s3 and nitrc are roasted by
 `roaster.roast_nitrc`, xnat by `roaster.roast_xnat`.
 """
+
 from __future__ import annotations
 
 from logging import getLogger
@@ -61,7 +62,7 @@ def _pheno_site(name: str) -> str:
     `phenotypic_MAX_MUN.csv` -> `MAXMUN`, `phenotypic_UCLA_1.csv` ->
     `UCLA`.
     """
-    stem = name[len("phenotypic_"):].rsplit(".", 1)[0]
+    stem = name[len("phenotypic_") :].rsplit(".", 1)[0]
     stem = stem.upper().replace("MAX_MUN", "MAXMUN")
     return stem.split("_")[0]
 
@@ -118,21 +119,30 @@ class S3(SitesOption, FCP):
         wants = as_wants(keys)
         out = []
         if wants("meta"):
-            out += [e for e in self.entries("PhenotypicData/")
-                    if self.keep_pheno(e)]
+            out += [
+                e
+                for e in self.entries("PhenotypicData/")
+                if self.keep_pheno(e)
+            ]
         if wants("raw"):
-            out += [e for e in self.entries("RawData/")
-                    if self.keep_raw(e, selection, wants)]
+            out += [
+                e
+                for e in self.entries("RawData/")
+                if self.keep_raw(e, selection, wants)
+            ]
         if wants("fs") or wants("fs-all"):
-            out += [e for e in self.entries(FS_PCP)
-                    if self.keep_fs(e, selection)]
+            out += [
+                e for e in self.entries(FS_PCP) if self.keep_fs(e, selection)
+            ]
         if wants("qa-man"):
-            out += [e for e in self.entries(QA_MANUAL)
-                    if e.path == QA_MANUAL]
+            out += [e for e in self.entries(QA_MANUAL) if e.path == QA_MANUAL]
         if wants("qa-pcp"):
             sites = self.subject_sites() if self.site else {}
-            out += [e for e in self.entries(QA_PCP)
-                    if self.keep_qap(e, selection, sites)]
+            out += [
+                e
+                for e in self.entries(QA_PCP)
+                if self.keep_qap(e, selection, sites)
+            ]
         return out
 
     def subject_sites(self) -> dict[str, str]:
@@ -149,7 +159,7 @@ class S3(SitesOption, FCP):
         # Outputs/qap/<run>/<id>/session_<n>/<scan>/<output>/<file>
         parts = entry.relpath.parts[2:]
         if len(parts) < 3 or not parts[1].isdigit():
-            return False                # (crash files, configurations)
+            return False  # (crash files, configurations)
         if sites and not self.keeps_site(sites.get(parts[1], "")):
             return False
         return self.keeps_subject(selection, parts[1])
@@ -183,7 +193,7 @@ class S3(SitesOption, FCP):
             return False
         key = RAW_FILES[fname]
         if key == "T1w" and scan == "anat_2" and _site(site) in HIRES_SITES:
-            key = "T2w"                 # `acq-hires_T2w` (roast)
+            key = "T2w"  # `acq-hires_T2w` (roast)
         if not wants(key):
             return False
         if not self.keeps_site(_site(site)):
@@ -205,27 +215,27 @@ class S3(SitesOption, FCP):
 #   NITRC tarballs
 # ----------------------------------------------------------------------
 
-URLBASE = 'https://fcp_private.projects.nitrc.org/downloads'
-URLBASE += '/abide_mrdata_r01_release'
-IMGBASE = f'{URLBASE}/ImagingData'
-PHNBASE = f'{URLBASE}/PhenotypicData'
-SAMPS = {'Leuven': ['_1', '_2'], 'UCLA': ['_1', '_2'], 'UM': ['_1', '_2']}
+URLBASE = "https://fcp_private.projects.nitrc.org/downloads"
+URLBASE += "/abide_mrdata_r01_release"
+IMGBASE = f"{URLBASE}/ImagingData"
+PHNBASE = f"{URLBASE}/PhenotypicData"
+SAMPS = {"Leuven": ["_1", "_2"], "UCLA": ["_1", "_2"], "UM": ["_1", "_2"]}
 PARTS = {
-    'CMU': ['_a', '_b'],
-    'MaxMun': ['_a', '_b', '_c', '_d'],
-    'NYU': ['_a', '_b', '_c', '_d', '_e'],
+    "CMU": ["_a", "_b"],
+    "MaxMun": ["_a", "_b", "_c", "_d"],
+    "NYU": ["_a", "_b", "_c", "_d", "_e"],
 }
 URLS = {
     SITE: {
-        'raw': [
-            f'{IMGBASE}/{SITE}{SAMP}{SUFFIX}.tgz'
-            for SUFFIX in PARTS.get(SITE, [''])
-            for SAMP in SAMPS.get(SITE, [''])
+        "raw": [
+            f"{IMGBASE}/{SITE}{SAMP}{SUFFIX}.tgz"
+            for SUFFIX in PARTS.get(SITE, [""])
+            for SAMP in SAMPS.get(SITE, [""])
         ],
-        'meta': [
-            f'{PHNBASE}/phenotypic_{FIXED_SITE}{SAMP}.csv'
-            for FIXED_SITE in [{'MaxMun': 'Max_Mun'}.get(SITE, SITE).upper()]
-            for SAMP in SAMPS.get(SITE, [''])
+        "meta": [
+            f"{PHNBASE}/phenotypic_{FIXED_SITE}{SAMP}.csv"
+            for FIXED_SITE in [{"MaxMun": "Max_Mun"}.get(SITE, SITE).upper()]
+            for SAMP in SAMPS.get(SITE, [""])
         ],
     }
     for SITE in SITES
@@ -237,8 +247,11 @@ class NITRCTarballs(SitesOption, NITRC):
 
     provides = frozenset({"raw", "meta"})
     urls = {
-        key: [NITRC.entry(url, site=site)
-              for site, per_key in URLS.items() for url in per_key[key]]
+        key: [
+            NITRC.entry(url, site=site)
+            for site, per_key in URLS.items()
+            for url in per_key[key]
+        ]
         for key in ("raw", "meta")
     }
 
@@ -252,18 +265,38 @@ class NITRCTarballs(SitesOption, NITRC):
 # ----------------------------------------------------------------------
 
 XNAT_SITES = [
-    'Caltech', 'CMU', 'KKI', 'Leuven-1', 'Leuven-2', 'MaxMun', 'NYU',
-    'OHSU', 'Olin', 'Pitt', 'SBL', 'SDSU', 'Stanford', 'Trinity', 'UCLA1',
-    'UCLA2', 'UM1', 'UM2', 'USM', 'Yale',
+    "Caltech",
+    "CMU",
+    "KKI",
+    "Leuven-1",
+    "Leuven-2",
+    "MaxMun",
+    "NYU",
+    "OHSU",
+    "Olin",
+    "Pitt",
+    "SBL",
+    "SDSU",
+    "Stanford",
+    "Trinity",
+    "UCLA1",
+    "UCLA2",
+    "UM1",
+    "UM2",
+    "USM",
+    "Yale",
 ]
-URL_META = f'{PHNBASE}/Phenotypic_V1_0b.csv'
-URL_PARAM = 'https://fcon_1000.projects.nitrc.org/indi/abide/scan_params'
+URL_META = f"{PHNBASE}/Phenotypic_V1_0b.csv"
+URL_PARAM = "https://fcon_1000.projects.nitrc.org/indi/abide/scan_params"
 
 # assessor label suffix -> key
-ASSESSOR_KEYS = {'man_qa': 'qa-man', 'pcp_qa': 'qa-pcp',
-                 'min_proc': 'proc-min'}
+ASSESSOR_KEYS = {
+    "man_qa": "qa-man",
+    "pcp_qa": "qa-pcp",
+    "min_proc": "proc-min",
+}
 #: Keys of the assessors that NITRC-IR lists but does not serve
-UNSERVED = frozenset({'qa-man', 'qa-pcp'})
+UNSERVED = frozenset({"qa-man", "qa-pcp"})
 
 
 def scan_key(scan: dict) -> str:
@@ -320,8 +353,9 @@ def assessor_keys(assessor: dict) -> tuple[str, ...]:
 def is_freesurfer_assessor(assessor: dict) -> bool:
     """Whether an XNAT assessor record holds FreeSurfer outputs."""
     kind = str(assessor.get("xsiType", assessor.get("type", "")))
-    return is_freesurfer(str(assessor.get("label", ""))) \
-        or kind.lower().startswith("fs:")
+    return is_freesurfer(
+        str(assessor.get("label", ""))
+    ) or kind.lower().startswith("fs:")
 
 
 class XNATImages(XNAT):
@@ -329,7 +363,7 @@ class XNATImages(XNAT):
 
     project = "ABIDE"
     provides = frozenset({"raw", "derivatives"})
-    _unserved = False           # (warned once)
+    _unserved = False  # (warned once)
 
     # subject (and experiment) labels end with `_<id>`
     labels = numeric_labels(5)
@@ -358,9 +392,11 @@ class XNATImages(XNAT):
         if set(keys) & UNSERVED:
             if any(wants(key) for key in keys) and not self._unserved:
                 self._unserved = True
-                lg.warning("NITRC-IR does not serve the QA assessors of "
-                           "ABIDE-I (qa-man, qa-pcp) any more: they are on "
-                           "the bucket (--source s3)")
+                lg.warning(
+                    "NITRC-IR does not serve the QA assessors of "
+                    "ABIDE-I (qa-man, qa-pcp) any more: they are on "
+                    "the bucket (--source s3)"
+                )
             return False
         return any(wants(key) for key in keys)
 
@@ -374,8 +410,11 @@ class XNATImages(XNAT):
         """
         name = str(entry.meta["id"])
         record = entry.meta.get("record") or {}
-        if entry.meta.get("type") == "assessor" and \
-                is_freesurfer_assessor(record) and not is_freesurfer(name):
+        if (
+            entry.meta.get("type") == "assessor"
+            and is_freesurfer_assessor(record)
+            and not is_freesurfer(name)
+        ):
             name += "-freesurfer"
         return f"{entry.meta['subject']}/{name}.tar.gz"
 
@@ -384,23 +423,30 @@ class XNATMeta(NITRC):
     """ABIDE-I phenotypes (NITRC login) and scan parameters (public)."""
 
     provides = frozenset({"meta"})
-    urls = {"meta": [NITRC.entry(URL_META)] + [
-        NITRC.entry(f'{URL_PARAM}/{site}/{mod}.pdf', f'{site}/{mod}.pdf')
-        for site in XNAT_SITES for mod in ("anat", "rest")
-    ]}
+    urls = {
+        "meta": [NITRC.entry(URL_META)]
+        + [
+            NITRC.entry(f"{URL_PARAM}/{site}/{mod}.pdf", f"{site}/{mod}.pdf")
+            for site in XNAT_SITES
+            for mod in ("anat", "rest")
+        ]
+    }
 
 
 def xnat_source() -> CompositeSource:
     """Return the xnat source: images (NITRC-IR) and phenotypes (NITRC)."""
-    return CompositeSource(XNATImages(), XNATMeta(), name="xnat",
-                           roaster=roast_xnat)
+    return CompositeSource(
+        XNATImages(), XNATMeta(), name="xnat", roaster=roast_xnat
+    )
 
 
 def sources() -> dict:
     """Return the sources of ABIDE-I (with their roasters)."""
-    return {"s3": S3(roaster=roast_nitrc),
-            "nitrc": NITRCTarballs(roaster=roast_nitrc),
-            "xnat": xnat_source()}
+    return {
+        "s3": S3(roaster=roast_nitrc),
+        "nitrc": NITRCTarballs(roaster=roast_nitrc),
+        "xnat": xnat_source(),
+    }
 
 
 DEFAULTS = {"raw": ["s3", "nitrc"], "meta": ["s3", "nitrc"]}

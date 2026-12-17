@@ -71,6 +71,7 @@ although PyYAML writes it unquoted (`YAML_PITFALLS`). So:
   (`check_strings`) and names the field to quote otherwise: it never
   converts a number or a boolean back into a label.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -78,10 +79,23 @@ from pathlib import Path
 from typing import Any, Literal, Mapping, Sequence
 
 __all__ = [
-    "PLANS_DIR", "PLAN_SCHEMA", "YAML_PITFALLS", "Plan", "PlanDataset",
-    "PlanError", "PlanTask", "Resources", "TaskScope", "check_strings",
-    "plan_dumper", "plan_path", "read_images", "read_plan",
-    "resolve_roots", "write_images", "write_plan",
+    "PLANS_DIR",
+    "PLAN_SCHEMA",
+    "YAML_PITFALLS",
+    "Plan",
+    "PlanDataset",
+    "PlanError",
+    "PlanTask",
+    "Resources",
+    "TaskScope",
+    "check_strings",
+    "plan_dumper",
+    "plan_path",
+    "read_images",
+    "read_plan",
+    "resolve_roots",
+    "write_images",
+    "write_plan",
 ]
 
 #: Folder of the plans, in the state folder
@@ -91,9 +105,28 @@ PLAN_SCHEMA = 1
 #: Strings that YAML readers take for something else when unquoted
 #: (number, boolean, null, date): why the plan writer quotes every
 #: string, and what the contract tests round-trip
-YAML_PITFALLS = ("01", "1", "1.0", "1e3", "0x1F", "0o17", "no", "on",
-                 "yes", "off", "y", "n", "true", "False", "null", "~",
-                 "", "2026-11-27", ".inf", ".nan")
+YAML_PITFALLS = (
+    "01",
+    "1",
+    "1.0",
+    "1e3",
+    "0x1F",
+    "0o17",
+    "no",
+    "on",
+    "yes",
+    "off",
+    "y",
+    "n",
+    "true",
+    "False",
+    "null",
+    "~",
+    "",
+    "2026-11-27",
+    ".inf",
+    ".nan",
+)
 
 
 class PlanError(ValueError):
@@ -132,8 +165,9 @@ class Resources:
     walltime_min: int | None = None
     scratch_gb: float | None = None
 
-    def merged(self, other: "Resources | Mapping[str, Any] | None"
-               ) -> "Resources":
+    def merged(
+        self, other: "Resources | Mapping[str, Any] | None"
+    ) -> "Resources":
         """
         Override with the fields that another set of resources gives.
 
@@ -319,7 +353,8 @@ class Plan:
     variants: Mapping[str, str | None] = field(default_factory=dict)
     if_stale: str = "error"
     images: Mapping[str, Mapping[str, str | None]] = field(
-        default_factory=dict)
+        default_factory=dict
+    )
     options: Mapping[str, Any] = field(default_factory=dict)
     command: tuple[str, ...] = ()
     created: str = ""
@@ -369,8 +404,7 @@ class Plan:
         raise NotImplementedError
 
 
-def resolve_roots(plan: Plan,
-                  paths: Sequence[tuple[str, str]] = ()) -> dict:
+def resolve_roots(plan: Plan, paths: Sequence[tuple[str, str]] = ()) -> dict:
     """
     Return the roots of a plan on this machine, checked.
 

@@ -1,4 +1,5 @@
 """`bx adhd200`: ADHD-200."""
+
 from pathlib import Path
 from typing import Annotated
 
@@ -33,13 +34,17 @@ class BidsCopyOptions(OptionGroup):
 
     deprecated = {"bidsify": ("bids", "--bids/--no-bids")}
 
-    bids: Annotated[bool, Parameter(
-        help="Place the files of the BIDS-like copy of the bucket in the "
-        "raw BIDS dataset (else in `sourcedata/`)"
-    )] = True
-    bidsify: Annotated[bool | None, Parameter(
-        show=False, help="Deprecated: use `--bids/--no-bids`"
-    )] = None
+    bids: Annotated[
+        bool,
+        Parameter(
+            help="Place the files of the BIDS-like copy of the bucket in the "
+            "raw BIDS dataset (else in `sourcedata/`)"
+        ),
+    ] = True
+    bidsify: Annotated[
+        bool | None,
+        Parameter(show=False, help="Deprecated: use `--bids/--no-bids`"),
+    ] = None
 
     def source_options(self, dataset):
         """`bidsify` (the option of the S3 source)."""

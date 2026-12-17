@@ -37,6 +37,7 @@ snapshot and places the selected files with hybrid placement
 images directly in the BIDS dataset, metadata in
 `sourcedata/openneuro/` then roasted, trimmed tables, manifest).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -74,8 +75,12 @@ ANNEX_KEY = re.compile(
     r"^(?P<backend>SHA256E?|SHA512E?|SHA1E?|MD5E?)"
     r"-s(?P<size>\d+)(?:-[^-]+)*--(?P<hash>[0-9a-fA-F]+)"
 )
-_ANNEX_ALGO = {"SHA256": "sha256", "SHA512": "sha512",
-               "SHA1": "sha1", "MD5": "md5"}
+_ANNEX_ALGO = {
+    "SHA256": "sha256",
+    "SHA512": "sha512",
+    "SHA1": "sha1",
+    "MD5": "md5",
+}
 _VERSION = re.compile(r"^\s*(\d+\.\d+\.\d+)\b")
 #: Attempts of each request to the API, and the first wait between two
 #: (doubled each time)
@@ -105,7 +110,7 @@ class Snapshot:
 
     dataset: str
     tag: str | None
-    source: str                             # "graphql" | "s3"
+    source: str  # "graphql" | "s3"
     files: list[RemoteEntry]
 
     @property
@@ -135,6 +140,7 @@ def digests_from_annex_key(key: str | None) -> dict[str, str]:
 # ----------------------------------------------------------------------
 #   GraphQL
 # ----------------------------------------------------------------------
+
 
 class OpenNeuroAPI:
     """
@@ -186,19 +192,21 @@ class OpenNeuroAPI:
                         if r.status >= 500 and (
                             attempt + 1 < self.max_attempts
                         ):
-                            await asyncio.sleep(BACKOFF * 2 ** attempt)
+                            await asyncio.sleep(BACKOFF * 2**attempt)
                             continue
                         r.raise_for_status()
                         body = await r.json(content_type=None)
                     break
-                except (aiohttp.ClientConnectionError,
-                        asyncio.TimeoutError) as e:
+                except (
+                    aiohttp.ClientConnectionError,
+                    asyncio.TimeoutError,
+                ) as e:
                     if attempt + 1 >= self.max_attempts:
                         raise APIUnavailable(
                             f"Cannot reach {self.url}: "
                             f"[{type(e).__name__}] {e}"
                         ) from e
-                    await asyncio.sleep(BACKOFF * 2 ** attempt)
+                    await asyncio.sleep(BACKOFF * 2**attempt)
         except aiohttp.ClientResponseError as e:
             raise APIUnavailable(f"{self.url}: {e.status} {e.message}")
         finally:
@@ -216,7 +224,7 @@ class OpenNeuroAPI:
         check_dataset_id(dataset)
         data = await self.query(
             f'query {{ dataset(id: "{dataset}") {{ '
-            f'latestSnapshot {{ tag }} snapshots {{ tag created }} }} }}'
+            f"latestSnapshot {{ tag }} snapshots {{ tag created }} }} }}"
         )
         if not data.get("dataset"):
             raise OpenNeuroError(f"Dataset {dataset} not found")
@@ -247,15 +255,13 @@ def _call(url: str, what: str, fn: Callable, *args, **kwargs):
         except FileNotFoundError as e:
             raise OpenNeuroError(f"{what}: not found ({e})") from e
         except aiohttp.ClientResponseError as e:
-            if e.status < 500 and e.status != 429:   # (429: rate limit)
-                raise APIUnavailable(f"{url}: {e.status} {e.message}") \
-                    from e
+            if e.status < 500 and e.status != 429:  # (429: rate limit)
+                raise APIUnavailable(f"{url}: {e.status} {e.message}") from e
             error = e
-        except (aiohttp.ClientError, asyncio.TimeoutError, TimeoutError) \
-                as e:
+        except (aiohttp.ClientError, asyncio.TimeoutError, TimeoutError) as e:
             error = e
         if attempt + 1 < MAX_ATTEMPTS:
-            time.sleep(BACKOFF * 2 ** attempt)
+            time.sleep(BACKOFF * 2**attempt)
     raise APIUnavailable(
         f"Cannot reach {url}: [{type(error).__name__}] {error}"
     ) from error
@@ -269,7 +275,8 @@ def _prunes(selection: Selection | None, where: Iterable[str]) -> bool:
     a subject folder out (its sessions are below it).
     """
     return selection is not None and bool(
-        selection.sub or selection.exclude_sub or list(where or ()))
+        selection.sub or selection.exclude_sub or list(where or ())
+    )
 
 
 def _per_folder(kept: int, subjects: int) -> bool:
@@ -326,8 +333,9 @@ def _list_api(
     """
     import fsspec  # noqa: PLC0415 (startup time of bx --help)
 
-    fs = fsspec.filesystem("openneuro", url=url, token=token,
-                           skip_instance_cache=True)
+    fs = fsspec.filesystem(
+        "openneuro", url=url, token=token, skip_instance_cache=True
+    )
     _open(fs)
     try:
         return _list_fs(fs, dataset, tag, url, selection, where)
@@ -381,59 +389,72 @@ def _list_fs(fs, dataset, tag, url, selection, where) -> Snapshot:
     else:
         top = _call(url, root, fs.ls, root, detail=True)
         infos = [i for i in top if i["type"] == "file"]
-        folders = [i["name"][len(root) + 1:] for i in top
-                   if i["type"] == "directory"]
+        folders = [
+            i["name"][len(root) + 1 :] for i in top if i["type"] == "directory"
+        ]
         if where:
             selection = _with_participants(
-                dataset, tag, url, root, infos, selection, where)
+                dataset, tag, url, root, infos, selection, where
+            )
         listed = [f for f in folders if _lists(selection, f)]
         subjects = [f for f in folders if f.startswith("sub-")]
         kept = [f for f in listed if f.startswith("sub-")]
         if not _per_folder(len(kept), len(subjects)):
-            infos = find(root)      # (one request: most subjects are kept)
+            infos = find(root)  # (one request: most subjects are kept)
         else:
             with ThreadPoolExecutor(LIST_JOBS) as pool:
                 for found in pool.map(find, [f"{root}/{f}" for f in listed]):
                     infos += found
-    files = [_entry(dataset, tag, url, root, i) for i in infos
-             if i.get("type", "file") == "file"]
+    files = [
+        _entry(dataset, tag, url, root, i)
+        for i in infos
+        if i.get("type", "file") == "file"
+    ]
     return Snapshot(dataset, tag, "graphql", files)
 
 
 def _with_participants(dataset, tag, url, root, infos, selection, where):
     """Restrict a selection to the participants of `--where`."""
-    table = [_entry(dataset, tag, url, root, i) for i in infos
-             if i["name"] == f"{root}/participants.tsv"]
+    table = [
+        _entry(dataset, tag, url, root, i)
+        for i in infos
+        if i["name"] == f"{root}/participants.tsv"
+    ]
     if not table:
-        return selection        # (the harvest reports it)
+        return selection  # (the harvest reports it)
     return resolve_participants(table, copy.deepcopy(selection), where)
 
 
-def _entry(dataset: str, tag: str, url: str, root: str,
-           info: dict) -> RemoteEntry:
+def _entry(
+    dataset: str, tag: str, url: str, root: str, info: dict
+) -> RemoteEntry:
     """Make the entry of a file of a listing of openneurofs."""
-    path = info["name"][len(root) + 1:]
+    path = info["name"][len(root) + 1 :]
     urls = [u for u in (info.get("urls") or []) if u]
     if urls:
         link = urls[0]
     else:
         crn = url.rsplit("/graphql", 1)[0]
         snapshot = "" if tag == "draft" else f"snapshots/{tag}/"
-        link = (f"{crn}/datasets/{dataset}/{snapshot}files/"
-                f"{quote(path.replace('/', ':'))}")
+        link = (
+            f"{crn}/datasets/{dataset}/{snapshot}files/"
+            f"{quote(path.replace('/', ':'))}"
+        )
     size = info.get("size")
     return RemoteEntry(
         path=path,
         url=link,
         size=int(size) if size is not None else None,
         digests=digests_from_annex_key(info.get("id"))
-        if info.get("annexed") else {},
+        if info.get("annexed")
+        else {},
     )
 
 
 # ----------------------------------------------------------------------
 #   S3
 # ----------------------------------------------------------------------
+
 
 async def list_s3(
     dataset: str,
@@ -447,7 +468,7 @@ async def list_s3(
     async for obj in bucket.list(prefix):
         if obj.key.endswith("/"):
             continue
-        files.append(obj.entry(bucket.url(obj.key), obj.key[len(prefix):]))
+        files.append(obj.entry(bucket.url(obj.key), obj.key[len(prefix) :]))
     if not files:
         raise OpenNeuroError(
             f"{dataset} not found in s3://{bucket.bucket} "
@@ -467,7 +488,7 @@ async def _read_tag(url: str) -> str | None:
             async with session.get(url, headers=headers) as r:
                 r.raise_for_status()
                 head = (await r.read()).decode("utf-8", "replace")
-    except Exception as e:      # best effort
+    except Exception as e:  # best effort
         lg.debug(f"Could not read snapshot tag from CHANGES: {e}")
         return None
     for line in head.splitlines():
@@ -480,6 +501,7 @@ async def _read_tag(url: str) -> str | None:
 # ----------------------------------------------------------------------
 #   Entry point
 # ----------------------------------------------------------------------
+
 
 async def list_snapshot(
     dataset: str,
@@ -523,8 +545,14 @@ async def list_snapshot(
     if source in ("auto", "graphql"):
         try:
             return await asyncio.to_thread(
-                _list_api, dataset, tag, url or GRAPHQL_URL, token,
-                selection, where)
+                _list_api,
+                dataset,
+                tag,
+                url or GRAPHQL_URL,
+                token,
+                selection,
+                where,
+            )
         except APIUnavailable as e:
             if source == "graphql":
                 raise
@@ -551,6 +579,7 @@ async def list_snapshot(
 # ----------------------------------------------------------------------
 #   Source
 # ----------------------------------------------------------------------
+
 
 class OpenNeuro(Source):
     """
@@ -586,10 +615,17 @@ class OpenNeuro(Source):
     #: Sub-folder of `sourcedata/` for the pristine metadata
     folder = "openneuro"
 
-    def __init__(self, dataset: str, tag: str | None = None,
-                 route: str = "auto", token: str | None = None, *,
-                 url: str | None = None,
-                 bucket: S3Bucket | None = None, **kwargs):
+    def __init__(
+        self,
+        dataset: str,
+        tag: str | None = None,
+        route: str = "auto",
+        token: str | None = None,
+        *,
+        url: str | None = None,
+        bucket: S3Bucket | None = None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         self.dataset = check_dataset_id(dataset)
         self.tag = tag
@@ -600,8 +636,9 @@ class OpenNeuro(Source):
         self._snapshots = {}
         self._snapshot = None
 
-    def snapshot(self, selection: Selection | None = None,
-                 where: Iterable[str] = ()) -> Snapshot:
+    def snapshot(
+        self, selection: Selection | None = None, where: Iterable[str] = ()
+    ) -> Snapshot:
         """
         Return the snapshot, listed (once) for a selection.
 
@@ -618,16 +655,24 @@ class OpenNeuro(Source):
         """
         key = (repr(selection), tuple(where or ()))
         if key not in self._snapshots:
-            self._snapshots[key] = asyncio.run(list_snapshot(
-                self.dataset, self.tag, self.route, bucket=self.bucket,
-                url=self.url, token=self.token, selection=selection,
-                where=where,
-            ))
+            self._snapshots[key] = asyncio.run(
+                list_snapshot(
+                    self.dataset,
+                    self.tag,
+                    self.route,
+                    bucket=self.bucket,
+                    url=self.url,
+                    token=self.token,
+                    selection=selection,
+                    where=where,
+                )
+            )
         self._snapshot = self._snapshots[key]
         return self._snapshot
 
-    def list(self, selection=None, keys=None,
-             where: Iterable[str] = ()) -> list[RemoteEntry]:
+    def list(
+        self, selection=None, keys=None, where: Iterable[str] = ()
+    ) -> list[RemoteEntry]:
         """List the snapshot, pruned to a selection (see class docstring).
 
         Parameters
@@ -648,13 +693,28 @@ class OpenNeuro(Source):
     def provenance(self) -> dict:
         """Provenance of the harvest (dataset, tag, listing route)."""
         snapshot = self._snapshot or self.snapshot()
-        return {"source": "openneuro", "dataset": self.dataset,
-                "tag": snapshot.tag, "listing": snapshot.source}
+        return {
+            "source": "openneuro",
+            "dataset": self.dataset,
+            "tag": snapshot.tag,
+            "listing": snapshot.source,
+        }
 
-    def fetch(self, entries, layout, options=None, *, selection=None,
-              where=(), trim: bool = True, listing: bool = False,
-              repair: bool = True, provenance: dict | None = None,
-              sidecars: str = "yes", fill=()):
+    def fetch(
+        self,
+        entries,
+        layout,
+        options=None,
+        *,
+        selection=None,
+        where=(),
+        trim: bool = True,
+        listing: bool = False,
+        repair: bool = True,
+        provenance: dict | None = None,
+        sidecars: str = "yes",
+        fill=(),
+    ):
         """Select files and place them (`roast.hosted.harvest_hosted`).
 
         Parameters
@@ -690,18 +750,32 @@ class OpenNeuro(Source):
         """
         options = DownloadOptions.from_any(options)
         return harvest_hosted(
-            list(entries), layout, selection or Selection(),
-            folder=self.folder, where=where, trim=trim,
-            if_exists=options.ifexists, jobs=options.jobs or self.jobs,
-            dry_run=options.dry_run, listing=listing, repair=repair,
+            list(entries),
+            layout,
+            selection or Selection(),
+            folder=self.folder,
+            where=where,
+            trim=trim,
+            if_exists=options.ifexists,
+            jobs=options.jobs or self.jobs,
+            dry_run=options.dry_run,
+            listing=listing,
+            repair=repair,
             insecure=bool(options.insecure),
             provenance=provenance or self.provenance(),
-            chunk_size=options.chunk_size, sidecars=sidecars, fill=fill,
+            chunk_size=options.chunk_size,
+            sidecars=sidecars,
+            fill=fill,
         )
 
-    def harvest(self, layout, selection=None, keys=None, options=None,
-                **kwargs):
+    def harvest(
+        self, layout, selection=None, keys=None, options=None, **kwargs
+    ):
         """List and fetch (keyword arguments are passed to `fetch`)."""
         return self.fetch(
-            self.list(selection, keys, kwargs.get("where", ())), layout,
-            options, selection=selection, **kwargs)
+            self.list(selection, keys, kwargs.get("where", ())),
+            layout,
+            options,
+            selection=selection,
+            **kwargs,
+        )

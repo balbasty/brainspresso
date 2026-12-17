@@ -20,6 +20,7 @@ maps to `<folders>/<item>`; other items map to
 `GirderSource` is the source of the files under a collection or folder
 (see `sources.base`).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -53,7 +54,7 @@ ResourceType = Literal["collection", "folder"]
 class GirderFolder:
     """A folder met during a walk (path relative to its root, id, meta)."""
 
-    path: PurePosixPath         # relative to the root of the walk
+    path: PurePosixPath  # relative to the root of the walk
     folder_id: str
     meta: dict = field(default_factory=dict, compare=False, hash=False)
     description: str = ""
@@ -111,10 +112,10 @@ class Girder:
             try:
                 async with session.get(url, params=params) as r:
                     if (
-                        r.status in RETRY_STATUSES and
-                        attempt + 1 < self.max_attempts
+                        r.status in RETRY_STATUSES
+                        and attempt + 1 < self.max_attempts
                     ):
-                        await asyncio.sleep(2 ** attempt)
+                        await asyncio.sleep(2**attempt)
                         continue
                     if r.status in (401, 403):
                         raise PermissionError(
@@ -127,7 +128,7 @@ class Girder:
             except (aiohttp.ClientConnectionError, asyncio.TimeoutError):
                 if attempt + 1 >= self.max_attempts:
                     raise
-                await asyncio.sleep(2 ** attempt)
+                await asyncio.sleep(2**attempt)
         raise RuntimeError(f"Could not get {url}")
 
     async def _get_all(self, session, path: str, **params) -> list[dict]:
@@ -185,18 +186,24 @@ class Girder:
                 )
                 for f in entries:
                     path = (
-                        prefix / item["name"] if single
+                        prefix / item["name"]
+                        if single
                         else prefix / item["name"] / f["name"]
                     )
                     sha512 = f.get("sha512")
-                    files.append(RemoteEntry(
-                        path=path.as_posix(),
-                        url=self.download_url(f["_id"]),
-                        size=f.get("size"),
-                        digests={"sha512": sha512} if sha512 else {},
-                        meta={"file_id": f["_id"], "item_id": item["_id"],
-                              "item": item.get("meta") or {}},
-                    ))
+                    files.append(
+                        RemoteEntry(
+                            path=path.as_posix(),
+                            url=self.download_url(f["_id"]),
+                            size=f.get("size"),
+                            digests={"sha512": sha512} if sha512 else {},
+                            meta={
+                                "file_id": f["_id"],
+                                "item_id": item["_id"],
+                                "item": item.get("meta") or {},
+                            },
+                        )
+                    )
 
             async def folder(ptype: str, pid: str, prefix: PurePosixPath):
                 subfolders = await get_all(
@@ -204,7 +211,8 @@ class Girder:
                 )
                 items = (
                     await get_all("item", folderId=pid)
-                    if ptype == "folder" else []
+                    if ptype == "folder"
+                    else []
                 )
                 tasks = []
                 for sub in subfolders:
@@ -212,12 +220,14 @@ class Girder:
                     if keep_folder and not keep_folder(path):
                         continue
                     if folders is not None:
-                        folders.append(GirderFolder(
-                            path=path,
-                            folder_id=sub["_id"],
-                            meta=sub.get("meta") or {},
-                            description=sub.get("description") or "",
-                        ))
+                        folders.append(
+                            GirderFolder(
+                                path=path,
+                                folder_id=sub["_id"],
+                                meta=sub.get("meta") or {},
+                                description=sub.get("description") or "",
+                            )
+                        )
                     tasks.append(folder("folder", sub["_id"], path))
                 tasks += [item_files(item, prefix) for item in items]
                 await asyncio.gather(*tasks)
@@ -231,7 +241,6 @@ class Girder:
     def walk(self, *args, **kwargs) -> list[RemoteEntry]:
         """Walk the resource (synchronous version of `walk_async`)."""
         return asyncio.run(self.walk_async(*args, **kwargs))
-
 
 
 class GirderSource(Source):
@@ -268,9 +277,14 @@ class GirderSource(Source):
     token: str | None = None
     jobs = 4
 
-    def __init__(self, rtype: ResourceType | None = None,
-                 rid: str | None = None, *, api: str | None = None,
-                 **kwargs):
+    def __init__(
+        self,
+        rtype: ResourceType | None = None,
+        rid: str | None = None,
+        *,
+        api: str | None = None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         if rtype is not None:
             self.rtype = rtype
@@ -291,8 +305,9 @@ class GirderSource(Source):
         """Whether to fetch a file (hook that subclasses override)."""
         return True
 
-    def folder_entries(self, folders: list[GirderFolder], selection,
-                       wants) -> list[RemoteEntry]:
+    def folder_entries(
+        self, folders: list[GirderFolder], selection, wants
+    ) -> list[RemoteEntry]:
         """Files generated from the folder records (hook; default: none)."""
         return []
 
@@ -324,11 +339,14 @@ class GirderSource(Source):
         folders: list[GirderFolder] = []
         try:
             files = self.client().walk(
-                self.rtype, self.rid, folders=folders,
+                self.rtype,
+                self.rid,
+                folders=folders,
                 keep_folder=lambda p: self.keep_folder(p, selection, wants),
             )
         except (aiohttp.ClientConnectionError, asyncio.TimeoutError) as e:
             raise SourceUnavailable(
-                f"{self.api}: [{type(e).__name__}] {e}") from e
+                f"{self.api}: [{type(e).__name__}] {e}"
+            ) from e
         files = [f for f in files if self.keep(f, selection, wants)]
         return files + list(self.folder_entries(folders, selection, wants))

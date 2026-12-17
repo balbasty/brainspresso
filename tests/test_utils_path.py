@@ -1,4 +1,5 @@
 """`utils.path`: platform-independent order of paths."""
+
 from pathlib import PurePosixPath, PureWindowsPath
 
 from brainspresso.utils.path import posix_key, sorted_paths
@@ -20,5 +21,6 @@ def test_posix_key_compares_parts():
     """Parts are compared, as `sorted` does on POSIX (`a/b` < `a-c`)"""
     paths = ["a-c", "a/b"]
     assert sorted(paths, key=posix_key) == ["a/b", "a-c"]
-    assert sorted_paths(map(PurePosixPath, paths)) == \
-        sorted(map(PurePosixPath, paths))
+    assert sorted_paths(map(PurePosixPath, paths)) == sorted(
+        map(PurePosixPath, paths)
+    )

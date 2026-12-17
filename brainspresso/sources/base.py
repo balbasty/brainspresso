@@ -45,6 +45,7 @@ harvest_sources(sources, defaults, layout, selection=Selection(sub=...),
                 keys=Wants({"raw"}, tree), options=DownloadOptions())
 ```
 """
+
 from __future__ import annotations
 
 import copy
@@ -98,18 +99,33 @@ from brainspresso.utils.keys import compat_keys, lower_keys
 lg = getLogger(__name__)
 
 __all__ = [
-    "RemoteEntry", "DownloadOptions", "Wants", "LabelMap", "Source",
-    "SourceUnavailable", "StaticURLs", "CompositeSource", "LocalSource",
-    "mirror", "write_content",
-    "run_downloads", "plan_sources", "harvest_sources", "configure_sources",
+    "RemoteEntry",
+    "DownloadOptions",
+    "Wants",
+    "LabelMap",
+    "Source",
+    "SourceUnavailable",
+    "StaticURLs",
+    "CompositeSource",
+    "LocalSource",
+    "mirror",
+    "write_content",
+    "run_downloads",
+    "plan_sources",
+    "harvest_sources",
+    "configure_sources",
     "select_roaster",
-    "numeric_labels", "prefix_labels", "subject_labels", "subject_selection",
+    "numeric_labels",
+    "prefix_labels",
+    "subject_labels",
+    "subject_selection",
 ]
 
 
 # ----------------------------------------------------------------------
 #   Entries
 # ----------------------------------------------------------------------
+
 
 @dataclass
 class RemoteEntry:
@@ -161,6 +177,7 @@ class RemoteEntry:
 # ----------------------------------------------------------------------
 #   Options
 # ----------------------------------------------------------------------
+
 
 @dataclass
 class DownloadOptions:
@@ -244,6 +261,7 @@ class DownloadOptions:
 #   Keys
 # ----------------------------------------------------------------------
 
+
 def _related_in_tree(tree) -> Callable[[str, str], bool]:
     """Build `related(a, b)` for a dataset key tree.
 
@@ -253,7 +271,8 @@ def _related_in_tree(tree) -> Callable[[str, str], bool]:
     if tree is None:
         return lambda a, b: a == b or "all" in (a, b)
     expand = getattr(tree, "expand", None)
-    if expand is not None:          # bids.keys.KeyAliases
+    if expand is not None:  # bids.keys.KeyAliases
+
         def related(a, b):
             if a == b:
                 return True
@@ -261,6 +280,7 @@ def _related_in_tree(tree) -> Callable[[str, str], bool]:
                 return bool(expand(a) & expand(b))
             except KeyError:
                 return False
+
         return related
     cache: dict[str, set[str]] = {}
 
@@ -268,6 +288,7 @@ def _related_in_tree(tree) -> Callable[[str, str], bool]:
         if a not in cache:
             cache[a] = compat_keys(a, tree) | {a}
         return b in cache[a]
+
     return related
 
 
@@ -291,8 +312,13 @@ class Wants:
         wanted.
     """
 
-    def __init__(self, keys: Iterable[str] | str | None = None, tree=None,
-                 exclude: Iterable[str] | str = (), within=None):
+    def __init__(
+        self,
+        keys: Iterable[str] | str | None = None,
+        tree=None,
+        exclude: Iterable[str] | str = (),
+        within=None,
+    ):
         if isinstance(keys, str):
             keys = [keys]
         if isinstance(exclude, str):
@@ -329,7 +355,7 @@ class Wants:
             # KeyAliases: a group excludes its leaves
             try:
                 return key in self.tree.expand(upper)
-            except (KeyError, ValueError):     # unknown key
+            except (KeyError, ValueError):  # unknown key
                 return False
         return key in lower_keys(upper, self.tree)
 
@@ -337,9 +363,15 @@ class Wants:
         """Wanted keys related to one of the keys of `group`."""
         out = copy.copy(self)
         group = set(group)
-        out.within = group if self.within is None else {
-            g for g in group if any(self._related(g, k) for k in self.within)
-        }
+        out.within = (
+            group
+            if self.within is None
+            else {
+                g
+                for g in group
+                if any(self._related(g, k) for k in self.within)
+            }
+        )
         return out
 
     def unrestricted(self) -> "Wants":
@@ -356,11 +388,16 @@ class Wants:
 
     def __repr__(self):
         """Represent the wanted keys."""
-        return (f"Wants({sorted(self.keys) or 'all'}"
-                + (f", within={sorted(self.within)}" if self.within
-                   is not None else "")
-                + (f", exclude={sorted(self.exclude)}" if self.exclude
-                   else "") + ")")
+        return (
+            f"Wants({sorted(self.keys) or 'all'}"
+            + (
+                f", within={sorted(self.within)}"
+                if self.within is not None
+                else ""
+            )
+            + (f", exclude={sorted(self.exclude)}" if self.exclude else "")
+            + ")"
+        )
 
 
 def as_wants(keys) -> Callable[[str], bool]:
@@ -370,7 +407,7 @@ def as_wants(keys) -> Callable[[str], bool]:
     if callable(keys):
         return keys
     wants = getattr(keys, "wants", None)
-    if callable(wants):             # KeySelection
+    if callable(wants):  # KeySelection
         return wants
     return Wants(keys)
 
@@ -378,6 +415,7 @@ def as_wants(keys) -> Callable[[str], bool]:
 # ----------------------------------------------------------------------
 #   Labels
 # ----------------------------------------------------------------------
+
 
 def _identity(x):
     return x
@@ -423,8 +461,11 @@ class LabelMap:
         subs = getattr(selection, "sub", None)
         if subs is None:
             subs = getattr(getattr(selection, "base", None), "sub", None)
-        if not subs or self.to_host is None or any(
-                c in str(s) for s in subs for c in "*?["):
+        if (
+            not subs
+            or self.to_host is None
+            or any(c in str(s) for s in subs for c in "*?[")
+        ):
             return None
         out = []
         for label in sorted(subs):
@@ -442,11 +483,12 @@ def numeric_labels(width: int = 0, prefix: str = "") -> LabelMap:
     maps `12` to `012`, `numeric_labels(4, "OAS3")` maps `OAS30001`
     to `0001` (and back).
     """
+
     def to_bids(host: str) -> str | None:
         if prefix:
             if not host.startswith(prefix):
                 return None
-            host = host[len(prefix):]
+            host = host[len(prefix) :]
         if not host.isdigit():
             return None
         return f"{int(host):0{width}d}"
@@ -462,11 +504,12 @@ def numeric_labels(width: int = 0, prefix: str = "") -> LabelMap:
 
 def prefix_labels(prefix: str) -> LabelMap:
     """Host identifiers `<prefix><label>` (e.g. INDI site codes)."""
+
     def to_bids(host: str) -> str:
         return prefix + host
 
     def to_host(label: str) -> str | None:
-        return label[len(prefix):] if label.startswith(prefix) else None
+        return label[len(prefix) :] if label.startswith(prefix) else None
 
     return LabelMap(to_bids, to_host)
 
@@ -474,6 +517,7 @@ def prefix_labels(prefix: str) -> LabelMap:
 # ----------------------------------------------------------------------
 #   Mirror
 # ----------------------------------------------------------------------
+
 
 def mirror(
     entries: Iterable[RemoteEntry],
@@ -528,7 +572,8 @@ def mirror(
         if entry.url is None:
             raise ValueError(f"{entry.path}: no URL to download it from")
         yield Downloader(
-            entry.url, dst / local,
+            entry.url,
+            dst / local,
             size=entry.size,
             mtime=entry.mtime,
             digests=entry.digests or None,
@@ -578,15 +623,22 @@ def run_downloads(
             yield dl
 
     DownloadManager(
-        track(), ifexists=options.ifexists, jobs=options.jobs,
-        path=options.path, on_error=options.on_error,
+        track(),
+        ifexists=options.ifexists,
+        jobs=options.jobs,
+        path=options.path,
+        on_error=options.on_error,
     ).run()
     return done
 
 
-def write_content(dst: str | os.PathLike, content: bytes | str,
-                  ifexists: str = "different", *,
-                  timeout: float | None = None) -> bool:
+def write_content(
+    dst: str | os.PathLike,
+    content: bytes | str,
+    ifexists: str = "different",
+    *,
+    timeout: float | None = None,
+) -> bool:
     """
     Write a generated file.
 
@@ -645,8 +697,11 @@ def write_content(dst: str | os.PathLike, content: bytes | str,
         tmp = dst.with_name(f".{dst.name[:40]}.{secrets.token_hex(8)}.part")
         # created as `open` creates files (0o666 less the umask), unlike
         # `tempfile.mkstemp` (0o600, kept by the rename)
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL
-                     | getattr(os, "O_BINARY", 0), 0o666)
+        fd = os.open(
+            tmp,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+            0o666,
+        )
         try:
             with os.fdopen(fd, "wb") as f:
                 f.write(content)
@@ -684,12 +739,13 @@ class _UnwrittenFile:
 
     async def _fail(self):
         raise self.error
-        yield                   # (an async generator)
+        yield  # (an async generator)
 
 
 # ----------------------------------------------------------------------
 #   Source
 # ----------------------------------------------------------------------
+
 
 class SourceUnavailable(RuntimeError):
     """A source cannot be used (host offline, no access...).
@@ -703,11 +759,9 @@ class SourceProtocol(Protocol):
     provides: frozenset
     roaster: Callable | None
 
-    def list(self, selection=None, keys=None) -> Iterable[RemoteEntry]:
-        ...
+    def list(self, selection=None, keys=None) -> Iterable[RemoteEntry]: ...
 
-    def fetch(self, entries, layout, options=None):
-        ...
+    def fetch(self, entries, layout, options=None): ...
 
 
 class Source:
@@ -749,11 +803,18 @@ class Source:
     # bundled archive indexes (`with_indexes`; not a per-run option)
     _indexes: ArchiveIndexes | None = None
 
-    def __init__(self, *, provides: Iterable[str] | None = None,
-                 roaster: Callable | None = None,
-                 labels: LabelMap | None = None, folder: str | None = None,
-                 insecure: bool | None = None, jobs: int | None = None,
-                 name: str | None = None, **options):
+    def __init__(
+        self,
+        *,
+        provides: Iterable[str] | None = None,
+        roaster: Callable | None = None,
+        labels: LabelMap | None = None,
+        folder: str | None = None,
+        insecure: bool | None = None,
+        jobs: int | None = None,
+        name: str | None = None,
+        **options,
+    ):
         if provides is not None:
             self.provides = frozenset(provides)
         else:
@@ -798,8 +859,11 @@ class Source:
         Source
             A configured copy.
         """
-        known = {k: v for k, v in options.items()
-                 if v is not None and self._is_option(k)}
+        known = {
+            k: v
+            for k, v in options.items()
+            if v is not None and self._is_option(k)
+        }
         return self.with_options(**known)
 
     def reads(self, option: str) -> bool:
@@ -822,8 +886,11 @@ class Source:
         return self._is_option(option)
 
     def _is_option(self, key: str) -> bool:
-        return not key.startswith("_") and hasattr(self, key) and \
-            not callable(getattr(type(self), key, None))
+        return (
+            not key.startswith("_")
+            and hasattr(self, key)
+            and not callable(getattr(type(self), key, None))
+        )
 
     def with_options(self, **options) -> "Source":
         """
@@ -867,8 +934,10 @@ class Source:
 
     def __repr__(self):
         """Represent the source by its name and keys."""
-        return (f"{type(self).__name__}(name={self.name!r}, "
-                f"provides={sorted(self.provides)})")
+        return (
+            f"{type(self).__name__}(name={self.name!r}, "
+            f"provides={sorted(self.provides)})"
+        )
 
     # ------------------------------------------------------------------
     #   Hooks
@@ -995,10 +1064,10 @@ class Source:
             Keyword arguments of `Downloader` (`ifexists`, `chunk_size`,
             `insecure`, `auth`...).
         """
-        insecure = self.insecure if options.insecure is None \
-            else options.insecure
-        opts = dict(ifexists=options.ifexists,
-                    chunk_size=options.chunk_size)
+        insecure = (
+            self.insecure if options.insecure is None else options.insecure
+        )
+        opts = dict(ifexists=options.ifexists, chunk_size=options.chunk_size)
         if insecure:
             opts["insecure"] = True
         # no credentials (nor prompt) in a dry run
@@ -1063,10 +1132,15 @@ class Source:
         """
         return False
 
-    def attach_indexes(self, entries: Iterable[RemoteEntry],
-                       options: DownloadOptions | Mapping | None = None,
-                       *, layout=None, selection=None, keys=None
-                       ) -> Iterable[RemoteEntry]:
+    def attach_indexes(
+        self,
+        entries: Iterable[RemoteEntry],
+        options: DownloadOptions | Mapping | None = None,
+        *,
+        layout=None,
+        selection=None,
+        keys=None,
+    ) -> Iterable[RemoteEntry]:
         """
         Attach their bundled index to the entries of indexed archives.
 
@@ -1100,32 +1174,48 @@ class Source:
         if not self._indexes:
             return entries
         options = DownloadOptions.from_any(options)
-        insecure = self.insecure if options.insecure is None \
-            else options.insecure
+        insecure = (
+            self.insecure if options.insecure is None else options.insecure
+        )
         local = None
-        if layout is not None and \
-                IfExists.from_any(options.ifexists) == IfExists.SKIP:
+        if (
+            layout is not None
+            and IfExists.from_any(options.ifexists) == IfExists.SKIP
+        ):
+
             def local(entry):
                 path = self.resolve(layout, entry)
-                return path if path is not None and path.is_file() \
-                    else None
+                return path if path is not None and path.is_file() else None
+
         decide = None
         if selects_subjects(selection) and self._indexes.knows_subjects:
             indexes, wants = self._indexes, as_wants(keys)
             complete = self.subjects_in_archives()
 
             def decide(entries, found):
-                return decisive(entries, found, indexes, selection, wants,
-                                complete=complete,
-                                named=self.named_archive)
-        return attach_indexes(entries, self._indexes,
-                              probe=options.dry_run, insecure=insecure,
-                              source=self.name, local=local,
-                              decide=decide)
+                return decisive(
+                    entries,
+                    found,
+                    indexes,
+                    selection,
+                    wants,
+                    complete=complete,
+                    named=self.named_archive,
+                )
 
-    def select_archives(self, entries: Iterable[RemoteEntry],
-                        selection=None, keys=None
-                        ) -> tuple[list[RemoteEntry], list[RemoteEntry]]:
+        return attach_indexes(
+            entries,
+            self._indexes,
+            probe=options.dry_run,
+            insecure=insecure,
+            source=self.name,
+            local=local,
+            decide=decide,
+        )
+
+    def select_archives(
+        self, entries: Iterable[RemoteEntry], selection=None, keys=None
+    ) -> tuple[list[RemoteEntry], list[RemoteEntry]]:
         """
         Skip the archives that hold nothing a harvest needs.
 
@@ -1162,10 +1252,16 @@ class Source:
         entries = list(entries)
         complete = self.subjects_in_archives()
         kept, skipped, found = plan_archives(
-            entries, self._indexes, selection, as_wants(keys),
-            complete=complete, named=self.named_archive)
-        note = unchecked_note(entries, self._indexes, selection,
-                              complete=complete)
+            entries,
+            self._indexes,
+            selection,
+            as_wants(keys),
+            complete=complete,
+            named=self.named_archive,
+        )
+        note = unchecked_note(
+            entries, self._indexes, selection, complete=complete
+        )
         if note:
             lg.warning(f"{self.name}: {note}")
         if found is not None:
@@ -1173,20 +1269,29 @@ class Source:
             from brainspresso.bids.harvest import (  # noqa: PLC0415
                 check_selected_subjects,
             )
+
             check_selected_subjects(
-                selection, (), found,
-                place=f"the archives of {self.name} (archive indexes)")
+                selection,
+                (),
+                found,
+                place=f"the archives of {self.name} (archive indexes)",
+            )
         if skipped:
             names = [e.name for e in skipped]
-            shown = ", ".join(names[:5]) + (", ..." if len(names) > 5
-                                             else "")
-            lg.info(f"{self.name}: {len(names)} archive"
-                    f"{'s' if len(names) != 1 else ''} not downloaded, "
-                    f"their indexes hold no selected subject: {shown}")
+            shown = ", ".join(names[:5]) + (", ..." if len(names) > 5 else "")
+            lg.info(
+                f"{self.name}: {len(names)} archive"
+                f"{'s' if len(names) != 1 else ''} not downloaded, "
+                f"their indexes hold no selected subject: {shown}"
+            )
         return kept, skipped
 
-    def record_skipped(self, layout, kept: Iterable[RemoteEntry],
-                       skipped: Iterable[RemoteEntry]) -> None:
+    def record_skipped(
+        self,
+        layout,
+        kept: Iterable[RemoteEntry],
+        skipped: Iterable[RemoteEntry],
+    ) -> None:
         """
         Record the archives that a harvest skipped, forget fetched ones.
 
@@ -1215,17 +1320,19 @@ class Source:
                 record.pop(entry.name, None)
         for entry in skipped:
             record[entry.name] = skip_record(
-                entry, self._indexes.labels_of(entry.meta["index"]),
-                self.name)
+                entry, self._indexes.labels_of(entry.meta["index"]), self.name
+            )
         if record == before:
             return
         path = Path(state) / SKIPPED
         try:
             if record:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                write_content(path, json.dumps(record, indent=2,
-                                               sort_keys=True) + "\n",
-                              "overwrite")
+                write_content(
+                    path,
+                    json.dumps(record, indent=2, sort_keys=True) + "\n",
+                    "overwrite",
+                )
             else:
                 path.unlink(missing_ok=True)
         except (LockError, OSError) as e:
@@ -1249,8 +1356,12 @@ class Source:
         """
         raise NotImplementedError
 
-    def fetch(self, entries: Iterable[RemoteEntry], layout,
-              options: DownloadOptions | Mapping | None = None):
+    def fetch(
+        self,
+        entries: Iterable[RemoteEntry],
+        layout,
+        options: DownloadOptions | Mapping | None = None,
+    ):
         """
         Download entries to `resolve(layout, entry)` (shared `mirror`).
 
@@ -1274,12 +1385,16 @@ class Source:
         options = DownloadOptions.from_any(options)
         if options.jobs is None and self.jobs is not None:
             options = options.replace(jobs=self.jobs)
-        return run_downloads(self.downloaders(entries, layout, options),
-                             options)
+        return run_downloads(
+            self.downloaders(entries, layout, options), options
+        )
 
-    def downloaders(self, entries: Iterable[RemoteEntry], layout,
-                    options: DownloadOptions | Mapping | None = None
-                    ) -> Iterator[Downloader]:
+    def downloaders(
+        self,
+        entries: Iterable[RemoteEntry],
+        layout,
+        options: DownloadOptions | Mapping | None = None,
+    ) -> Iterator[Downloader]:
         """
         Return the downloaders of `fetch`.
 
@@ -1332,8 +1447,13 @@ class Source:
 
         return jobs()
 
-    def harvest(self, layout, selection=None, keys=None,
-                options: DownloadOptions | Mapping | None = None):
+    def harvest(
+        self,
+        layout,
+        selection=None,
+        keys=None,
+        options: DownloadOptions | Mapping | None = None,
+    ):
         """
         List and fetch: `fetch(list(selection, keys))`.
 
@@ -1364,15 +1484,17 @@ class Source:
         if not self._indexes:
             return self.fetch(entries, layout, options)
         options = DownloadOptions.from_any(options)
-        entries = self.attach_indexes(entries, options, layout=layout,
-                                      selection=selection, keys=keys)
+        entries = self.attach_indexes(
+            entries, options, layout=layout, selection=selection, keys=keys
+        )
         entries, skipped = self.select_archives(entries, selection, keys)
         if not options.dry_run:
             self.record_skipped(layout, entries, skipped)
         out = self.fetch(entries, layout, options)
         if options.dry_run:
-            for line in dry_run_lines(entries, selection, skipped=skipped,
-                                      indexes=self._indexes):
+            for line in dry_run_lines(
+                entries, selection, skipped=skipped, indexes=self._indexes
+            ):
                 print(line)
         return out
 
@@ -1392,8 +1514,7 @@ class StaticURLs(Source):
 
     urls: Mapping[str, Sequence[str | RemoteEntry]] = {}
 
-    def __init__(self, urls: Mapping | None = None, *, keep=None,
-                 **kwargs):
+    def __init__(self, urls: Mapping | None = None, *, keep=None, **kwargs):
         if urls is not None:
             self.urls = urls
         if kwargs.get("provides") is None:
@@ -1403,13 +1524,15 @@ class StaticURLs(Source):
             self.keep = keep
 
     @staticmethod
-    def entry(url: str | RemoteEntry, path: str | None = None,
-              **meta) -> RemoteEntry:
+    def entry(
+        url: str | RemoteEntry, path: str | None = None, **meta
+    ) -> RemoteEntry:
         """Build an entry for a URL, saved under `path` (default: its name)."""
         if isinstance(url, RemoteEntry):
             return url
-        return RemoteEntry(path or PurePosixPath(urlparse(url).path).name,
-                           url, meta=meta)
+        return RemoteEntry(
+            path or PurePosixPath(urlparse(url).path).name, url, meta=meta
+        )
 
     def holds(self, layout) -> bool:
         """Whether one of the files of this source is on disk."""
@@ -1488,8 +1611,11 @@ class CompositeSource(Source):
 
     def _part(self, entry: RemoteEntry) -> Source | None:
         part = entry.meta.get("part")
-        return self.parts[part] if isinstance(part, int) and \
-            0 <= part < len(self.parts) else None
+        return (
+            self.parts[part]
+            if isinstance(part, int) and 0 <= part < len(self.parts)
+            else None
+        )
 
     def named_archive(self, entry: RemoteEntry) -> bool:
         """Whether the part of an archive says it was named."""
@@ -1513,8 +1639,9 @@ class CompositeSource(Source):
 
     def with_options(self, **options) -> "CompositeSource":
         """Options are passed to the parts that have them."""
-        unknown = {k for k in options
-                   if not any(p._is_option(k) for p in self.parts)}
+        unknown = {
+            k for k in options if not any(p._is_option(k) for p in self.parts)
+        }
         if unknown:
             raise TypeError(f"{self.name}: unknown options {unknown}")
         return self.configure(**options)
@@ -1570,8 +1697,10 @@ class LocalSource(Source):
 
     def harvest(self, layout, selection=None, keys=None, options=None):
         """Harvest nothing; log where the files are read from."""
-        lg.info(f"{self.name}: nothing to download, the files are read "
-                f"from {self.destination(layout)}")
+        lg.info(
+            f"{self.name}: nothing to download, the files are read "
+            f"from {self.destination(layout)}"
+        )
         return []
 
     def present(self, layout) -> bool:
@@ -1583,6 +1712,7 @@ class LocalSource(Source):
 # ----------------------------------------------------------------------
 #   Per-key source choice
 # ----------------------------------------------------------------------
+
 
 def plan_sources(
     sources: Mapping[str, Source],
@@ -1620,8 +1750,9 @@ def plan_sources(
     override = [str(getattr(s, "value", s)) for s in override or ()]
     unknown = [s for s in override if s not in sources]
     if unknown:
-        raise UsageError(f"Unknown sources {unknown}. "
-                         f"Available: {', '.join(sources)}")
+        raise UsageError(
+            f"Unknown sources {unknown}. Available: {', '.join(sources)}"
+        )
     all_keys = list(defaults)
     for src in sources.values():
         all_keys += [k for k in sorted(src.provides) if k not in all_keys]
@@ -1630,8 +1761,7 @@ def plan_sources(
         if not wants(key):
             continue
         if override:
-            candidates = [s for s in override
-                          if key in sources[s].provides]
+            candidates = [s for s in override if key in sources[s].provides]
             if not candidates:
                 lg.info(f"{key}: not provided by {', '.join(override)}")
                 continue
@@ -1639,15 +1769,20 @@ def plan_sources(
             candidates = list(defaults[key])
         else:
             providers = [n for n, s in sources.items() if key in s.provides]
-            lg.info(f"{key}: not harvested by default (use --source "
-                    f"{' or '.join(providers)})")
+            lg.info(
+                f"{key}: not harvested by default (use --source "
+                f"{' or '.join(providers)})"
+            )
             continue
         missing = [s for s in candidates if s not in sources]
         if missing:
             raise ValueError(f"{key}: unknown default sources {missing}")
         groups.setdefault(tuple(candidates), []).append(key)
-    return [(tuple(keys), list(candidates))
-            for candidates, keys in groups.items() if candidates]
+    return [
+        (tuple(keys), list(candidates))
+        for candidates, keys in groups.items()
+        if candidates
+    ]
 
 
 def harvest_sources(
@@ -1692,25 +1827,32 @@ def harvest_sources(
     SourceUnavailable
         If no candidate of a group of keys is available.
     """
-    wants = keys if isinstance(keys, Wants) else (
-        Wants(keys) if keys is None or not callable(keys) else keys
+    wants = (
+        keys
+        if isinstance(keys, Wants)
+        else (Wants(keys) if keys is None or not callable(keys) else keys)
     )
     used = {}
-    for group, candidates in plan_sources(sources, defaults, wants,
-                                          override):
+    for group, candidates in plan_sources(sources, defaults, wants, override):
         if not override:
             candidates = prefer_held(sources, candidates, layout, group)
-        group_wants = wants.restrict(group) if isinstance(wants, Wants) \
-            else wants
+        group_wants = (
+            wants.restrict(group) if isinstance(wants, Wants) else wants
+        )
         errors = []
         for name in candidates:
             source = sources[name]
             try:
                 source.harvest(layout, selection, group_wants, options)
             except SourceUnavailable as e:
-                lg.warning(f"{name} is unavailable ({e})"
-                           + (", trying the next source" if
-                              name != candidates[-1] else ""))
+                lg.warning(
+                    f"{name} is unavailable ({e})"
+                    + (
+                        ", trying the next source"
+                        if name != candidates[-1]
+                        else ""
+                    )
+                )
                 errors.append(f"{name}: {e}")
                 continue
             used.update({key: name for key in group})
@@ -1723,8 +1865,9 @@ def harvest_sources(
     return used
 
 
-def prefer_held(sources: Mapping[str, Source], candidates: list[str],
-                layout, group) -> list[str]:
+def prefer_held(
+    sources: Mapping[str, Source], candidates: list[str], layout, group
+) -> list[str]:
     """
     Put first the candidate sources whose files are already on disk.
 
@@ -1754,14 +1897,17 @@ def prefer_held(sources: Mapping[str, Source], candidates: list[str],
             continue
     out = held + [name for name in candidates if name not in held]
     if held and out[0] != candidates[0]:
-        lg.info(f"{', '.join(group)}: from {out[0]}, whose files are in "
-                f"sourcedata/ (--source {candidates[0]} to use the "
-                f"default)")
+        lg.info(
+            f"{', '.join(group)}: from {out[0]}, whose files are in "
+            f"sourcedata/ (--source {candidates[0]} to use the "
+            f"default)"
+        )
     return out
 
 
-def configure_sources(sources: Mapping[str, Source], **options
-                      ) -> dict[str, Source]:
+def configure_sources(
+    sources: Mapping[str, Source], **options
+) -> dict[str, Source]:
     """
     Offer per-run options (credentials, sites...) to every source.
 
@@ -1812,8 +1958,10 @@ def select_roaster(sources: Iterable[Source], ctx) -> Source | None:
 #   Command-line helpers
 # ----------------------------------------------------------------------
 
-def subject_labels(values, width: int | None = 0, prefix: str = "sub-"
-                   ) -> set[str]:
+
+def subject_labels(
+    values, width: int | None = 0, prefix: str = "sub-"
+) -> set[str]:
     """
     Convert command-line subject values to BIDS labels.
 
@@ -1834,7 +1982,7 @@ def subject_labels(values, width: int | None = 0, prefix: str = "sub-"
         if not value:
             return
         if value.startswith(prefix):
-            value = value[len(prefix):]
+            value = value[len(prefix) :]
         if width is not None and value.isdigit():
             value = f"{int(value):0{width}d}"
         out.add(value)
@@ -1842,25 +1990,34 @@ def subject_labels(values, width: int | None = 0, prefix: str = "sub-"
     for value in values:
         value = getattr(value, "value", value)
         if isinstance(value, os.PathLike):
-            value = os.fsdecode(value)     # (a file of subjects)
-        if width is not None and isinstance(value, str) and ":" in value \
-                and not Path(value).is_file():     # (`C:\\subs.txt`)
+            value = os.fsdecode(value)  # (a file of subjects)
+        if (
+            width is not None
+            and isinstance(value, str)
+            and ":" in value
+            and not Path(value).is_file()
+        ):  # (`C:\\subs.txt`)
             start, stop, *step = value.split(":")
             try:
                 step = int(step[0]) if step and step[0] else 1
                 start = int(start or 0)
                 stop = int(stop) if stop else None
             except ValueError:
-                raise UsageError(f"Subject range: not numbers: {value!r} "
-                                 f"(start:stop[:step])") from None
+                raise UsageError(
+                    f"Subject range: not numbers: {value!r} "
+                    f"(start:stop[:step])"
+                ) from None
             if step < 1:
                 raise UsageError("Subject range: step must be positive")
             if stop is None:
                 raise UsageError("Subject range: stop must be provided")
             for i in range(start, stop, step):
                 add(i)
-        elif isinstance(value, str) and not value.isdigit() and \
-                Path(value).is_file():
+        elif (
+            isinstance(value, str)
+            and not value.isdigit()
+            and Path(value).is_file()
+        ):
             # ("utf-8-sig": a BOM of a list saved on Windows is no label)
             text = Path(value).read_text(encoding="utf-8-sig")
             for line in text.splitlines():
@@ -1885,5 +2042,7 @@ def subject_selection(sub=(), exclude_sub=(), width: int | None = 0):
     -------
     Selection
     """
-    return Selection(sub=subject_labels(sub, width),
-                     exclude_sub=subject_labels(exclude_sub, width))
+    return Selection(
+        sub=subject_labels(sub, width),
+        exclude_sub=subject_labels(exclude_sub, width),
+    )

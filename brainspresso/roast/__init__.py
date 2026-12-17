@@ -33,6 +33,7 @@ def roast_ixi(ctx):
 roast_dataset(roast_ixi, root, KEYS, keys=["T1w"], jobs=4)
 ```
 """
+
 from brainspresso.actions.engine import LocalExecutor, Shard
 from brainspresso.roast import tables
 from brainspresso.roast.context import (
@@ -59,9 +60,24 @@ from brainspresso.roast.run import (
 )
 
 __all__ = [
-    "JsonPolicy", "LocalExecutor", "RoastContext", "RoastPolicy",
-    "RoastReport", "Roaster", "SEEN", "Shard", "as_list", "attempt",
-    "copy_templates", "make_context", "missing_input", "named_keys",
-    "python_api", "roast_dataset", "run_roast", "scope", "subject_shards",
+    "JsonPolicy",
+    "LocalExecutor",
+    "RoastContext",
+    "RoastPolicy",
+    "RoastReport",
+    "Roaster",
+    "SEEN",
+    "Shard",
+    "as_list",
+    "attempt",
+    "copy_templates",
+    "make_context",
+    "missing_input",
+    "named_keys",
+    "python_api",
+    "roast_dataset",
+    "run_roast",
+    "scope",
+    "subject_shards",
     "tables",
 ]

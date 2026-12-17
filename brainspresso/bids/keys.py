@@ -54,6 +54,7 @@ T2w, before `T2w`). `KeySelection.keeps` then decides:
    excluded keys only are dropped. Claims are never answered False on
    keys alone (files of no key may be inside).
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -124,10 +125,10 @@ class _Key:
     """Predicates of a BIDS key."""
 
     name: str
-    bare: Selection             # the key's filters alone (classification)
-    branch: Selection | None    # with the base filters (claims; None:
-                                # the base keeps none of the key's files)
-    scans: Selection | None     # without suffix filter, if any is left
+    bare: Selection  # the key's filters alone (classification)
+    branch: Selection | None  # with the base filters (claims; None:
+    # the base keeps none of the key's files)
+    scans: Selection | None  # without suffix filter, if any is left
     scans_branch: Selection | None
 
 
@@ -175,15 +176,21 @@ def _restrict(base: Selection, predicate: Mapping) -> Selection | None:
     fields = {}
     for key, values in predicate.items():
         if key in _FIELDS:
-            values = _meet(key, getattr(base, key),
-                           [values] if isinstance(values, str) else values)
+            values = _meet(
+                key,
+                getattr(base, key),
+                [values] if isinstance(values, str) else values,
+            )
             if values is None:
                 return None
         fields[key] = values
     merged = dict(base.entities)
     for key, values in entities.items():
-        values = _meet(key, merged.get(key),
-                       [values] if isinstance(values, str) else values)
+        values = _meet(
+            key,
+            merged.get(key),
+            [values] if isinstance(values, str) else values,
+        )
         if values is None:
             return None
         merged[key] = values
@@ -265,7 +272,8 @@ class KeySelection:
             if index is not None:
                 return self._wanted_index(index)
             follows = [
-                key.name in self.wanted for key in self.predicates
+                key.name in self.wanted
+                for key in self.predicates
                 if key.scans is not None and key.scans.matches(relpath)
             ]
             if self.exclude_only:
@@ -281,11 +289,12 @@ class KeySelection:
         # (with the base filters: `--suffix pet` and the keys T1w and
         # bold describe no MEG head shape, as `could_keep` says)
         describes = [
-            key.name in self.wanted for key in self.predicates[:stop]
+            key.name in self.wanted
+            for key in self.predicates[:stop]
             if key.branch is not None and key.branch.may_apply(relpath)
         ]
         if self.exclude_only and not describes:
-            return True             # metadata of no key
+            return True  # metadata of no key
         return any(describes)
 
     def keeps(self, relpath: str) -> bool:
@@ -309,15 +318,16 @@ class KeySelection:
             return True
         parts = [p for p in prefix.split("/") if p and p != "."]
         if not parts or not parts[0].startswith("sub-"):
-            return True         # dataset files and folders
+            return True  # dataset files and folders
         for key in self.predicates:
             if key.name not in self.wanted:
                 continue
             if key.branch is not None and key.branch.could_keep(prefix):
                 return True
             # unclassified files that follow the scans of a wanted key
-            if key.scans_branch is not None and \
-                    key.scans_branch.could_keep(prefix):
+            if key.scans_branch is not None and key.scans_branch.could_keep(
+                prefix
+            ):
                 return True
         # (with exclusions only, files of no key may be inside)
         return self.exclude_only
@@ -346,19 +356,28 @@ class KeySelection:
             else:
                 out.append(path)
         for path, m in meta:
-            applies = [keep for d, keep in by_dir.get(_folder(m), ())
-                       if m.applies_to(d)]
-            if any(applies) or (not applies and
-                                self._describes(path, _META)):
+            applies = [
+                keep
+                for d, keep in by_dir.get(_folder(m), ())
+                if m.applies_to(d)
+            ]
+            if any(applies) or (not applies and self._describes(path, _META)):
                 out.append(path)
         return sorted(out)
 
     def fingerprint(self) -> str:
         """Stable description (state signatures)."""
-        return json.dumps(normalize({
-            "base": self.base, "wanted": self.wanted,
-            "keys": [k.name for k in self.predicates],
-        }), sort_keys=True, default=str)
+        return json.dumps(
+            normalize(
+                {
+                    "base": self.base,
+                    "wanted": self.wanted,
+                    "keys": [k.name for k in self.predicates],
+                }
+            ),
+            sort_keys=True,
+            default=str,
+        )
 
 
 def normalize(obj):
@@ -426,8 +445,9 @@ class KeyAliases:
         self.groups: dict[str, set[str]] = {}
         self.leaves: set[str] = set()
         self._walk(tree)
-        self.bids: dict[str, dict] = {k: dict(v) for k, v in
-                                      (bids or {}).items()}
+        self.bids: dict[str, dict] = {
+            k: dict(v) for k, v in (bids or {}).items()
+        }
         unknown = set(self.bids) - self.leaves
         if unknown:
             raise ValueError(f"BIDS predicates for unknown keys {unknown}")
@@ -520,14 +540,20 @@ class KeyAliases:
         predicates = []
         for name, pred in self.bids.items():
             scans = _scans(pred)
-            predicates.append(_Key(
-                name, Selection(**pred), _restrict(base, pred),
-                Selection(**scans) if scans else None,
-                _restrict(base, scans) if scans else None,
-            ))
+            predicates.append(
+                _Key(
+                    name,
+                    Selection(**pred),
+                    _restrict(base, pred),
+                    Selection(**scans) if scans else None,
+                    _restrict(base, scans) if scans else None,
+                )
+            )
         predicates = tuple(predicates)
         return KeySelection(
-            base, predicates, frozenset(wanted),
+            base,
+            predicates,
+            frozenset(wanted),
             filtered=not set(self.bids) <= wanted,
             exclude_only=not keys and bool(exclude_keys),
         )

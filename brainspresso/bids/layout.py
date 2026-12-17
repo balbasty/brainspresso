@@ -35,6 +35,7 @@ The layout is chosen with `--layout`, recorded in
 (`Layout.detect`). `resolve_layout` combines both and fails if they
 conflict.
 """
+
 from __future__ import annotations
 
 import json
@@ -63,24 +64,30 @@ ALL_LAYOUTS = ("study", "flat", "sites", "sites:study", "sites:flat")
 #: Layout of new datasets (when `--layout` is not given)
 DEFAULT_LAYOUT: LayoutChoice = "study"
 
-STATE_DIR = ".brainspresso"      # state folder, in each dataset
-MANIFEST = "manifest.json"       # in the state folder
-TASKS_DIR = "tasks"              # per-task state files, in the state folder
-ORIG_DIR = "orig"                # pristine tables, in the state folder
-GENERATED_DIR = "generated"      # generated metadata (hosted datasets)
-REPLACED_DIR = "replaced"        # backups of replaced files (`update`)
-RAW_DIR = "rawbids"              # raw dataset of a study
+STATE_DIR = ".brainspresso"  # state folder, in each dataset
+MANIFEST = "manifest.json"  # in the state folder
+TASKS_DIR = "tasks"  # per-task state files, in the state folder
+ORIG_DIR = "orig"  # pristine tables, in the state folder
+GENERATED_DIR = "generated"  # generated metadata (hosted datasets)
+REPLACED_DIR = "replaced"  # backups of replaced files (`update`)
+RAW_DIR = "rawbids"  # raw dataset of a study
 SOURCE_DIR = "sourcedata"
 DERIVATIVES_DIR = "derivatives"
 DESCRIPTION = "dataset_description.json"
-README = "README"                # README of a study (`study_readme`)
+README = "README"  # README of a study (`study_readme`)
 
-BIDS_VERSION = "1.11.2"          # version written in generated descriptions
+BIDS_VERSION = "1.11.2"  # version written in generated descriptions
 
 # Fields of the raw description copied into the study description
 _STUDY_FIELDS = (
-    "License", "Authors", "Acknowledgements", "HowToAcknowledge",
-    "Funding", "EthicsApprovals", "ReferencesAndLinks", "DatasetDOI",
+    "License",
+    "Authors",
+    "Acknowledgements",
+    "HowToAcknowledge",
+    "Funding",
+    "EthicsApprovals",
+    "ReferencesAndLinks",
+    "DatasetDOI",
 )
 # Folders of a sites parent that are never sites
 _NOT_SITES = (SOURCE_DIR, DERIVATIVES_DIR, STATE_DIR, "phenotype", "code")
@@ -113,7 +120,7 @@ def read_manifest(state: str | os.PathLike) -> dict | None:
         return None
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):       # (also not UTF-8)
+    except (OSError, ValueError):  # (also not UTF-8)
         lg.warning(f"Could not parse {path}")
         return None
     return manifest if isinstance(manifest, dict) else None
@@ -149,8 +156,7 @@ def parse_layout(value: str | None) -> tuple[str | None, str | None]:
         child and (kind != "sites" or child not in ("study", "flat"))
     ):
         raise LayoutError(
-            f"Unknown layout {value!r}. Choose from: "
-            f"{', '.join(ALL_LAYOUTS)}"
+            f"Unknown layout {value!r}. Choose from: {', '.join(ALL_LAYOUTS)}"
         )
     return kind, child or None
 
@@ -349,9 +355,11 @@ class Layout:
         """List the derivative datasets that exist on disk."""
         if not self.derivatives.is_dir():
             return []
-        return [self.derivative(p.name)
-                for p in sorted_paths(self.derivatives.iterdir())
-                if p.is_dir()]
+        return [
+            self.derivative(p.name)
+            for p in sorted_paths(self.derivatives.iterdir())
+            if p.is_dir()
+        ]
 
     def datasets(self) -> list["Layout"]:
         """Datasets to process one by one (itself, or each site)."""
@@ -410,9 +418,7 @@ class Layout:
         if parts and parts[0] == SOURCE_DIR:
             return self.source.joinpath(*parts[1:])
         if len(parts) > 2 and parts[0] == DERIVATIVES_DIR:
-            return self.derivative(parts[1]).resolve(
-                "/".join(parts[2:])
-            )
+            return self.derivative(parts[1]).resolve("/".join(parts[2:]))
         if parts and parts[0] == DERIVATIVES_DIR:
             return self.derivatives.joinpath(*parts[1:])
         return self.raw.joinpath(*parts)
@@ -435,8 +441,13 @@ class Layout:
             `Name`, `BIDSVersion`, `DatasetType` (and the credits of
             the raw description for a study)
         """
-        kind = kind or ("derivative" if self.kind == "derivative" else
-                        "study" if self.kind == "study" else "raw")
+        kind = kind or (
+            "derivative"
+            if self.kind == "derivative"
+            else "study"
+            if self.kind == "study"
+            else "raw"
+        )
         raw = _read_json(self.raw / DESCRIPTION) or {}
         name = raw.get("Name") or self.root.name
         out = {"Name": name, "BIDSVersion": BIDS_VERSION, "DatasetType": kind}
@@ -444,8 +455,9 @@ class Layout:
             out.update({k: raw[k] for k in _STUDY_FIELDS if k in raw})
         return out
 
-    def write_descriptions(self, keep: Iterable[str | os.PathLike] = ()
-                           ) -> list[Path]:
+    def write_descriptions(
+        self, keep: Iterable[str | os.PathLike] = ()
+    ) -> list[Path]:
         """
         Write the descriptions that depend on the layout.
 
@@ -504,7 +516,8 @@ class Layout:
     def __eq__(self, other):
         """Compare kind, root and manifest fields."""
         return (
-            type(self) is type(other) and self.root == other.root
+            type(self) is type(other)
+            and self.root == other.root
             and self.to_manifest() == other.to_manifest()
         )
 
@@ -532,8 +545,9 @@ class StudyLayout(Layout):
     def write_descriptions(self, keep=()) -> list[Path]:
         """Write the study description, then those of derivatives."""
         written = []
-        if _write_json(self.root / DESCRIPTION,
-                       self.dataset_description("study")):
+        if _write_json(
+            self.root / DESCRIPTION, self.dataset_description("study")
+        ):
             written.append(self.root / DESCRIPTION)
         return written + super().write_descriptions(keep)
 
@@ -553,8 +567,11 @@ class StudyLayout(Layout):
         """
         if not self.root.is_dir():
             return None
-        found = sorted(p for p in self.root.iterdir()
-                       if p.name.lower().startswith(README.lower()))
+        found = sorted(
+            p
+            for p in self.root.iterdir()
+            if p.name.lower().startswith(README.lower())
+        )
         for path in found:
             if path.name != README:
                 return path
@@ -577,15 +594,17 @@ def study_readme(name: str) -> str:
     Written by the roasts (`roast.run.roast_dataset`) when the study has no
     README of the user (`StudyLayout.readme_of_user`).
     """
-    return (f"# {name}\n\n"
-            f"This folder is a BIDS study dataset (DatasetType "
-            f"\"study\"), written by brainspresso.\n\n"
-            f"* `{RAW_DIR}/`: the raw dataset (its own README, when it "
-            f"has one, describes the data, its license and how to cite "
-            f"it);\n"
-            f"* `{DERIVATIVES_DIR}/`: its derivative datasets, if any;\n"
-            f"* `{SOURCE_DIR}/`: the files it was converted from, if "
-            f"they were kept.\n")
+    return (
+        f"# {name}\n\n"
+        f"This folder is a BIDS study dataset (DatasetType "
+        f'"study"), written by brainspresso.\n\n'
+        f"* `{RAW_DIR}/`: the raw dataset (its own README, when it "
+        f"has one, describes the data, its license and how to cite "
+        f"it);\n"
+        f"* `{DERIVATIVES_DIR}/`: its derivative datasets, if any;\n"
+        f"* `{SOURCE_DIR}/`: the files it was converted from, if "
+        f"they were kept.\n"
+    )
 
 
 class FlatLayout(Layout):
@@ -663,8 +682,11 @@ class DerivativeLayout(Layout):
     def write_descriptions(self, keep=()) -> list[Path]:
         """Complete the description of the derivative, if it exists."""
         kept = {_same(p) for p in keep}
-        desc = None if _same(self.description) in kept \
+        desc = (
+            None
+            if _same(self.description) in kept
             else _read_json(self.description)
+        )
         written = []
         if desc is not None:
             desc = complete_description(desc, self.source_url)
@@ -678,8 +700,11 @@ class DerivativeLayout(Layout):
 
     def __eq__(self, other):
         """Compare root and parent."""
-        return isinstance(other, DerivativeLayout) and \
-            self.root == other.root and self.parent == other.parent
+        return (
+            isinstance(other, DerivativeLayout)
+            and self.root == other.root
+            and self.parent == other.parent
+        )
 
     def __hash__(self):
         """Hash of the kind and root."""
@@ -710,10 +735,12 @@ def complete_description(desc: dict, url: str) -> dict:
     """
     desc = dict(desc)
     desc.setdefault("DatasetType", "derivative")
-    sources = [s for s in desc.get("SourceDatasets", []) or []
-               if not _is_flat_raw_url(s, url)]
-    if not any(isinstance(s, dict) and s.get("URL") == url
-               for s in sources):
+    sources = [
+        s
+        for s in desc.get("SourceDatasets", []) or []
+        if not _is_flat_raw_url(s, url)
+    ]
+    if not any(isinstance(s, dict) and s.get("URL") == url for s in sources):
         sources.insert(0, {"URL": url})
     desc["SourceDatasets"] = sources
     return desc
@@ -731,8 +758,10 @@ def _is_flat_raw_url(source, url: str) -> bool:
     value = source.get("URL")
     if not isinstance(value, str) or "://" in value or ":" in value:
         return False
-    return posixpath.normpath(value) == "../.." and \
-        posixpath.normpath(url) != "../.."
+    return (
+        posixpath.normpath(value) == "../.."
+        and posixpath.normpath(url) != "../.."
+    )
 
 
 class SitesLayout(Layout):
@@ -857,8 +886,7 @@ def is_sites_parent(root: str | os.PathLike) -> bool:
     found = _from_manifest(root)
     if found is not None:
         return isinstance(found, SitesLayout)
-    return is_state_folder(root) and isinstance(_from_tree(root),
-                                                SitesLayout)
+    return is_state_folder(root) and isinstance(_from_tree(root), SitesLayout)
 
 
 def make_layout(kind: str | None, root: str | os.PathLike, **kwargs) -> Layout:
@@ -884,8 +912,9 @@ def make_layout(kind: str | None, root: str | os.PathLike, **kwargs) -> Layout:
             f"Unknown layout {kind!r}. Choose from: study, flat, sites"
         )
     if kwargs:
-        raise TypeError(f"Unexpected arguments for layout {kind!r}: "
-                        f"{sorted(kwargs)}")
+        raise TypeError(
+            f"Unexpected arguments for layout {kind!r}: {sorted(kwargs)}"
+        )
     return _KINDS[kind](root)
 
 
@@ -949,6 +978,7 @@ def resolve_layout(
 #   Detection helpers
 # ----------------------------------------------------------------------
 
+
 def _from_manifest(root: Path) -> Layout | None:
     manifest = read_manifest(root / STATE_DIR)
     kind = manifest.get("layout") if manifest else None
@@ -957,8 +987,8 @@ def _from_manifest(root: Path) -> Layout | None:
     if kind == "sites":
         children = {}
         for name, child in (manifest.get("children") or {}).items():
-            children[name] = (
-                _from_manifest(root / name) or make_layout(child, root / name)
+            children[name] = _from_manifest(root / name) or make_layout(
+                child, root / name
             )
         return SitesLayout(root, children)
     if kind not in _KINDS:
@@ -978,8 +1008,9 @@ def _from_tree(root: Path, sites: bool = True) -> Layout | None:
     if not root.is_dir():
         return None
     desc = _read_json(root / DESCRIPTION)
-    if (root / RAW_DIR).is_dir() or \
-            (desc is not None and desc.get("DatasetType") == "study"):
+    if (root / RAW_DIR).is_dir() or (
+        desc is not None and desc.get("DatasetType") == "study"
+    ):
         return StudyLayout(root)
     if desc is not None or any(
         p.name.startswith("sub-") for p in _iter_dirs(root)

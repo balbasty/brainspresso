@@ -17,6 +17,7 @@ Each file is a `RemoteEntry` with path
 `scan` (e.g. "T1"), `collection` (resource label, e.g. "NIfTI", "bval")
 and `name`.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -38,8 +39,13 @@ def xnat_entry(experiment, experiment_id, scan, collection, name, size, url):
         path=f"{experiment}/{scan}/{collection}/{name}",
         url=url,
         size=size,
-        meta={"experiment": experiment, "experiment_id": experiment_id,
-              "scan": scan, "collection": collection, "name": name},
+        meta={
+            "experiment": experiment,
+            "experiment_id": experiment_id,
+            "scan": scan,
+            "collection": collection,
+            "name": name,
+        },
     )
 
 
@@ -48,17 +54,16 @@ async def _get_json(
 ) -> dict:
     for attempt in range(attempts):
         try:
-            async with session.get(url, params={"format": "json"},
-                                   **opt) as r:
+            async with session.get(url, params={"format": "json"}, **opt) as r:
                 if r.status in RETRY_STATUSES and attempt + 1 < attempts:
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
                     continue
                 r.raise_for_status()
                 return await r.json(content_type=None)
         except (aiohttp.ClientConnectionError, asyncio.TimeoutError):
             if attempt + 1 >= attempts:
                 raise
-            await asyncio.sleep(2 ** attempt)
+            await asyncio.sleep(2**attempt)
     raise RuntimeError(f"Could not get {url}")
 
 
@@ -119,15 +124,17 @@ async def list_project_files_async(
             out = []
             for f in data["ResultSet"]["Result"]:
                 size = f.get("Size")
-                out.append(xnat_entry(
-                    experiment=exp.get("label", exp["ID"]),
-                    experiment_id=exp["ID"],
-                    scan=_scan_from_uri(f["URI"]),
-                    collection=f.get("collection", ""),
-                    name=f["Name"],
-                    size=int(size) if size not in (None, "") else None,
-                    url=f"{server}{f['URI']}",
-                ))
+                out.append(
+                    xnat_entry(
+                        experiment=exp.get("label", exp["ID"]),
+                        experiment_id=exp["ID"],
+                        scan=_scan_from_uri(f["URI"]),
+                        collection=f.get("collection", ""),
+                        name=f["Name"],
+                        size=int(size) if size not in (None, "") else None,
+                        url=f"{server}{f['URI']}",
+                    )
+                )
             return out
 
         nested = await asyncio.gather(*map(files_of, experiments))

@@ -97,6 +97,7 @@ def test_units_of_a_dataset(raw):
     first = units[0]
     assert (first.sub, first.ses) == ("01", "1")
     assert units[2].ses is None
+    assert (first.prefix, units[2].prefix) == ("sub-01_ses-1", "sub-02")
     assert [p.name for p in first.files(suffix="T1w")] == \
         ["sub-01_ses-1_T1w.nii.gz"]
     assert [u.label for u in find_units(BidsPath(raw), SUBJECT)] == [

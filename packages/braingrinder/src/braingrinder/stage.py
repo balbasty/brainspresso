@@ -120,7 +120,8 @@ class Stage:
 
         Default: each field's destination: the path of its `like` input
         derived into `derivative` (brainfilter's `derive`), or its
-        `path` with the unit's entities. None for an output whose `when`
+        `path` with the unit's entities (`{sub}`, `{ses}`) and
+        `{prefix}` (`sub-01_ses-1`, `sub-01` without session). None for an output whose `when`
         is false.
         """
         values = {}
@@ -140,7 +141,7 @@ class Stage:
                     src.derive(derivative, **decl.derive)
             else:
                 values[name] = derivative / decl.path.format(
-                    **unit.entities
+                    **unit.entities, prefix=unit.prefix
                 ).rstrip("/")
         return self.Outputs(**values)
 

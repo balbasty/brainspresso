@@ -109,7 +109,8 @@ def grind(
     dataset : path
         The raw BIDS dataset
     derivative : path | None
-        Its derivative dataset (default: `<dataset>/derivatives/<name>`)
+        Its derivative dataset (default:
+        `<dataset>/derivatives/<grinder.folder()>`)
     sub, ses : str | sequence of str | None
         Subjects and sessions to run (labels, without `sub-`)
     stage : {"shared", "local"}
@@ -134,10 +135,12 @@ def grind(
         raise ValueError(f"--stage is shared or local, not {stage!r}")
     raw = dataset if isinstance(dataset, BidsPath) else BidsPath(dataset)
     out = BidsPath(derivative) if derivative is not None else \
-        raw / "derivatives" / grinder.name
+        raw / "derivatives" / grinder.folder()
     selection = {k: [v] if isinstance(v, str) else list(v)
                  for k, v in (("sub", sub), ("ses", ses)) if v is not None}
     path = raw.with_filter(BidsFilter(**selection)) if selection else raw
+    if grinder.scope is not None:
+        path = path.with_filter(grinder.scope)
     units = find_units(path, grinder.level, dataset=str(raw))
     found = None
     if grinder.tool is not None:

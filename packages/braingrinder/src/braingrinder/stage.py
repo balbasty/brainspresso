@@ -56,6 +56,10 @@ class Stage:
     ----------
     level : tuple[str, ...]
         The entities that group the data into units (default: SESSION)
+    scope : Mapping | BidsFilter | None
+        The files that make units (default: every data file selected): a
+        stage of T1w images can have one unit per T1w, without a unit
+        for each other image
     tool : Tool | None
         The program it runs; bound to the kitchen during a task
     resources : Resources | None
@@ -67,6 +71,7 @@ class Stage:
     """
 
     level: ClassVar[tuple[str, ...]] = SESSION
+    scope: ClassVar[Any] = None
     tool: Tool | None = None
     resources: ClassVar[Resources | None] = None
     config: Config | None = None
@@ -204,6 +209,16 @@ class Grinder(Stage):
         """Show the grinder and its options."""
         return f"<{type(self).__name__} {self.name} {self.version}: " \
             f"{self.config!r}>"
+
+    def folder(self) -> str:
+        """
+        Return the name of the derivative dataset (default: `name`).
+
+        A grinder whose options change what its outputs are made with
+        (a tool version) names its folder after them, so that outputs of
+        two of them never mix.
+        """
+        return self.name
 
     def grind(self, dataset: str | os.PathLike | Any, **options: Any) -> Any:  # noqa: ANN401
         """Run on a dataset (see `braingrinder.run.grind`)."""

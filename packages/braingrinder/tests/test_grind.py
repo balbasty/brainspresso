@@ -215,3 +215,26 @@ def test_grinder_needs_name_and_version(raw):
 
     with pytest.raises(TypeError, match="no name or version"):
         Nameless().grind(raw)
+
+
+class Versioned(Shout):
+    """Its folder is named after an option."""
+
+    name = "versioned"
+
+    def folder(self):
+        return f"{self.name}-v2"
+
+    # one unit per T1w image: files of other suffixes make no unit
+    level = ("sub", "ses", "acq")
+    scope = {"suffix": "T1w"}
+
+
+def test_folder_and_scope(raw, upper):
+    report = Versioned().grind(raw, installation=upper)
+    assert statuses(report) == {
+        "sub-01/ses-1": "done", "sub-01/ses-2": "done", "sub-02": "done",
+        "sub-03/acq-a": "done", "sub-03/acq-b": "done",
+    }                                   # no unit for sub-04 (no T1w)
+    assert (raw / "derivatives" / "versioned-v2" /
+            "sub-03/anat/sub-03_acq-b_desc-loud_T1w.nii.gz").exists()

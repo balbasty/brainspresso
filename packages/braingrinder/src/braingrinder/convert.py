@@ -7,6 +7,7 @@ and an output to the extension of its destination when it serves it.
 """
 from __future__ import annotations
 
+import csv
 import gzip
 import os
 import shutil
@@ -89,6 +90,16 @@ def _gunzip(src: Any, dst: Path) -> None:  # noqa: ANN401
 for _ext in (".nii", ".tsv", ".json"):
     register(_ext, _ext + ".gz")(_gzip)
     register(_ext + ".gz", _ext)(_gunzip)
+
+
+def _csv_to_tsv(src: Any, dst: Path) -> None:  # noqa: ANN401
+    with src.open("r", newline="") as r, open(dst, "w", newline="") as w:
+        csv.writer(w, delimiter="\t", lineterminator="\n").writerows(
+            csv.reader(r)
+        )
+
+
+register(".csv", ".tsv")(_csv_to_tsv)
 
 
 def _nibabel(src: Any, dst: Path) -> None:  # noqa: ANN401

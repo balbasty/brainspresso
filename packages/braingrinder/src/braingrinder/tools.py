@@ -363,6 +363,13 @@ def install(
 
 
 def license_files(installation: Installation, tool: Tool) -> dict[str, str]:
-    """Return the host files of a tool, by variable, user's first."""
+    """
+    Return the host files of a tool that exist, by variable.
+
+    The installation's (the user's) before the tool's defaults. A file
+    that does not exist is left out (not mounted, its variable not
+    set): a command that needs it fails, and the tool says why.
+    """
     files = {**tool.files, **installation.files}
-    return {k: os.path.expanduser(v) for k, v in files.items()}
+    files = {k: os.path.expanduser(v) for k, v in files.items()}
+    return {k: v for k, v in files.items() if os.path.exists(v)}

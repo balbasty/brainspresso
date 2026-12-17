@@ -1,0 +1,29 @@
+[build-system]
+# (PEP 639 metadata: `license` as an SPDX expression)
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "braingrinder"
+version = "0.0.1"
+description = "Grinders: processing steps on BIDS datasets, as classes"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    # `BidsPath.groupby`: the branch claude/feat/groupby of brainfilter,
+    # pinned to a full commit until it is released
+    "brainfilter @ git+https://github.com/brainspresso/brainfilter@89c4715b030214b3e77fa1950c903d17a022f1af",
+]
+classifiers = [
+    "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Source = "https://github.com/brainspresso/brainspresso"
+
+[tool.setuptools.packages.find]
+where = ["src"]

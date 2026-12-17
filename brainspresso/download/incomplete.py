@@ -16,7 +16,8 @@ outside datasets this lock protects one user's processes on one machine
 only. A `<name>.lock` left by an earlier version is never deleted: that
 version may still hold it.
 """
-__all__ = ['IncompleteFile']
+
+__all__ = ["IncompleteFile"]
 # stdlib
 import asyncio
 import hashlib
@@ -63,10 +64,10 @@ async def run_to_completion(func, *args):
         try:
             await asyncio.shield(future)
         except asyncio.CancelledError:
-            if future.cancelled():          # pragma: no cover
+            if future.cancelled():  # pragma: no cover
                 raise
             cancelled = True
-        except BaseException:               # (the function raised)
+        except BaseException:  # (the function raised)
             break
     if cancelled:
         raise asyncio.CancelledError()
@@ -85,6 +86,7 @@ async def release_lock(lock: FileLock, quiet: bool = False) -> None:
     during the wait is not raised either, so that the original
     exception is not replaced.
     """
+
     def release():
         try:
             lock.release()
@@ -122,7 +124,7 @@ class IncompleteFile:
         filename: str | Path,
         checksum: str | None = None,
         checkalgo: str | None = None,
-        ifnochecksum: Literal['restart', 'continue'] = 'restart',
+        ifnochecksum: Literal["restart", "continue"] = "restart",
     ):
         """
         Prepare a partial file.
@@ -140,20 +142,20 @@ class IncompleteFile:
         """
         # checks
         if checkalgo and checkalgo not in hashlib.algorithms_available:
-            raise ValueError(f'Unknown hashing algorithm: {checkalgo}')
+            raise ValueError(f"Unknown hashing algorithm: {checkalgo}")
         # assign
         self.filename: Path = Path(filename)
         self.tempname: Path = self.filename.with_name(
-            self.filename.name + '.download'
+            self.filename.name + ".download"
         )
         self.lockname: Path = self.filename.with_name(
-            self.filename.name + '.lock'
+            self.filename.name + ".lock"
         )
         self.checkname: Path = self.filename.with_name(
-            self.filename.name + '.checksum'
+            self.filename.name + ".checksum"
         )
         self.validname: Path = self.filename.with_name(
-            self.filename.name + '.validator'
+            self.filename.name + ".validator"
         )
         # ETag or Last-Modified of the remote file when the partial
         # download was started (sent as `If-Range` when resuming)
@@ -164,7 +166,7 @@ class IncompleteFile:
         self.offset: int | None = None
         self.checksum: str = checksum
         self.checkalgo: str = checkalgo
-        self.ifnochecksum: Literal['r', 'c'] = ifnochecksum.lower()[0]
+        self.ifnochecksum: Literal["r", "c"] = ifnochecksum.lower()[0]
         self.digester = None
         self._digest: str | None = None
         self.last_speed: float = 0
@@ -222,7 +224,7 @@ class IncompleteFile:
             # (another download of the file runs: in another process, or
             # in a thread of this one, maybe the same executor thread)
             raise RuntimeError(
-                f'Could not acquire download lock for {self.filename} ({e})'
+                f"Could not acquire download lock for {self.filename} ({e})"
             ) from e
         except BaseException:
             with guard:
@@ -244,10 +246,10 @@ class IncompleteFile:
         try:
             if file is not None:
                 await file.close()
-        except Exception as e:      # (not a cancellation: see below)
+        except Exception as e:  # (not a cancellation: see below)
             lg.warning(f"Could not close {self.tempname}: {e}")
         except asyncio.CancelledError:
-            pass                    # (the original exception propagates)
+            pass  # (the original exception propagates)
         finally:
             if lock is not None:
                 await release_lock(lock, quiet=True)
@@ -257,8 +259,9 @@ class IncompleteFile:
         # Check if a file was already being downloaded, and if we should
         # continue from where we left off
         try:
-            async with aiofiles.open(self.checkname, 'rt',
-                                     encoding='utf-8') as f:
+            async with aiofiles.open(
+                self.checkname, "rt", encoding="utf-8"
+            ) as f:
                 checksum = await f.read()
         except (FileNotFoundError, ValueError):
             checksum = None
@@ -270,43 +273,42 @@ class IncompleteFile:
 
         # Check whether we should keep the existing partial file
         cont = await aop.exists(self.tempname)
-        cont = cont and ((self.checksum and self.checksum == checksum) or
-                         (not self.checksum and self.ifnochecksum == 'c'))
+        cont = cont and (
+            (self.checksum and self.checksum == checksum)
+            or (not self.checksum and self.ifnochecksum == "c")
+        )
         if cont:
-            mode = 'ab'
+            mode = "ab"
             if self.checksum:
                 lg.debug(
-                    'Download file exists and has matching checksum; '
-                    'resuming download'
+                    "Download file exists and has matching checksum; "
+                    "resuming download"
                 )
             else:
-                lg.debug(
-                    'Download file exists; resuming download'
-                )
+                lg.debug("Download file exists; resuming download")
             if self.checkalgo:
                 self.digester = await run_async(
                     get_digester, self.tempname, self.checkalgo
                 )
             try:
-                async with aiofiles.open(self.validname, 'rt',
-                                         encoding='utf-8') as f:
+                async with aiofiles.open(
+                    self.validname, "rt", encoding="utf-8"
+                ) as f:
                     self.validator = (await f.read()).strip() or None
             except (FileNotFoundError, ValueError):
                 self.validator = None
         else:
-            mode = 'wb'
+            mode = "wb"
             if await aop.exists(self.tempname):
                 if self.checksum:
                     lg.debug(
-                        'Download file found, but checksum does not match; '
-                        'starting new download'
+                        "Download file found, but checksum does not match; "
+                        "starting new download"
                     )
                 else:
-                    lg.debug(
-                        'Download file exists; starting new download'
-                    )
+                    lg.debug("Download file exists; starting new download")
             else:
-                lg.debug('Starting new download')
+                lg.debug("Starting new download")
             # Remove existing file
             await run_async(self.tempname.unlink, missing_ok=True)
             await run_async(self.validname.unlink, missing_ok=True)
@@ -320,8 +322,9 @@ class IncompleteFile:
 
         # Write expected checksum
         if self.checksum:
-            async with aiofiles.open(self.checkname, "w", encoding="utf-8",
-                                     newline="\n") as f:
+            async with aiofiles.open(
+                self.checkname, "w", encoding="utf-8", newline="\n"
+            ) as f:
                 await f.write(self.checksum)
 
         return self
@@ -371,11 +374,16 @@ class IncompleteFile:
         """
         try:
             if installed or self._discard:
+
                 def delete():
-                    for path in (self.tempname, self.checkname,
-                                 self.validname):
+                    for path in (
+                        self.tempname,
+                        self.checkname,
+                        self.validname,
+                    ):
                         lg.debug(f"deleting file...  {path}")
                         path.unlink(missing_ok=True)
+
                 await run_to_completion(delete)
         except BaseException:
             error = True
@@ -427,7 +435,7 @@ class IncompleteFile:
         """
         if self.file is None:
             raise ValueError(
-                'IncompleteFile.append() called outside of context manager'
+                "IncompleteFile.append() called outside of context manager"
             )
         if self.digester:
             await run_async(self.digester.update, blob)
@@ -438,14 +446,14 @@ class IncompleteFile:
         # timing
         new = len(blob)
         old = await self.file.tell() - new
-        self._update_speed(old, new, toc-tic)
+        self._update_speed(old, new, toc - tic)
         return self
 
     async def truncate(self) -> "IncompleteFile":
         """Discard all bytes written so far (restart from 0)."""
         if self.file is None:
             raise ValueError(
-                'IncompleteFile.truncate() called outside of context manager'
+                "IncompleteFile.truncate() called outside of context manager"
             )
         await self.file.seek(0)
         await self.file.truncate()
@@ -459,8 +467,9 @@ class IncompleteFile:
         """Save the remote validator (ETag/Last-Modified) of this file."""
         self.validator = validator
         if validator:
-            async with aiofiles.open(self.validname, 'wt', encoding='utf-8',
-                                     newline='\n') as f:
+            async with aiofiles.open(
+                self.validname, "wt", encoding="utf-8", newline="\n"
+            ) as f:
                 await f.write(validator)
         else:
             await run_async(self.validname.unlink, missing_ok=True)

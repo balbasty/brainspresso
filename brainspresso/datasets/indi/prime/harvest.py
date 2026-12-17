@@ -21,6 +21,7 @@ With bundled archive indexes (`index/<name>/`), `--sub` skips the
 archives that hold no selected subject, and refuses subjects that none
 holds (`Source.select_archives`; `subjects_in_archives`).
 """
+
 from brainspresso.datasets.indi.prime.collection import (
     BUCKET_PREFIX,
     Collection,
@@ -61,10 +62,14 @@ class PrimeS3(FCP):
     def archives(self) -> list[RemoteEntry]:
         """The archives of the collection, without a listing (`info`)."""
         bucket = self.bucket
-        return [RemoteEntry(key, bucket.url(f"{PROJECTS}/{BUCKET_PREFIX}/"
-                                            f"{key}"),
-                            meta={"keys": ("raw",)})
-                for key in self._collection.archives]
+        return [
+            RemoteEntry(
+                key,
+                bucket.url(f"{PROJECTS}/{BUCKET_PREFIX}/{key}"),
+                meta={"keys": ("raw",)},
+            )
+            for key in self._collection.archives
+        ]
 
     def list(self, selection=None, keys=None) -> list[RemoteEntry]:
         """
@@ -88,7 +93,8 @@ class PrimeS3(FCP):
             found = listed[prefix].get(key)
             if found is None:
                 raise SourceUnavailable(
-                    f"s3://fcp-indi/{self.prefix}{key}: not found")
+                    f"s3://fcp-indi/{self.prefix}{key}: not found"
+                )
             out.append(found)
         return out
 
@@ -110,10 +116,18 @@ def sources(collection: Collection) -> dict:
     urls = [p.url for p in collection.phenotypes]
     return {
         "s3": PrimeS3(collection, roaster=roast_prime),
-        "nitrc": NITRC({"meta": [NITRC.entry(url, f"{PHENOTYPE_DIR}/"
-                                             f"{url.rsplit('/', 1)[1]}")
-                                 for url in urls]},
-                       login=False, jobs=1),
+        "nitrc": NITRC(
+            {
+                "meta": [
+                    NITRC.entry(
+                        url, f"{PHENOTYPE_DIR}/{url.rsplit('/', 1)[1]}"
+                    )
+                    for url in urls
+                ]
+            },
+            login=False,
+            jobs=1,
+        ),
     }
 
 

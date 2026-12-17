@@ -7,6 +7,7 @@ The BrainVision headers and markers of the bucket are dropped: their
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
+
 from __future__ import annotations
 
 from logging import getLogger
@@ -45,13 +46,14 @@ Naturalistic viewing: an open-access dataset using simultaneous EEG-fMRI
             # BrainVision header and markers without their `.eeg`: a
             # BrainVision recording without data is dropped
             stem, dot, ext = path.rpartition(".")
-            if dot and ext in ("vhdr", "vmrk") and \
-                    f"{stem}.eeg" not in paths:
+            if dot and ext in ("vhdr", "vmrk") and f"{stem}.eeg" not in paths:
                 lg.debug(f"natview: {path} dropped (no {stem}.eeg)")
                 continue
             # (`nycq.json` parses as a top-level sidecar: at the root)
-            if path in (name, f"sourcedata/{name}") and \
-                    name.split(".")[0] in ("nycq", "last_night_sleep"):
+            if path in (name, f"sourcedata/{name}") and name.split(".")[0] in (
+                "nycq",
+                "last_night_sleep",
+            ):
                 path = f"sourcedata/phenotype/{name}"
             yield path, it
 

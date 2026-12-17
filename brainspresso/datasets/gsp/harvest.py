@@ -1,4 +1,5 @@
 """GSP harvest: the files of the Harvard Dataverse dataset (token required)."""
+
 from brainspresso.datasets.gsp.roaster import roast_gsp
 from brainspresso.sources.dataverse import Dataverse
 
@@ -24,7 +25,7 @@ FILE_IDS = {
         "GSP_part9_140630.tar": "doi:10.7910/DVN/25833/7AIUVE",
         "GSP_part10_140630.tar": "doi:10.7910/DVN/25833/RV7AJA",
         "GSP_retest_140630.tar": "doi:10.7910/DVN/25833/ZBV7LM",
-    }
+    },
 }
 
 
@@ -32,5 +33,3 @@ def sources() -> dict:
     """Sources of GSP: Harvard Dataverse (token required), roasted by
     `roaster.roast_gsp`"""
     return {"dataverse": Dataverse(FILE_IDS, "harvard", roaster=roast_gsp)}
-
-

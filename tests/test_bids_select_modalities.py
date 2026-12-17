@@ -1,4 +1,5 @@
 """Modality-agnostic selection: companions, recordings, entities, keeps"""
+
 import pytest
 from brainfilter import PureBidsPath
 
@@ -113,8 +114,13 @@ SKIPPED = [
     "models/model.json",
 ]
 DATASET = {
-    ".bidsignore", "dataset_description.json", "participants.tsv",
-    "samples.tsv", "README.md", "LICENSE", "phenotype/moca.tsv",
+    ".bidsignore",
+    "dataset_description.json",
+    "participants.tsv",
+    "samples.tsv",
+    "README.md",
+    "LICENSE",
+    "phenotype/moca.tsv",
     "phenotype/moca.json",
 }
 SESSIONS = {"sub-01/sub-01_sessions.tsv"}
@@ -132,19 +138,23 @@ def under(prefix: str) -> set:
 #   Empty selection
 # ----------------------------------------------------------------------
 
+
 def test_empty_selection_keeps_every_file():
     assert select() == set(LISTING)
 
 
-@pytest.mark.parametrize("path", [
-    "sub-01/pet/sub-01_trc-FDG_recording-manual_blood.tsv",
-    "sub-01/pet/sub-01_trc-FDG_recording-manual_blood.json",
-    "sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv",
-    "sub-01/meg/sub-01_task-rest_meg.json",
-    "sub-01/meg/sub-01_task-rest_channels.tsv",
-    f"{CTF}/sub-01_task-rest_meg.meg4",
-    f"{CTF}/BadChannels",
-])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "sub-01/pet/sub-01_trc-FDG_recording-manual_blood.tsv",
+        "sub-01/pet/sub-01_trc-FDG_recording-manual_blood.json",
+        "sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv",
+        "sub-01/meg/sub-01_task-rest_meg.json",
+        "sub-01/meg/sub-01_task-rest_channels.tsv",
+        f"{CTF}/sub-01_task-rest_meg.meg4",
+        f"{CTF}/BadChannels",
+    ],
+)
 def test_empty_selection_keeps_previously_dropped(path):
     # each file alone with what it describes
     listing = [p for p in LISTING if p.startswith(path.rsplit("/", 1)[0])]
@@ -155,9 +165,12 @@ def test_empty_selection_keeps_previously_dropped(path):
 def test_blood_sidecar_follows_the_blood():
     # `*_blood.tsv` is data: its sidecar follows it (`keeps`, no listing)
     blood = "sub-01/pet/sub-01_trc-FDG_recording-manual_blood"
-    for kwargs, kept in [({}, True), ({"suffix": ["pet"]}, False),
-                         ({"suffix": ["blood"]}, True),
-                         ({"task": ["rest"]}, False)]:
+    for kwargs, kept in [
+        ({}, True),
+        ({"suffix": ["pet"]}, False),
+        ({"suffix": ["blood"]}, True),
+        ({"task": ["rest"]}, False),
+    ]:
         sel = Selection(**kwargs)
         assert sel.keeps(f"{blood}.tsv") is kept, kwargs
         assert sel.keeps(f"{blood}.json") is kept, kwargs
@@ -165,8 +178,10 @@ def test_blood_sidecar_follows_the_blood():
 
 def test_orphan_metadata_is_kept():
     # metadata that describes nothing of the listing is judged on its own
-    listing = ["sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv",
-               "sub-02/eeg/sub-02_space-CapTrak_electrodes.tsv"]
+    listing = [
+        "sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv",
+        "sub-02/eeg/sub-02_space-CapTrak_electrodes.tsv",
+    ]
     assert Selection().select(listing) == listing
     assert Selection(sub=["01"]).select(listing) == listing[:1]
 
@@ -175,10 +190,12 @@ def test_orphan_metadata_is_kept():
 #   Companions, with filters
 # ----------------------------------------------------------------------
 
+
 def test_eeg_companions():
     kept = select(datatype=["eeg"], sub=["01"])
-    assert kept == DATASET | SESSIONS | {"task-rest_eeg.json"} \
-        | under("sub-01/eeg/")
+    assert kept == DATASET | SESSIONS | {"task-rest_eeg.json"} | under(
+        "sub-01/eeg/"
+    )
 
 
 def test_ieeg_companions():
@@ -228,8 +245,9 @@ def test_nirs_motion_beh_companions():
         ({"suffix": ["motion"]}, "motion"),
         ({"suffix": ["beh"]}, "beh"),
     ]:
-        assert select(**kwargs) == \
-            DATASET | SESSIONS | under(f"sub-01/{folder}/")
+        assert select(**kwargs) == DATASET | SESSIONS | under(
+            f"sub-01/{folder}/"
+        )
 
 
 def test_mri_companions():
@@ -266,6 +284,7 @@ def test_companion_requested_explicitly():
 #   Directory-format recordings
 # ----------------------------------------------------------------------
 
+
 def test_parse_recording():
     # a file of a directory recording has the name of the recording
     name = PureBidsPath(f"{ZARR}/0/0/0/0")
@@ -282,7 +301,7 @@ def test_parse_recording():
 def test_recordings_are_units():
     zarr, ctf = under(ZARR), under(CTF)
     kept = select(entities={"sample": ["A"]})
-    assert zarr <= kept               # hidden files included
+    assert zarr <= kept  # hidden files included
     assert "sub-01/micr/sub-01_sample-A_photo.jpg" in kept
     assert "sub-01/micr/sub-01_sample-B_BF.ome.tif" not in kept
     # globs see the recording, never its inner files
@@ -309,6 +328,7 @@ def test_compost_candidates_include_recording_files():
 # ----------------------------------------------------------------------
 #   Entities
 # ----------------------------------------------------------------------
+
 
 def test_entities_filter():
     kept = select(entities={"acq": ["mprage"]})
@@ -344,12 +364,20 @@ def test_entities_shortcuts():
 #   Per-path predicate and claims
 # ----------------------------------------------------------------------
 
-@pytest.mark.parametrize("kwargs", [
-    {}, {"sub": ["01"]}, {"datatype": ["meg"], "task": ["rest"]},
-    {"suffix": ["pet"]}, {"entities": {"sample": ["A"]}},
-    {"include": ["*_meg.ds"]}, {"exclude": ["*.json"]},
-    {"folders": ["derivatives"], "sub": ["01"]},
-])
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"sub": ["01"]},
+        {"datatype": ["meg"], "task": ["rest"]},
+        {"suffix": ["pet"]},
+        {"entities": {"sample": ["A"]}},
+        {"include": ["*_meg.ds"]},
+        {"exclude": ["*.json"]},
+        {"folders": ["derivatives"], "sub": ["01"]},
+    ],
+)
 def test_keeps_agrees_with_select(kwargs):
     sel = Selection(**kwargs)
     kept = set(sel.select(LISTING + SKIPPED))
@@ -396,7 +424,7 @@ def test_keeps_subject():
     sel = Selection(sub=["01", "02"], exclude_sub=["02"])
     assert sel.keeps_subject("01") and sel.keeps_subject("sub-01")
     assert not sel.keeps_subject("02") and not sel.keeps_subject("03")
-    assert sel.keep_subject("01")       # former name
+    assert sel.keep_subject("01")  # former name
 
 
 def test_keeps_claims():
@@ -441,6 +469,7 @@ def test_keeps_claims():
 # ----------------------------------------------------------------------
 #   Directory formats of the BIDS schema
 # ----------------------------------------------------------------------
+
 
 def test_directory_formats_are_recordings():
     schema = pytest.importorskip("bidsschematools.schema").load_schema()

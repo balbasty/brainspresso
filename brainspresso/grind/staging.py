@@ -34,6 +34,7 @@ selection and the overrides of the dataset keep), which is the
 `bids_dir` of the app. Only then can files be selected for an app that
 has no filter file ("which T1w").
 """
+
 from __future__ import annotations
 
 from typing import Iterator
@@ -72,8 +73,7 @@ def stage_in(ctx: GrindContext, stage: Stage, work: Work) -> Work:
     raise NotImplementedError
 
 
-def stage_out(ctx: GrindContext, stage: Stage, work: Work
-              ) -> Iterator[Action]:
+def stage_out(ctx: GrindContext, stage: Stage, work: Work) -> Iterator[Action]:
     """
     Yield the actions that commit staged outputs to the dataset.
 

@@ -5,6 +5,7 @@ The kitchen converts an input that a tool cannot read when it stages it,
 and an output to the extension of its destination when it serves it.
 `register(".mgz", ".nii.gz")(fn)` adds a converter `fn(src, dst)`.
 """
+
 from __future__ import annotations
 
 import gzip
@@ -45,9 +46,11 @@ def with_extension(path: Path, ext: str) -> Path:
 
 def register(src: str, dst: str) -> Callable:
     """Register a converter from one extension to another."""
+
     def decorate(fn: Callable[[Any, Path], None]) -> Callable:
         CONVERTERS[(src, dst)] = fn
         return fn
+
     return decorate
 
 
@@ -81,8 +84,11 @@ def _gzip(src: Any, dst: Path) -> None:  # noqa: ANN401
 
 
 def _gunzip(src: Any, dst: Path) -> None:  # noqa: ANN401
-    with src.open("rb") as r, gzip.GzipFile(fileobj=r) as z, \
-            open(dst, "wb") as w:
+    with (
+        src.open("rb") as r,
+        gzip.GzipFile(fileobj=r) as z,
+        open(dst, "wb") as w,
+    ):
         shutil.copyfileobj(z, w)
 
 
@@ -96,7 +102,7 @@ def _nibabel(src: Any, dst: Path) -> None:  # noqa: ANN401
 
     try:
         path = os.fspath(src)
-    except TypeError:                       # not a local file: copy it
+    except TypeError:  # not a local file: copy it
         with tempfile.TemporaryDirectory() as tmp:
             local = Path(tmp) / src.name
             copy(src, local)
@@ -105,6 +111,10 @@ def _nibabel(src: Any, dst: Path) -> None:  # noqa: ANN401
     nibabel.save(nibabel.load(path), os.fspath(dst))
 
 
-for _a, _b in ((".mgz", ".nii.gz"), (".mgz", ".nii"), (".nii.gz", ".mgz"),
-               (".nii", ".mgz")):
+for _a, _b in (
+    (".mgz", ".nii.gz"),
+    (".mgz", ".nii"),
+    (".nii.gz", ".mgz"),
+    (".nii", ".mgz"),
+):
     register(_a, _b)(_nibabel)

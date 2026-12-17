@@ -1,4 +1,5 @@
 """The parts: configs, units, declarations, tools, environments, kitchen."""
+
 from __future__ import annotations
 
 import os
@@ -47,8 +48,11 @@ class SegmentConfig(Config):
 
 def test_config_is_a_frozen_dataclass_with_docs():
     config = SegmentConfig()
-    assert config.to_dict() == {"biasreg": 1e-4, "ngauss": (1, 1, 2),
-                                "cleanup": 1}
+    assert config.to_dict() == {
+        "biasreg": 1e-4,
+        "ngauss": (1, 1, 2),
+        "cleanup": 1,
+    }
     assert SegmentConfig.__field_docs__ == {
         "biasreg": "Regularisation of the bias field.",
         "ngauss": "Gaussians per class.",
@@ -74,8 +78,9 @@ def test_grinder_options():
 
     assert Segment().config == SegmentConfig()
     assert Segment(biasreg=1.0).config.biasreg == 1.0
-    assert Segment(SegmentConfig(cleanup=0), biasreg=2.0).config == \
-        SegmentConfig(biasreg=2.0, cleanup=0)
+    assert Segment(
+        SegmentConfig(cleanup=0), biasreg=2.0
+    ).config == SegmentConfig(biasreg=2.0, cleanup=0)
 
     class Plain(Grinder):
         name, version = "plain", "1"
@@ -90,15 +95,23 @@ def test_grinder_options():
 def test_units_of_a_dataset(raw):
     units = find_units(BidsPath(raw), SESSION, dataset="raw")
     assert [u.label for u in units] == [
-        "sub-01/ses-1", "sub-01/ses-2", "sub-02", "sub-03", "sub-04",
+        "sub-01/ses-1",
+        "sub-01/ses-2",
+        "sub-02",
+        "sub-03",
+        "sub-04",
     ]
     first = units[0]
     assert (first.sub, first.ses) == ("01", "1")
     assert units[2].ses is None
-    assert [p.name for p in first.files(suffix="T1w")] == \
-        ["sub-01_ses-1_T1w.nii.gz"]
+    assert [p.name for p in first.files(suffix="T1w")] == [
+        "sub-01_ses-1_T1w.nii.gz"
+    ]
     assert [u.label for u in find_units(BidsPath(raw), SUBJECT)] == [
-        "sub-01", "sub-02", "sub-03", "sub-04",
+        "sub-01",
+        "sub-02",
+        "sub-03",
+        "sub-04",
     ]
     [dataset] = find_units(BidsPath(raw), ())
     assert dataset.label == "dataset"
@@ -132,11 +145,13 @@ def test_a_unit_is_a_filter():
 
 def test_declarations_are_checked():
     with pytest.raises(TypeError, match="needs a Input"):
+
         class NoDecl(Stage):
             class Inputs:
                 t1w: BidsPath
 
     with pytest.raises(TypeError, match="is a list"):
+
         class ListOut(Stage):
             class Inputs:
                 t1w: BidsPath = Input(suffix="T1w")
@@ -145,11 +160,13 @@ def test_declarations_are_checked():
                 many: list[BidsPath] = Output(like="t1w")
 
     with pytest.raises(TypeError, match="Claim field goes with"):
+
         class ClaimOut(Stage):
             class Outputs:
                 folder: Claim = Output(path="sub-{sub}/")
 
     with pytest.raises(TypeError, match="`t2w`, which is not an input"):
+
         class Unlike(Stage):
             class Inputs:
                 t1w: BidsPath = Input(suffix="T1w")
@@ -197,7 +214,7 @@ class AFNI(Tool):
 
 def test_commands_are_declared():
     declared = AFNI.declared()
-    assert declared[:2] == ("afni", "3dcalc")          # probe, commands
+    assert declared[:2] == ("afni", "3dcalc")  # probe, commands
     assert set(declared[2:]) == {"3dSkullStrip", "mri_convert"}
     assert AFNI.name == "afni"
 
@@ -261,21 +278,27 @@ def test_image_command_lines(tmp_path):
     kitchen = tmp_path / "k"
     raw = tmp_path / "raw"
     docker = Image("afni/afni:latest").command(
-        ["3dcalc", "/work/in/a.nii"], kitchen=kitchen,
-        variables={"TMPDIR": "/work/tmp"}, mounts=[raw],
+        ["3dcalc", "/work/in/a.nii"],
+        kitchen=kitchen,
+        variables={"TMPDIR": "/work/tmp"},
+        mounts=[raw],
     )
     assert docker[:3] == ["docker", "run", "--rm"]
     assert docker[docker.index("--volume") + 1] == f"{kitchen}:/work"
     assert f"{raw}:{raw}:ro" in docker
     assert docker[-3:] == ["afni/afni:latest", "3dcalc", "/work/in/a.nii"]
     apptainer = Image("afni/afni:latest", "apptainer").command(
-        ["3dcalc"], kitchen=kitchen, variables={}, mounts=[],
+        ["3dcalc"],
+        kitchen=kitchen,
+        variables={},
+        mounts=[],
     )
     assert apptainer[:3] == ["apptainer", "exec", "--cleanenv"]
     assert apptainer[-2:] == ["docker://afni/afni:latest", "3dcalc"]
     image = Image("x")
-    assert image.translate(kitchen / "in" / "a.nii", kitchen) == \
-        "/work/in/a.nii"
+    assert (
+        image.translate(kitchen / "in" / "a.nii", kitchen) == "/work/in/a.nii"
+    )
     assert image.translate(kitchen, kitchen) == "/work"
     assert image.translate(raw / "a", kitchen) == os.fspath(raw / "a")
     with pytest.raises(ValueError, match="unknown container runtime"):
@@ -284,9 +307,16 @@ def test_image_command_lines(tmp_path):
 
 def test_host_setup_lines():
     line = Host(setup=("module load fs",)).command(
-        ["recon-all", "-all"], kitchen=Path("."), variables={}, mounts=[])
-    assert line == ["bash", "-c", 'module load fs; exec "$@"', "bash",
-                    "recon-all", "-all"]
+        ["recon-all", "-all"], kitchen=Path("."), variables={}, mounts=[]
+    )
+    assert line == [
+        "bash",
+        "-c",
+        'module load fs; exec "$@"',
+        "bash",
+        "recon-all",
+        "-all",
+    ]
 
 
 # --- kitchen ------------------------------------------------------------
@@ -294,8 +324,9 @@ def test_host_setup_lines():
 
 def test_prep_writes_text_files(tmp_path):
     kitchen = Kitchen.open(tmp_path)
-    path = kitchen.prep("t1w = '{t1w}'; x = {{1}}\n", name="batch.m",
-                        t1w=kitchen.inp / "a.nii")
+    path = kitchen.prep(
+        "t1w = '{t1w}'; x = {{1}}\n", name="batch.m", t1w=kitchen.inp / "a.nii"
+    )
     assert path == kitchen.tmp / "batch.m"
     assert path.read_text() == f"t1w = '{kitchen.inp / 'a.nii'}'; x = {{1}}\n"
     kitchen.environment = Image("x")
@@ -303,8 +334,9 @@ def test_prep_writes_text_files(tmp_path):
     assert path.read_text() == "/work/in/a.nii"
     template = tmp_path / "segment.m.tmpl"
     template.write_text("$t1w")
-    path = kitchen.prep(string.Template(template.read_text()), name="s.m",
-                        t1w="x")
+    path = kitchen.prep(
+        string.Template(template.read_text()), name="s.m", t1w="x"
+    )
     assert path.read_text() == "x"
     path = kitchen.prep(template)
     assert path.name == "segment.m"

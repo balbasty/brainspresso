@@ -34,6 +34,7 @@ into place. Sidecars are the templates of the site and sample
 (`templates/<SITE>/<sample>/`); the repetition time of a functional image
 without one in its template is that of its header.
 """  # noqa: E501
+
 from __future__ import annotations
 
 import io
@@ -74,22 +75,34 @@ SPOOL_NAME = "corr"
 #: Images computed by the scanner (HNU_1 perfusion)
 DERIVATIVE = "corr-scanner"
 #: Task labels (those of NKI-RS for the NKI samples)
-TASKS = {"checkerboard": "CHECKERBOARD", "breathhold": "BREATHHOLD",
-         "breath_hold": "BREATHHOLD", "eyemovement": "EYEMOVEMENT",
-         "msit": "msit"}
+TASKS = {
+    "checkerboard": "CHECKERBOARD",
+    "breathhold": "BREATHHOLD",
+    "breath_hold": "BREATHHOLD",
+    "eyemovement": "EYEMOVEMENT",
+    "msit": "msit",
+}
 
 KEYS = KeyAliases(
-    {"all": {"meta": {"meta", "pheno"},
-             "raw": {"T1w", "mp2rage", "rest", "task", "dwi", "fmap"},
-             "derivatives": {"perf"}}},
+    {
+        "all": {
+            "meta": {"meta", "pheno"},
+            "raw": {"T1w", "mp2rage", "rest", "task", "dwi", "fmap"},
+            "derivatives": {"perf"},
+        }
+    },
     bids={
         "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
-        "mp2rage": {"datatype": ["anat"],
-                    "suffix": ["MP2RAGE", "UNIT1", "T1map"]},
-        "rest": {"datatype": ["func"], "suffix": ["bold"],
-                 "task": ["rest"]},
-        "task": {"datatype": ["func"], "suffix": ["bold", "events"],
-                 "task": list(TASKS)},
+        "mp2rage": {
+            "datatype": ["anat"],
+            "suffix": ["MP2RAGE", "UNIT1", "T1map"],
+        },
+        "rest": {"datatype": ["func"], "suffix": ["bold"], "task": ["rest"]},
+        "task": {
+            "datatype": ["func"],
+            "suffix": ["bold", "events"],
+            "task": list(TASKS),
+        },
         "dwi": {"datatype": ["dwi"], "suffix": ["dwi"]},
         "fmap": {"datatype": ["fmap"]},
     },
@@ -98,8 +111,12 @@ KEYS = KeyAliases(
 RAW_KEYS = ("T1w", "mp2rage", "rest", "task", "dwi", "fmap", "perf")
 
 #: Gradient tables (extension of a member, any case -> BIDS)
-GRADIENTS = {".bval": ".bval", ".bvals": ".bval",
-             ".bvec": ".bvec", ".bvecs": ".bvec"}
+GRADIENTS = {
+    ".bval": ".bval",
+    ".bvals": ".bval",
+    ".bvec": ".bvec",
+    ".bvecs": ".bvec",
+}
 
 
 # ----------------------------------------------------------------------
@@ -107,8 +124,11 @@ GRADIENTS = {".bval": ".bval", ".bvals": ".bval",
 # ----------------------------------------------------------------------
 
 #: Site of a tarball or bucket folder: `<SITE>[_<sample>]`
-SITE = re.compile(r"(?P<site>nki|[A-Za-z]+?)(?:_(?P<sample>\d{1,2}|TRT))?"
-                  r"(?=_\d{7}|_imaging_data|$)", re.IGNORECASE)
+SITE = re.compile(
+    r"(?P<site>nki|[A-Za-z]+?)(?:_(?P<sample>\d{1,2}|TRT))?"
+    r"(?=_\d{7}|_imaging_data|$)",
+    re.IGNORECASE,
+)
 
 
 def parse_site(name: str) -> tuple[str, str] | None:
@@ -139,6 +159,7 @@ def parse_site(name: str) -> tuple[str, str] | None:
 # ----------------------------------------------------------------------
 #   Scans
 # ----------------------------------------------------------------------
+
 
 class Kind(NamedTuple):
     """
@@ -188,8 +209,10 @@ FIELDMAP = {
     "phase": Kind("fmap", "fmap", "", "phasediff"),
 }
 #: HNU_1: images that the scanner computed (`DERIVATIVE`)
-PERF = {"asl": Kind("perf", "perf", "", "asl"),
-        "cbf": Kind("perf", "perf", "", "cbf")}
+PERF = {
+    "asl": Kind("perf", "perf", "", "asl"),
+    "cbf": Kind("perf", "perf", "", "cbf"),
+}
 
 
 def rest(acq: str | None = None) -> Kind:
@@ -210,18 +233,22 @@ SCANS = (
     (r"anat_\d+", r"anat", lambda m: T1W),
     (r"mprage_siemens_defaced", r"mprage_siemens_defaced", lambda m: T1W),
     (r"rest_\d+", r"rest", lambda m: rest()),
-    (r"rest_(?P<tr>\d+)_\d+", r"rest", None),         # NKI_TRT (folder)
-    (r"rest_\d+", r"rest_(?P<tr>\d+)", lambda m: rest(m["tr"])),   # NKI_2
+    (r"rest_(?P<tr>\d+)_\d+", r"rest", None),  # NKI_TRT (folder)
+    (r"rest_\d+", r"rest_(?P<tr>\d+)", lambda m: rest(m["tr"])),  # NKI_2
     (r"rest_cap", r"rest_cap", lambda m: rest("CAP")),
     (r"rest_\d+_prefrontal", r"rest", lambda m: rest("prefrontal")),  # MPG
-    (r"(?:checkerboard|eyemovement|breathhold)_\d+_\d+",          # NKI_TRT
-     r"(?P<task>checkerboard|eyemovement|breathhold)_(?P<tr>\d+)_\d+",
-     lambda m: task(m["task"], m["tr"])),
-    (r"(?:checkerboard|breath_hold)_\d+",                          # NKI_2
-     r"(?P<task>checkerboard|breath_hold)_(?P<tr>\d+)",
-     lambda m: task(m["task"], m["tr"])),
-    (r"msit_\d+", r"msit", lambda m: task("msit")),                # IBA
-    (r"dti_\d+", r"dti_flipped", lambda m: DWI),                   # SWU_4
+    (
+        r"(?:checkerboard|eyemovement|breathhold)_\d+_\d+",  # NKI_TRT
+        r"(?P<task>checkerboard|eyemovement|breathhold)_(?P<tr>\d+)_\d+",
+        lambda m: task(m["task"], m["tr"]),
+    ),
+    (
+        r"(?:checkerboard|breath_hold)_\d+",  # NKI_2
+        r"(?P<task>checkerboard|breath_hold)_(?P<tr>\d+)",
+        lambda m: task(m["task"], m["tr"]),
+    ),
+    (r"msit_\d+", r"msit", lambda m: task("msit")),  # IBA
+    (r"dti_\d+", r"dti_flipped", lambda m: DWI),  # SWU_4
     (r"dti_\d+", r"dti", lambda m: DWI),
     (r"diff_137_ap", r"diff_137_ap", lambda m: DWI),
 )
@@ -253,7 +280,7 @@ def scan_kind(site: str, folder: str, file: str) -> Kind | None:
     if site == "MPG" and re.fullmatch(r"anat_\d+", folder):
         return MP2RAGE.get(file)
     if site == "MPG" and re.fullmatch(r"fieldmap_\d+", folder):
-        return None                 # (no echo times: not converted)
+        return None  # (no echo times: not converted)
     if folder == "FieldMap":
         return FIELDMAP.get(file)
     if re.fullmatch(r"(asl|cbf)_\d+", folder) and file in PERF:
@@ -262,7 +289,7 @@ def scan_kind(site: str, folder: str, file: str) -> Kind | None:
         folder_match = re.fullmatch(folder_re, folder)
         file_match = re.fullmatch(file_re, file)
         if folder_match and file_match:
-            if make is None:                        # (NKI_TRT)
+            if make is None:  # (NKI_TRT)
                 return rest(folder_match["tr"])
             return make(file_match)
     return None
@@ -306,8 +333,9 @@ def subject_label(value: str) -> str | None:
     return value if re.fullmatch(r"A\d{8}", value) else None
 
 
-def parse_member(parts: tuple[str, ...],
-                 default_sub: str | None = None) -> Member | None:
+def parse_member(
+    parts: tuple[str, ...], default_sub: str | None = None
+) -> Member | None:
     """
     Parse a member of a tarball (or a file of a bucket folder).
 
@@ -324,8 +352,9 @@ def parse_member(parts: tuple[str, ...],
     Member | None
         None for files outside a scan folder of a session
     """
-    index = next((i for i, p in enumerate(parts) if SESSION.fullmatch(p)),
-                 None)
+    index = next(
+        (i for i, p in enumerate(parts) if SESSION.fullmatch(p)), None
+    )
     if index is None or len(parts) != index + 3:
         return None
     sub = subject_label(parts[index - 1]) if index > 0 else None
@@ -338,8 +367,11 @@ def parse_member(parts: tuple[str, ...],
 
 def tarball_subject(path: Path) -> str | None:
     """The one subject that a tarball name gives (`Utah_2_0026017_part1`)."""
-    ids = [t for t in path.name.split(".")[0].split("_")
-           if len(t) == 7 and t.isdigit()]
+    ids = [
+        t
+        for t in path.name.split(".")[0].split("_")
+        if len(t) == 7 and t.isdigit()
+    ]
     return subject_label(ids[0]) if len(ids) == 1 else None
 
 
@@ -357,14 +389,18 @@ def template_names(kind: Kind, ses: str) -> list[str]:
     acq = kind.acq
     if acq is not None:
         tr = ACQ_TEMPLATE.get(acq, acq)
-        names += [f"ses-{ses}_acq-{tr}_{kind.suffix}",
-                  f"acq-{tr}_{kind.suffix}", f"{kind.suffix}_TE={tr}"]
+        names += [
+            f"ses-{ses}_acq-{tr}_{kind.suffix}",
+            f"acq-{tr}_{kind.suffix}",
+            f"{kind.suffix}_TE={tr}",
+        ]
     names += [f"ses-{ses}_{kind.suffix}", kind.suffix]
     return [f"{name}.json" for name in names]
 
 
-def find_template(ctx: RoastContext, site: tuple[str, str], kind: Kind,
-                  ses: str) -> Path | None:
+def find_template(
+    ctx: RoastContext, site: tuple[str, str], kind: Kind, ses: str
+) -> Path | None:
     """The template of a scan (`<SITE>/<sample>/<name>`), or None."""
     for name in template_names(kind, ses):
         path = ctx.resource(f"{site[0]}/{site[1]}/{name}")
@@ -377,15 +413,23 @@ def template_config(ctx: RoastContext, path: Path) -> dict:
     """The templates of the site of an archive (in its shard's signature)."""
     site = parse_site(path.name) or ("", "")
     folder = Path(ctx.resource(f"{site[0]}/{site[1]}") or "")
-    names = sorted(p.name for p in folder.glob("*.json")) \
-        if folder.is_dir() else []
-    return {"site": "/".join(site), "templates": sidecars.template_config(
-        lambda name: ctx.resource(f"{site[0]}/{site[1]}/{name}"), names)}
+    names = (
+        sorted(p.name for p in folder.glob("*.json"))
+        if folder.is_dir()
+        else []
+    )
+    return {
+        "site": "/".join(site),
+        "templates": sidecars.template_config(
+            lambda name: ctx.resource(f"{site[0]}/{site[1]}/{name}"), names
+        ),
+    }
 
 
 # ----------------------------------------------------------------------
 #   Roaster
 # ----------------------------------------------------------------------
+
 
 def roast_corr(ctx: RoastContext) -> Iterator:
     """
@@ -410,16 +454,25 @@ def roast_corr(ctx: RoastContext) -> Iterator:
     archives.sweep_spools(ctx, SPOOL_NAME)
     found = source_archives(ctx.source)
     if not found:
-        yield Fail("no tarball (<SITE>_<sample>_<ids>.tar.gz) nor "
-                   f"{RAWDATA}/<SITE>_<sample>/ folder found", name="raw",
-                   tag="raw")
+        yield Fail(
+            "no tarball (<SITE>_<sample>_<ids>.tar.gz) nor "
+            f"{RAWDATA}/<SITE>_<sample>/ folder found",
+            name="raw",
+            tag="raw",
+        )
         return
     yield from archive_shards(
-        ctx, found, roast_archive, tag="raw", keys=RAW_KEYS,
+        ctx,
+        found,
+        roast_archive,
+        tag="raw",
+        keys=RAW_KEYS,
         id=lambda path: f"roast/raw/{path.relative_to(ctx.source)}",
-        inputs=lambda path: sorted_paths(path.rglob("*")) if path.is_dir()
-        else [path],
-        config=partial(template_config, ctx))
+        inputs=lambda path: (
+            sorted_paths(path.rglob("*")) if path.is_dir() else [path]
+        ),
+        config=partial(template_config, ctx),
+    )
 
 
 def derivative_description(ctx: RoastContext) -> Iterator[Action]:
@@ -427,10 +480,13 @@ def derivative_description(ctx: RoastContext) -> Iterator[Action]:
     drv = ctx.layout.derivative(DERIVATIVE)
     desc = drv.dataset_description()
     desc["Name"] = "CoRR - images computed by the scanner"
-    desc["GeneratedBy"] = [{
-        "Name": "scanner",
-        "Description": "Perfusion images (3D ASL, CBF) computed by the "
-                       "scanner of HNU_1 (GE Discovery MR750)"}]
+    desc["GeneratedBy"] = [
+        {
+            "Name": "scanner",
+            "Description": "Perfusion images (3D ASL, CBF) computed by the "
+            "scanner of HNU_1 (GE Discovery MR750)",
+        }
+    ]
     desc["DatasetLinks"] = {"raw": drv.source_url}
     yield WriteJSON(desc, drv.description, tag="perf")
 
@@ -439,9 +495,13 @@ def source_archives(source: Path) -> list[Path]:
     """Tarballs, then site folders of the bucket copy."""
     if not source.is_dir():
         return []
-    out = [p for p in sorted_paths(source.iterdir()) if p.is_file()
-           and p.name.endswith((".tar.gz", ".tgz"))
-           and parse_site(p.name) is not None]
+    out = [
+        p
+        for p in sorted_paths(source.iterdir())
+        if p.is_file()
+        and p.name.endswith((".tar.gz", ".tgz"))
+        and parse_site(p.name) is not None
+    ]
     rawdata = source / RAWDATA
     if rawdata.is_dir():
         out += [p for p in sorted_paths(rawdata.iterdir()) if p.is_dir()]
@@ -512,8 +572,9 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     default_sub = tarball_subject(path)
     unknown: Counter = Counter()
     with tempfile.TemporaryDirectory(
-            prefix=archives.spool_prefix(SPOOL_NAME),
-            dir=archives.spool_folder(ctx)) as tmp:
+        prefix=archives.spool_prefix(SPOOL_NAME),
+        dir=archives.spool_folder(ctx),
+    ) as tmp:
         session = None
         done: dict[tuple, dict[str, int]] = {}  # session -> member sizes
         repeated = 0
@@ -531,15 +592,19 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                     session = None
                 if not kept:
                     continue
-                if key in done and done[key].get("/".join(parts)) == \
-                        member_size(member):
-                    repeated += 1           # (XHCUMS: a copy of a subject)
+                if key in done and done[key].get(
+                    "/".join(parts)
+                ) == member_size(member):
+                    repeated += 1  # (XHCUMS: a copy of a subject)
                     continue
                 if key in done:
-                    yield Fail(f"{path.name}: the folders of sub-{key[0]} "
-                               f"ses-{key[1]} are not together: "
-                               f"{'/'.join(parts)} skipped",
-                               name=f"sub-{key[0]}_ses-{key[1]}", tag="raw")
+                    yield Fail(
+                        f"{path.name}: the folders of sub-{key[0]} "
+                        f"ses-{key[1]} are not together: "
+                        f"{'/'.join(parts)} skipped",
+                        name=f"sub-{key[0]}_ses-{key[1]}",
+                        tag="raw",
+                    )
                     continue
                 if session is None:
                     session = Session(key, site, Path(tmp))
@@ -548,16 +613,22 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 yield from session.actions(ctx, path)
                 session.close()
         except archives.ArchiveError as e:
-            lost = "" if session is None else \
-                f"; sub-{session.key[0]} ses-{session.key[1]} not written"
+            lost = (
+                ""
+                if session is None
+                else f"; sub-{session.key[0]} ses-{session.key[1]} not written"
+            )
             yield e.fail(tag="raw", note=lost)
         finally:
             if repeated:
-                lg.info(f"{path.name}: {repeated} files listed twice, with "
-                        f"the same size: the second copy skipped")
+                lg.info(
+                    f"{path.name}: {repeated} files listed twice, with "
+                    f"the same size: the second copy skipped"
+                )
             if unknown:
-                files = ", ".join(f"{k} ({n})"
-                                  for k, n in sorted(unknown.items()))
+                files = ", ".join(
+                    f"{k} ({n})" for k, n in sorted(unknown.items())
+                )
                 lg.info(f"{path.name}: not converted: {files}")
 
 
@@ -613,68 +684,92 @@ class Session:
         self.tmp = tmp
         self.scans: dict[tuple[str, str], Scan] = {}  # (folder, image)
         self.tables: dict[str, dict[str, bytes]] = {}  # folder -> ext
-        self.texts: dict[str, dict[str, bytes]] = {}   # folder -> name
+        self.texts: dict[str, dict[str, bytes]] = {}  # folder -> name
         self.spooled: list[Path] = []
-        self.sizes: dict[str, int] = {}     # member -> size (repeats)
+        self.sizes: dict[str, int] = {}  # member -> size (repeats)
 
-    def add(self, ctx: RoastContext, member, parsed: Member,
-            unknown: Counter) -> None:
+    def add(
+        self, ctx: RoastContext, member, parsed: Member, unknown: Counter
+    ) -> None:
         """Read one member: spool an image, keep a gradient table."""
         self.sizes["/".join(member_parts(member))] = member_size(member)
         name = parsed.file
         if name.startswith("."):
             return
         lower = name.lower()
-        table = next((v for k, v in GRADIENTS.items()
-                      if lower.endswith(k)), None)
+        table = next(
+            (v for k, v in GRADIENTS.items() if lower.endswith(k)), None
+        )
         if table is not None:
             self.tables.setdefault(parsed.folder, {}).setdefault(
-                table, member.read())
+                table, member.read()
+            )
             return
-        if lower == "behavior.txt":             # (IBA: events of MSIT)
+        if lower == "behavior.txt":  # (IBA: events of MSIT)
             self.texts.setdefault(parsed.folder, {})[lower] = member.read()
             return
         ext = image_ext(name)
-        kind = scan_kind(self.site[0] if self.site else "", parsed.folder,
-                         name[:-len(ext)]) if ext else None
+        kind = (
+            scan_kind(
+                self.site[0] if self.site else "",
+                parsed.folder,
+                name[: -len(ext)],
+            )
+            if ext
+            else None
+        )
         if kind is None:
             unknown[re.sub(r"_\d+$", "_<n>", parsed.folder) + "/" + name] += 1
             return
-        stem = name[:-len(ext)]
-        same = [k for k, s in self.scans.items() if k[0] == parsed.folder
-                and s.kind.entities + s.kind.suffix ==
-                kind.entities + kind.suffix]
+        stem = name[: -len(ext)]
+        same = [
+            k
+            for k, s in self.scans.items()
+            if k[0] == parsed.folder
+            and s.kind.entities + s.kind.suffix == kind.entities + kind.suffix
+        ]
         if same:
-            old = same[0][1][:-len(self.scans[same[0]].ext)]
+            old = same[0][1][: -len(self.scans[same[0]].ext)]
             if PREFERRED.get(old) != stem:
-                lg.warning(f"{member.name}: a second image of "
-                           f"{parsed.folder}: skipped")
+                lg.warning(
+                    f"{member.name}: a second image of "
+                    f"{parsed.folder}: skipped"
+                )
                 return
             lg.info(f"{member.name}: used, not {old}")
             del self.scans[same[0]]
-        elif any(PREFERRED.get(stem) == k[1][:len(k[1]) - len(s.ext)]
-                 for k, s in self.scans.items() if k[0] == parsed.folder):
+        elif any(
+            PREFERRED.get(stem) == k[1][: len(k[1]) - len(s.ext)]
+            for k, s in self.scans.items()
+            if k[0] == parsed.folder
+        ):
             lg.info(f"{member.name}: not used ({PREFERRED[stem]} is)")
             return
         scan = Scan(kind, run_number(parsed.folder), member.name, ext)
         self.scans[parsed.folder, name] = scan
-        if not ctx.wants(kind.key) or not ctx.accepts("data") or \
-                self.present(ctx, kind, scan.run, ext):
+        if (
+            not ctx.wants(kind.key)
+            or not ctx.accepts("data")
+            or self.present(ctx, kind, scan.run, ext)
+        ):
             return
         scan.spool = self.tmp / f"{len(self.spooled)}{ext}"
         self.spooled.append(scan.spool)
         with member.open() as src:
             scan.error = spool(src, scan.spool)
 
-    def present(self, ctx: RoastContext, kind: Kind, run: int,
-                ext: str) -> bool:
+    def present(
+        self, ctx: RoastContext, kind: Kind, run: int, ext: str
+    ) -> bool:
         """Whether an output is there under either name (skip mode)."""
         if ctx.ifexists != "skip":
             return False
         sub, ses = self.key
         folder = ctx.layout.raw / f"sub-{sub}" / f"ses-{ses}" / kind.datatype
-        return any((folder / f"{kind.name(sub, ses, r)}{ext}").exists()
-                   for r in (None, run))
+        return any(
+            (folder / f"{kind.name(sub, ses, r)}{ext}").exists()
+            for r in (None, run)
+        )
 
     def actions(self, ctx: RoastContext, path: Path) -> Iterator[Action]:
         """
@@ -686,66 +781,106 @@ class Session:
             Per selected scan: the image, its sidecar, its gradient tables
         """
         sub, ses = self.key
-        counts = Counter(s.kind.name(sub, ses, None)
-                         for s in self.scans.values())
-        for (folder, _), scan in sorted(self.scans.items(),
-                                        key=lambda x: x[1].run):
+        counts = Counter(
+            s.kind.name(sub, ses, None) for s in self.scans.values()
+        )
+        for (folder, _), scan in sorted(
+            self.scans.items(), key=lambda x: x[1].run
+        ):
             kind = scan.kind
             if not ctx.wants(kind.key):
                 continue
             several = counts[kind.name(sub, ses, None)] > 1
-            root = ctx.layout.raw if kind.key != "perf" else \
-                ctx.layout.derivative(DERIVATIVE).root
-            stem = (root / f"sub-{sub}" / f"ses-{ses}" / kind.datatype /
-                    kind.name(sub, ses, scan.run if several else None))
+            root = (
+                ctx.layout.raw
+                if kind.key != "perf"
+                else ctx.layout.derivative(DERIVATIVE).root
+            )
+            stem = (
+                root
+                / f"sub-{sub}"
+                / f"ses-{ses}"
+                / kind.datatype
+                / kind.name(sub, ses, scan.run if several else None)
+            )
             dst = Path(f"{stem}{scan.ext}")
             if scan.error is not None:
-                yield Fail(f"{scan.name}: cannot be spooled ({scan.error})",
-                           name=dst.name, tag=kind.key)
+                yield Fail(
+                    f"{scan.name}: cannot be spooled ({scan.error})",
+                    name=dst.name,
+                    tag=kind.key,
+                )
                 continue
-            if scan.spool is None and ctx.accepts("data") and \
-                    not dst.exists():
-                yield Fail(f"{scan.name}: not spooled (an earlier roast "
-                           f"wrote it with or without `run-<n>`): roast "
-                           f"again with --if-exists overwrite",
-                           name=dst.name, tag=kind.key)
+            if scan.spool is None and ctx.accepts("data") and not dst.exists():
+                yield Fail(
+                    f"{scan.name}: not spooled (an earlier roast "
+                    f"wrote it with or without `run-<n>`): roast "
+                    f"again with --if-exists overwrite",
+                    name=dst.name,
+                    tag=kind.key,
+                )
                 continue
             if scan.spool is not None:
-                yield Action(path, dst, partial(place, scan.spool),
-                             input="path", kind="data", tag=kind.key)
+                yield Action(
+                    path,
+                    dst,
+                    partial(place, scan.spool),
+                    input="path",
+                    kind="data",
+                    tag=kind.key,
+                )
             yield from self.sidecar(ctx, scan, stem, dst)
             if kind.datatype == "dwi":
                 yield from self.gradients(ctx, scan, folder, stem, dst)
             behavior = self.texts.get(folder, {}).get("behavior.txt")
             if behavior is not None:
-                yield Action([], stem.with_name(
-                                 stem.name[:-len("bold")] + "events.tsv"),
-                             partial(write_events, behavior, dst),
-                             mode="t", kind="table", tag=kind.key)
+                yield Action(
+                    [],
+                    stem.with_name(stem.name[: -len("bold")] + "events.tsv"),
+                    partial(write_events, behavior, dst),
+                    mode="t",
+                    kind="table",
+                    tag=kind.key,
+                )
 
     def bold_names(self) -> list[str]:
         """Names of the functional images of the session (`IntendedFor`)."""
         sub, ses = self.key
-        counts = Counter(s.kind.name(sub, ses, None)
-                         for s in self.scans.values())
+        counts = Counter(
+            s.kind.name(sub, ses, None) for s in self.scans.values()
+        )
         return sorted(
-            f"bids::sub-{sub}/ses-{ses}/func/" + s.kind.name(
-                sub, ses, s.run if counts[s.kind.name(sub, ses, None)] > 1
-                else None) + s.ext
-            for s in self.scans.values() if s.kind.suffix == "bold")
+            f"bids::sub-{sub}/ses-{ses}/func/"
+            + s.kind.name(
+                sub,
+                ses,
+                s.run if counts[s.kind.name(sub, ses, None)] > 1 else None,
+            )
+            + s.ext
+            for s in self.scans.values()
+            if s.kind.suffix == "bold"
+        )
 
-    def sidecar(self, ctx: RoastContext, scan: Scan, stem: Path,
-                dst: Path) -> Iterator[Action]:
+    def sidecar(
+        self, ctx: RoastContext, scan: Scan, stem: Path, dst: Path
+    ) -> Iterator[Action]:
         """The sidecar of a scan (a template; bold: its REQUIRED fields)."""
         if not ctx.accepts("sidecar"):
             return
         kind = scan.kind
-        template = find_template(ctx, self.site, kind, self.key[1]) \
-            if self.site else None
+        template = (
+            find_template(ctx, self.site, kind, self.key[1])
+            if self.site
+            else None
+        )
         extra = {}
         if kind.key == "fmap":
-            template = find_template(ctx, self.site, Kind(
-                "fmap", "fmap", "", "fieldmap"), self.key[1])
+            template = find_template(
+                ctx,
+                self.site,
+                Kind("fmap", "fmap", "", "fieldmap"),
+                self.key[1],
+            )
             if kind.suffix == "phasediff":
                 extra = {"IntendedFor": self.bold_names()}
         if kind.key == "mp2rage":
@@ -755,34 +890,57 @@ class Session:
             extra = PERF_FIELDS[kind.suffix]
         if template is None:
             if kind.suffix != "bold" and not extra:
-                return              # (no protocol: no sidecar)
+                return  # (no protocol: no sidecar)
             template = TEMPLATES / "_empty.json"
         if scan.spool is None and not dst.exists():
             # (`--sidecars only`: no image to check the template against)
             image = scan.spool if scan.spool is not None else dst
             yield from sidecars.template_sidecar(
-                template, stem, kind.key, bold=kind.suffix == "bold",
-                image=dst, open_image=partial(open, image, "rb"),
-                image_name=PurePosixPath(scan.name).name)
+                template,
+                stem,
+                kind.key,
+                bold=kind.suffix == "bold",
+                image=dst,
+                open_image=partial(open, image, "rb"),
+                image_name=PurePosixPath(scan.name).name,
+            )
             return
-        yield Action([template], f"{stem}.json",
-                     partial(write_sidecar, template, dst, kind, extra),
-                     mode="t", kind="sidecar", tag=kind.key)
+        yield Action(
+            [template],
+            f"{stem}.json",
+            partial(write_sidecar, template, dst, kind, extra),
+            mode="t",
+            kind="sidecar",
+            tag=kind.key,
+        )
 
-    def gradients(self, ctx: RoastContext, scan: Scan, folder: str,
-                  stem: Path, dst: Path) -> Iterator[Action]:
+    def gradients(
+        self, ctx: RoastContext, scan: Scan, folder: str, stem: Path, dst: Path
+    ) -> Iterator[Action]:
         """The gradient tables of a DWI (checked against its volumes)."""
         tables = self.tables.get(folder, {})
         if set(tables) != {".bval", ".bvec"}:
             lg.warning(f"{scan.name}: no gradient table (.bval, .bvec)")
             for ext, data in tables.items():
-                yield Action([], f"{stem}{ext}", partial(write_bytes, data),
-                             tag=scan.kind.key)
+                yield Action(
+                    [],
+                    f"{stem}{ext}",
+                    partial(write_bytes, data),
+                    tag=scan.kind.key,
+                )
             return
-        yield Action([], f"{stem}.bvec", partial(
-            write_checked, tables, ".bvec", scan, dst), tag=scan.kind.key)
-        yield Action([], f"{stem}.bval", partial(
-            write_checked, tables, ".bval", scan, dst), tag=scan.kind.key)
+        yield Action(
+            [],
+            f"{stem}.bvec",
+            partial(write_checked, tables, ".bvec", scan, dst),
+            tag=scan.kind.key,
+        )
+        yield Action(
+            [],
+            f"{stem}.bval",
+            partial(write_checked, tables, ".bval", scan, dst),
+            tag=scan.kind.key,
+        )
 
     def close(self) -> None:
         """Remove the spooled files that were not moved into place."""
@@ -805,17 +963,28 @@ MP2RAGE_FIELDS = {
 
 #: Sidecars of the images that the scanner computed (HNU_1)
 PERF_FIELDS = {
-    "asl": {"Description": "The two volumes of the 3D ASL series exported "
-                           "by the scanner (GE): a perfusion-weighted and a "
-                           "proton-density image. Their order is not "
-                           "documented; the labeling parameters neither."},
-    "cbf": {"Description": "Cerebral blood flow computed by the scanner "
-                           "(GE) from the ASL series", "Units": "mL/100g/min"},
+    "asl": {
+        "Description": "The two volumes of the 3D ASL series exported "
+        "by the scanner (GE): a perfusion-weighted and a "
+        "proton-density image. Their order is not "
+        "documented; the labeling parameters neither."
+    },
+    "cbf": {
+        "Description": "Cerebral blood flow computed by the scanner "
+        "(GE) from the ASL series",
+        "Units": "mL/100g/min",
+    },
 }
 
 #: Fields that describe the scanner, whatever the protocol
-SCANNER = ("Manufacturer", "ManufacturersModelName", "MagneticFieldStrength",
-           "SoftwareVersions", "ReceiveCoilName", "ReceiveCoilActiveElements")
+SCANNER = (
+    "Manufacturer",
+    "ManufacturersModelName",
+    "MagneticFieldStrength",
+    "SoftwareVersions",
+    "ReceiveCoilName",
+    "ReceiveCoilActiveElements",
+)
 
 
 def protocol_mismatch(meta: dict, header) -> str | None:
@@ -840,17 +1009,28 @@ def protocol_mismatch(meta: dict, header) -> str | None:
     tr = header_seconds(header)
     # (slices with a gap: their spacing is the size of the voxels)
     spacing = meta.get("SpacingBetweenSlices", meta.get("SliceThickness"))
-    if isinstance(spacing, (int, float)) and len(zooms) >= 3 and \
-            min(abs(z - spacing) for z in zooms[:3]) > 0.06:
-        return (f"slices every {spacing} mm, voxels "
-                f"{'x'.join(f'{z:g}' for z in zooms[:3])} mm")
+    if (
+        isinstance(spacing, (int, float))
+        and len(zooms) >= 3
+        and min(abs(z - spacing) for z in zooms[:3]) > 0.06
+    ):
+        return (
+            f"slices every {spacing} mm, voxels "
+            f"{'x'.join(f'{z:g}' for z in zooms[:3])} mm"
+        )
     expected = meta.get("RepetitionTime")
-    if meta.get("SliceTiming") is not None and len(shape) > 3 and \
-            len(meta["SliceTiming"]) != shape[2]:
-        return (f"{len(meta['SliceTiming'])} slice times, {shape[2]} "
-                f"slices")
-    if len(shape) > 3 and tr and isinstance(expected, (int, float)) \
-            and abs(tr - expected) > 0.01:
+    if (
+        meta.get("SliceTiming") is not None
+        and len(shape) > 3
+        and len(meta["SliceTiming"]) != shape[2]
+    ):
+        return f"{len(meta['SliceTiming'])} slice times, {shape[2]} slices"
+    if (
+        len(shape) > 3
+        and tr
+        and isinstance(expected, (int, float))
+        and abs(tr - expected) > 0.01
+    ):
         return f"repetition time {expected} s, {tr:g} s in the header"
     return None
 
@@ -860,13 +1040,15 @@ def header_seconds(header) -> float | None:
     if len(header.get_data_shape()) < 4:
         return None
     scale = {"sec": 1.0, "msec": 1e-3, "usec": 1e-6}.get(
-        header.get_xyzt_units()[1])
+        header.get_xyzt_units()[1]
+    )
     tr = float(header["pixdim"][4]) * (scale or 0)
     return float(f"{tr:.6g}") if tr > 0 else None
 
 
-def write_sidecar(template: Path, image: Path, kind: Kind, extra: dict,
-                  file) -> None:
+def write_sidecar(
+    template: Path, image: Path, kind: Kind, extra: dict, file
+) -> None:
     """
     Write the sidecar of an image from its template, if it fits the image.
 
@@ -889,8 +1071,10 @@ def write_sidecar(template: Path, image: Path, kind: Kind, extra: dict,
     why = protocol_mismatch(meta, header) if meta else None
     if why is not None:
         name = "/".join(template.parts[-3:])
-        lg.info(f"{image.name}: not the protocol of {name} ({why}): only "
-                f"the scanner is described")
+        lg.info(
+            f"{image.name}: not the protocol of {name} ({why}): only "
+            f"the scanner is described"
+        )
         meta = {k: meta[k] for k in SCANNER if k in meta}
     meta = {**meta, **extra}
     if kind.key == "fmap":
@@ -904,10 +1088,15 @@ def write_sidecar(template: Path, image: Path, kind: Kind, extra: dict,
     meta = {k: v for k, v in meta.items() if v is not None}
     if kind.suffix == "bold":
         tr = header_seconds(header)
-        if why is not None and not tr and template.name != "_empty.json" \
-                and "repetition time" not in why and \
-                isinstance(read_json(template).get("RepetitionTime"),
-                           (int, float)):
+        if (
+            why is not None
+            and not tr
+            and template.name != "_empty.json"
+            and "repetition time" not in why
+            and isinstance(
+                read_json(template).get("RepetitionTime"), (int, float)
+            )
+        ):
             # (another geometry, and no TR in the header: that of the
             # template, which the header does not contradict)
             meta["RepetitionTime"] = read_json(template)["RepetitionTime"]
@@ -915,8 +1104,10 @@ def write_sidecar(template: Path, image: Path, kind: Kind, extra: dict,
         meta = {**meta, "TaskName": label}
         if "RepetitionTime" not in meta:
             if not tr:
-                raise ValueError(f"{image.name}: no repetition time (not in "
-                                 f"its template nor its header)")
+                raise ValueError(
+                    f"{image.name}: no repetition time (not in "
+                    f"its template nor its header)"
+                )
             meta["RepetitionTime"] = tr
     write_json(meta, file)
 
@@ -944,19 +1135,25 @@ def write_events(behavior: bytes, image: Path, file) -> None:
     tr = header_seconds(nib.load(image).header)
     if not tr:
         raise ValueError(f"{image.name}: no repetition time")
-    lines = ["onset\tduration\ttrial_type\tblock\tresponse_time\t"
-             "response"]
+    lines = ["onset\tduration\ttrial_type\tblock\tresponse_time\tresponse"]
     for line in behavior.decode("latin-1").splitlines():
         cells = [c.strip() for c in line.split(",")]
-        if line.startswith("#") or len(cells) < 5 or \
-                not cells[0].isdigit() or cells[1] not in MSIT:
+        if (
+            line.startswith("#")
+            or len(cells) < 5
+            or not cells[0].isdigit()
+            or cells[1] not in MSIT
+        ):
             continue
         volume, condition, block, rt, error = cells[:5]
         response = {"-1": "none", "0": "correct", "1": "error"}.get(
-            error.split(".")[0], "n/a")
+            error.split(".")[0], "n/a"
+        )
         seconds = "n/a" if float(rt) < 0 else f"{float(rt) / 1000:.4f}"
-        lines.append(f"{int(volume) * tr:.4f}\t{tr:g}\t{MSIT[condition]}\t"
-                     f"{block}\t{seconds}\t{response}")
+        lines.append(
+            f"{int(volume) * tr:.4f}\t{tr:g}\t{MSIT[condition]}\t"
+            f"{block}\t{seconds}\t{response}"
+        )
     file.write("\n".join(lines) + "\n")
 
 
@@ -979,8 +1176,9 @@ def write_bytes(data: bytes, file) -> None:
     file.write(data)
 
 
-def write_checked(tables: dict[str, bytes], ext: str, scan: Scan,
-                  image: Path, file) -> None:
+def write_checked(
+    tables: dict[str, bytes], ext: str, scan: Scan, image: Path, file
+) -> None:
     """
     Write a gradient table, if both have one entry per volume.
 
@@ -995,17 +1193,22 @@ def write_checked(tables: dict[str, bytes], ext: str, scan: Scan,
     volumes = shape[3] if len(shape) > 3 else 1
     for name, rows in ((".bval", 1), (".bvec", 3)):
         found = np.loadtxt(io.BytesIO(tables[name]), ndmin=2)
-        if found.shape == (volumes, rows):      # (one row per volume)
+        if found.shape == (volumes, rows):  # (one row per volume)
             found = found.T
         if found.shape != (rows, volumes):
-            raise ValueError(f"{name} table of {PurePosixPath(scan.name)}"
-                             f" has shape {found.shape}, expected "
-                             f"{(rows, volumes)}")
+            raise ValueError(
+                f"{name} table of {PurePosixPath(scan.name)}"
+                f" has shape {found.shape}, expected "
+                f"{(rows, volumes)}"
+            )
     data = np.loadtxt(io.BytesIO(tables[ext]), ndmin=2)
     if data.shape[0] != (1 if ext == ".bval" else 3):
         data = data.T
-    file.write(("\n".join(" ".join(f"{x:.6g}" for x in row)
-                          for row in data) + "\n").encode())
+    file.write(
+        (
+            "\n".join(" ".join(f"{x:.6g}" for x in row) for row in data) + "\n"
+        ).encode()
+    )
 
 
 # ----------------------------------------------------------------------
@@ -1019,59 +1222,109 @@ MISSING = frozenset(NANS | {"#", "NoPhenotypicData"})
 #: bucket, `RawDataBIDS/*/participants.tsv`)
 CODES = {
     "sex": {"1": "F", "2": "M"},
-    "handedness": {"R": "R", "L": "L", "A": "A", "Right": "R", "Left": "L",
-                   "Amb": "A", "N": "n/a"},
-    "retest_design": {"1": "within session", "2": "between sessions",
-                      "3": "within and between sessions"},
-    "preceding_condition": {"0": "no active task", "1": "active task",
-                            "4": "unknown"},
-    "visual_stimulation": {"1": "fixation", "2": "blank screen",
-                           "3": "work", "4": "eyes closed"},
-    "retest_units": {"d": "days", "m": "minutes", "h": "hours",
-                     "w": "weeks", "y": "years"},
+    "handedness": {
+        "R": "R",
+        "L": "L",
+        "A": "A",
+        "Right": "R",
+        "Left": "L",
+        "Amb": "A",
+        "N": "n/a",
+    },
+    "retest_design": {
+        "1": "within session",
+        "2": "between sessions",
+        "3": "within and between sessions",
+    },
+    "preceding_condition": {
+        "0": "no active task",
+        "1": "active task",
+        "4": "unknown",
+    },
+    "visual_stimulation": {
+        "1": "fixation",
+        "2": "blank screen",
+        "3": "work",
+        "4": "eyes closed",
+    },
+    "retest_units": {
+        "d": "days",
+        "m": "minutes",
+        "h": "hours",
+        "w": "weeks",
+        "y": "years",
+    },
 }
 
-VISITS = Table({
-    "participant_id": ("SUBID", "Subject ID"),
-    "visit": "SESSION",
-    "sample": "sample",                      # (added: the file name)
-    "age": ("AGE_AT_SCAN_1", "Age"),
-    "sex": "SEX",
-    "handedness": ("HANDEDNESS", "Dominant Hand"),
-    "fiq": "FIQ", "viq": "VIQ", "piq": "PIQ", "bmi": "BMI",
-    "dsm_iv_tr": "DSM_IV_TR",
-    "retest_design": "RETEST_DESIGN",
-    "retest_duration": "RETEST_DURATION",
-    "retest_units": "RETEST_UNITS",
-    "preceding_condition": "PRECEDING_CONDITION",
-    "visual_stimulation": "VISUAL_STIMULATION_CONDITION",
-    "resting_state_instruction": "RESTING_STATE_INSTRUCTION",
-    "time_of_day": "TIME_OF_DAY",
-    "season": "SEASON",
-    "satiety": "SATIETY",
-    "lmp": "LMP",
-}, CODES, nans=MISSING, label=lambda v: subject_label(str(v).strip()) or "")
+VISITS = Table(
+    {
+        "participant_id": ("SUBID", "Subject ID"),
+        "visit": "SESSION",
+        "sample": "sample",  # (added: the file name)
+        "age": ("AGE_AT_SCAN_1", "Age"),
+        "sex": "SEX",
+        "handedness": ("HANDEDNESS", "Dominant Hand"),
+        "fiq": "FIQ",
+        "viq": "VIQ",
+        "piq": "PIQ",
+        "bmi": "BMI",
+        "dsm_iv_tr": "DSM_IV_TR",
+        "retest_design": "RETEST_DESIGN",
+        "retest_duration": "RETEST_DURATION",
+        "retest_units": "RETEST_UNITS",
+        "preceding_condition": "PRECEDING_CONDITION",
+        "visual_stimulation": "VISUAL_STIMULATION_CONDITION",
+        "resting_state_instruction": "RESTING_STATE_INSTRUCTION",
+        "time_of_day": "TIME_OF_DAY",
+        "season": "SEASON",
+        "satiety": "SATIETY",
+        "lmp": "LMP",
+    },
+    CODES,
+    nans=MISSING,
+    label=lambda v: subject_label(str(v).strip()) or "",
+)
 
 #: Columns of `participants.tsv` (those of the baseline visit)
-PARTICIPANTS = ("participant_id", "sample", "age", "sex", "handedness",
-                "fiq", "viq", "piq", "bmi", "dsm_iv_tr")
+PARTICIPANTS = (
+    "participant_id",
+    "sample",
+    "age",
+    "sex",
+    "handedness",
+    "fiq",
+    "viq",
+    "piq",
+    "bmi",
+    "dsm_iv_tr",
+)
 
 
 def phenotype_files(source: Path) -> list[Path]:
     """Phenotype files of the sites."""
     if not source.is_dir():
         return []
-    return sorted_paths(p for p in source.iterdir() if p.is_file() and
-                        re.search(r"phenotypic_data\.csv$|_phenodata\.csv$",
-                                  p.name, re.IGNORECASE))
+    return sorted_paths(
+        p
+        for p in source.iterdir()
+        if p.is_file()
+        and re.search(
+            r"phenotypic_data\.csv$|_phenodata\.csv$", p.name, re.IGNORECASE
+        )
+    )
 
 
 def sample_of(path: Path) -> str:
     """Sample of a phenotype file (`BMB_1`, `IBATRT`: `IBA_TRT`)."""
-    stem = re.sub(r"_(phenotypic_data|corr_phenodata)$", "",
-                  path.stem, flags=re.IGNORECASE)
+    stem = re.sub(
+        r"_(phenotypic_data|corr_phenodata)$",
+        "",
+        path.stem,
+        flags=re.IGNORECASE,
+    )
     return {"IBATRT": "IBA_TRT", "nki_2": "NKI_2", "NKI_1": "NKI_TRT"}.get(
-        stem, stem)
+        stem, stem
+    )
 
 
 def visit_rows(paths: list[Path]) -> list[list[str]]:
@@ -1093,8 +1346,9 @@ def visit_rows(paths: list[Path]) -> list[list[str]]:
         where = {c: sheet.find(VISITS.names(c)) for c in header}
         sample = sample_of(path)
         for _, cells in sheet.rows:
-            label = VISITS.label(str(sheet.cell(cells, where[
-                "participant_id"]) or ""))
+            label = VISITS.label(
+                str(sheet.cell(cells, where["participant_id"]) or "")
+            )
             if not label:
                 continue
             row = [f"sub-{label}"]
@@ -1106,8 +1360,11 @@ def visit_rows(paths: list[Path]) -> list[list[str]]:
                 elif column == "sex" and sample == "NKI_2":
                     row.append("n/a")
                 else:
-                    row.append(VISITS.convert(
-                        column, sheet.cell(cells, where[column])))
+                    row.append(
+                        VISITS.convert(
+                            column, sheet.cell(cells, where[column])
+                        )
+                    )
             row[1] = row[1].capitalize() if row[1] != "n/a" else "Baseline"
             out.append(row)
     return out
@@ -1120,11 +1377,14 @@ def participant_rows(paths: list[Path]) -> list[list[str]]:
     index = [header.index(c) for c in PARTICIPANTS]
     out: dict[str, list[str]] = {}
     for row in rows:
-        if row[0] not in out or (row[1] == "Baseline" and
-                                 out[row[0]][1] != "Baseline"):
+        if row[0] not in out or (
+            row[1] == "Baseline" and out[row[0]][1] != "Baseline"
+        ):
             out[row[0]] = row
-    return [list(PARTICIPANTS), *([out[k][i] for i in index]
-                                  for k in sorted(out))]
+    return [
+        list(PARTICIPANTS),
+        *([out[k][i] for i in index] for k in sorted(out)),
+    ]
 
 
 def roast_meta(ctx: RoastContext) -> Iterator[Action]:
@@ -1132,21 +1392,34 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
     paths = phenotype_files(ctx.source)
     raw = ctx.layout.raw
     if ctx.wants("meta"):
-        yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                        "participants.json"])
+        yield from copy_templates(
+            ctx, ["README", "dataset_description.json", "participants.json"]
+        )
         if paths:
-            yield table_action(ctx, raw / "participants.tsv",
-                               partial(participant_rows, paths), paths)
+            yield table_action(
+                ctx,
+                raw / "participants.tsv",
+                partial(participant_rows, paths),
+                paths,
+            )
         else:
-            yield Fail("no phenotype file found (harvest `--keys meta`)",
-                       name="participants.tsv", tag="meta")
+            yield Fail(
+                "no phenotype file found (harvest `--keys meta`)",
+                name="participants.tsv",
+                tag="meta",
+            )
     if ctx.wants("pheno") and paths:
         folder = ctx.layout.phenotype
-        yield table_action(ctx, folder / "visits.tsv",
-                           partial(visit_rows, paths), paths, tag="pheno")
+        yield table_action(
+            ctx,
+            folder / "visits.tsv",
+            partial(visit_rows, paths),
+            paths,
+            tag="pheno",
+        )
         yield from copy_templates(
-            ctx, {"phenotype/visits.json": folder / "visits.json"},
-            tag="pheno")
+            ctx, {"phenotype/visits.json": folder / "visits.json"}, tag="pheno"
+        )
 
 
 # ----------------------------------------------------------------------

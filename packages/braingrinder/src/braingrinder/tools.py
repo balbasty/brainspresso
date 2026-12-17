@@ -17,6 +17,7 @@ kitchen and to an installation: its commands are then methods
 command runs with `tool.command(name, *args)`, and a helper runs the
 command with the arguments it returns.
 """
+
 from __future__ import annotations
 
 import copy
@@ -34,13 +35,22 @@ if TYPE_CHECKING:
     from braingrinder.kitchen import Kitchen
 
 __all__ = [
-    "ImageRecipe", "Installation", "NoInstallation", "Script", "Tool",
-    "command", "install",
+    "ImageRecipe",
+    "Installation",
+    "NoInstallation",
+    "Script",
+    "Tool",
+    "command",
+    "install",
 ]
 
 #: Interpreter of a script, by extension (none: the file runs itself)
-INTERPRETERS = {".py": "python", ".sh": "bash", ".R": "Rscript",
-                ".r": "Rscript"}
+INTERPRETERS = {
+    ".py": "python",
+    ".sh": "bash",
+    ".R": "Rscript",
+    ".r": "Rscript",
+}
 
 #: Brew methods, in the default order of preference
 BREW = ("image", "env", "host")
@@ -55,6 +65,7 @@ def command(name: str | Callable | None = None) -> Callable:
     the finished process. `@command` alone runs the command named like
     the method.
     """
+
     def decorate(fn: Callable, cmd: str | None = None) -> Callable:
         cmd = cmd or fn.__name__
 
@@ -215,8 +226,9 @@ class Tool:
     def shipped(cls) -> dict[str, Script]:
         """Return the tool's scripts, by command."""
         return {
-            name: s if isinstance(s, Script) else
-            Script(Path(s) if isinstance(s, str) else s)
+            name: s
+            if isinstance(s, Script)
+            else Script(Path(s) if isinstance(s, str) else s)
             for name, s in cls.scripts.items()
         }
 
@@ -308,7 +320,10 @@ def available_runtime(preferred: str | None = None) -> str | None:
 
 
 def install(
-    tool: Tool, brew: Sequence[str] = BREW, *, runtime: str | None = None,
+    tool: Tool,
+    brew: Sequence[str] = BREW,
+    *,
+    runtime: str | None = None,
     given: Installation | None = None,
 ) -> Installation:
     """
@@ -348,10 +363,14 @@ def install(
             found = tool.find()
             if found is not None:
                 return found
-            tried.append("host: not found " + (
-                f"(looked for {', '.join(tool.declared())} on PATH)"
-                if tool.declared() else "(no command declared)"
-            ))
+            tried.append(
+                "host: not found "
+                + (
+                    f"(looked for {', '.join(tool.declared())} on PATH)"
+                    if tool.declared()
+                    else "(no command declared)"
+                )
+            )
             continue
         if method == "env":
             tried.append("env: not implemented yet")

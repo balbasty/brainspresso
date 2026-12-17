@@ -1,4 +1,5 @@
 """Keys of the Bullitt harvest (the roast has its own, `roaster.KEYS`)."""
+
 from brainspresso.utils.keys import get_leaves
 
 allkeys: dict = {
@@ -10,7 +11,7 @@ allkeys: dict = {
                 "T2w": {},
                 "angio": {},
             },
-            "dwi": {},          # downloaded, not converted
+            "dwi": {},  # downloaded, not converted
         },
         "derivatives": {
             "skullstripped": {},

@@ -30,6 +30,7 @@ is run: the backend, the profile, the container runtime, limits and
 resource overrides. Resources of a task: stage declaration < profile <
 dataset overrides < command line (`resolve_resources`).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -38,9 +39,17 @@ from typing import Any, Mapping, Sequence
 
 from brainspresso.percolate.plan import PlanTask, Resources
 
-__all__ = ["BACKENDS", "PROFILES_SECTION", "SCRATCH_VARIABLES", "STAGING",
-           "ExecutionOptions", "Profile", "load_profile",
-           "resolve_resources", "translate"]
+__all__ = [
+    "BACKENDS",
+    "PROFILES_SECTION",
+    "SCRATCH_VARIABLES",
+    "STAGING",
+    "ExecutionOptions",
+    "Profile",
+    "load_profile",
+    "resolve_resources",
+    "translate",
+]
 
 #: Names of the execution backends (`--backend`)
 BACKENDS = ("local", "slurm", "sge", "pbs")
@@ -202,8 +211,10 @@ class Profile:
     image_cache: Path | None = None
 
 
-def load_profile(options: ExecutionOptions | None = None,
-                 config: Mapping[str, Any] | None = None) -> Profile:
+def load_profile(
+    options: ExecutionOptions | None = None,
+    config: Mapping[str, Any] | None = None,
+) -> Profile:
     """
     Build the profile of a run: the named profile, then the options.
 
@@ -231,8 +242,9 @@ def load_profile(options: ExecutionOptions | None = None,
     raise NotImplementedError
 
 
-def resolve_resources(task: PlanTask, profile: Profile,
-                      options: ExecutionOptions | None = None) -> Resources:
+def resolve_resources(
+    task: PlanTask, profile: Profile, options: ExecutionOptions | None = None
+) -> Resources:
     """
     Return the resources that a task runs with.
 
@@ -259,8 +271,7 @@ def resolve_resources(task: PlanTask, profile: Profile,
     raise NotImplementedError
 
 
-def translate(path: str | Path,
-              paths: Sequence[tuple[str, str]]) -> Path:
+def translate(path: str | Path, paths: Sequence[tuple[str, str]]) -> Path:
     """
     Translate a path of the planning machine into one of this machine.
 

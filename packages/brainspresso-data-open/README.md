@@ -63,6 +63,7 @@ years, weight in kg), subject labels in the form of the archive.
 
 ```python
 from brainspresso_data_open import LICENCES, path
-path("ixi/IXI.xls")     # Traversable, or None if there is no such file
-LICENCES["ixi"]         # "CC-BY-SA-3.0"
+
+path("ixi/IXI.xls")  # Traversable, or None if there is no such file
+LICENCES["ixi"]  # "CC-BY-SA-3.0"
 ```

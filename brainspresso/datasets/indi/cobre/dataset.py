@@ -1,4 +1,5 @@
 """`bx cobre`: COBRE (schizophrenia)."""
+
 from pathlib import Path
 
 from brainspresso.datasets.base import Dataset, KeySpec

@@ -1,4 +1,5 @@
 """Tests of the OASIS-II roast step."""
+
 import json
 import os
 import re
@@ -35,20 +36,84 @@ from brainspresso.errors import UsageError
 openpyxl = pytest.importorskip("openpyxl")
 
 XLSX = "oasis_longitudinal_demographics.xlsx"
-HEADER = ["Subject ID", "MRI ID", "Group", "Visit", "MR Delay", "M/F",
-          "Hand", "Age", "EDUC", "SES", "MMSE", "CDR", "eTIV", "nWBV", "ASF"]
-ROWS = [
-    ["OAS2_0001", "OAS2_0001_MR1", "Nondemented", 1, 0, "M", "R", 87, 14,
-     2, 27, 0, 1987, 0.696, 0.883],
-    ["OAS2_0001", "OAS2_0001_MR2", "Nondemented", 2, 457, "M", "R", 88, 14,
-     2, 30.0, 0.0, 2004, 0.681, 0.876],
-    ["OAS2_0002", "OAS2_0002_MR1", "Demented", 1, 0, "F", "R", 75, 12,
-     None, None, 0.5, 1678, 0.736, 1.046],
+HEADER = [
+    "Subject ID",
+    "MRI ID",
+    "Group",
+    "Visit",
+    "MR Delay",
+    "M/F",
+    "Hand",
+    "Age",
+    "EDUC",
+    "SES",
+    "MMSE",
+    "CDR",
+    "eTIV",
+    "nWBV",
+    "ASF",
 ]
-META = {"README", "dataset_description.json", "participants.json",
-        "participants.tsv", "sessions.json"}
-SESSIONS = {"sub-0001/sub-0001_sessions.tsv",
-            "sub-0002/sub-0002_sessions.tsv"}
+ROWS = [
+    [
+        "OAS2_0001",
+        "OAS2_0001_MR1",
+        "Nondemented",
+        1,
+        0,
+        "M",
+        "R",
+        87,
+        14,
+        2,
+        27,
+        0,
+        1987,
+        0.696,
+        0.883,
+    ],
+    [
+        "OAS2_0001",
+        "OAS2_0001_MR2",
+        "Nondemented",
+        2,
+        457,
+        "M",
+        "R",
+        88,
+        14,
+        2,
+        30.0,
+        0.0,
+        2004,
+        0.681,
+        0.876,
+    ],
+    [
+        "OAS2_0002",
+        "OAS2_0002_MR1",
+        "Demented",
+        1,
+        0,
+        "F",
+        "R",
+        75,
+        12,
+        None,
+        None,
+        0.5,
+        1678,
+        0.736,
+        1.046,
+    ],
+]
+META = {
+    "README",
+    "dataset_description.json",
+    "participants.json",
+    "participants.tsv",
+    "sessions.json",
+}
+SESSIONS = {"sub-0001/sub-0001_sessions.tsv", "sub-0002/sub-0002_sessions.tsv"}
 SCANS = [(1, 1, 1), (1, 1, 2), (1, 2, 1), (2, 1, 1)]
 
 
@@ -96,7 +161,8 @@ def root(tmp_path, request):
 def scans(sub, ses, run, ext=("nii.gz", "json")):
     return {
         f"sub-{sub:04d}/ses-{ses}/anat/"
-        f"sub-{sub:04d}_ses-{ses}_run-{run}_T1w.{e}" for e in ext
+        f"sub-{sub:04d}_ses-{ses}_run-{run}_T1w.{e}"
+        for e in ext
     }
 
 
@@ -107,7 +173,7 @@ RAW = RAW1 | RAW2
 
 def test_age_units():
     """`age` in years: BIDS unit "year" (not "years")"""
-    for name in ('participants.json', 'sessions.json'):
+    for name in ("participants.json", "sessions.json"):
         meta = json.loads((roaster.TEMPLATES / name).read_text())
         assert meta["age"]["Units"] == "year"
 
@@ -122,9 +188,14 @@ def test_roast_raw(root):
     assert np.array_equal(np.asarray(img.dataobj).ravel(), np.arange(8))
     assert np.allclose(img.affine, roaster.AFFINE_RAW)
     tpl = json.loads((roaster.TEMPLATES / "T1w.json").read_text())
-    assert json.loads(raw_file(
-        root, "sub-0002/ses-1/anat/sub-0002_ses-1_run-1_T1w.json"
-    ).read_text()) == tpl
+    assert (
+        json.loads(
+            raw_file(
+                root, "sub-0002/ses-1/anat/sub-0002_ses-1_run-1_T1w.json"
+            ).read_text()
+        )
+        == tpl
+    )
 
 
 def test_part_without_top_folder(root):
@@ -139,8 +210,10 @@ def test_member_prefixes(root, prefix):
     """Any prefix before `OAS2_<sub>_MR<n>/RAW/` (`./` included)"""
     hdr, img = analyze_pair()
     base = f"{prefix}OAS2_0001_MR1/RAW/mpr-1.nifti"
-    make_tar(root / "sourcedata" / "OAS2_RAW_PART1.tar.gz",
-             {base + ".hdr": hdr, base + ".img": img})
+    make_tar(
+        root / "sourcedata" / "OAS2_RAW_PART1.tar.gz",
+        {base + ".hdr": hdr, base + ".img": img},
+    )
     report = roast(root, keys={"raw"}, display=False)
     assert not report.errors
     assert raw_tree(root) == scans(1, 1, 1)
@@ -148,11 +221,15 @@ def test_member_prefixes(root, prefix):
 
 def test_part_without_scans(root):
     """A part without any recognised scan is an error"""
-    make_tar(root / "sourcedata" / "OAS2_RAW_PART1.tar.gz",
-             {"OAS2_RAW_PART1/README.txt": b"hello"})
+    make_tar(
+        root / "sourcedata" / "OAS2_RAW_PART1.tar.gz",
+        {"OAS2_RAW_PART1/README.txt": b"hello"},
+    )
     report = roast(root, keys={"raw"}, display=False)
-    assert report.counts == {"parts": {"error": 1},
-                             **readme_counts(root, "done")}
+    assert report.counts == {
+        "parts": {"error": 1},
+        **readme_counts(root, "done"),
+    }
     # (no scan of the selected subjects: not an error)
     part(root / "sourcedata")
     report = roast(root, keys={"raw"}, sub=[9], display=False)
@@ -178,8 +255,7 @@ def test_subject_filter(root):
     assert raw_tree(root) == RAW2
 
 
-@pytest.mark.parametrize("subs", [["sub-0002"], ["0002"], ["2"], [2],
-                                  ["2:3"]])
+@pytest.mark.parametrize("subs", [["sub-0002"], ["0002"], ["2"], [2], ["2:3"]])
 def test_subject_values(root, subs):
     """`roast(sub=)` takes the values of `--sub`"""
     roast(root, keys={"raw"}, sub=subs)
@@ -196,25 +272,68 @@ def test_meta(root):
     roast(root, keys={"meta", "raw"})
     assert raw_tree(root) == META | SESSIONS | RAW
     rows = read_tsv(raw_file(root, "participants.tsv"))
-    assert rows == [["participant_id", "sex", "handedness", "age"],
-                    ["sub-0001", "M", "R", "87"],
-                    ["sub-0002", "F", "R", "75"]]
+    assert rows == [
+        ["participant_id", "sex", "handedness", "age"],
+        ["sub-0001", "M", "R", "87"],
+        ["sub-0002", "F", "R", "75"],
+    ]
     rows = read_tsv(raw_file(root, "sub-0001/sub-0001_sessions.tsv"))
     assert rows[0] == roaster.SESSIONS_HEADER
     assert rows[1:] == [
-        ["ses-1", "1", "0", "N", "87", "14", "2", "27", "0", "1987",
-         "0.696", "0.883"],
-        ["ses-2", "2", "457", "N", "88", "14", "2", "30", "0", "2004",
-         "0.681", "0.876"]]
+        [
+            "ses-1",
+            "1",
+            "0",
+            "N",
+            "87",
+            "14",
+            "2",
+            "27",
+            "0",
+            "1987",
+            "0.696",
+            "0.883",
+        ],
+        [
+            "ses-2",
+            "2",
+            "457",
+            "N",
+            "88",
+            "14",
+            "2",
+            "30",
+            "0",
+            "2004",
+            "0.681",
+            "0.876",
+        ],
+    ]
     rows = read_tsv(raw_file(root, "sub-0002/sub-0002_sessions.tsv"))
     # missing values are n/a; CDR 0.5 is a level of sessions.json
-    assert rows[1] == ["ses-1", "1", "0", "D", "75", "12", "n/a", "n/a",
-                       "0.5", "1678", "0.736", "1.046"]
+    assert rows[1] == [
+        "ses-1",
+        "1",
+        "0",
+        "D",
+        "75",
+        "12",
+        "n/a",
+        "n/a",
+        "0.5",
+        "1678",
+        "0.736",
+        "1.046",
+    ]
     levels = json.loads((roaster.TEMPLATES / "sessions.json").read_text())
     assert set(levels) == set(roaster.SESSIONS_HEADER[1:])
-    assert {r[8] for r in [*read_tsv(raw_file(
-        root, "sub-0001/sub-0001_sessions.tsv"))[1:], rows[1]]} \
-        <= set(levels["cdr"]["Levels"])
+    assert {
+        r[8]
+        for r in [
+            *read_tsv(raw_file(root, "sub-0001/sub-0001_sessions.tsv"))[1:],
+            rows[1],
+        ]
+    } <= set(levels["cdr"]["Levels"])
 
 
 def test_meta_trimmed(root):
@@ -226,15 +345,20 @@ def test_meta_trimmed(root):
     assert len(read_tsv(table)) == 1
     original = layout_of(root).original(table)
     assert [r[0] for r in read_tsv(original)] == [
-        "participant_id", "sub-0001", "sub-0002"]
+        "participant_id",
+        "sub-0001",
+        "sub-0002",
+    ]
     sessions = layout_of(root).original(
-        raw_file(root, "sub-0001/sub-0001_sessions.tsv"))
+        raw_file(root, "sub-0001/sub-0001_sessions.tsv")
+    )
     assert len(read_tsv(sessions)) == 3
 
     part(root / "sourcedata", scans=[(1, 2, 1), (2, 1, 1)])
     roast(root, keys={"raw"}, sub=[1])
     assert raw_tree(root) == META | scans(1, 2, 1) | {
-        "sub-0001/sub-0001_sessions.tsv"}
+        "sub-0001/sub-0001_sessions.tsv"
+    }
     assert [r[0] for r in read_tsv(table)] == ["participant_id", "sub-0001"]
     rows = read_tsv(raw_file(root, "sub-0001/sub-0001_sessions.tsv"))
     assert [r[0] for r in rows] == ["session_id", "ses-2"]
@@ -243,19 +367,58 @@ def test_meta_trimmed(root):
 def test_session_from_mri_id(root):
     """The session is the number of the MRI ID (the folder of the
     scans), not the visit; participants: their first visit"""
-    write_xlsx(root / "sourcedata", [
-        ["OAS2_0001", "OAS2_0001_MR3", "Converted", 2, 400, "F", "L", 71,
-         16, 1, 29, 0.5, 1500, 0.7, 1.1],
-        ["OAS2_0001", "OAS2_0001_MR1", "Converted", 1, 0, "F", "L", 70,
-         16, 1, 30, 0, 1500, 0.7, 1.1],
-    ])
+    write_xlsx(
+        root / "sourcedata",
+        [
+            [
+                "OAS2_0001",
+                "OAS2_0001_MR3",
+                "Converted",
+                2,
+                400,
+                "F",
+                "L",
+                71,
+                16,
+                1,
+                29,
+                0.5,
+                1500,
+                0.7,
+                1.1,
+            ],
+            [
+                "OAS2_0001",
+                "OAS2_0001_MR1",
+                "Converted",
+                1,
+                0,
+                "F",
+                "L",
+                70,
+                16,
+                1,
+                30,
+                0,
+                1500,
+                0.7,
+                1.1,
+            ],
+        ],
+    )
     roast(root, keys={"meta"})
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "sub-0001/sub-0001_sessions.tsv")))
-    assert [r[:4] for r in rows[1:]] == [["ses-1", "1", "0", "C"],
-                                         ["ses-3", "2", "400", "C"]]
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "participants.tsv")))
+    rows = read_tsv(
+        layout_of(root).original(
+            raw_file(root, "sub-0001/sub-0001_sessions.tsv")
+        )
+    )
+    assert [r[:4] for r in rows[1:]] == [
+        ["ses-1", "1", "0", "C"],
+        ["ses-3", "2", "400", "C"],
+    ]
+    rows = read_tsv(
+        layout_of(root).original(raw_file(root, "participants.tsv"))
+    )
     assert rows[1] == ["sub-0001", "F", "L", "70"]
 
 
@@ -263,30 +426,85 @@ def test_bad_rows(root, caplog):
     """Blank and formatted rows are skipped; short or bad ones with a
     warning; unknown groups are n/a"""
     src = root / "sourcedata"
-    write_xlsx(src, [
-        *ROWS,
-        [None] * 15,
-        ["  ", None, None],
-        ["OAS2_0003", "OAS2_0003_MR1", "Unknown", 1, 0, "M", "R", 60, 12,
-         1, 30, 0, 1500, 0.7, 1.1],
-        ["OAS2_0003_MR2", "?", "Demented", "x", 0, "M", "R", 61, 12,
-         1, 30, 0, 1500, 0.7, 1.1],
-        ["OAS2_0004", "bad", "Demented", None, 0, "M", "R", 61, 12,
-         1, 30, 0, 1500, 0.7, 1.1],
-    ])
+    write_xlsx(
+        src,
+        [
+            *ROWS,
+            [None] * 15,
+            ["  ", None, None],
+            [
+                "OAS2_0003",
+                "OAS2_0003_MR1",
+                "Unknown",
+                1,
+                0,
+                "M",
+                "R",
+                60,
+                12,
+                1,
+                30,
+                0,
+                1500,
+                0.7,
+                1.1,
+            ],
+            [
+                "OAS2_0003_MR2",
+                "?",
+                "Demented",
+                "x",
+                0,
+                "M",
+                "R",
+                61,
+                12,
+                1,
+                30,
+                0,
+                1500,
+                0.7,
+                1.1,
+            ],
+            [
+                "OAS2_0004",
+                "bad",
+                "Demented",
+                None,
+                0,
+                "M",
+                "R",
+                61,
+                12,
+                1,
+                30,
+                0,
+                1500,
+                0.7,
+                1.1,
+            ],
+        ],
+    )
     report = roast(root, keys={"meta"}, display=False)
     assert not report.errors
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "participants.tsv")))
-    assert [r[0] for r in rows] == ["participant_id", "sub-0001",
-                                    "sub-0002", "sub-0003"]
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "sub-0003/sub-0003_sessions.tsv")))
+    rows = read_tsv(
+        layout_of(root).original(raw_file(root, "participants.tsv"))
+    )
+    assert [r[0] for r in rows] == [
+        "participant_id",
+        "sub-0001",
+        "sub-0002",
+        "sub-0003",
+    ]
+    rows = read_tsv(
+        layout_of(root).original(
+            raw_file(root, "sub-0003/sub-0003_sessions.tsv")
+        )
+    )
     assert rows[1][3] == "n/a"
     assert "unknown group 'Unknown'" in caplog.text
     assert "subject ID 'OAS2_0003_MR2' (skipped)" in caplog.text
     assert "no session in MRI ID 'bad'" in caplog.text
-
 
 
 def test_short_rows_padded(root, caplog):
@@ -298,10 +516,14 @@ def test_short_rows_padded(root, caplog):
     wb.save(src / XLSX)
     report = roast(root, keys={"meta"}, display=False)
     assert not report.errors
-    assert "columns not found by name, read by position: 'Visit'" \
-        in caplog.text
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "sub-0001/sub-0001_sessions.tsv")))
+    assert (
+        "columns not found by name, read by position: 'Visit'" in caplog.text
+    )
+    rows = read_tsv(
+        layout_of(root).original(
+            raw_file(root, "sub-0001/sub-0001_sessions.tsv")
+        )
+    )
     assert rows[1] == ["ses-1", "n/a", "n/a", "D", *["n/a"] * 8]
 
 
@@ -309,11 +531,29 @@ def test_trailing_empty_cells_and_stale_dimension(root):
     """Empty trailing cells are n/a; rows past a stale `<dimension>`
     are read"""
     src = root / "sourcedata"
-    write_xlsx(src, [
-        *ROWS,
-        ["OAS2_0003", "OAS2_0003_MR1", "Demented", 1, 0, "F", "L", 70,
-         12, 2, 28, 1, None, None, None],
-    ])
+    write_xlsx(
+        src,
+        [
+            *ROWS,
+            [
+                "OAS2_0003",
+                "OAS2_0003_MR1",
+                "Demented",
+                1,
+                0,
+                "F",
+                "L",
+                70,
+                12,
+                2,
+                28,
+                1,
+                None,
+                None,
+                None,
+            ],
+        ],
+    )
     path = src / XLSX
     with zipfile.ZipFile(path) as z:
         files = {n: z.read(n) for n in z.namelist()}
@@ -321,59 +561,129 @@ def test_trailing_empty_cells_and_stale_dimension(root):
     # (the tag is written `<dimension ref="..."/>` with lxml, `... />`
     # without; inserted after `<sheetPr>` if absent)
     stale = b'<dimension ref="A1:C2"/>'
-    files[sheet], count = re.subn(rb'<dimension\s[^>]*/>', stale,
-                                  files[sheet])
+    files[sheet], count = re.subn(rb"<dimension\s[^>]*/>", stale, files[sheet])
     if not count:
         files[sheet], count = re.subn(
-            rb'(</sheetPr>|<sheetPr\s[^>]*/>)', rb'\1' + stale,
-            files[sheet], count=1)
+            rb"(</sheetPr>|<sheetPr\s[^>]*/>)",
+            rb"\1" + stale,
+            files[sheet],
+            count=1,
+        )
     assert count == 1 and stale in files[sheet]
     with zipfile.ZipFile(path, "w") as z:
         for name, data in files.items():
             z.writestr(name, data)
     report = roast(root, keys={"meta"}, display=False)
     assert not report.errors
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "participants.tsv")))
+    rows = read_tsv(
+        layout_of(root).original(raw_file(root, "participants.tsv"))
+    )
     assert [r[0] for r in rows[1:]] == ["sub-0001", "sub-0002", "sub-0003"]
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "sub-0003/sub-0003_sessions.tsv")))
-    assert rows[1] == ["ses-1", "1", "0", "D", "70", "12", "2", "28", "1",
-                       "n/a", "n/a", "n/a"]
+    rows = read_tsv(
+        layout_of(root).original(
+            raw_file(root, "sub-0003/sub-0003_sessions.tsv")
+        )
+    )
+    assert rows[1] == [
+        "ses-1",
+        "1",
+        "0",
+        "D",
+        "70",
+        "12",
+        "2",
+        "28",
+        "1",
+        "n/a",
+        "n/a",
+        "n/a",
+    ]
 
 
 def test_columns_by_name(root):
     """Columns are found by name (case and spaces ignored)"""
     order = [1, 0, *range(2, 15)][::-1]
-    write_xlsx(root / "sourcedata", [[row[i] for i in order]
-                                     for row in ROWS])
+    write_xlsx(root / "sourcedata", [[row[i] for i in order] for row in ROWS])
     book = openpyxl.load_workbook(root / "sourcedata" / XLSX)
     for cell, i in zip(book.active[1], order):
         cell.value = HEADER[i].upper().replace(" ", "  ")
     book.save(root / "sourcedata" / XLSX)
     roast(root, keys={"meta"})
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "sub-0002/sub-0002_sessions.tsv")))
-    assert rows[1] == ["ses-1", "1", "0", "D", "75", "12", "n/a", "n/a",
-                       "0.5", "1678", "0.736", "1.046"]
+    rows = read_tsv(
+        layout_of(root).original(
+            raw_file(root, "sub-0002/sub-0002_sessions.tsv")
+        )
+    )
+    assert rows[1] == [
+        "ses-1",
+        "1",
+        "0",
+        "D",
+        "75",
+        "12",
+        "n/a",
+        "n/a",
+        "0.5",
+        "1678",
+        "0.736",
+        "1.046",
+    ]
 
 
 def test_mri_id_checks(root, caplog):
     """An MRI ID of another subject is skipped; an MRI ID that cannot
     be parsed: the session is the visit (with a warning)"""
-    write_xlsx(root / "sourcedata", [
-        ["OAS2_0001", "OAS2_0002_MR1", "Demented", 1, 0, "F", "R", 70, 12,
-         2, 28, 1, 1500, 0.7, 1.1],
-        ["OAS2_0001", "??", "Demented", 2, 300, "F", "R", 71, 12,
-         2, 28, 1, 1500, 0.7, 1.1],
-    ])
+    write_xlsx(
+        root / "sourcedata",
+        [
+            [
+                "OAS2_0001",
+                "OAS2_0002_MR1",
+                "Demented",
+                1,
+                0,
+                "F",
+                "R",
+                70,
+                12,
+                2,
+                28,
+                1,
+                1500,
+                0.7,
+                1.1,
+            ],
+            [
+                "OAS2_0001",
+                "??",
+                "Demented",
+                2,
+                300,
+                "F",
+                "R",
+                71,
+                12,
+                2,
+                28,
+                1,
+                1500,
+                0.7,
+                1.1,
+            ],
+        ],
+    )
     report = roast(root, keys={"meta"}, display=False)
     assert not report.errors
-    assert "MRI ID 'OAS2_0002_MR1' is not of subject 'OAS2_0001' " \
+    assert (
+        "MRI ID 'OAS2_0002_MR1' is not of subject 'OAS2_0001' "
         "(skipped)" in caplog.text
+    )
     assert "MRI ID '??': session from the visit (ses-2)" in caplog.text
-    rows = read_tsv(layout_of(root).original(
-        raw_file(root, "sub-0001/sub-0001_sessions.tsv")))
+    rows = read_tsv(
+        layout_of(root).original(
+            raw_file(root, "sub-0001/sub-0001_sessions.tsv")
+        )
+    )
     assert [r[0] for r in rows] == ["session_id", "ses-2"]
 
 
@@ -381,8 +691,9 @@ def test_missing_openpyxl(root, monkeypatch):
     monkeypatch.setitem(sys.modules, "openpyxl", None)
     report = roast(root, keys={"meta"}, display=False)
     assert report.counts["meta"]["error"] == 1
-    assert any("pip install brainspresso[oasis2]" in str(e)
-               for e in report.errors)
+    assert any(
+        "pip install brainspresso[oasis2]" in str(e) for e in report.errors
+    )
 
 
 def test_missing_spreadsheet(root):
@@ -414,13 +725,16 @@ def test_spreadsheet_edit_updates_tables(root):
 #   Parts
 # ----------------------------------------------------------------------
 
+
 def test_missing_part(root, caplog):
     """A missing part named with `--parts` is an error, other missing
     parts are skipped with a warning"""
     report = roast(root, keys={"raw"}, parts=[2], display=False)
     assert raw_tree(root) == set()
-    assert report.counts == {"parts": {"error": 1},
-                             **readme_counts(root, "done")}
+    assert report.counts == {
+        "parts": {"error": 1},
+        **readme_counts(root, "done"),
+    }
     report = roast(root, keys={"raw"}, display=False)
     assert not report.errors
     assert raw_tree(root) == RAW
@@ -441,7 +755,7 @@ def test_unreadable_part(root):
     src = root / "sourcedata"
     part(src, 2, scans=[(3, 1, 1)])
     data = (src / "OAS2_RAW_PART1.tar.gz").read_bytes()
-    (src / "OAS2_RAW_PART1.tar.gz").write_bytes(data[:len(data) // 2])
+    (src / "OAS2_RAW_PART1.tar.gz").write_bytes(data[: len(data) // 2])
     report = roast(root, keys={"raw"}, display=False)
     assert report.counts["parts"]["error"] == 1
     assert raw_tree(root) >= scans(3, 1, 1)
@@ -461,8 +775,10 @@ def test_unreadable_part_is_closed(root, monkeypatch):
 
     monkeypatch.setattr(roaster, "TarArchive", Spy)
     report = roast(root, keys={"raw"}, parts=[1], display=False)
-    assert report.counts == {"parts": {"error": 1},
-                             **readme_counts(root, "done")}
+    assert report.counts == {
+        "parts": {"error": 1},
+        **readme_counts(root, "done"),
+    }
     assert closed == ["OAS2_RAW_PART1.tar.gz"]
 
 
@@ -504,8 +820,9 @@ def test_missing_member(root):
 def test_missing_sidecar_template(root, monkeypatch):
     """A missing sidecar template is an error only if sidecars are
     written"""
-    monkeypatch.setattr(roaster.RoastContext, "resource",
-                        lambda self, name: None)
+    monkeypatch.setattr(
+        roaster.RoastContext, "resource", lambda self, name: None
+    )
     report = roast(root, keys={"raw"}, json="no", display=False)
     assert not report.errors
     assert raw_tree(root) == {p for p in RAW if p.endswith(".nii.gz")}
@@ -518,15 +835,18 @@ def test_parts_out_of_range(root, parts):
     with pytest.raises(UsageError, match="parts are 1 and 2"):
         roast(root, keys={"raw"}, parts=parts)
     with pytest.raises(UsageError, match="parts are 1 and 2"):
-        OASIS2().execute("roast", out=root,
-                         parts=PartOptions(parts=tuple(parts)))
+        OASIS2().execute(
+            "roast", out=root, parts=PartOptions(parts=tuple(parts))
+        )
 
 
 def test_parts_named_all(root):
     """`--parts 1 2`: the missing part is an error"""
     ds = OASIS2()
-    groups = {"keys": KeyOptions(keys=("raw",)),
-              "parts": PartOptions(parts=(1, 2))}
+    groups = {
+        "keys": KeyOptions(keys=("raw",)),
+        "parts": PartOptions(parts=(1, 2)),
+    }
     report = ds.execute("roast", out=root, **groups)
     assert report.counts["parts"] == {"error": 1}
     report = ds.execute("roast", out=root, keys=KeyOptions(keys=("raw",)))
@@ -553,18 +873,32 @@ def test_scope_of_parts(root, monkeypatch, scenario):
     part(root / "sourcedata", number=2, scans=[(3, 1, 1)])
     opened = open_spy(monkeypatch, roaster)
     check_scope(
-        scenario, root, lambda **kw: roast(root, display=False, **kw),
-        opened, a=1, b=3, label_a="0001", label_b="0003",
+        scenario,
+        root,
+        lambda **kw: roast(root, display=False, **kw),
+        opened,
+        a=1,
+        b=3,
+        label_a="0001",
+        label_b="0003",
         archives={
             "OAS2_RAW_PART1.tar.gz": ({"0001", "0002"}, "roast/parts/part1"),
-            "OAS2_RAW_PART2.tar.gz": ({"0003"}, "roast/parts/part2")},
-        keys={"meta", "raw"}, key="raw", absent=9)
+            "OAS2_RAW_PART2.tar.gz": ({"0003"}, "roast/parts/part2"),
+        },
+        keys={"meta", "raw"},
+        key="raw",
+        absent=9,
+    )
 
 
 def test_keys_of_parts(root):
     """Adding a key that a part shard reads re-runs it"""
-    check_keys_rerun(root, lambda **kw: roast(root, display=False, **kw),
-                     {"meta", "raw"}, {"roast/parts/": ("raw",)})
+    check_keys_rerun(
+        root,
+        lambda **kw: roast(root, display=False, **kw),
+        {"meta", "raw"},
+        {"roast/parts/": ("raw",)},
+    )
 
 
 def test_rerun_skips_parts(root, monkeypatch):
@@ -582,7 +916,9 @@ def test_rerun_skips_parts(root, monkeypatch):
     monkeypatch.setattr(roaster, "roast_part", spy)
     report = roast(root, keys={"raw"}, display=False)
     assert calls == [] and report.counts == {
-        "raw": {"skipped": 8}, **readme_counts(root, "skipped")}
+        "raw": {"skipped": 8},
+        **readme_counts(root, "skipped"),
+    }
 
     tarball = root / "sourcedata" / "OAS2_RAW_PART1.tar.gz"
     mtime = tarball.stat().st_mtime - 3600
@@ -595,8 +931,9 @@ def test_rerun_skips_parts(root, monkeypatch):
     roast(root, keys={"raw"}, display=False)
     assert len(calls) == 1
     roast(root, keys={"raw"}, ifexists="overwrite", display=False)
-    sidecar = raw_file(root, "sub-0001/ses-1/anat/sub-0001_ses-1_run-1_"
-                             "T1w.json")
+    sidecar = raw_file(
+        root, "sub-0001/ses-1/anat/sub-0001_ses-1_run-1_T1w.json"
+    )
     assert json.loads(sidecar.read_text()) == {"EchoTime": 1}
 
 
@@ -610,6 +947,7 @@ def test_roast_parts_in_processes(root):
 # ----------------------------------------------------------------------
 #   Command line
 # ----------------------------------------------------------------------
+
 
 def cli(root, *args, **kwargs):
     bx("oasis2", "roast", "--out", root, *args, **kwargs)

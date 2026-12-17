@@ -39,6 +39,7 @@ rest of `out_dir`, by kind:
 The `group` stage is one task per dataset and writes to the derivative
 dataset itself.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -115,8 +116,9 @@ class BidsAppStage(Stage):
         """
         raise NotImplementedError
 
-    def run(self, ctx: GrindContext, work: Work
-            ) -> Iterator[Action | Producer]:
+    def run(
+        self, ctx: GrindContext, work: Work
+    ) -> Iterator[Action | Producer]:
         """
         Yield the action that runs the app on one unit.
 

@@ -14,6 +14,7 @@ its outputs under exclusive locks, to temporary files renamed into place
 already exist. The engine (`actions.engine`) runs actions that its
 producers yield, through the acceptance policy of a stage layer.
 """
+
 import datetime
 import filecmp
 import os
@@ -34,8 +35,9 @@ from brainspresso.utils.digests import get_digest, sort_digests
 
 lg = getLogger(__name__)
 
-IfExistsChoice = Literal['skip', 'overwrite', 'different', 'refresh', 'error',
-                         'update']
+IfExistsChoice = Literal[
+    "skip", "overwrite", "different", "refresh", "error", "update"
+]
 FilenameLike = str | os.PathLike
 FileLike = FilenameLike | IO
 FilenamesLike = Iterable[FilenameLike] | FilenameLike
@@ -45,8 +47,17 @@ FilesLike = Iterable[FileLike] | FileLike
 Kind = str
 
 __all__ = [
-    "Action", "Claim", "Fail", "FileLike", "FilenameLike", "FilenamesLike",
-    "FilesLike", "IfExists", "IfExistsChoice", "Kind", "Note",
+    "Action",
+    "Claim",
+    "Fail",
+    "FileLike",
+    "FilenameLike",
+    "FilenamesLike",
+    "FilesLike",
+    "IfExists",
+    "IfExistsChoice",
+    "Kind",
+    "Note",
     "WrapAction",
 ]
 
@@ -71,7 +82,7 @@ class Claim:
     """
 
     folder: Path | tuple[Path, ...]
-    fragment: str = ''
+    fragment: str = ""
 
     def __post_init__(self):
         """Normalize `folder` (a path, or a tuple of several)."""
@@ -79,12 +90,12 @@ class Claim:
         if not isinstance(folder, (str, os.PathLike)):
             folder = tuple(map(Path, folder))
             if not folder:
-                raise ValueError('A claim needs at least one folder')
+                raise ValueError("A claim needs at least one folder")
             if len(folder) == 1:
                 folder = folder[0]
         else:
             folder = Path(folder)
-        object.__setattr__(self, 'folder', folder)
+        object.__setattr__(self, "folder", folder)
 
     @property
     def folders(self) -> tuple[Path, ...]:
@@ -95,8 +106,9 @@ class Claim:
     @property
     def paths(self) -> tuple[Path, ...]:
         """Claimed paths (one per folder)."""
-        return tuple(f / self.fragment if self.fragment else f
-                     for f in self.folders)
+        return tuple(
+            f / self.fragment if self.fragment else f for f in self.folders
+        )
 
     @property
     def path(self) -> Path:
@@ -128,14 +140,15 @@ class IfExists:
     ```
     """
 
-    Choice = Literal['skip', 'overwrite', 'different', 'refresh', 'error',
-                     'update']
+    Choice = Literal[
+        "skip", "overwrite", "different", "refresh", "error", "update"
+    ]
 
     class Enum(_Enum):
         """Singleton values."""
 
         SKIP = S = 1
-        OVERWRITE = O = 2       # noqa: E741
+        OVERWRITE = O = 2  # noqa: E741
         DIFFERENT = D = 3
         REFRESH = R = 4
         ERROR = E = 5
@@ -280,8 +293,8 @@ class Action:
         dst: FilenamesLike | None,
         action: Callable[[FilesLike], GeneratorType | None],
         *,
-        mode: str = 'wb',
-        input: Literal['file', 'path', 'str'] = 'file',
+        mode: str = "wb",
+        input: Literal["file", "path", "str"] = "file",
         ifexists: IfExists.Choice | None = None,
         size: int | None = None,
         mtime: datetime.datetime | None = None,
@@ -344,7 +357,7 @@ class Action:
             runs the action sets it)
         """
         if (dst is None) == (claim is None):
-            raise ValueError('An action has either `dst` or a `claim`')
+            raise ValueError("An action has either `dst` or a `claim`")
         self.src = src or []
         self.dst = dst
         self.claim = claim
@@ -404,49 +417,48 @@ class Action:
         # Use value set in environment (if there is one)
         ifexists = IfExists.current or self.ifexists
         if IfExists.current:
-            lg.debug(f'IfExists from context: {IfExists.current!r}')
+            lg.debug(f"IfExists from context: {IfExists.current!r}")
         else:
-            lg.debug(f'IfExists from object: {self.ifexists!r}')
+            lg.debug(f"IfExists from object: {self.ifexists!r}")
         if ifexists is IfExists.UPDATE:
             # (the edit test is the stage layer's: here, "different")
             ifexists = IfExists.DIFFERENT
 
         if ifexists is IfExists.ERROR and any(exists):
             dst = [f for f, e in zip(dst, exists) if e]
-            lg.error(f'File {dst[0]!s} already exists: error')
-            raise FileExistsError(f'File {self.dst!r} already exists')
+            lg.error(f"File {dst[0]!s} already exists: error")
+            raise FileExistsError(f"File {self.dst!r} already exists")
 
         elif ifexists is IfExists.SKIP and all(exists):
-            lg.info(f'File {dst[0]!s} already exists: skip')
-            yield {'status': 'skipped', 'message': 'already exists'}
+            lg.info(f"File {dst[0]!s} already exists: skip")
+            yield {"status": "skipped", "message": "already exists"}
             return False
 
         elif ifexists is IfExists.OVERWRITE and any(exists):
             dst = [d for d, e in zip(dst, exists) if e]
-            lg.info(f'File {dst[0]!s} already exists: overwrite')
+            lg.info(f"File {dst[0]!s} already exists: overwrite")
             return True
 
         elif ifexists is IfExists.DIFFERENT:
-
             # does not exist -> different
             if not all(exists):
                 dst = [d for d, e in zip(dst, exists) if not e]
-                lg.info(f'File {dst[0]!s} does not exist; reprocessing')
+                lg.info(f"File {dst[0]!s} does not exist; reprocessing")
                 return True
 
             # different size -> different
             is_different = [
                 (
-                    self.size is not None and
-                    self.size != os.stat(dst1.resolve()).st_size
+                    self.size is not None
+                    and self.size != os.stat(dst1.resolve()).st_size
                 )
                 for dst1 in dst
             ]
             if any(is_different):
                 dst = [f for f, d in zip(dst, is_different) if d]
                 lg.info(
-                    f'Size of {dst[0]!s} does not match expected size; '
-                    f'reprocessing'
+                    f"Size of {dst[0]!s} does not match expected size; "
+                    f"reprocessing"
                 )
                 return True
 
@@ -454,16 +466,13 @@ class Action:
             if self.digests:
                 checkalgo, checksum = next(iter(self.digests.items()))
                 is_different = [
-                    (
-                        get_digest(dst1, checkalgo) != checksum
-                    )
-                    for dst1 in dst
+                    (get_digest(dst1, checkalgo) != checksum) for dst1 in dst
                 ]
                 if any(is_different):
                     dst = [f for f, d in zip(dst, is_different) if d]
                     lg.info(
-                        f'Checksum of {dst[0]!s} does not match expected '
-                        f'checksum; reprocessing'
+                        f"Checksum of {dst[0]!s} does not match expected "
+                        f"checksum; reprocessing"
                     )
                     return True
 
@@ -472,16 +481,15 @@ class Action:
                 return _COMPARE
 
             # all identical -> skip
-            lg.info(f'File {dst[0]!s} is identical: skip')
-            yield {'status': 'skipped', 'message': 'already exists'}
+            lg.info(f"File {dst[0]!s} is identical: skip")
+            yield {"status": "skipped", "message": "already exists"}
             return False
 
         elif ifexists is IfExists.REFRESH:
-
             # does not exist -> different
             if not all(exists):
                 dst = [d for d, e in zip(dst, exists) if not e]
-                lg.info(f'File {dst[0]!s} does not exist; reprocessing')
+                lg.info(f"File {dst[0]!s} does not exist; reprocessing")
                 return True
 
             # NOTE: It's unlikely we can get an expected output size
@@ -490,8 +498,7 @@ class Action:
             #       file(s).
             if self.mtime is None:
                 lg.warning(
-                    f'{dst[0]!s} - no mtime in the record, '
-                    f'reprocessing'
+                    f"{dst[0]!s} - no mtime in the record, reprocessing"
                 )
                 return True
             # if self.size is None:
@@ -503,7 +510,8 @@ class Action:
             same_time = [
                 datetime.datetime.fromtimestamp(
                     os.stat(dst1.resolve()).st_mtime
-                ).astimezone(datetime.timezone.utc) == self.mtime
+                ).astimezone(datetime.timezone.utc)
+                == self.mtime
                 for dst1 in dst
             ]
             # same_size = [
@@ -511,11 +519,11 @@ class Action:
             #     for dst1 in dst
             # ]
             if all(same_time):  # and all(same_size):
-                yield {'status': 'skipped', 'message': 'already exists'}
+                yield {"status": "skipped", "message": "already exists"}
                 return False
 
             dst = [f for f, s in zip(dst, same_time) if not s]
-            lg.info(f'File {dst[0]!s} is recent enough: skip')
+            lg.info(f"File {dst[0]!s} is recent enough: skip")
 
         return True
 
@@ -539,14 +547,14 @@ class Action:
                     return
                 outcome = None
                 for status in self._iter():
-                    outcome = status.get('status', outcome)
+                    outcome = status.get("status", outcome)
                     yield status
                 self.outputs = (
-                    self.declared if outcome in ('done', 'skipped') else []
+                    self.declared if outcome in ("done", "skipped") else []
                 )
         except Exception as e:
             lg.error(str(e) + traceback.format_exc())
-            yield {'status': 'error', 'message': str(e)}
+            yield {"status": "error", "message": str(e)}
 
     def _read_sources(self) -> list[FilenameLike]:
         """
@@ -569,17 +577,17 @@ class Action:
         out = self.action()
         if out is not None and not isinstance(out, Iterator):
             raise TypeError(
-                'A claim yields its sub-actions; it returned '
-                f'{type(out).__name__}'
+                "A claim yields its sub-actions; it returned "
+                f"{type(out).__name__}"
             )
         for item in out or ():
             if not isinstance(item, (Action, dict)):
                 raise TypeError(
-                    'A claim yields actions or status dictionaries, '
-                    f'not {type(item).__name__}'
+                    "A claim yields actions or status dictionaries, "
+                    f"not {type(item).__name__}"
                 )
             yield item
-        yield {'status': 'done'}
+        yield {"status": "done"}
 
     def _iter(self) -> Iterator[dict]:
         dst = self.dst
@@ -595,13 +603,15 @@ class Action:
             if isinstance(src, (str, Path)):
                 src = [src]
             if src:
-                self.mtime = max([
-                    datetime.datetime.fromtimestamp(
-                        os.stat(Path(src1).resolve()).st_mtime
-                    ).astimezone(datetime.timezone.utc)
-                    for src1 in src
-                    if Path(src1).exists()
-                ])
+                self.mtime = max(
+                    [
+                        datetime.datetime.fromtimestamp(
+                            os.stat(Path(src1).resolve()).st_mtime
+                        ).astimezone(datetime.timezone.utc)
+                        for src1 in src
+                        if Path(src1).exists()
+                    ]
+                )
 
         # --------------------------------------------------------------
         # If file exists, select replacement strategy
@@ -627,9 +637,8 @@ class Action:
                 return Files(*[File(path, self.mode) for path in paths])
 
             with get_tmp_files(*dst) as tmp_files:
-
                 # Action input is an opened file-object
-                if self.input == 'file':
+                if self.input == "file":
                     # `File.open()` returns a context manager: the
                     # underlying file is only opened when entered.
                     with ExitStack() as stack:
@@ -644,7 +653,7 @@ class Action:
                 # Action input is a path to a file
                 else:
                     files = [tmp_file.safename for tmp_file in tmp_files]
-                    if self.input == 'str':
+                    if self.input == "str":
                         files = map(str, files)
                     action = self.action(*files)
                     if isinstance(action, GeneratorType):
@@ -653,20 +662,26 @@ class Action:
                 # digests: checked on the temporary files, before they
                 # replace anything (a mismatch is discarded)
                 if checksum:
-                    checksums = [checksum] * len(dst) \
-                        if isinstance(checksum, str) else checksum
-                    for tmp_file, dst1, checksum1 in zip(tmp_files, dst,
-                                                         checksums):
-                        outchecksum = get_digest(tmp_file.safename,
-                                                 checkalgo)
+                    checksums = (
+                        [checksum] * len(dst)
+                        if isinstance(checksum, str)
+                        else checksum
+                    )
+                    for tmp_file, dst1, checksum1 in zip(
+                        tmp_files, dst, checksums
+                    ):
+                        outchecksum = get_digest(tmp_file.safename, checkalgo)
                         if outchecksum != checksum1:
-                            mismatch = (f'{checkalgo}: output '
-                                        f'{outchecksum} != {checksum1}')
-                            lg.debug(f'{dst1!s} is different: '
-                                     f'{mismatch}.')
+                            mismatch = (
+                                f"{checkalgo}: output "
+                                f"{outchecksum} != {checksum1}"
+                            )
+                            lg.debug(f"{dst1!s} is different: {mismatch}.")
                             break
-                        lg.debug(f'Verified that {dst1!s} has correct '
-                                 f'{checkalgo}: {outchecksum}')
+                        lg.debug(
+                            f"Verified that {dst1!s} has correct "
+                            f"{checkalgo}: {outchecksum}"
+                        )
                     if mismatch:
                         for tmp_file in tmp_files:
                             tmp_file.discard = True
@@ -677,7 +692,7 @@ class Action:
                     # previous one)
                     filecmp.clear_cache()
                 if mismatch:
-                    pass                        # (discarded above)
+                    pass  # (discarded above)
                 elif compare and all(
                     filecmp.cmp(tmp_file.safename, dst1, shallow=False)
                     for tmp_file, dst1 in zip(tmp_files, dst)
@@ -689,45 +704,53 @@ class Action:
                     for tmp_file in tmp_files:
                         tmp_file.discard = True
                     keep = True
-                elif self.backup is not None and len(dst) == 1 and \
-                        dst[0].is_file():
+                elif (
+                    self.backup is not None
+                    and len(dst) == 1
+                    and dst[0].is_file()
+                ):
                     # (a copy, before the temporary file replaces it)
                     backup = _free_name(Path(self.backup))
                     backup.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(dst[0], backup)
-                    lg.warning(f'{dst[0]!s} differs from what brainspresso '
-                               f'writes and has no recorded hash (an older '
-                               f'dataset): replaced, the old file is in '
-                               f'{backup!s}')
+                    lg.warning(
+                        f"{dst[0]!s} differs from what brainspresso "
+                        f"writes and has no recorded hash (an older "
+                        f"dataset): replaced, the old file is in "
+                        f"{backup!s}"
+                    )
 
             if mismatch:
-                yield {'checksum': 'differs', 'status': 'error',
-                       'message': f'{mismatch} (not written)'}
+                yield {
+                    "checksum": "differs",
+                    "status": "error",
+                    "message": f"{mismatch} (not written)",
+                }
                 return
             if keep:
                 lg.warning(self.keep_edit)
-                yield {'status': 'skipped', 'message': 'kept'}
+                yield {"status": "skipped", "message": "kept"}
                 return
             if compare and all(f.discard for f in tmp_files.files):
-                lg.info(f'File {dst[0]!s} is identical: skip')
+                lg.info(f"File {dst[0]!s} is identical: skip")
                 self.rendered = True
-                yield {'status': 'skipped', 'message': 'identical'}
+                yield {"status": "skipped", "message": "identical"}
                 return
 
             # ----------------------------------------------------------
             # success! (digests were checked before the rename)
             # ----------------------------------------------------------
 
-            yield {'checksum': 'ok' if checksum else '-'}
+            yield {"checksum": "ok" if checksum else "-"}
 
-            yield {'status': 'setting mtime'}
+            yield {"status": "setting mtime"}
             atime = time.time()
             mtime = self.mtime.timestamp() if self.mtime else atime
             for dst1 in dst:
                 self.set_times(dst1, atime, mtime)
 
             self.rendered = True
-            yield {'status': 'done'}
+            yield {"status": "done"}
 
         # ----------------------------------------------------------
         # An exception was raised
@@ -738,7 +761,7 @@ class Action:
         # retrying won't change anything.
         except Exception as e:
             lg.error(str(e) + traceback.format_exc())
-            yield {'status': 'error', 'message': str(e)}
+            yield {"status": "error", "message": str(e)}
 
 
 def _keep_all(path) -> bool:
@@ -762,7 +785,7 @@ def _same_file_key(path: FilenameLike) -> str:
 
 
 # `_should_overwrite`: write to a temporary file, keep it if different
-_COMPARE = 'compare'
+_COMPARE = "compare"
 
 
 class Fail(Action):
@@ -787,8 +810,14 @@ class Fail(Action):
         archive that cannot be read, `roast.archives.ArchiveError`)
     """
 
-    def __init__(self, message: str, *, name: str = '', tag: str = None,
-                 mark: str | None = None):
+    def __init__(
+        self,
+        message: str,
+        *,
+        name: str = "",
+        tag: str = None,
+        mark: str | None = None,
+    ):
         super().__init__([], [], _keep_all, tag=tag)
         self.message = message
         self.name = name
@@ -798,9 +827,9 @@ class Fail(Action):
         """Report the error."""
         lg.error(self.message)
         self.outputs = []
-        status = {'status': 'error', 'message': self.message}
+        status = {"status": "error", "message": self.message}
         if self.mark:
-            status['mark'] = self.mark
+            status["mark"] = self.mark
         yield status
 
 
@@ -825,8 +854,14 @@ class Note(Fail):
         The logger of the warning (default: that of this module)
     """
 
-    def __init__(self, message: str, *, name: str = '', tag: str = None,
-                 logger: Logger | None = None):
+    def __init__(
+        self,
+        message: str,
+        *,
+        name: str = "",
+        tag: str = None,
+        logger: Logger | None = None,
+    ):
         super().__init__(message, name=name, tag=tag)
         self.logger = logger
 
@@ -834,7 +869,7 @@ class Note(Fail):
         """Report the note."""
         (self.logger or lg).warning(self.message)
         self.outputs = []
-        yield {'status': 'done', 'message': self.message}
+        yield {"status": "done", "message": self.message}
 
 
 class WrapAction(Action):

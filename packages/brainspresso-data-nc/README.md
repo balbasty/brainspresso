@@ -131,5 +131,6 @@ The MADI@700 table (CC BY-SA 4.0) is in `brainspresso-data-open`.
 
 ```python
 from brainspresso_data_nc import LICENCES, path
-path("prime/ecnu/participants.tsv")     # Traversable, or None
+
+path("prime/ecnu/participants.tsv")  # Traversable, or None
 ```

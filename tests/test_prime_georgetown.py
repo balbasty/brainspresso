@@ -6,6 +6,7 @@ synthetic archive with the members of the real one (its listing,
 `tests/data/prime/georgetown.txt`: BRIKs before their HEADs, a gzipped
 atlas, a readme), never real data.
 """
+
 import json
 from pathlib import Path
 
@@ -25,10 +26,33 @@ from brainspresso.datasets.indi.prime.umbrella.dataset import PrimeUmbrella
 GEO = COLLECTIONS["georgetown"]
 W = "Archakov2020"
 DERIV = "derivatives/archakov2020"
-LABELS = ["Full_R^2", "Full_Fstat", "self-other#0_Coef",
-          "self-other#0_Tstat", "all_stim#0_Tstat"]
-STATAUX = [0, 7, 2, 2.0, 513.5, 1, 4, 2, 4.0, 1027.0, 3, 3, 1, 1027.0,
-           4, 3, 1, 1027.0]
+LABELS = [
+    "Full_R^2",
+    "Full_Fstat",
+    "self-other#0_Coef",
+    "self-other#0_Tstat",
+    "all_stim#0_Tstat",
+]
+STATAUX = [
+    0,
+    7,
+    2,
+    2.0,
+    513.5,
+    1,
+    4,
+    2,
+    4.0,
+    1027.0,
+    3,
+    3,
+    1,
+    1027.0,
+    4,
+    3,
+    1,
+    1027.0,
+]
 TABLE = {2: "8Bm", 11: "24a'", 224: "Ri"}
 roast = roaster.python_roast("georgetown")
 
@@ -40,19 +64,30 @@ def datasets(monkey: str) -> dict[str, dict[str, bytes]]:
     atlas = np.zeros((4, 4, 4), np.uint8)
     atlas[1, 1, 1], atlas[2, 2, 2] = 2, 224
     out = {
-        "Anatom": afni_dataset(f"{monkey}_Anatom", rng.integers(
-            0, 255, (5, 6, 4)).astype(np.uint8), delta=(0.5, -0.5, 0.5),
-            orient=(0, 2, 4)),
-        "AtlasSegm": afni_dataset(f"{monkey}_AtlasSegm", atlas, table=TABLE,
-                                  gz=True),
-        "Stats": afni_dataset(f"{monkey}_Stats", rng.normal(
-            size=(3, 3, 2, 5)).astype(np.float32), labels=LABELS,
-            stataux=STATAUX, delta=(1.5, 1.5, 1.5)),
+        "Anatom": afni_dataset(
+            f"{monkey}_Anatom",
+            rng.integers(0, 255, (5, 6, 4)).astype(np.uint8),
+            delta=(0.5, -0.5, 0.5),
+            orient=(0, 2, 4),
+        ),
+        "AtlasSegm": afni_dataset(
+            f"{monkey}_AtlasSegm", atlas, table=TABLE, gz=True
+        ),
+        "Stats": afni_dataset(
+            f"{monkey}_Stats",
+            rng.normal(size=(3, 3, 2, 5)).astype(np.float32),
+            labels=LABELS,
+            stataux=STATAUX,
+            delta=(1.5, 1.5, 1.5),
+        ),
     }
     if monkey == "Ra":
-        out["StatsEarly"] = afni_dataset(f"{monkey}_StatsEarly", rng.normal(
-            size=(3, 3, 2, 5)).astype(np.float32), labels=LABELS,
-            stataux=STATAUX)
+        out["StatsEarly"] = afni_dataset(
+            f"{monkey}_StatsEarly",
+            rng.normal(size=(3, 3, 2, 5)).astype(np.float32),
+            labels=LABELS,
+            stataux=STATAUX,
+        )
     return out
 
 
@@ -85,8 +120,11 @@ def root(tmp_path, request):
 
 
 def tree(folder: Path) -> set[str]:
-    return {p.relative_to(folder).as_posix() for p in folder.rglob("*")
-            if p.is_file() and ".brainspresso" not in p.parts}
+    return {
+        p.relative_to(folder).as_posix()
+        for p in folder.rglob("*")
+        if p.is_file() and ".brainspresso" not in p.parts
+    }
 
 
 def deriv(root: Path) -> Path:
@@ -95,22 +133,37 @@ def deriv(root: Path) -> Path:
 
 #: The files of the derivative dataset
 FILES = {
-    "README", "dataset_description.json", ".bidsignore",
-    "participants.tsv", "participants.json",
-    *(f"sub-{m}/anat/sub-{m}_space-orig_desc-underlay_T1w.{x}"
-      for m in ("Do", "Ra") for x in ("nii.gz", "json")),
-    *(f"sub-{m}/anat/sub-{m}_space-orig_atlas-D99_dseg.{x}"
-      for m in ("Do", "Ra") for x in ("nii.gz", "json", "tsv")),
-    *(f"sub-{m}/func/sub-{m}_task-piano_space-orig_desc-trained_stats.{x}"
-      for m in ("Do", "Ra") for x in ("nii.gz", "json")),
-    *(f"sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.{x}"
-      for x in ("nii.gz", "json")),
+    "README",
+    "dataset_description.json",
+    ".bidsignore",
+    "participants.tsv",
+    "participants.json",
+    *(
+        f"sub-{m}/anat/sub-{m}_space-orig_desc-underlay_T1w.{x}"
+        for m in ("Do", "Ra")
+        for x in ("nii.gz", "json")
+    ),
+    *(
+        f"sub-{m}/anat/sub-{m}_space-orig_atlas-D99_dseg.{x}"
+        for m in ("Do", "Ra")
+        for x in ("nii.gz", "json", "tsv")
+    ),
+    *(
+        f"sub-{m}/func/sub-{m}_task-piano_space-orig_desc-trained_stats.{x}"
+        for m in ("Do", "Ra")
+        for x in ("nii.gz", "json")
+    ),
+    *(
+        f"sub-Ra/func/sub-Ra_task-piano_space-orig_desc-early_stats.{x}"
+        for x in ("nii.gz", "json")
+    ),
 }
 
 
 # ----------------------------------------------------------------------
 #   Declaration
 # ----------------------------------------------------------------------
+
 
 def test_declaration():
     """A derivatives collection: keys of its AFNI datasets (categories,
@@ -124,12 +177,15 @@ def test_declaration():
     assert not aliases.bids and not aliases.groups and not aliases.folders
     tree = PrimeUmbrella().keys_for("roast").tree
     assert tree is not None and {"underlay", "T1w"} <= tree.leaves
-    assert {o.dataset for o in GEO.afni} == {"Anatom", "AtlasSegm", "Stats",
-                                             "StatsEarly"}
+    assert {o.dataset for o in GEO.afni} == {
+        "Anatom",
+        "AtlasSegm",
+        "Stats",
+        "StatsEarly",
+    }
     desc = GEO.afni_description()
     assert desc["DatasetType"] == "derivative"
-    assert [g["Name"] for g in desc["GeneratedBy"]] == ["AFNI",
-                                                        "brainspresso"]
+    assert [g["Name"] for g in desc["GeneratedBy"]] == ["AFNI", "brainspresso"]
     assert desc["SourceDatasets"] == [{"URL": GEO.url}]
     assert GEO.description()["DatasetType"] == "raw"
     assert "derivatives/archakov2020/" in GEO.readme()
@@ -145,18 +201,23 @@ def test_listing_maps_every_dataset():
     for name in listing("georgetown"):
         hit = GEO.afni_member(tuple(name.split("/")))
         if name.endswith("readme.txt"):
-            assert hit is None and afni.readme(tuple(
-                name.split("/")))
+            assert hit is None and afni.readme(tuple(name.split("/")))
             continue
         assert hit is not None, name
         label, output, ext = hit
         assert GEO.subject_of(tuple(name.split("/"))) == label
         found.setdefault((label, output.dataset), set()).add(
-            "HEAD" if ext == ".HEAD" else "BRIK")
-    assert set(found) == {("Do", "Anatom"), ("Do", "AtlasSegm"),
-                          ("Do", "Stats"), ("Ra", "Anatom"),
-                          ("Ra", "AtlasSegm"), ("Ra", "Stats"),
-                          ("Ra", "StatsEarly")}
+            "HEAD" if ext == ".HEAD" else "BRIK"
+        )
+    assert set(found) == {
+        ("Do", "Anatom"),
+        ("Do", "AtlasSegm"),
+        ("Do", "Stats"),
+        ("Ra", "Anatom"),
+        ("Ra", "AtlasSegm"),
+        ("Ra", "Stats"),
+        ("Ra", "StatsEarly"),
+    }
     assert all(v == {"HEAD", "BRIK"} for v in found.values())
     assert GEO.afni_member(("other", "Do", "Do_Stats+orig.HEAD")) is None
     assert GEO.afni_member((W, "Ra", "Do_Stats+orig.HEAD")) is None
@@ -165,6 +226,7 @@ def test_listing_maps_every_dataset():
 # ----------------------------------------------------------------------
 #   Roast
 # ----------------------------------------------------------------------
+
 
 @pytest.mark.requires_prime_data
 def test_roast(root, tmp_path):
@@ -175,56 +237,80 @@ def test_roast(root, tmp_path):
     report = roast(root, display=False)
     assert not report.errors, report.errors
     raw = Path(layout_of(root).raw)
-    assert {f for f in tree(raw) if not f.startswith(
-        ("derivatives/", "sourcedata/"))} == {"README",
-                                             "dataset_description.json"}
+    assert {
+        f
+        for f in tree(raw)
+        if not f.startswith(("derivatives/", "sourcedata/"))
+    } == {"README", "dataset_description.json"}
     folder = deriv(root)
     assert tree(folder) == FILES
     for name, content in datasets("Ra")["Stats"].items():
         (tmp_path / name).write_bytes(content)
-    img = nib.load(folder / "sub-Ra/func/"
-                   "sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz")
+    img = nib.load(
+        folder / "sub-Ra/func/"
+        "sub-Ra_task-piano_space-orig_desc-trained_stats.nii.gz"
+    )
     assert img.shape == (3, 3, 2, 5)
     reference = nib.load(tmp_path / "Ra_Stats+orig.HEAD")
-    assert np.array_equal(np.asarray(img.dataobj),
-                          np.asarray(reference.dataobj))
+    assert np.array_equal(
+        np.asarray(img.dataobj), np.asarray(reference.dataobj)
+    )
     assert np.allclose(img.affine, reference.affine)
-    sidecar = json.loads((folder / "sub-Ra/func/sub-Ra_task-piano_space-"
-                          "orig_desc-trained_stats.json").read_text(
-                              encoding="utf-8"))
-    assert sidecar["SpatialReference"] == \
-        "sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+    sidecar = json.loads(
+        (
+            folder / "sub-Ra/func/sub-Ra_task-piano_space-"
+            "orig_desc-trained_stats.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert (
+        sidecar["SpatialReference"]
+        == "sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+    )
     assert sidecar["VolumeLabels"] == LABELS
     assert sidecar["Statistics"][0] == {
-        "Type": "beta", "Parameters": [2.0, 513.5],
-        "ParameterNames": ["a", "b"]}
+        "Type": "beta",
+        "Parameters": [2.0, 513.5],
+        "ParameterNames": ["a", "b"],
+    }
     assert sidecar["Statistics"][2] is None
     assert sidecar["Statistics"][3]["Type"] == "t"
     # (only the figures of the volumes it has)
     assert sidecar["Figures"] == {
         "all_stim#0_Tstat": "Fig. 2",
         "self-other#0_Tstat": "Fig. S3a,b and S5a,b (SP vs NSP); "
-                              "Fig. S7a (Ra, fully trained)"}
-    underlay = json.loads((folder / "sub-Do/anat/sub-Do_space-orig_desc-"
-                           "underlay_T1w.json").read_text(encoding="utf-8"))
+        "Fig. S7a (Ra, fully trained)",
+    }
+    underlay = json.loads(
+        (
+            folder / "sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.json"
+        ).read_text(encoding="utf-8")
+    )
     assert underlay["SkullStripped"] is True
     assert "VolumeLabels" not in underlay
     dseg = folder / "sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg"
-    assert (dseg.with_suffix(".tsv")).read_text(encoding="utf-8") == \
-        "index\tname\n2\t8Bm\n11\t24a'\n224\tRi\n"
-    assert json.loads(dseg.with_suffix(".json").read_text(
-        encoding="utf-8"))["Atlas"] == "D99"
+    assert (dseg.with_suffix(".tsv")).read_text(
+        encoding="utf-8"
+    ) == "index\tname\n2\t8Bm\n11\t24a'\n224\tRi\n"
+    assert (
+        json.loads(dseg.with_suffix(".json").read_text(encoding="utf-8"))[
+            "Atlas"
+        ]
+        == "D99"
+    )
     atlas = nib.load(dseg.with_name(dseg.name + ".nii.gz"))
     assert atlas.get_data_dtype() == np.uint8 and atlas.shape == (4, 4, 4)
     assert set(np.unique(np.asarray(atlas.dataobj))) == {0, 2, 224}
     assert (folder / "participants.tsv").read_text(encoding="utf-8") == (
         "participant_id\tspecies\tsex\tage\tweight\n"
         "sub-Do\tMacaca mulatta\tF\tn/a\tn/a\n"
-        "sub-Ra\tMacaca mulatta\tM\tn/a\tn/a\n")
+        "sub-Ra\tMacaca mulatta\tM\tn/a\tn/a\n"
+    )
     assert "_stats.nii.gz" in (folder / ".bidsignore").read_text(
-        encoding="utf-8")
-    desc = json.loads((folder / "dataset_description.json").read_text(
-        encoding="utf-8"))
+        encoding="utf-8"
+    )
+    desc = json.loads(
+        (folder / "dataset_description.json").read_text(encoding="utf-8")
+    )
     assert desc["DatasetType"] == "derivative"
     # (the readme is skipped without a note)
     assert not [m for _, _, m in report.notes]
@@ -239,24 +325,34 @@ def test_roast_selection(tmp_path):
     roast(root, keys=["stats"], sub=["Ra"], display=False)
     folder = deriv(root)
     assert {f for f in tree(folder) if f.startswith("sub-")} == {
-        f for f in FILES if f.startswith("sub-Ra/func/")}
+        f for f in FILES if f.startswith("sub-Ra/func/")
+    }
     roast(root, keys=["atlas"], json="only", display=False)
-    assert (folder / "sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
-            ).is_file()
-    assert not (folder / "sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg"
-                ".nii.gz").exists()
+    assert (
+        folder / "sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.json"
+    ).is_file()
+    assert not (
+        folder / "sub-Do/anat/sub-Do_space-orig_atlas-D99_dseg.nii.gz"
+    ).exists()
     other = tmp_path / "meta" / "PRIME-DE" / "georgetown"
     init_layout(other, "study")
     make_source(other)
     roast(other, keys=["meta"], display=False)
     # (participants.tsv trimmed to the subjects on disk: none yet)
     assert tree(deriv(other)) == {
-        "README", "dataset_description.json", ".bidsignore",
-        "participants.json", "participants.tsv"}
+        "README",
+        "dataset_description.json",
+        ".bidsignore",
+        "participants.json",
+        "participants.tsv",
+    }
     assert (deriv(other) / "participants.tsv").read_text(
-        encoding="utf-8").count("\n") == 1
+        encoding="utf-8"
+    ).count("\n") == 1
     assert tree(Path(layout_of(other).raw)) == {
-        "README", "dataset_description.json"}
+        "README",
+        "dataset_description.json",
+    }
 
 
 def test_incomplete_and_unknown_datasets(tmp_path, monkeypatch):
@@ -266,21 +362,29 @@ def test_incomplete_and_unknown_datasets(tmp_path, monkeypatch):
     root = tmp_path / "PRIME-DE" / "georgetown"
     init_layout(root, "flat")
     extra = afni_dataset("Do_Other", np.zeros((2, 2, 2), np.uint8))
-    make_tar(root / "sourcedata" / "georgetown.tar.gz", {
-        **members(skip=("Ra_Anatom+orig.BRIK",)),
-        **{f"{W}/Do/{k}": v for k, v in extra.items()}})
+    make_tar(
+        root / "sourcedata" / "georgetown.tar.gz",
+        {
+            **members(skip=("Ra_Anatom+orig.BRIK",)),
+            **{f"{W}/Do/{k}": v for k, v in extra.items()},
+        },
+    )
     opened = open_spy(monkeypatch, afni)
     report = roast(root, keys=["underlay", "stats"], display=False)
     assert opened == ["georgetown.tar.gz"]
     [error] = [str(e) for e in report.errors]
     assert "Ra_Anatom has no BRIK" in error
     folder = deriv(root)
-    assert (folder / "sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w"
-            ".nii.gz").is_file()
+    assert (
+        folder / "sub-Do/anat/sub-Do_space-orig_desc-underlay_T1w.nii.gz"
+    ).is_file()
     assert not (folder / "sub-Ra/anat").exists()
     notes = [m for _, _, m in report.notes]
-    assert any("2 member(s) of georgetown.tar.gz that are not AFNI "
-               "datasets of the collection" in n for n in notes), notes
+    assert any(
+        "2 member(s) of georgetown.tar.gz that are not AFNI "
+        "datasets of the collection" in n
+        for n in notes
+    ), notes
 
 
 def test_corrupt_dataset(tmp_path):
@@ -294,8 +398,9 @@ def test_corrupt_dataset(tmp_path):
     report = roast(root, keys=["underlay"], display=False)
     [error] = [str(e) for e in report.errors]
     assert "truncated data" in error and "Do_Anatom" in error
-    assert (deriv(root) / "sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w"
-            ".nii.gz").is_file()
+    assert (
+        deriv(root) / "sub-Ra/anat/sub-Ra_space-orig_desc-underlay_T1w.nii.gz"
+    ).is_file()
 
 
 def test_sub_that_no_archive_holds(tmp_path):
@@ -303,6 +408,7 @@ def test_sub_that_no_archive_holds(tmp_path):
     init_layout(root, "flat")
     make_source(root)
     from brainspresso.errors import UsageError  # noqa: PLC0415
+
     with pytest.raises(UsageError, match="No selected subject"):
         roast(root, keys=["stats"], sub=["Zz"], display=False)
 
@@ -310,6 +416,7 @@ def test_sub_that_no_archive_holds(tmp_path):
 # ----------------------------------------------------------------------
 #   Command line, umbrella
 # ----------------------------------------------------------------------
+
 
 def test_info_and_help(capsys):
     bx("prime-georgetown", "info")
@@ -330,19 +437,37 @@ def test_umbrella_sites_and_merged(tmp_path, capsys):
     init_layout(top / "georgetown", "study")
     make_source(top / "georgetown")
     bx("prime", "roast", "--out", top, "--site", "georgetown")
-    assert tree(Path(Layout.detect(top / "georgetown").derivative(
-        "archakov2020").root)) == FILES
+    assert (
+        tree(
+            Path(
+                Layout.detect(top / "georgetown")
+                .derivative("archakov2020")
+                .root
+            )
+        )
+        == FILES
+    )
     readme = (top / "README").read_text(encoding="utf-8")
-    assert "| georgetown | Georgetown University | *Macaca mulatta* | 2 |" \
-        in readme, readme
+    assert (
+        "| georgetown | Georgetown University | *Macaca mulatta* | 2 |"
+        in readme
+    ), readme
     assert not (top / "participants.tsv").exists()
     merged = tmp_path / "merged" / "PRIME-DE"
     member = merged / "sourcedata" / "georgetown"
     init_layout(member, "flat")
     make_source(member)
     capsys.readouterr()
-    bx("prime", "roast", "--out", merged, "--layout", "study", "--site",
-       "georgetown")
+    bx(
+        "prime",
+        "roast",
+        "--out",
+        merged,
+        "--layout",
+        "study",
+        "--site",
+        "georgetown",
+    )
     out = capsys.readouterr().out
     assert "georgetown: not merged: derivatives/" in out
     assert (member / DERIV / "participants.tsv").is_file()
@@ -357,8 +482,12 @@ def test_malformed_header_is_an_error_of_its_outputs(tmp_path):
     init_layout(root, "flat")
     files = members()
     rng = np.random.default_rng(0)
-    bad = afni_dataset("Do_Stats", rng.normal(size=(3, 3, 2, 5)).astype(
-        np.float32), labels=LABELS, stataux=[9, 3, 1, 1027.0])
+    bad = afni_dataset(
+        "Do_Stats",
+        rng.normal(size=(3, 3, 2, 5)).astype(np.float32),
+        labels=LABELS,
+        stataux=[9, 3, 1, 1027.0],
+    )
     files[f"{W}/Do/Do_Stats+orig.HEAD"] = bad["Do_Stats+orig.HEAD"]
     make_tar(root / "sourcedata" / "georgetown.tar.gz", files)
     report = roast(root, keys=["stats"], display=False)
@@ -366,8 +495,10 @@ def test_malformed_header_is_an_error_of_its_outputs(tmp_path):
     assert "georgetown.tar.gz: Do_Stats+orig.HEAD: BRICK_STATAUX" in error
     folder = deriv(root)
     assert not (folder / "sub-Do" / "func").exists()
-    assert (folder / "sub-Ra/func/sub-Ra_task-piano_space-orig_desc-"
-            "trained_stats.nii.gz").is_file()
+    assert (
+        folder / "sub-Ra/func/sub-Ra_task-piano_space-orig_desc-"
+        "trained_stats.nii.gz"
+    ).is_file()
 
 
 def test_afni_members_in_any_folder():
@@ -378,11 +509,13 @@ def test_afni_members_in_any_folder():
     from brainspresso.datasets.indi.prime.collection import (  # noqa: PLC0415
         ANY,
     )
+
     anywhere = dataclasses.replace(GEO, wrapper=ANY)
-    for parts in (("Do", "Do_Stats+orig.HEAD"),
-                  ("x", "Do", "Do_Stats+orig.HEAD")):
+    for parts in (
+        ("Do", "Do_Stats+orig.HEAD"),
+        ("x", "Do", "Do_Stats+orig.HEAD"),
+    ):
         found = anywhere.afni_member(parts)
         assert found is not None and found[0] == "Do", parts
-    assert anywhere.afni_member(("x", "y", "Do", "Do_Stats+orig.HEAD")) \
-        is None
+    assert anywhere.afni_member(("x", "y", "Do", "Do_Stats+orig.HEAD")) is None
     assert GEO.afni_member(("Do", "Do_Stats+orig.HEAD")) is None

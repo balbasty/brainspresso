@@ -4,6 +4,7 @@ Conversions between the volume formats of nibabel.
 NIfTI, MGH/MGZ, Analyze: `nibabel_convert`, and its action
 `BabelConvert`.
 """
+
 from __future__ import annotations
 
 import logging
@@ -23,9 +24,12 @@ lg = logging.getLogger(__name__)
 
 #: Output format of an extension
 FORMATS = {
-    ".nii": nibabel.Nifti1Image, ".nii.gz": nibabel.Nifti1Image,
-    ".mgh": nibabel.MGHImage, ".mgz": nibabel.MGHImage,
-    ".img": nibabel.AnalyzeImage, ".hdr": nibabel.AnalyzeImage,
+    ".nii": nibabel.Nifti1Image,
+    ".nii.gz": nibabel.Nifti1Image,
+    ".mgh": nibabel.MGHImage,
+    ".mgz": nibabel.MGHImage,
+    ".img": nibabel.AnalyzeImage,
+    ".hdr": nibabel.AnalyzeImage,
 }
 
 
@@ -52,18 +56,20 @@ def output_format(path: str | Path):
     for ext in sorted(FORMATS, key=len, reverse=True):
         if name.endswith(ext):
             return FORMATS[ext]
-    raise ValueError(f"{Path(path).name}: no nibabel format writes this "
-                     f"extension ({', '.join(FORMATS)})")
+    raise ValueError(
+        f"{Path(path).name}: no nibabel format writes this "
+        f"extension ({', '.join(FORMATS)})"
+    )
 
 
 def nibabel_convert(
-        src,
-        dst,
-        *,
-        inp_format=None,
-        out_format=None,
-        affine=None,
-        makedirs=True,
+    src,
+    dst,
+    *,
+    inp_format=None,
+    out_format=None,
+    affine=None,
+    makedirs=True,
 ):
     """
     Convert a volume between formats.
@@ -93,7 +99,7 @@ def nibabel_convert(
     src = Path(src)
     dst = Path(dst)
 
-    lg.info(f'write {dst.name}')
+    lg.info(f"write {dst.name}")
     if out_format is None:
         out_format = output_format(dst)
     with input_errors(src.name):
@@ -106,7 +112,7 @@ def nibabel_convert(
         affine = f.affine
     if makedirs:
         dst.parent.mkdir(parents=True, exist_ok=True)
-    with LoggingOutputSuppressor('nibabel.global'):
+    with LoggingOutputSuppressor("nibabel.global"):
         nibabel.save(out_format(data, affine, f.header), dst)
 
 
@@ -191,7 +197,8 @@ class BabelConvert(Action):
     def action(self, path: Path):
         """Write the output (the actor of the action)."""
         return nibabel_convert(
-            self.src, path,
+            self.src,
+            path,
             inp_format=self.inp_format,
             out_format=self.out_format,
             affine=self.affine,

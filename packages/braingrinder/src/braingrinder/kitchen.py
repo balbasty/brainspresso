@@ -17,6 +17,7 @@ point the outputs at their places), **prep** (write text files), **cook**
 in the stage), **serve** (convert and commit them to their
 destinations), **clean** (remove the folder).
 """
+
 from __future__ import annotations
 
 import json
@@ -69,14 +70,18 @@ class Kitchen:
 
     @classmethod
     def open(
-        cls, scratch: str | os.PathLike | None = None, *,
-        local: bool = False, prefix: str = "kitchen-",
+        cls,
+        scratch: str | os.PathLike | None = None,
+        *,
+        local: bool = False,
+        prefix: str = "kitchen-",
     ) -> Kitchen:
         """Make a new kitchen in `scratch` (default: the temp folder)."""
         if scratch is not None:
             Path(scratch).mkdir(parents=True, exist_ok=True)
-        kitchen = cls(tempfile.mkdtemp(prefix=prefix, dir=scratch),
-                      local=local)
+        kitchen = cls(
+            tempfile.mkdtemp(prefix=prefix, dir=scratch), local=local
+        )
         for part in (kitchen.inp, kitchen.out, kitchen.tmp, kitchen.logs):
             part.mkdir()
         return kitchen
@@ -92,8 +97,12 @@ class Kitchen:
     # --- stock ------------------------------------------------------
 
     def stock(
-        self, src: Any, rel: PurePosixPath, *,  # noqa: ANN401
-        reads: tuple[str, ...] | None = None, copy: bool = False,
+        self,
+        src: Any,
+        rel: PurePosixPath,
+        *,  # noqa: ANN401
+        reads: tuple[str, ...] | None = None,
+        copy: bool = False,
         root: Path | None = None,
     ) -> Path:
         """
@@ -123,7 +132,10 @@ class Kitchen:
         return dst
 
     def place(
-        self, rel: PurePosixPath, *, writes: str | None = None,
+        self,
+        rel: PurePosixPath,
+        *,
+        writes: str | None = None,
         claim: bool = False,
     ) -> Path:
         """
@@ -151,8 +163,12 @@ class Kitchen:
     # --- prep -------------------------------------------------------
 
     def prep(
-        self, template: str | string.Template | Any, /, *,  # noqa: ANN401
-        name: str | None = None, **fields: Any,  # noqa: ANN401
+        self,
+        template: str | string.Template | Any,
+        /,
+        *,  # noqa: ANN401
+        name: str | None = None,
+        **fields: Any,  # noqa: ANN401
     ) -> Path:
         """
         Write a text file (a batch, a script) under `tmp/`.
@@ -193,35 +209,46 @@ class Kitchen:
         """Return an argument as the program sees it."""
         env = env or self.environment
         if isinstance(value, os.PathLike):
-            return env.translate(value, self.root) if env else \
-                os.fspath(value)
+            return env.translate(value, self.root) if env else os.fspath(value)
         return str(value)
 
     def _run(
-        self, tool: Tool, installation: Installation, name: str,
+        self,
+        tool: Tool,
+        installation: Installation,
+        name: str,
         args: tuple,
     ) -> Any:  # noqa: ANN401
         """Run a command of a bound tool (see `Tool.command`)."""
         from braingrinder.tools import license_files  # noqa: PLC0415 (cycle)
 
         env = installation.environment
-        argv = self._line(installation, name, env) + \
-            [self._arg(a, env) for a in args]
+        argv = self._line(installation, name, env) + [
+            self._arg(a, env) for a in args
+        ]
         files = license_files(installation, tool)
         variables: dict[str, str] = {"TMPDIR": self._arg(self.tmp, env)}
         variables.update(files)
-        variables.update({
-            k: self._arg(v, env) for k, v in tool.variables(self).items()
-        })
+        variables.update(
+            {k: self._arg(v, env) for k, v in tool.variables(self).items()}
+        )
         mounts = [*self.mounts, *(Path(f) for f in files.values())]
         self._count += 1
         log = self.logs / f"{self._count:02d}-{_safe(name)}.log"
         with open(log, "a") as stream:
-            return env.run(argv, kitchen=self.root, variables=variables,
-                           mounts=mounts, log=stream)
+            return env.run(
+                argv,
+                kitchen=self.root,
+                variables=variables,
+                mounts=mounts,
+                log=stream,
+            )
 
     def _line(
-        self, installation: Installation, name: str, env: Environment,
+        self,
+        installation: Installation,
+        name: str,
+        env: Environment,
     ) -> list[str]:
         """
         Return the command line of a logical command.
@@ -249,8 +276,9 @@ class Kitchen:
         folder replaces the folder there).
         """
         dest = Path(os.fspath(dest))
-        if not made.is_dir() and \
-                _convert.extension(made.name) != _convert.extension(dest.name):
+        if not made.is_dir() and _convert.extension(
+            made.name
+        ) != _convert.extension(dest.name):
             converted = self.tmp / ".serve" / dest.name
             converted.parent.mkdir(parents=True, exist_ok=True)
             _convert.convert(made, converted)

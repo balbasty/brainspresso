@@ -30,6 +30,7 @@ brainspresso-data-open package (`data-open` extra), used when
 lists the subjects on disk with their site, and the subjects without a
 gradient table of their own get no DWI (not an error).
 """  # noqa: E501
+
 from functools import partial
 from gzip import GzipFile
 from logging import getLogger
@@ -62,19 +63,23 @@ from brainspresso.utils.archive import FolderArchive, TarArchive, open_archive
 lg = getLogger(__name__)
 
 TEMPLATES = Path(__file__).parent / "templates"
-WIDTH = 3               # subject labels: `sub-002`
+WIDTH = 3  # subject labels: `sub-002`
 
 # IXI modality -> BIDS suffix (= dataset key)
-IXI2BIDS = {"T1": "T1w", "T2": "T2w", "PD": "PDw", "MRA": "angio",
-            "DTI": "dwi"}
+IXI2BIDS = {
+    "T1": "T1w",
+    "T2": "T2w",
+    "PD": "PDw",
+    "MRA": "angio",
+    "DTI": "dwi",
+}
 KEYS = KeyAliases(
     {"meta", "trace", *IXI2BIDS.values()},
     bids={key: {"suffix": [key]} for key in IXI2BIDS.values()},
     folders={"trace": ["derivatives/ixi-scanner"]},
 )
 #: `--keys` of the roast (`IXI.keys_for("roast")`)
-ROAST_SPEC = KeySpec(KEYS, (*DATASET_KEYS, "trace"), DATASET_KEYS,
-                     ("trace",))
+ROAST_SPEC = KeySpec(KEYS, (*DATASET_KEYS, "trace"), DATASET_KEYS, ("trace",))
 
 
 def roast_options(keys) -> dict:
@@ -106,11 +111,19 @@ def roast_ixi(ctx: RoastContext) -> Iterator:
     # (`named` decides whether a missing tarball is an error)
     for ixi, key in IXI2BIDS.items():
         if key != "dwi" and ctx.wants(key):
-            yield Shard(roast_anat, ixi, key, tag=key,
-                        config={"named": sorted(named & {key})})
+            yield Shard(
+                roast_anat,
+                ixi,
+                key,
+                tag=key,
+                config={"named": sorted(named & {key})},
+            )
     if ctx.wants("dwi") or ctx.wants("trace"):
-        yield Shard(roast_dwi, tag="dwi",
-                    config={"named": sorted(named & {"dwi", "trace"})})
+        yield Shard(
+            roast_dwi,
+            tag="dwi",
+            config={"named": sorted(named & {"dwi", "trace"})},
+        )
 
 
 def open_images(ctx: RoastContext, ixi: str):
@@ -119,16 +132,17 @@ def open_images(ctx: RoastContext, ixi: str):
     return open_archive(src / f"IXI-{ixi}.tar", src / f"IXI-{ixi}")
 
 
-def missing_images(ctx: RoastContext, ixi: str, *keys: str
-                   ) -> Iterator[Fail]:
+def missing_images(ctx: RoastContext, ixi: str, *keys: str) -> Iterator[Fail]:
     """
     A missing tarball (and folder): a `Fail` if `--keys` names one of
     its keys, else an info line (`roast_options`).
     """
     yield from missing_input(
-        f"IXI-{ixi}.tar (or IXI-{ixi}/) not found", name=f"IXI-{ixi}",
+        f"IXI-{ixi}.tar (or IXI-{ixi}/) not found",
+        name=f"IXI-{ixi}",
         required=bool(set(keys) & set(ctx.options.get("named", ()))),
-        logger=lg)
+        logger=lg,
+    )
 
 
 def parse_name(name: str) -> tuple[str, str]:
@@ -141,10 +155,12 @@ def parse_name(name: str) -> tuple[str, str]:
 #   Metadata
 # ----------------------------------------------------------------------
 
+
 def roast_meta(ctx: RoastContext) -> Iterator[Action]:
     raw = ctx.layout.raw
-    yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                    "participants.json"])
+    yield from copy_templates(
+        ctx, ["README", "dataset_description.json", "participants.json"]
+    )
 
     # Sites are only given by image names (an unreadable tarball is the
     # error of its own shard)
@@ -156,31 +172,40 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
             continue
         opener = TarArchive if path == tar else FolderArchive
         try:
-            sites.update(map(parse_name,
-                             archives.names(path, opener=opener)))
+            sites.update(map(parse_name, archives.names(path, opener=opener)))
         except archives.ArchiveError as e:
-            lg.warning(f"{e}: the sites of its subjects are not in "
-                       f"participants.tsv")
+            lg.warning(
+                f"{e}: the sites of its subjects are not in participants.tsv"
+            )
     xls = ctx.resource("IXI.xls")
     if xls is None and template_missing(ctx.templates, "IXI.xls"):
         # (no IXI.xls in sourcedata/, nor the data package that holds
         # it: the subjects on disk, with their site)
-        yield Note(f"{missing_note('open', 'IXI.xls')}: participants.tsv "
-                   f"lists the subjects on disk with their site only",
-                   name="participants.tsv", tag="meta")
-        yield table_action(ctx, raw / "participants.tsv",
-                           subject_rows(sites), [])
+        yield Note(
+            f"{missing_note('open', 'IXI.xls')}: participants.tsv "
+            f"lists the subjects on disk with their site only",
+            name="participants.tsv",
+            tag="meta",
+        )
+        yield table_action(
+            ctx, raw / "participants.tsv", subject_rows(sites), []
+        )
         return
     if xls is None:
         yield Fail("IXI.xls not found", name="participants.tsv", tag="meta")
         return
-    yield table_action(ctx, raw / "participants.tsv",
-                       partial(participant_rows, xls, sites=sites), xls)
+    yield table_action(
+        ctx,
+        raw / "participants.tsv",
+        partial(participant_rows, xls, sites=sites),
+        xls,
+    )
 
 
 # ----------------------------------------------------------------------
 #   T1w, T2w, PDw, angio: one image per subject
 # ----------------------------------------------------------------------
+
 
 def roast_anat(ctx: RoastContext, ixi: str, key: str) -> Iterator[Action]:
     archive = open_images(ctx, ixi)
@@ -193,10 +218,12 @@ def roast_anat(ctx: RoastContext, ixi: str, key: str) -> Iterator[Action]:
         for member in members:
             sub, site = parse_name(member.name)
             anat = ctx.layout.raw / f"sub-{sub}" / "anat"
-            yield from copy_sidecar(ctx, f"{site}/{key}.json",
-                                    anat / f"sub-{sub}_{key}.json")
-            yield ExtractMember(archive, member,
-                                anat / f"sub-{sub}_{key}.nii.gz")
+            yield from copy_sidecar(
+                ctx, f"{site}/{key}.json", anat / f"sub-{sub}_{key}.json"
+            )
+            yield ExtractMember(
+                archive, member, anat / f"sub-{sub}_{key}.nii.gz"
+            )
             ctx.progress(advance=1)
 
 
@@ -204,7 +231,7 @@ def roast_anat(ctx: RoastContext, ixi: str, key: str) -> Iterator[Action]:
 #   DWI: one 3D image per direction, stacked into a 4D image
 # ----------------------------------------------------------------------
 
-NDIR = 16               # entries of the IXI gradient table: b=0 + 15 DW
+NDIR = 16  # entries of the IXI gradient table: b=0 + 15 DW
 DERIV_NAME = "ixi-scanner"
 # scanner-derived isotropic image (17th volume): mean type -> desc
 DERIVED_DESC = {"geometric": "trace", "arithmetic": "powderavg"}
@@ -225,7 +252,7 @@ def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
         # canonical (dataset-level) table: None if missing or invalid,
         # subjects then need their own NITRC table
         canonical = {"bval": None, "bvec": None}
-        unbundled = []      # (tables of brainspresso-data-open, missing)
+        unbundled = []  # (tables of brainspresso-data-open, missing)
         for ext, source in (("bval", "bvals.txt"), ("bvec", "bvecs.txt")):
             if not want_dwi:
                 break
@@ -239,8 +266,11 @@ def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
             rows = read_table(path)
             n = table_length(rows)
             if n not in (NDIR, NDIR + 1):
-                yield Fail(f"{path.name} has {describe_length(rows)}, "
-                           f"expected {NDIR}", name=f"dwi.{ext}")
+                yield Fail(
+                    f"{path.name} has {describe_length(rows)}, "
+                    f"expected {NDIR}",
+                    name=f"dwi.{ext}",
+                )
                 continue
             try:
                 canonical[ext] = np.asarray(rows, dtype=float)[:, :NDIR]
@@ -250,29 +280,45 @@ def roast_dwi(ctx: RoastContext) -> Iterator[Action]:
             if n == NDIR:
                 yield CopyBytes(path, ctx.layout.raw / f"dwi.{ext}")
             else:
-                yield WriteText(format_table(rows), ctx.layout.raw /
-                                f"dwi.{ext}", src=path)
+                yield WriteText(
+                    format_table(rows), ctx.layout.raw / f"dwi.{ext}", src=path
+                )
         if unbundled:
             # (one note: the subjects with a table of their own, NITRC's,
             # get their DWI; the others are skipped, not errors)
-            yield Note(f"{missing_note('open', ' and '.join(unbundled))}: "
-                       f"no dataset-level gradient table; the DWI of the "
-                       f"subjects without a table of their own are not "
-                       f"written", name="dwi.bval")
-        series = {sub: value for sub, value in group_members(archive).items()
-                  if ctx.selection.keeps_subject(sub)}
+            yield Note(
+                f"{missing_note('open', ' and '.join(unbundled))}: "
+                f"no dataset-level gradient table; the DWI of the "
+                f"subjects without a table of their own are not "
+                f"written",
+                name="dwi.bval",
+            )
+        series = {
+            sub: value
+            for sub, value in group_members(archive).items()
+            if ctx.selection.keeps_subject(sub)
+        }
         ctx.progress(total=len(series))
-        described = []      # derivative description written (once)
+        described = []  # derivative description written (once)
         for sub, (site, volumes) in sorted(series.items()):
-            yield from roast_dwi_subject(ctx, archive, drv, sub, site,
-                                         volumes, want_dwi, want_trace,
-                                         canonical, described,
-                                         unbundled=unbundled)
+            yield from roast_dwi_subject(
+                ctx,
+                archive,
+                drv,
+                sub,
+                site,
+                volumes,
+                want_dwi,
+                want_trace,
+                canonical,
+                described,
+                unbundled=unbundled,
+            )
             ctx.progress(advance=1)
 
 
 def describe_length(rows) -> str:
-    """"16 entries", or the row lengths of a ragged table"""
+    """ "16 entries", or the row lengths of a ragged table"""
     n = table_length(rows)
     if n is not None:
         return f"{n} entries"
@@ -290,8 +336,7 @@ def needed(ctx, path, kind="data") -> bool:
 
 def read_table(path) -> list[list[str]]:
     lines = path.read_text(encoding="utf-8").splitlines()
-    return [line.split() for line in lines
-            if line.strip()]
+    return [line.split() for line in lines if line.strip()]
 
 
 def table_length(rows) -> int | None:
@@ -318,8 +363,19 @@ def same_table(ext, rows, canonical) -> bool:
     return bool(np.allclose(table, ref, atol=1e-4))
 
 
-def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
-                      want_trace, canonical, described, unbundled=()):
+def roast_dwi_subject(
+    ctx,
+    archive,
+    drv,
+    sub,
+    site,
+    volumes,
+    want_dwi,
+    want_trace,
+    canonical,
+    described,
+    unbundled=(),
+):
     raw, src = ctx.layout.raw, ctx.source
     dwi = raw / f"sub-{sub}" / "dwi"
     base = f"sub-{sub}_dwi"
@@ -331,17 +387,24 @@ def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
         if len(members) > 1:
             blobs = {member_bytes(archive, m) for m in members}
             if len(blobs) > 1:
-                yield Fail(f"sub-{sub}: differing duplicates of DTI "
-                           f"volume {index:02d}", name=f"{base}.nii.gz")
+                yield Fail(
+                    f"sub-{sub}: differing duplicates of DTI "
+                    f"volume {index:02d}",
+                    name=f"{base}.nii.gz",
+                )
                 return
-            lg.debug(f"sub-{sub}: identical duplicates of DTI volume "
-                     f"{index:02d} skipped")
+            lg.debug(
+                f"sub-{sub}: identical duplicates of DTI volume "
+                f"{index:02d} skipped"
+            )
         names[index] = first.name
     count = len(names)
     if sorted(names) != list(range(count)) or count not in (NDIR, NDIR + 1):
-        yield Fail(f"sub-{sub}: unexpected number of DTI volumes ({count}, "
-                   f"indices {sorted(names)}; expected {NDIR} or {NDIR + 1})",
-                   name=f"{base}.nii.gz")
+        yield Fail(
+            f"sub-{sub}: unexpected number of DTI volumes ({count}, "
+            f"indices {sorted(names)}; expected {NDIR} or {NDIR + 1})",
+            name=f"{base}.nii.gz",
+        )
         return
     names = [names[i] for i in range(count)]
 
@@ -351,15 +414,18 @@ def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
     want_nii = want_dwi and needed(ctx, dwi / f"{base}.nii.gz")
     want_map = want_trace and all(
         needed(ctx, out / f"sub-{sub}_desc-{d}_dwimap.nii.gz")
-        for d in DERIVED_DESC.values())
+        for d in DERIVED_DESC.values()
+    )
     desc = ndw = None
     if count == NDIR + 1 and (want_nii or want_map):
         vols = [load_volume(archive, archive.getmember(n)) for n in names]
         desc, ndw = classify_derived(vols)
         if desc is None:
-            yield Fail(f"sub-{sub}: unrecognised DWI volume layout "
-                       f"(volume {NDIR} is not a mean of the DW volumes)",
-                       name=f"{base}.nii.gz")
+            yield Fail(
+                f"sub-{sub}: unrecognised DWI volume layout "
+                f"(volume {NDIR} is not a mean of the DW volumes)",
+                name=f"{base}.nii.gz",
+            )
             return
 
     # 3. gradient table: per-subject NITRC table, written only when it
@@ -377,44 +443,53 @@ def roast_dwi_subject(ctx, archive, drv, sub, site, volumes, want_dwi,
         elif n == NDIR:
             text = None
         else:
-            yield Fail(f"sub-{sub}: {path.name} has {describe_length(rows)}"
-                       f", expected {NDIR}", name=f"{base}.{ext}")
+            yield Fail(
+                f"sub-{sub}: {path.name} has {describe_length(rows)}"
+                f", expected {NDIR}",
+                name=f"{base}.{ext}",
+            )
             return
         if not same_table(ext, rows, canonical):
             tables[ext] = (path, text)
     if want_dwi:
-        lacking = [(ext, source) for ext, source in
-                   (("bval", "bvals.txt"), ("bvec", "bvecs.txt"))
-                   if canonical[ext] is None and ext not in tables]
+        lacking = [
+            (ext, source)
+            for ext, source in (("bval", "bvals.txt"), ("bvec", "bvecs.txt"))
+            if canonical[ext] is None and ext not in tables
+        ]
         for ext, source in lacking:
             if source not in unbundled:
-                yield Fail(f"sub-{sub}: no valid {source} (neither "
-                           f"dataset-level nor per-subject)",
-                           name=f"{base}.{ext}")
+                yield Fail(
+                    f"sub-{sub}: no valid {source} (neither "
+                    f"dataset-level nor per-subject)",
+                    name=f"{base}.{ext}",
+                )
                 return
         if lacking:
             # (the dataset-level tables are in brainspresso-data-open,
             # not installed: one note for all, `roast_dwi`)
-            lg.info(f"sub-{sub}: no gradient table of its own, and none "
-                    f"for the dataset: DWI not written")
+            lg.info(
+                f"sub-{sub}: no gradient table of its own, and none "
+                f"for the dataset: DWI not written"
+            )
             want_dwi = False
 
     if want_dwi:
-        yield from roast_dwi_raw(ctx, archive, dwi, base, site, names,
-                                 tables)
+        yield from roast_dwi_raw(ctx, archive, dwi, base, site, names, tables)
     if desc is not None and want_map:
         if not described:
             described.append(True)
             yield from derivative_description(drv)
-        yield from roast_dwi_map(archive, out, sub, base, desc, ndw,
-                                 names)
+        yield from roast_dwi_map(archive, out, sub, base, desc, ndw, names)
 
 
 def roast_dwi_raw(ctx, archive, dwi, base, site, names, tables):
     yield from copy_sidecar(ctx, f"{site}/dwi.json", dwi / f"{base}.json")
     yield Action(
-        archive.sources(*names), dwi / f"{base}.nii.gz",
-        partial(stack_volumes, archive, names[:NDIR]), input="path",
+        archive.sources(*names),
+        dwi / f"{base}.nii.gz",
+        partial(stack_volumes, archive, names[:NDIR]),
+        input="path",
     )
     for ext, (path, text) in tables.items():
         if text is None:
@@ -423,39 +498,49 @@ def roast_dwi_raw(ctx, archive, dwi, base, site, names, tables):
             yield WriteText(text, dwi / f"{base}.{ext}", src=path)
 
 
-
 def roast_dwi_map(archive, out, sub, base, desc, ndw, names):
     stem = f"sub-{sub}_desc-{desc}_dwimap"
     yield Action(
-        archive.sources(names[-1]), out / f"{stem}.nii.gz",
-        partial(stack_volumes, archive, names[-1:]), input="path",
+        archive.sources(names[-1]),
+        out / f"{stem}.nii.gz",
+        partial(stack_volumes, archive, names[-1:]),
+        input="path",
         tag="trace",
     )
     mean = "geometric" if desc == "trace" else "arithmetic"
-    yield WriteJSON({
-        "Description": f"Scanner-derived isotropic DWI ({mean} mean "
-                       f"of the {'first ' if ndw < NDIR - 1 else ''}{ndw} "
-                       f"b=1000 volumes), "
-                       f"volume {NDIR} of the IXI DTI series",
-        "Sources": [f"bids:raw:sub-{sub}/dwi/{base}.nii.gz"],
-        "SkullStripped": False,
-    }, out / f"{stem}.json", tag="trace")
+    yield WriteJSON(
+        {
+            "Description": f"Scanner-derived isotropic DWI ({mean} mean "
+            f"of the {'first ' if ndw < NDIR - 1 else ''}{ndw} "
+            f"b=1000 volumes), "
+            f"volume {NDIR} of the IXI DTI series",
+            "Sources": [f"bids:raw:sub-{sub}/dwi/{base}.nii.gz"],
+            "SkullStripped": False,
+        },
+        out / f"{stem}.json",
+        tag="trace",
+    )
 
 
 def derivative_description(drv) -> Iterator[Action]:
     desc = drv.dataset_description()
     desc["Name"] = "IXI - scanner-derived diffusion images"
     desc["License"] = "CC BY-SA 3.0"
-    desc["GeneratedBy"] = [{
-        "Name": "scanner",
-        "Description": "Isotropic (trace) image computed by the scanner "
-                       "and exported as the last volume of the DTI series",
-    }]
+    desc["GeneratedBy"] = [
+        {
+            "Name": "scanner",
+            "Description": "Isotropic (trace) image computed by the scanner "
+            "and exported as the last volume of the DTI series",
+        }
+    ]
     desc["DatasetLinks"] = {"raw": drv.source_url}
     yield WriteJSON(desc, drv.description, tag="trace")
     yield WriteText(
         "# Diffusion maps (BEP016 naming) are not (yet) in the BIDS schema\n"
-        "*_dwimap.nii.gz\n*_dwimap.json\n", drv.bidsignore, tag="trace")
+        "*_dwimap.nii.gz\n*_dwimap.json\n",
+        drv.bidsignore,
+        tag="trace",
+    )
 
 
 def group_members(archive) -> dict:
@@ -488,8 +573,9 @@ def correlation(x: np.ndarray, y: np.ndarray) -> float:
     return float(np.corrcoef(x, y)[0, 1])
 
 
-def classify_derived(vols: list[np.ndarray]
-                     ) -> tuple[str, int] | tuple[None, None]:
+def classify_derived(
+    vols: list[np.ndarray],
+) -> tuple[str, int] | tuple[None, None]:
     """
     What the 17th volume is a mean of.
 
@@ -520,8 +606,7 @@ def classify_derived(vols: list[np.ndarray]
         corr["geometric", n] = correlation(extra, np.exp(log[:n].mean(0)))
         corr["arithmetic", n] = correlation(extra, dw[:n].mean(0))
     lg.debug(f"correlation of volume {NDIR} with means: {corr}")
-    if max(c for (_, n), c in corr.items()
-           if n == NDIR - 1) < MIN_CORRELATION:
+    if max(c for (_, n), c in corr.items() if n == NDIR - 1) < MIN_CORRELATION:
         return None, None
     mean, n = max(corr, key=corr.get)
     return DERIVED_DESC[mean], n
@@ -558,48 +643,66 @@ def stack_volumes(archive, names: list[str], path: Path) -> Iterator[dict]:
 # ----------------------------------------------------------------------
 
 IXI_HEADER = [
-    "IXI_ID", "SEX_ID", "HEIGHT", "WEIGHT", "ETHNIC_ID", "MARITAL_ID",
-    "OCCUPATION_ID", "QUALIFICATION_ID", "DOB", "DATE_AVAILABLE",
-    "STUDY_DATE", "AGE",
+    "IXI_ID",
+    "SEX_ID",
+    "HEIGHT",
+    "WEIGHT",
+    "ETHNIC_ID",
+    "MARITAL_ID",
+    "OCCUPATION_ID",
+    "QUALIFICATION_ID",
+    "DOB",
+    "DATE_AVAILABLE",
+    "STUDY_DATE",
+    "AGE",
 ]
 IXI_SEX = {
-    1: "M",     # Male
-    2: "F",     # Female
+    1: "M",  # Male
+    2: "F",  # Female
 }
 IXI_ETHNICITY = {
-    1: "W",     # White
-    2: "B",     # Black or black british
-    3: "A",     # Asian or asian british
-    5: "C",     # Chinese
-    6: "O",     # Other
+    1: "W",  # White
+    2: "B",  # Black or black british
+    3: "A",  # Asian or asian british
+    5: "C",  # Chinese
+    6: "O",  # Other
 }
 IXI_MARITAL_STATUS = {
-    1: "S",     # Single
-    2: "M",     # Married
-    3: "C",     # Cohabiting
-    4: "D",     # Divorced/separated
-    5: "W",     # Widowed
+    1: "S",  # Single
+    2: "M",  # Married
+    3: "C",  # Cohabiting
+    4: "D",  # Divorced/separated
+    5: "W",  # Widowed
 }
 IXI_OCCUPATION = {
-    1: "FT",    # Go out to full time employment
-    2: "PT",    # Go out to part time employment (<25hrs)
-    3: "S",     # Study at college or university
-    4: "H",     # Full-time housework
-    5: "R",     # Retired
-    6: "U",     # Unemployed
-    7: "WFH",   # Work for pay at home
-    8: "O",     # Other
+    1: "FT",  # Go out to full time employment
+    2: "PT",  # Go out to part time employment (<25hrs)
+    3: "S",  # Study at college or university
+    4: "H",  # Full-time housework
+    5: "R",  # Retired
+    6: "U",  # Unemployed
+    7: "WFH",  # Work for pay at home
+    8: "O",  # Other
 }
 IXI_QUALIFICATION = {
-    1: "N",     # No qualifications
-    2: "O",     # O-levels, GCSEs, or CSEs
-    3: "A",     # A-levels
-    4: "F",     # Further education e.g. City & Guilds / NVQs
-    5: "U",     # University or Polytechnic degree
+    1: "N",  # No qualifications
+    2: "O",  # O-levels, GCSEs, or CSEs
+    3: "A",  # A-levels
+    4: "F",  # Further education e.g. City & Guilds / NVQs
+    5: "U",  # University or Polytechnic degree
 }
 PARTICIPANTS_HEADER = [
-    "participant_id", "site", "age", "sex", "height", "weight", "dob",
-    "ethnicity", "marital_status", "occupation", "qualification",
+    "participant_id",
+    "site",
+    "age",
+    "sex",
+    "height",
+    "weight",
+    "dob",
+    "ethnicity",
+    "marital_status",
+    "occupation",
+    "qualification",
     "study_date",
 ]
 
@@ -618,8 +721,10 @@ def subject_rows(sites: dict[str, str]) -> list[list]:
     list[list]
         Header (`participant_id`, `site`) and one row per subject
     """
-    return [PARTICIPANTS_HEADER[:2],
-            *([f"sub-{sub}", site] for sub, site in sorted(sites.items()))]
+    return [
+        PARTICIPANTS_HEADER[:2],
+        *([f"sub-{sub}", site] for sub, site in sorted(sites.items())),
+    ]
 
 
 def participant_rows(path_xls, sites: dict[str, str]) -> list[list]:
@@ -650,8 +755,9 @@ def participant_rows(path_xls, sites: dict[str, str]) -> list[list]:
     sheet = read_xls(path_xls, extra="ixi")
 
     def parse_date(date):
-        return date if isinstance(date, str) else \
-            xls_date(date, sheet.datemode)
+        return (
+            date if isinstance(date, str) else xls_date(date, sheet.datemode)
+        )
 
     rows = [PARTICIPANTS_HEADER]
     for _, cells in sheet.rows:
@@ -659,20 +765,22 @@ def participant_rows(path_xls, sites: dict[str, str]) -> list[list]:
         if row["DATE_AVAILABLE"] == 0:
             continue
         sub = f"{int(row['IXI_ID']):03d}"
-        rows.append([
-            f"sub-{sub}",
-            sites.get(sub, "n/a"),
-            row["AGE"] or "n/a",
-            IXI_SEX.get(row["SEX_ID"], "n/a"),
-            row["HEIGHT"] or "n/a",
-            row["WEIGHT"] or "n/a",
-            parse_date(row["DOB"]) or "n/a",
-            IXI_ETHNICITY.get(row["ETHNIC_ID"], "n/a"),
-            IXI_MARITAL_STATUS.get(row["MARITAL_ID"], "n/a"),
-            IXI_OCCUPATION.get(row["OCCUPATION_ID"], "n/a"),
-            IXI_QUALIFICATION.get(row["QUALIFICATION_ID"], "n/a"),
-            parse_date(row["STUDY_DATE"]) or "n/a",
-        ])
+        rows.append(
+            [
+                f"sub-{sub}",
+                sites.get(sub, "n/a"),
+                row["AGE"] or "n/a",
+                IXI_SEX.get(row["SEX_ID"], "n/a"),
+                row["HEIGHT"] or "n/a",
+                row["WEIGHT"] or "n/a",
+                parse_date(row["DOB"]) or "n/a",
+                IXI_ETHNICITY.get(row["ETHNIC_ID"], "n/a"),
+                IXI_MARITAL_STATUS.get(row["MARITAL_ID"], "n/a"),
+                IXI_OCCUPATION.get(row["OCCUPATION_ID"], "n/a"),
+                IXI_QUALIFICATION.get(row["QUALIFICATION_ID"], "n/a"),
+                parse_date(row["STUDY_DATE"]) or "n/a",
+            ]
+        )
     return rows
 
 
@@ -682,9 +790,14 @@ def participant_rows(path_xls, sites: dict[str, str]) -> list[list]:
 
 #: Roast `<root>` (the `IXI` folder): `roast(root, keys=..., sub=...)`
 roast = python_api(
-    roast_ixi, KEYS, folder="IXI", width=WIDTH,
-    example=2, spec=ROAST_SPEC, options=roast_options,
+    roast_ixi,
+    KEYS,
+    folder="IXI",
+    width=WIDTH,
+    example=2,
+    spec=ROAST_SPEC,
+    options=roast_options,
     keys_doc="as on the command line (`ROAST_SPEC`: `trace` only when "
-             "named); a missing tarball (or folder) is an error only for "
-             "the keys named here (`roast_options`)",
+    "named); a missing tarball (or folder) is an error only for "
+    "the keys named here (`roast_options`)",
 )

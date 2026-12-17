@@ -36,6 +36,7 @@ the migration (docs/design/p8-brainfilter-migration.md, section 4):
 (Change 7, the OpenNeuro token, is not a selection change.) A difference
 in no class fails.
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -131,18 +132,33 @@ EXTRA = [
 ]
 POOL = sorted(set(FLAT + MODALITIES + EXTRA))
 CLAIMS = [
-    "", "sub-01", "sub-02", "sub-03", "sub-04/ses-1", "sub-04/ses-2/anat",
-    "sub-01/anat", "sub-01/ses-1/anat", "sub-01/func", "sub-01/eeg",
-    "sub-01/func/sub-01_task-rest", "sub-01/anat/sub-01_acq-mprage",
-    "sub-01/anat/sub-01_acq-mprage_T1w", "sub-01/anat/sub-01_acq-space_",
+    "",
+    "sub-01",
+    "sub-02",
+    "sub-03",
+    "sub-04/ses-1",
+    "sub-04/ses-2/anat",
+    "sub-01/anat",
+    "sub-01/ses-1/anat",
+    "sub-01/func",
+    "sub-01/eeg",
+    "sub-01/func/sub-01_task-rest",
+    "sub-01/anat/sub-01_acq-mprage",
+    "sub-01/anat/sub-01_acq-mprage_T1w",
+    "sub-01/anat/sub-01_acq-space_",
     "sub-03/func/sub-03_task-rest_run-1_bold",
-    "sub-03/eeg/sub-03_task-oddball_", "sub-01/meg/sub-01_task-rest_meg",
-    "derivatives/fs", "derivatives/fs/sub-03", "sourcedata/sub-03",
+    "sub-03/eeg/sub-03_task-oddball_",
+    "sub-01/meg/sub-01_task-rest_meg",
+    "derivatives/fs",
+    "derivatives/fs/sub-03",
+    "sourcedata/sub-03",
     # claims of companions (review of #9: their suffix rules none out)
     "sub-01/eeg/sub-01_task-rest_events",
     "sub-01/func/sub-01_task-rest_events",
-    "sub-01/meg/sub-01_task-rest_channels", "sub-03/perf/sub-03_aslcontext",
-    "phenotype", "README",
+    "sub-01/meg/sub-01_task-rest_channels",
+    "sub-03/perf/sub-03_aslcontext",
+    "phenotype",
+    "README",
 ]
 
 #: Values of each filter of the fuzz (labels, globs, prefixed labels)
@@ -151,21 +167,73 @@ LABELS = {
     "exclude_sub": ["01", "02", "03", "sub-02", "*1"],
     "ses": ["1", "2", "?"],
     "task": ["rest", "motor", "noise", "oddball", "tap", "stroop", "r*"],
-    "datatype": ["anat", "func", "dwi", "fmap", "perf", "eeg", "meg", "pet",
-                 "micr", "nirs", "beh", "ieeg", "mrs", "f*"],
-    "suffix": ["T1w", "T2w", "bold", "sbref", "dwi", "eeg", "meg", "pet",
-               "blood", "events", "channels", "asl", "m0scan", "phasediff",
-               "magnitude1", "epi", "svs", "physio", "beh", "SEM", "T*w",
-               "electrodes"],
-    "include": ["*.nii.gz", "*_meg.ds", "sub-0*/anat/*", "*.json", "*.vhdr",
-                "*.meg4", "sub-01/*"],
-    "exclude": ["*.json", "*.meg4", "README*", "*_meg.ds", "*.tsv",
-                "phenotype/*", "derivatives/*", "*.vmrk"],
+    "datatype": [
+        "anat",
+        "func",
+        "dwi",
+        "fmap",
+        "perf",
+        "eeg",
+        "meg",
+        "pet",
+        "micr",
+        "nirs",
+        "beh",
+        "ieeg",
+        "mrs",
+        "f*",
+    ],
+    "suffix": [
+        "T1w",
+        "T2w",
+        "bold",
+        "sbref",
+        "dwi",
+        "eeg",
+        "meg",
+        "pet",
+        "blood",
+        "events",
+        "channels",
+        "asl",
+        "m0scan",
+        "phasediff",
+        "magnitude1",
+        "epi",
+        "svs",
+        "physio",
+        "beh",
+        "SEM",
+        "T*w",
+        "electrodes",
+    ],
+    "include": [
+        "*.nii.gz",
+        "*_meg.ds",
+        "sub-0*/anat/*",
+        "*.json",
+        "*.vhdr",
+        "*.meg4",
+        "sub-01/*",
+    ],
+    "exclude": [
+        "*.json",
+        "*.meg4",
+        "README*",
+        "*_meg.ds",
+        "*.tsv",
+        "phenotype/*",
+        "derivatives/*",
+        "*.vmrk",
+    ],
     "folders": ["derivatives", "sourcedata", "code", "docs"],
 }
 ENTITIES = {
-    "run": ["1", "01", "2"], "acq": ["mprage", "b1000", "crosstalk", "m*"],
-    "sample": ["A", "B"], "rec": ["norm"], "dir": ["AP"],
+    "run": ["1", "01", "2"],
+    "acq": ["mprage", "b1000", "crosstalk", "m*"],
+    "sample": ["A", "B"],
+    "rec": ["norm"],
+    "dir": ["AP"],
 }
 
 
@@ -173,18 +241,25 @@ ENTITIES = {
 #   The former selection, and the new one
 # ----------------------------------------------------------------------
 
+
 def former(kwargs: dict, listing: list[str], claims=CLAIMS) -> tuple:
     """The former select, keeps (of the listing) and claims."""
     sel = legacy_select.Selection(**kwargs)
-    return (sel.select(listing), [sel.keeps(p) for p in listing],
-            [sel.keeps(c, partial=True) for c in claims])
+    return (
+        sel.select(listing),
+        [sel.keeps(p) for p in listing],
+        [sel.keeps(c, partial=True) for c in claims],
+    )
 
 
 def current(kwargs: dict, listing: list[str], claims=CLAIMS):
     """The selection on brainfilter: select, keeps and claims."""
     sel = Selection(**kwargs)
-    return (sel.select(listing), [sel.keeps(p) for p in listing],
-            [sel.could_keep(c) for c in claims])
+    return (
+        sel.select(listing),
+        [sel.keeps(p) for p in listing],
+        [sel.could_keep(c) for c in claims],
+    )
 
 
 def _is_glob(value: str) -> bool:
@@ -193,8 +268,12 @@ def _is_glob(value: str) -> bool:
 
 def has_globs(kwargs: dict) -> bool:
     """Whether a draw has glob labels (not `include`/`exclude` globs)."""
-    values = [v for k, vs in kwargs.items() if k in LABELS
-              and k not in ("include", "exclude", "folders") for v in vs]
+    values = [
+        v
+        for k, vs in kwargs.items()
+        if k in LABELS and k not in ("include", "exclude", "folders")
+        for v in vs
+    ]
     values += [v for vs in kwargs.get("entities", {}).values() for v in vs]
     return any(_is_glob(v) for v in values)
 
@@ -221,15 +300,18 @@ def _labels(key: str, pool: list[str]) -> set[str]:
 
 def expand(kwargs: dict, pool: list[str] = POOL) -> dict:
     """The labels of the pool that the glob labels of a draw match."""
+
     def labels(key, values):
         prefix = f"{key}-"
         out = set()
         for value in values:
-            value = value[len(prefix):] if value.startswith(prefix) \
-                else value
+            value = value[len(prefix) :] if value.startswith(prefix) else value
             if _is_glob(value):
-                out |= {v for v in _labels(key, pool)
-                        if fnmatch.fnmatchcase(v, value)}
+                out |= {
+                    v
+                    for v in _labels(key, pool)
+                    if fnmatch.fnmatchcase(v, value)
+                }
             else:
                 out.add(value)
         return sorted(out) or ["__none__"]
@@ -237,11 +319,9 @@ def expand(kwargs: dict, pool: list[str] = POOL) -> dict:
     out = dict(kwargs)
     for key in ("sub", "exclude_sub", "ses", "task", "datatype", "suffix"):
         if key in out:
-            out[key] = labels("sub" if key == "exclude_sub" else key,
-                              out[key])
+            out[key] = labels("sub" if key == "exclude_sub" else key, out[key])
     if "entities" in out:
-        out["entities"] = {k: labels(k, v)
-                           for k, v in out["entities"].items()}
+        out["entities"] = {k: labels(k, v) for k, v in out["entities"].items()}
     return out
 
 
@@ -273,19 +353,30 @@ def _included(sel: Selection, path: str, listing: list[str]) -> bool:
     """
     rest = [p for p in listing if _select._place(p) == _select._BIDS]
     stems = {p.partition(".")[0] for p in rest}
-    images = [_name(p).with_extension(".nii.gz").as_posix() for p in rest
-              if p.endswith(".json") and _name(p).subject is not None
-              and _select._image_sidecar(_name(p))]
-    images = [i for i in images if i.partition(".")[0] not in stems
-              or i not in rest]
-    images = [i for i in images if _matches(i, sel.include)
-              and i not in rest]
+    images = [
+        _name(p).with_extension(".nii.gz").as_posix()
+        for p in rest
+        if p.endswith(".json")
+        and _name(p).subject is not None
+        and _select._image_sidecar(_name(p))
+    ]
+    images = [
+        i for i in images if i.partition(".")[0] not in stems or i not in rest
+    ]
+    images = [i for i in images if _matches(i, sel.include) and i not in rest]
     f = BidsFilter(include=_select._globs(sel.include), bidsignore=False)
     return path in f.select([*rest, *images], associated=True)
 
 
-def classify(kwargs: dict, what: str, path: str, old, new,
-             kept: set[str], listing: list[str]) -> str | None:
+def classify(
+    kwargs: dict,
+    what: str,
+    path: str,
+    old,
+    new,
+    kept: set[str],
+    listing: list[str],
+) -> str | None:
     """
     The class of change that explains a difference, or None.
 
@@ -318,14 +409,14 @@ def classify(kwargs: dict, what: str, path: str, old, new,
         return None
     if system:
         return "meg-system"
-    if new and not old and "/" not in path and sel.exclude_sub \
-            and not sel.sub:
+    if new and not old and "/" not in path and sel.exclude_sub and not sel.sub:
         # a top-level sidecar has no subject: `exclude_sub` keeps it
         return "exclude-sub-top"
     if "_blood." in name and old and not new:
-        return "blood"          # (data: `include` judges it)
-    if sel.include and (_included(sel, path, listing) if new
-                        else p.kind != "data"):
+        return "blood"  # (data: `include` judges it)
+    if sel.include and (
+        _included(sel, path, listing) if new else p.kind != "data"
+    ):
         # a file that `include` matches, or that comes along with one
         # (the other parts of a recording, a group); metadata that the
         # former selection brought along with a file `include` matched
@@ -339,15 +430,19 @@ def classify(kwargs: dict, what: str, path: str, old, new,
         if p.suffix == "scans":
             folder = folder or "."
         data = [q for q in _below(folder, kept) if _name(q).kind == "data"]
-        if not data and (p.kind in ("companion", "table") or (
-                p.kind == "sidecar" and not _select._image_sidecar(p))):
+        if not data and (
+            p.kind in ("companion", "table")
+            or (p.kind == "sidecar" and not _select._image_sidecar(p))
+        ):
             # a companion kept by its own name brings neither the
             # other companions of its folder nor `scans.tsv`
             return "companion"
     if new and not old and p.suffix == "sessions":
-        if any(_name(q).kind == "companion"
-               for q in _below(path.rpartition("/")[0], kept)):
-            return "companion"      # (brought by a kept companion)
+        if any(
+            _name(q).kind == "companion"
+            for q in _below(path.rpartition("/")[0], kept)
+        ):
+            return "companion"  # (brought by a kept companion)
     return None
 
 
@@ -388,13 +483,14 @@ def compare(kwargs: dict, listing: list[str]) -> Counter:
         cls = classify(reference, what, path, o, n, kept, listing)
         out[cls or (what, path, o, n)] += 1
     if glob:
-        out["glob"] += 1        # a draw with glob labels
+        out["glob"] += 1  # a draw with glob labels
     return out
 
 
 # ----------------------------------------------------------------------
 #   Draws
 # ----------------------------------------------------------------------
+
 
 def draw(rng: random.Random) -> tuple[dict, list[str]]:
     """A filter and a listing."""
@@ -404,7 +500,8 @@ def draw(rng: random.Random) -> tuple[dict, list[str]]:
         if key == "entities":
             ent = rng.choice(list(ENTITIES))
             kwargs.setdefault("entities", {})[ent] = rng.sample(
-                ENTITIES[ent], rng.randint(1, min(2, len(ENTITIES[ent]))))
+                ENTITIES[ent], rng.randint(1, min(2, len(ENTITIES[ent])))
+            )
         else:
             kwargs[key] = rng.sample(LABELS[key], rng.randint(1, 2))
     keep = rng.random()
@@ -426,6 +523,7 @@ def draws(n: int = DRAWS, seed: int = SEED):
 #   Tests
 # ----------------------------------------------------------------------
 
+
 def case(name, listing, kwargs):
     return pytest.param(listing, kwargs, id=name)
 
@@ -435,12 +533,13 @@ CASES = [
     case("flat-all", FLAT, {}),
     case("flat-suffix", FLAT, {"suffix": ["T1w"]}),
     case("flat-task", FLAT, {"task": ["motor"]}),
-    case("flat-sub-datatype", FLAT, {"sub": ["sub-02"],
-                                     "datatype": ["dwi"]}),
-    case("flat-exclude_sub-ses", FLAT, {"exclude_sub": ["02"],
-                                        "ses": ["2"]}),
-    case("flat-globs", FLAT, {"include": ["sub-*/ses-1/anat/*"],
-                              "exclude": ["*.html", "README"]}),
+    case("flat-sub-datatype", FLAT, {"sub": ["sub-02"], "datatype": ["dwi"]}),
+    case("flat-exclude_sub-ses", FLAT, {"exclude_sub": ["02"], "ses": ["2"]}),
+    case(
+        "flat-globs",
+        FLAT,
+        {"include": ["sub-*/ses-1/anat/*"], "exclude": ["*.html", "README"]},
+    ),
     case("flat-folders", FLAT, {"folders": ["derivatives"]}),
     case("all", MODALITIES, {}),
     case("eeg", MODALITIES, {"datatype": ["eeg"], "sub": ["01"]}),
@@ -455,34 +554,53 @@ CASES = [
     case("nirs", MODALITIES, {"datatype": ["nirs"]}),
     case("motion", MODALITIES, {"suffix": ["motion"]}),
     case("beh", MODALITIES, {"suffix": ["beh"]}),
-    case("func-run", MODALITIES, {"datatype": ["func"],
-                                  "entities": {"run": ["1"]}}),
+    case(
+        "func-run",
+        MODALITIES,
+        {"datatype": ["func"], "entities": {"run": ["1"]}},
+    ),
     case("asl", MODALITIES, {"suffix": ["asl"]}),
-    case("events", MODALITIES, {"suffix": ["events"],
-                                "datatype": ["func"]}),
+    case("events", MODALITIES, {"suffix": ["events"], "datatype": ["func"]}),
     case("sample", MODALITIES, {"entities": {"sample": ["A"]}}),
     case("include-ds", MODALITIES, {"include": ["*_meg.ds"]}),
     case("exclude-meg4", MODALITIES, {"exclude": ["*.meg4"]}),
     case("exclude-ds", MODALITIES, {"exclude": [CTF]}),
     case("include-meg4", MODALITIES, {"include": ["*.meg4"]}),
     case("acq", MODALITIES, {"entities": {"acq": ["mprage"]}}),
-    case("run-bold", MODALITIES, {"entities": {"run": ["1", "02"]},
-                                  "suffix": ["bold"]}),
+    case(
+        "run-bold",
+        MODALITIES,
+        {"entities": {"run": ["1", "02"]}, "suffix": ["bold"]},
+    ),
     case("exclude-json", MODALITIES, {"exclude": ["*.json"]}),
     case("sub-task", MODALITIES, {"sub": ["01"], "task": ["rest"]}),
-    case("sub-exclude_sub", MODALITIES, {"sub": ["01", "02"],
-                                         "exclude_sub": ["02"]}),
-    case("sub-all-excluded", MODALITIES, {"sub": ["02"],
-                                          "exclude_sub": ["02"]}),
+    case(
+        "sub-exclude_sub",
+        MODALITIES,
+        {"sub": ["01", "02"], "exclude_sub": ["02"]},
+    ),
+    case(
+        "sub-all-excluded", MODALITIES, {"sub": ["02"], "exclude_sub": ["02"]}
+    ),
     case("exclude_sub", MODALITIES, {"exclude_sub": ["01"]}),
     case("glob-sub", MODALITIES, {"sub": ["0*"], "datatype": ["eeg"]}),
-    case("folders-sub", MODALITIES, {"folders": ["derivatives"],
-                                     "sub": ["01"]}),
+    case(
+        "folders-sub", MODALITIES, {"folders": ["derivatives"], "sub": ["01"]}
+    ),
 ]
 
 #: The classes of section 4 (`classify`), and "glob", a draw with globs
-CLASSES = {"blood", "include", "companion", "roast-sidecar", "meg-system",
-           "two-valued", "grouped", "glob", "exclude-sub-top"}
+CLASSES = {
+    "blood",
+    "include",
+    "companion",
+    "roast-sidecar",
+    "meg-system",
+    "two-valued",
+    "grouped",
+    "glob",
+    "exclude-sub-top",
+}
 
 
 def unexplained(found: Counter) -> list:
@@ -512,13 +630,22 @@ def test_fuzz_finds_every_class():
     found = Counter()
     for kwargs, listing in list(draws())[:500]:
         found.update(compare(kwargs, listing))
-    assert {"blood", "include", "companion", "roast-sidecar", "meg-system",
-            "grouped", "glob", "exclude-sub-top"} <= set(found)
+    assert {
+        "blood",
+        "include",
+        "companion",
+        "roast-sidecar",
+        "meg-system",
+        "grouped",
+        "glob",
+        "exclude-sub-top",
+    } <= set(found)
 
 
 # ----------------------------------------------------------------------
 #   Invariants of the new selection
 # ----------------------------------------------------------------------
+
 
 def _added_data(sel: Selection, path: str) -> bool:
     """
@@ -530,8 +657,11 @@ def _added_data(sel: Selection, path: str) -> bool:
     `include` matched are not kept on their own.
     """
     p = _name(path)
-    return p.suffix in _GROUPED or p.suffix == "blood" \
+    return (
+        p.suffix in _GROUPED
+        or p.suffix == "blood"
         or (bool(sel.include) and p.kind in ("data", "sidecar"))
+    )
 
 
 def _inherited(path: str, kept: list[str]) -> bool:
@@ -545,8 +675,11 @@ def _inherited(path: str, kept: list[str]) -> bool:
     """
     p = _name(path)
     return p.kind == "sidecar" and any(
-        q != path and _name(q).kind in ("data", "sidecar")
-        and p.applies_to(_name(q)) for q in kept)
+        q != path
+        and _name(q).kind in ("data", "sidecar")
+        and p.applies_to(_name(q))
+        for q in kept
+    )
 
 
 def _folders(listing: list[str]) -> set[str]:
@@ -567,51 +700,76 @@ def test_invariants(chunk):
         # idempotent, `exclude` aside: it applies last, so a file that
         # it drops may have brought another (the `sessions.tsv` of a
         # `coordsystem.json`, under `--exclude "*.json"`)
-        whole = Selection(**{k: v for k, v in kwargs.items()
-                             if k != "exclude"})
+        whole = Selection(
+            **{k: v for k, v in kwargs.items() if k != "exclude"}
+        )
         found = whole.select(listing)
         assert whole.select(found) == found, (i, kwargs)
         assert sel.select(found) == kept, (i, kwargs)
         # what select keeps, keeps keeps (but the data association adds)
         for path in kept:
-            assert sel.keeps(path) or _added_data(sel, path) \
-                or _inherited(path, kept), (i, kwargs, path)
+            assert (
+                sel.keeps(path)
+                or _added_data(sel, path)
+                or _inherited(path, kept)
+            ), (i, kwargs, path)
         # a file that `keeps` keeps is in no claim ruled out: its folder,
         # nor the start of its name
         for path in listing:
             parts = path.split("/")
-            if parts[0].startswith("sub-") and len(parts) > 2 \
-                    and sel.keeps(path):
+            if (
+                parts[0].startswith("sub-")
+                and len(parts) > 2
+                and sel.keeps(path)
+            ):
                 stem = path.partition(".")[0]
                 for claim in ("/".join(parts[:-1]), stem):
                     assert sel.could_keep(claim), (i, kwargs, path, claim)
         # nothing is selected below a folder ruled out
         for folder in _folders(listing):
             if folder and not sel.could_keep(folder):
-                below = [p for p in kept if p.startswith(folder + "/")
-                         or p.startswith(folder + "_")]
+                below = [
+                    p
+                    for p in kept
+                    if p.startswith(folder + "/") or p.startswith(folder + "_")
+                ]
                 assert not below, (i, kwargs, folder, below)
         # a sidecar and its image get the same verdict (`include` and
         # `exclude` aside: they see the path)
-        sel = Selection(**{k: v for k, v in kwargs.items()
-                           if k not in ("include", "exclude")})
+        sel = Selection(
+            **{
+                k: v
+                for k, v in kwargs.items()
+                if k not in ("include", "exclude")
+            }
+        )
         if True:
-            stems = {p.partition(".")[0]: p for p in listing
-                     if _name(p).kind == "data"}
+            stems = {
+                p.partition(".")[0]: p
+                for p in listing
+                if _name(p).kind == "data"
+            }
             for path in listing:
                 p = _name(path)
                 image = stems.get(path.partition(".")[0])
                 if image and p.datatype and _select._image_sidecar(p):
-                    assert sel.keeps(path) == sel.keeps(image), \
-                        (i, kwargs, path)
+                    assert sel.keeps(path) == sel.keeps(image), (
+                        i,
+                        kwargs,
+                        path,
+                    )
 
 
 def test_brainfilter_pins_agree():
     # setup.cfg and conda.yaml pin the same brainfilter commit
     root = Path(__file__).resolve().parent.parent
-    pin = re.compile(r"brainfilter @ git\+https://github\.com/brainspresso/"
-                     r"brainfilter@([0-9a-f]{40})")
-    pins = {name: pin.findall((root / name).read_text())
-            for name in ("setup.cfg", "conda.yaml")}
+    pin = re.compile(
+        r"brainfilter @ git\+https://github\.com/brainspresso/"
+        r"brainfilter@([0-9a-f]{40})"
+    )
+    pins = {
+        name: pin.findall((root / name).read_text())
+        for name in ("setup.cfg", "conda.yaml")
+    }
     assert all(len(found) == 1 for found in pins.values()), pins
     assert pins["setup.cfg"] == pins["conda.yaml"]

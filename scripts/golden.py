@@ -69,6 +69,7 @@ request. `--work DIR` keeps the roasted datasets (`DIR/<dataset>/
 (`diff -r`). `--ci` selects the matrix of `tests/test_golden.py`;
 `--verbose` shows what the commands print.
 """
+
 import argparse
 import contextlib
 import gzip
@@ -153,22 +154,34 @@ RECORD = "python scripts/golden.py record"
 #   roast arguments, the image keys of the `keys-images` case)
 # ----------------------------------------------------------------------
 
+
 def source(folder, *builders):
     """A fixture whose sources `builders[i](root)` write"""
+
     def build(parent: Path, layout: str) -> Path:
         root = parent / folder
         for builder in builders:
             builder(root)
         return root
+
     return build
 
 
 def unc_wisconsin(parent, layout):
     """UNC-Wisconsin, harvested from the fake Girder server"""
-    with test_girder.serve(test_girder.TREE) as fake, \
-            patched(unc, KITWARE=fake.api, SCAN_DATA=fake.root):
-        bx("unc-wisconsin", "harvest", parent, "--layout", layout,
-           "--keys", "all")
+    with (
+        test_girder.serve(test_girder.TREE) as fake,
+        patched(unc, KITWARE=fake.api, SCAN_DATA=fake.root),
+    ):
+        bx(
+            "unc-wisconsin",
+            "harvest",
+            parent,
+            "--layout",
+            layout,
+            "--keys",
+            "all",
+        )
     return parent / "UNC-Wisconsin"
 
 
@@ -204,63 +217,121 @@ class Fixture(typing.NamedTuple):
 
 
 FIXTURES = {
-    "abide1-nitrc": Fixture("abide1", source(
-        "ABIDE-1", test_roast_abide1_nitrc.make_source), abide1,
-        ("rest",), all=True),
-    "abide1-xnat": Fixture("abide1", source(
-        "ABIDE-1", test_roast_abide1_xnat.make_source), abide1,
-        ("fs",), ("--source", "xnat"), all=True),
-    "abide2": Fixture("abide2", source(
-        "ABIDE-2", test_roast_abide2.make_source), abide2, ("dti",),
-        all=True),
-    "bullitt": Fixture("bullitt", source(
-        "Bullitt", test_roast_bullitt.make_source), bullitt,
-        ("mprage", "vessels")),
-    "cobre": Fixture("cobre", source(
-        "COBRE", test_roast_cobre.make_source), cobre, ("T1w",)),
-    "ixi": Fixture("ixi", source(
-        "IXI", lambda root: test_ixi.write_tarballs(root / "sourcedata")),
-        ixi, ("dwi",)),
-    "oasis1": Fixture("oasis1", source(
-        "OASIS-1", test_roast_oasis1.make_source,
-        lambda root: test_roast_oasis1.freesurfer_disc(root / "sourcedata")),
-        oasis1, ("fs",)),
-    "oasis2": Fixture("oasis2", source(
-        "OASIS-2", test_roast_oasis2.make_source), oasis2, ("raw",)),
-    "oasis3": Fixture("oasis3", source(
-        "OASIS-3", test_roast_oasis3.make_source,
-        test_roast_oasis3.add_freesurfer), oasis3, ("T1w", "fs"),
-        all=True),
-    "unc-wisconsin": Fixture("unc-wisconsin", unc_wisconsin, uncwisc,
-                             ("dwi",)),
+    "abide1-nitrc": Fixture(
+        "abide1",
+        source("ABIDE-1", test_roast_abide1_nitrc.make_source),
+        abide1,
+        ("rest",),
+        all=True,
+    ),
+    "abide1-xnat": Fixture(
+        "abide1",
+        source("ABIDE-1", test_roast_abide1_xnat.make_source),
+        abide1,
+        ("fs",),
+        ("--source", "xnat"),
+        all=True,
+    ),
+    "abide2": Fixture(
+        "abide2",
+        source("ABIDE-2", test_roast_abide2.make_source),
+        abide2,
+        ("dti",),
+        all=True,
+    ),
+    "bullitt": Fixture(
+        "bullitt",
+        source("Bullitt", test_roast_bullitt.make_source),
+        bullitt,
+        ("mprage", "vessels"),
+    ),
+    "cobre": Fixture(
+        "cobre", source("COBRE", test_roast_cobre.make_source), cobre, ("T1w",)
+    ),
+    "ixi": Fixture(
+        "ixi",
+        source(
+            "IXI", lambda root: test_ixi.write_tarballs(root / "sourcedata")
+        ),
+        ixi,
+        ("dwi",),
+    ),
+    "oasis1": Fixture(
+        "oasis1",
+        source(
+            "OASIS-1",
+            test_roast_oasis1.make_source,
+            lambda root: test_roast_oasis1.freesurfer_disc(
+                root / "sourcedata"
+            ),
+        ),
+        oasis1,
+        ("fs",),
+    ),
+    "oasis2": Fixture(
+        "oasis2",
+        source("OASIS-2", test_roast_oasis2.make_source),
+        oasis2,
+        ("raw",),
+    ),
+    "oasis3": Fixture(
+        "oasis3",
+        source(
+            "OASIS-3",
+            test_roast_oasis3.make_source,
+            test_roast_oasis3.add_freesurfer,
+        ),
+        oasis3,
+        ("T1w", "fs"),
+        all=True,
+    ),
+    "unc-wisconsin": Fixture(
+        "unc-wisconsin", unc_wisconsin, uncwisc, ("dwi",)
+    ),
     # (one roaster serves every PRIME-DE collection: its keys are those
     # of the collection)
-    "prime-ecnu": Fixture("prime-ecnu", source(
-        "PRIME-DE/ecnu", test_prime.make_source),
+    "prime-ecnu": Fixture(
+        "prime-ecnu",
+        source("PRIME-DE/ecnu", test_prime.make_source),
         types.SimpleNamespace(KEYS=test_prime.ECNU.key_aliases()),
-        ("bold",)),
+        ("bold",),
+    ),
     # a collection of derivatives (AFNI datasets to `derivatives/`)
-    "prime-georgetown": Fixture("prime-georgetown", source(
-        "PRIME-DE/georgetown", test_prime_georgetown.make_source),
+    "prime-georgetown": Fixture(
+        "prime-georgetown",
+        source("PRIME-DE/georgetown", test_prime_georgetown.make_source),
         types.SimpleNamespace(KEYS=test_prime_georgetown.GEO.key_aliases()),
-        ("stats",)),
+        ("stats",),
+    ),
     # the umbrella: merged (`--layout study|flat`, labels that collide),
     # and one dataset per site (`--layout sites:study|sites:flat`)
-    "prime": Fixture("prime", prime_umbrella, types.SimpleNamespace(
-        KEYS=PrimeUmbrella().keys_for("roast").tree), ("bold",)),
-    "prime-sites": Fixture("prime", prime_sites, types.SimpleNamespace(
-        KEYS=PrimeUmbrella().keys_for("roast").tree), ("bold",),
-        sites=True),
+    "prime": Fixture(
+        "prime",
+        prime_umbrella,
+        types.SimpleNamespace(KEYS=PrimeUmbrella().keys_for("roast").tree),
+        ("bold",),
+    ),
+    "prime-sites": Fixture(
+        "prime",
+        prime_sites,
+        types.SimpleNamespace(KEYS=PrimeUmbrella().keys_for("roast").tree),
+        ("bold",),
+        sites=True,
+    ),
     # batches D and E: a wrapper with macOS junk and derivatives (the
     # `keys-images` case: `--keys derivatives`); species from labels
-    "prime-madi700": Fixture("prime-madi700", source(
-        "PRIME-DE/madi700", test_prime_batch_de.make_madi_source),
+    "prime-madi700": Fixture(
+        "prime-madi700",
+        source("PRIME-DE/madi700", test_prime_batch_de.make_madi_source),
         types.SimpleNamespace(KEYS=test_prime_batch_de.MADI.key_aliases()),
-        ("derivatives",)),
-    "prime-utrecht": Fixture("prime-utrecht", source(
-        "PRIME-DE/utrecht", test_prime_batch_de.make_utrecht_source),
-        types.SimpleNamespace(
-            KEYS=test_prime_batch_de.UTRECHT.key_aliases()), ("T1w",)),
+        ("derivatives",),
+    ),
+    "prime-utrecht": Fixture(
+        "prime-utrecht",
+        source("PRIME-DE/utrecht", test_prime_batch_de.make_utrecht_source),
+        types.SimpleNamespace(KEYS=test_prime_batch_de.UTRECHT.key_aliases()),
+        ("T1w",),
+    ),
 }
 
 
@@ -272,8 +343,16 @@ def cases(name: str) -> dict[str, list[list[str]]]:
         "sidecars-only": [["--sidecars", "only"]],
         "keys-meta": [["--keys", "meta"]],
         "keys-images": [["--keys", *fixture.images]],
-        "keys-all": [["--keys", *(["all"] if fixture.all else
-                                  sorted(fixture.roaster.KEYS.leaves))]],
+        "keys-all": [
+            [
+                "--keys",
+                *(
+                    ["all"]
+                    if fixture.all
+                    else sorted(fixture.roaster.KEYS.leaves)
+                ),
+            ]
+        ],
         "rerun": [[], []],
     }
 
@@ -284,8 +363,11 @@ CASES = list(cases("cobre"))
 #: every dataset: a roast and its re-run and every key in one layout
 #: (alternating), `--sidecars only` in the other
 CI_MATRIX = {
-    name: [(LAYOUTS[i % 2], "rerun"), (LAYOUTS[i % 2], "keys-all"),
-           (LAYOUTS[1 - i % 2], "sidecars-only")]
+    name: [
+        (LAYOUTS[i % 2], "rerun"),
+        (LAYOUTS[i % 2], "keys-all"),
+        (LAYOUTS[1 - i % 2], "sidecars-only"),
+    ]
     for i, name in enumerate(FIXTURES)
 }
 
@@ -293,6 +375,7 @@ CI_MATRIX = {
 # ----------------------------------------------------------------------
 #   Determinism
 # ----------------------------------------------------------------------
+
 
 class _FixedTime:
     """The `time` module of `gzip`, at the epoch (gzip mtime 0)"""
@@ -344,14 +427,20 @@ def build_fixture(name: str, parent: Path, layout: str) -> Path:
 #   Normalisation
 # ----------------------------------------------------------------------
 
+
 class Normaliser:
     """Replace the machine-specific parts of strings and values"""
 
     def __init__(self, root: Path):
         names = {}
         for path, name in ((root, "<root>"), (PKG, "<pkg>")):
-            for form in (str(path), path.as_posix(), repr(str(path))[1:-1],
-                         str(path.resolve()), path.resolve().as_posix()):
+            for form in (
+                str(path),
+                path.as_posix(),
+                repr(str(path))[1:-1],
+                str(path.resolve()),
+                path.resolve().as_posix(),
+            ):
                 names[form] = name
         # (longest first: the package may be below the dataset)
         self.names = sorted(names.items(), key=lambda x: -len(x[0]))
@@ -363,13 +452,13 @@ class Normaliser:
         for form, name in self.names:
             value = value.replace(form, name)
         return self.path.sub(
-            lambda m: m[1] + re.sub(r"\\+", "/", m[2]), value).rstrip()
+            lambda m: m[1] + re.sub(r"\\+", "/", m[2]), value
+        ).rstrip()
 
     def value(self, value):
         """Normalise a JSON-like value"""
         if isinstance(value, dict):
-            return {self.text(str(k)): self.value(v)
-                    for k, v in value.items()}
+            return {self.text(str(k)): self.value(v) for k, v in value.items()}
         if isinstance(value, (list, tuple)):
             return [self.value(v) for v in value]
         if isinstance(value, os.PathLike):
@@ -406,8 +495,10 @@ def signatures(norm: Normaliser, table: dict):
     def signed(ctx, policy, shard, scope=None):
         signature = real(ctx, policy, shard, scope)
         if signature is not None:
-            fake = _Shard(norm.value(list(shard.inputs)),
-                          norm.value(getattr(shard, "config", None)))
+            fake = _Shard(
+                norm.value(list(shard.inputs)),
+                norm.value(getattr(shard, "config", None)),
+            )
             with patched(engine, os=_Stat()):
                 table[signature] = real(ctx, policy, fake, scope)
         return signature
@@ -425,7 +516,8 @@ class _Warnings(logging.Handler):
 
     def emit(self, record):
         self.records.append(
-            f"{record.levelname}: {record.name}: {record.getMessage()}")
+            f"{record.levelname}: {record.name}: {record.getMessage()}"
+        )
 
 
 def forget_warnings() -> None:
@@ -457,16 +549,18 @@ def digest(path: Path) -> str:
 
 def tree(root: Path) -> dict[str, str]:
     """Relative path -> digest of every file under a folder"""
-    return {p.relative_to(root).as_posix(): digest(p)
-            for p in sorted(root.rglob("*")) if p.is_file()}
+    return {
+        p.relative_to(root).as_posix(): digest(p)
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
 
 
 #: Fields of a task record that change on every run
 VOLATILE = ("started", "finished", "run")
 
 
-def snapshot(root: Path, inputs: dict, norm: Normaliser,
-             table: dict) -> dict:
+def snapshot(root: Path, inputs: dict, norm: Normaliser, table: dict) -> dict:
     """
     Files, task records and manifest of a roasted dataset
 
@@ -476,10 +570,16 @@ def snapshot(root: Path, inputs: dict, norm: Normaliser,
     """
     layout = Layout.detect(root)
     state = (layout.state if layout else root / STATE_DIR).relative_to(root)
-    nested = sorted(p.relative_to(root) for p in root.rglob(STATE_DIR)
-                    if p.is_dir() and p.relative_to(root) != state)
-    skip = tuple(s / x for s in (state, *nested)
-                 for x in ("locks", TASKS_DIR, "manifest.json"))
+    nested = sorted(
+        p.relative_to(root)
+        for p in root.rglob(STATE_DIR)
+        if p.is_dir() and p.relative_to(root) != state
+    )
+    skip = tuple(
+        s / x
+        for s in (state, *nested)
+        for x in ("locks", TASKS_DIR, "manifest.json")
+    )
     files = {}
     for path, sha in tree(root).items():
         if inputs.get(path) == sha:
@@ -489,7 +589,7 @@ def snapshot(root: Path, inputs: dict, norm: Normaliser,
         files[path] = sha
     for path in inputs:
         if not (root / path).exists():
-            files[path] = None              # (an input removed)
+            files[path] = None  # (an input removed)
     tasks, manifests = {}, {}
     for folder in (state, *nested):
         prefix = "" if folder == state else f"{folder.parent.as_posix()}/"
@@ -500,16 +600,19 @@ def snapshot(root: Path, inputs: dict, norm: Normaliser,
             if "config_hash" in record:
                 sig = record.pop("config_hash")
                 record["signature"] = table.get(sig, sig and "<unknown>")
-            tasks[prefix + record.get("task", path.stem)] = \
-                norm.value(record)
+            tasks[prefix + record.get("task", path.stem)] = norm.value(record)
         manifest = root / folder / "manifest.json"
-        manifest = json.loads(manifest.read_text()) if manifest.exists() \
-            else {}
+        manifest = (
+            json.loads(manifest.read_text()) if manifest.exists() else {}
+        )
         for run in manifest.get("runs", []):
             run.pop("date", None)
         manifests[folder.parent.as_posix()] = norm.value(manifest)
-    out = {"files": files, "tasks": tasks,
-           "manifest": manifests.pop(state.parent.as_posix())}
+    out = {
+        "files": files,
+        "tasks": tasks,
+        "manifest": manifests.pop(state.parent.as_posix()),
+    }
     if manifests:
         out["manifests"] = manifests
     return out
@@ -558,20 +661,28 @@ def roast_case(name: str, layout: str, case: str, parent: Path) -> dict:
         logger.addHandler(handler)
         del reports[:]
         try:
-            with signatures(norm, table), \
-                    patched(base, run_roast=capture):
-                status = bx(command, "roast", "--out", root, "--layout",
-                            f"sites:{layout}" if FIXTURES[name].sites
-                            else layout, *extra, *args)
+            with signatures(norm, table), patched(base, run_roast=capture):
+                status = bx(
+                    command,
+                    "roast",
+                    "--out",
+                    root,
+                    "--layout",
+                    f"sites:{layout}" if FIXTURES[name].sites else layout,
+                    *extra,
+                    *args,
+                )
         finally:
             logger.removeHandler(handler)
         run = {"args": [*extra, *args], "exit": status}
         for report in reports:
-            run["report"] = norm.value({
-                "status": report.status,
-                "counts": report.summary(),
-                "errors": [list(e) for e in report.errors],
-            })
+            run["report"] = norm.value(
+                {
+                    "status": report.status,
+                    "counts": report.summary(),
+                    "errors": [list(e) for e in report.errors],
+                }
+            )
         run["warnings"] = [norm.text(r) for r in handler.records]
         runs.append(run)
     return {"runs": runs, **snapshot(root, inputs, norm, table)}
@@ -589,14 +700,16 @@ def run(selection: dict, work: Path | None = None) -> dict:
                 # (a folder of an earlier run of `--work DIR`)
                 shutil.rmtree(parent, ignore_errors=True)
                 parent.mkdir(parents=True)
-                out.setdefault(name, {})[f"{layout}/{case}"] = \
-                    roast_case(name, layout, case, parent)
+                out.setdefault(name, {})[f"{layout}/{case}"] = roast_case(
+                    name, layout, case, parent
+                )
     return out
 
 
 # ----------------------------------------------------------------------
 #   Baseline and differences
 # ----------------------------------------------------------------------
+
 
 def baseline_path(name: str) -> Path:
     """Baseline file of a dataset"""
@@ -608,8 +721,9 @@ class GitError(RuntimeError):
 
 
 def _git(*args) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=REPO, capture_output=True,
-                          text=True)
+    return subprocess.run(
+        ["git", *args], cwd=REPO, capture_output=True, text=True
+    )
 
 
 def load(name: str, rev: str | None = None) -> dict:
@@ -623,8 +737,9 @@ def load(name: str, rev: str | None = None) -> dict:
     if rev is None:
         path = baseline_path(name)
         return json.loads(path.read_text()) if path.exists() else {}
-    if _git("rev-parse", "--verify", "--quiet",
-            f"{rev}^{{commit}}").returncode:
+    if _git(
+        "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"
+    ).returncode:
         raise GitError(f"not a git revision: {rev!r}")
     rel = f"tests/golden/{name}.json"
     if _git("cat-file", "-e", f"{rev}:{rel}").returncode:
@@ -647,7 +762,8 @@ def save(name: str, records: dict, prune: bool = False) -> None:
     data = {k: data[k] for k in sorted(data)}
     GOLDEN.mkdir(parents=True, exist_ok=True)
     baseline_path(name).write_text(
-        json.dumps(data, indent=1, sort_keys=True) + "\n")
+        json.dumps(data, indent=1, sort_keys=True) + "\n"
+    )
 
 
 def _short(value) -> str:
@@ -684,8 +800,11 @@ def _list_diff(old: list, new: list) -> list[str]:
 
 def _value_diff(path: str, old, new) -> list[str]:
     """Lines of the difference of two leaves"""
-    if isinstance(old, list) and isinstance(new, list) \
-            and not path.endswith("args"):
+    if (
+        isinstance(old, list)
+        and isinstance(new, list)
+        and not path.endswith("args")
+    ):
         return [f"{path}: {line}" for line in _list_diff(old, new)]
     return [f"{path}: {_short(old)} -> {_short(new)}"]
 
@@ -704,8 +823,10 @@ def diff_record(old: dict, new: dict) -> list[str]:
         elif path not in old_f:
             lines.append(f"files: + {path}")
         elif old_f[path] != new_f[path]:
-            lines.append(f"files: ~ {path} ({_short(old_f[path])} -> "
-                         f"{_short(new_f[path])})")
+            lines.append(
+                f"files: ~ {path} ({_short(old_f[path])} -> "
+                f"{_short(new_f[path])})"
+            )
     old_r, new_r = old.get("runs", []), new.get("runs", [])
     for i in range(max(len(old_r), len(new_r))):
         a = old_r[i] if i < len(old_r) else {}
@@ -720,8 +841,10 @@ def diff_record(old: dict, new: dict) -> list[str]:
                 elif task not in a:
                     lines.append(f"tasks: + {task}")
                 else:
-                    lines += [f"tasks: {task}: {line}"
-                              for line in _leaf_diff(a[task], b[task])]
+                    lines += [
+                        f"tasks: {task}: {line}"
+                        for line in _leaf_diff(a[task], b[task])
+                    ]
         else:
             lines += [f"manifest: {line}" for line in _leaf_diff(a, b)]
     return lines
@@ -759,37 +882,60 @@ def check(selection: dict, work: Path | None = None) -> list[str]:
     """Roast a selection; return its differences from the baseline"""
     new = run(selection, work)
     old = {name: load(name) for name in new}
-    return diff(old, new, {name: [f"{lay}/{case}" for lay, case in pairs]
-                           for name, pairs in selection.items()})
+    return diff(
+        old,
+        new,
+        {
+            name: [f"{lay}/{case}" for lay, case in pairs]
+            for name, pairs in selection.items()
+        },
+    )
 
 
 def select(datasets, layouts, case_names) -> dict:
     """The selection of the command line: dataset -> [(layout, case)]"""
-    return {name: [(lay, case) for lay in layouts for case in case_names]
-            for name in datasets}
+    return {
+        name: [(lay, case) for lay in layouts for case in case_names]
+        for name in datasets
+    }
 
 
 def main(argv=None):
     """Command-line entry point"""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("mode", choices=("check", "record", "diff"))
-    parser.add_argument("--datasets", nargs="+", choices=list(FIXTURES),
-                        default=list(FIXTURES))
-    parser.add_argument("--layouts", nargs="+", choices=LAYOUTS,
-                        default=list(LAYOUTS))
+    parser.add_argument(
+        "--datasets", nargs="+", choices=list(FIXTURES), default=list(FIXTURES)
+    )
+    parser.add_argument(
+        "--layouts", nargs="+", choices=LAYOUTS, default=list(LAYOUTS)
+    )
     parser.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
-    parser.add_argument("--ci", action="store_true",
-                        help="the reduced matrix of tests/test_golden.py")
-    parser.add_argument("--work", type=Path,
-                        help="keep the roasted datasets in this folder")
-    parser.add_argument("--base", default="HEAD",
-                        help="diff: the git revision of the old baseline")
-    parser.add_argument("--prune", action="store_true",
-                        help="record: drop the entries of the datasets "
-                        "recorded that are not in the selection (implied "
-                        "by a record of the whole matrix)")
-    parser.add_argument("--verbose", action="store_true",
-                        help="show the output and the log of the commands")
+    parser.add_argument(
+        "--ci",
+        action="store_true",
+        help="the reduced matrix of tests/test_golden.py",
+    )
+    parser.add_argument(
+        "--work", type=Path, help="keep the roasted datasets in this folder"
+    )
+    parser.add_argument(
+        "--base",
+        default="HEAD",
+        help="diff: the git revision of the old baseline",
+    )
+    parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="record: drop the entries of the datasets "
+        "recorded that are not in the selection (implied "
+        "by a record of the whole matrix)",
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="show the output and the log of the commands",
+    )
     args = parser.parse_args(argv)
     global VERBOSE
     VERBOSE = args.verbose
@@ -798,8 +944,11 @@ def main(argv=None):
         for handler in logging.getLogger().handlers:
             if type(handler) is logging.StreamHandler:
                 handler.setLevel(logging.CRITICAL + 1)
-    selection = CI_MATRIX if args.ci else \
-        select(args.datasets, args.layouts, args.cases)
+    selection = (
+        CI_MATRIX
+        if args.ci
+        else select(args.datasets, args.layouts, args.cases)
+    )
     if args.mode == "diff":
         try:
             old = {name: load(name, args.base) for name in args.datasets}

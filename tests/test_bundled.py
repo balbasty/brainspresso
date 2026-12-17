@@ -1,4 +1,5 @@
 """The lookup of the data packages (`brainspresso.datasets.bundled`)."""
+
 from pathlib import Path
 
 import pytest
@@ -14,9 +15,11 @@ def test_without_packages(no_data):
         assert bundled.package_version(key) is None
         assert bundled.bundled_table(key, "anything.tsv") is None
         note = bundled.missing_note(key, "participants table")
-        assert note.startswith(f"no participants table from the "
-                               f"{package.distribution} package "
-                               f"(`{package.extra}` extra)")
+        assert note.startswith(
+            f"no participants table from the "
+            f"{package.distribution} package "
+            f"(`{package.extra}` extra)"
+        )
         assert f'pip install "brainspresso[{package.extra}]"' in note
         assert f"pip install ./packages/{package.distribution}" in note
 
@@ -37,9 +40,11 @@ def test_older_package(monkeypatch):
     version brainspresso needs if the one installed is older"""
     monkeypatch.setattr(bundled, "package_version", lambda key: "0.0.1")
     note = bundled.missing_note("nc", "participants table for x")
-    assert note.startswith("brainspresso-data-nc 0.0.1 has no participants "
-                           "table for x: upgrade it (brainspresso needs "
-                           "0.6.0 or later) with: pip install")
+    assert note.startswith(
+        "brainspresso-data-nc 0.0.1 has no participants "
+        "table for x: upgrade it (brainspresso needs "
+        "0.6.0 or later) with: pip install"
+    )
 
 
 def test_template_package(tmp_path):
@@ -47,8 +52,14 @@ def test_template_package(tmp_path):
     their path (a worker process may import another copy of the package
     than the one that named them), only for the files that moved"""
     assert bundled.template_package(ixi.TEMPLATES)[:2] == ("open", "ixi")
-    other = tmp_path / "site-packages" / "brainspresso" / "datasets" / \
-        "ixi" / "templates"
+    other = (
+        tmp_path
+        / "site-packages"
+        / "brainspresso"
+        / "datasets"
+        / "ixi"
+        / "templates"
+    )
     assert bundled.template_package(other)[:2] == ("open", "ixi")
     assert bundled.template_package(tmp_path / "templates") is None
     assert bundled.template_package(
@@ -57,7 +68,8 @@ def test_template_package(tmp_path):
     assert bundled.template_package(None) is None
     assert bundled.template_missing(ixi.TEMPLATES, "IXI.xls") == "open"
     assert bundled.template_missing(ixi.TEMPLATES, "README") is None
-    abide = Path(bundled.__file__).parent / "indi" / "abide" / "ii" / \
-        "templates"
+    abide = (
+        Path(bundled.__file__).parent / "indi" / "abide" / "ii" / "templates"
+    )
     assert bundled.template_missing(abide, "phenotype/srs.json") == "nc"
     assert bundled.template_missing(abide, "participants.json") is None

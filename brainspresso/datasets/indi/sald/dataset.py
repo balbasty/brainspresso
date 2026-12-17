@@ -4,6 +4,7 @@ Southwest University Adult Lifespan Dataset (SALD): `bx sald`.
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
+
 from __future__ import annotations
 
 from brainspresso.datasets.indi.dataset import project_dataset

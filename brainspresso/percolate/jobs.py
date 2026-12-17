@@ -41,6 +41,7 @@ appends them to `submitted.tsv`. `submit_jobs` does the same from
 Python and writes the job ids into the task records. Tasks write their
 own record when they run, so a plan submitted by hand is tracked too.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -50,17 +51,26 @@ from typing import Literal, Mapping, Protocol, Sequence, runtime_checkable
 from brainspresso.percolate.options import ExecutionOptions, Profile
 from brainspresso.percolate.plan import Plan, Resources
 
-__all__ = ["JOB_STATES", "SCHEDULERS", "Job", "JobState", "Scheduler",
-           "get_scheduler", "make_jobs", "submit_jobs", "write_jobs"]
+__all__ = [
+    "JOB_STATES",
+    "SCHEDULERS",
+    "Job",
+    "JobState",
+    "Scheduler",
+    "get_scheduler",
+    "make_jobs",
+    "submit_jobs",
+    "write_jobs",
+]
 
 #: Backends that submit to a scheduler
 SCHEDULERS = ("slurm", "sge", "pbs")
 #: State of a job, as its scheduler reports it
-JobState = Literal["queued", "running", "done", "failed", "cancelled",
-                   "unknown"]
+JobState = Literal[
+    "queued", "running", "done", "failed", "cancelled", "unknown"
+]
 #: The job states ("unknown": the scheduler no longer knows the job)
-JOB_STATES = ("queued", "running", "done", "failed", "cancelled",
-              "unknown")
+JOB_STATES = ("queued", "running", "done", "failed", "cancelled", "unknown")
 
 
 @dataclass(frozen=True)
@@ -124,8 +134,9 @@ class Scheduler(Protocol):
     pairwise: bool
     must_succeed: bool
 
-    def script(self, job: Job, command: Sequence[str],
-               profile: Profile) -> str:
+    def script(
+        self, job: Job, command: Sequence[str], profile: Profile
+    ) -> str:
         """
         Render the batch script of a job.
 
@@ -147,9 +158,9 @@ class Scheduler(Protocol):
         """
         ...
 
-    def submit_command(self, script: str,
-                       after: Mapping[str, Sequence[str]] | None = None
-                       ) -> list[str]:
+    def submit_command(
+        self, script: str, after: Mapping[str, Sequence[str]] | None = None
+    ) -> list[str]:
         """
         Build the command line that submits a script.
 
@@ -231,9 +242,12 @@ def get_scheduler(name: str) -> Scheduler:
     raise NotImplementedError
 
 
-def make_jobs(plan: Plan, profile: Profile,
-              options: ExecutionOptions | None = None,
-              tasks: Sequence[str] | None = None) -> list[Job]:
+def make_jobs(
+    plan: Plan,
+    profile: Profile,
+    options: ExecutionOptions | None = None,
+    tasks: Sequence[str] | None = None,
+) -> list[Job]:
     """
     Group the tasks to run into jobs.
 
@@ -266,8 +280,9 @@ def make_jobs(plan: Plan, profile: Profile,
     raise NotImplementedError
 
 
-def write_jobs(plan: Plan, jobs: Sequence[Job], profile: Profile,
-               folder: str | Path) -> Path:
+def write_jobs(
+    plan: Plan, jobs: Sequence[Job], profile: Profile, folder: str | Path
+) -> Path:
     """
     Write the batch scripts of jobs, without submitting them.
 
@@ -298,8 +313,12 @@ def write_jobs(plan: Plan, jobs: Sequence[Job], profile: Profile,
     raise NotImplementedError
 
 
-def submit_jobs(plan: Plan, jobs: Sequence[Job], profile: Profile,
-                folder: str | Path | None = None) -> dict[str, str]:
+def submit_jobs(
+    plan: Plan,
+    jobs: Sequence[Job],
+    profile: Profile,
+    folder: str | Path | None = None,
+) -> dict[str, str]:
     """
     Write the scripts of jobs and submit them.
 

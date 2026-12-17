@@ -26,6 +26,7 @@ fs_long = Pipeline(
     ))
 ```
 """
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -55,10 +56,26 @@ if TYPE_CHECKING:
     from brainspresso.grind.context import GrindContext
 
 __all__ = [
-    "LEVELS", "PIPELINES", "CommandStage", "Config", "FunctionStage",
-    "Level", "Need", "Output", "Pick", "Pipeline", "Query", "Requirement",
-    "Resources", "Stage", "StageFunction", "Unit", "Work", "format_output",
-    "get_pipeline", "register_pipeline",
+    "LEVELS",
+    "PIPELINES",
+    "CommandStage",
+    "Config",
+    "FunctionStage",
+    "Level",
+    "Need",
+    "Output",
+    "Pick",
+    "Pipeline",
+    "Query",
+    "Requirement",
+    "Resources",
+    "Stage",
+    "StageFunction",
+    "Unit",
+    "Work",
+    "format_output",
+    "get_pipeline",
+    "register_pipeline",
 ]
 
 #: Name of a unit level (a key of `LEVELS`)
@@ -68,12 +85,14 @@ Level = str
 #: `ses`). "dataset": one unit per dataset; "group": one unit per run
 #: (the dataset, the parent of a sites layout, or the collection of a
 #: cross-dataset run). Levels can be added (e.g. "run").
-LEVELS: Mapping[str, tuple[str, ...]] = MappingProxyType({
-    "session": ("sub", "ses"),
-    "subject": ("sub",),
-    "dataset": (),
-    "group": (),
-})
+LEVELS: Mapping[str, tuple[str, ...]] = MappingProxyType(
+    {
+        "session": ("sub", "ses"),
+        "subject": ("sub",),
+        "dataset": (),
+        "group": (),
+    }
+)
 #: Fan-in rule of a requirement: every upstream unit ("all"), at least
 #: one ("any"), or at least this many
 Need = Union[Literal["all", "any"], int]
@@ -440,8 +459,9 @@ class Stage(ABC):
     container: Container | None = None
 
     @abstractmethod
-    def run(self, ctx: "GrindContext", work: Work
-            ) -> Iterator[Action | Producer]:
+    def run(
+        self, ctx: "GrindContext", work: Work
+    ) -> Iterator[Action | Producer]:
         """
         Yield the actions that process one unit.
 
@@ -503,8 +523,9 @@ class FunctionStage(Stage):
 
     fn: StageFunction | None = None
 
-    def run(self, ctx: "GrindContext", work: Work
-            ) -> Iterator[Action | Producer]:
+    def run(
+        self, ctx: "GrindContext", work: Work
+    ) -> Iterator[Action | Producer]:
         """
         Yield the actions of `fn(ctx, work)`.
 
@@ -545,8 +566,9 @@ class CommandStage(Stage):
     command: Callable[[Work], Sequence[str]] | None = None
     env: Mapping[str, str] = field(default_factory=dict)
 
-    def run(self, ctx: "GrindContext", work: Work
-            ) -> Iterator[Action | Producer]:
+    def run(
+        self, ctx: "GrindContext", work: Work
+    ) -> Iterator[Action | Producer]:
         """
         Yield one action that runs the command.
 
@@ -685,8 +707,9 @@ class Pipeline:
 PIPELINES: dict[str, "Pipeline | str"] = {}
 
 
-def register_pipeline(pipeline: "Pipeline | str",
-                      name: str | None = None) -> None:
+def register_pipeline(
+    pipeline: "Pipeline | str", name: str | None = None
+) -> None:
     """
     Add a pipeline to the registry.
 

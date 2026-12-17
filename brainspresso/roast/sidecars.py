@@ -19,6 +19,7 @@ yield ExtractMember(tar.archive, member.info, image, tag=key)
 yield from copy_sidecar(ctx, "T1w.json", f"{stem}.json", tag=key)
 ```
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -52,8 +53,7 @@ class TemplateError(LookupError):
     """No sidecar template (e.g. for a site and a template name)."""
 
 
-def template_config(find: Callable[[str], Path | None],
-                    names) -> dict:
+def template_config(find: Callable[[str], Path | None], names) -> dict:
     """
     Describe sidecar templates, for the `config` of a shard.
 
@@ -89,14 +89,15 @@ def template_config(find: Callable[[str], Path | None],
         path = Path(path)
         try:
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        except OSError as e:            # (a `Fail` of its sidecars)
+        except OSError as e:  # (a `Fail` of its sidecars)
             digest = f"unreadable: {type(e).__name__}"
         out[name] = [path.as_posix(), digest]
     return out
 
 
-def read_template(path: Path, stem: Path,
-                  key: str) -> tuple[dict | None, Fail | None]:
+def read_template(
+    path: Path, stem: Path, key: str
+) -> tuple[dict | None, Fail | None]:
     """
     Read a sidecar template.
 
@@ -118,18 +119,25 @@ def read_template(path: Path, stem: Path,
         object
     """
     name = f"{Path(stem).name}.json"
-    content, error = attempt(read_json, path, fail_name=name, fail_tag=key,
-                             fail_what=f"template {path}")
+    content, error = attempt(
+        read_json,
+        path,
+        fail_name=name,
+        fail_tag=key,
+        fail_what=f"template {path}",
+    )
     if error is not None:
         return None, error
     if isinstance(content, dict):
         return content, None
-    return None, Fail(f"template {path}: not a JSON object", name=name,
-                      tag=key)
+    return None, Fail(
+        f"template {path}: not a JSON object", name=name, tag=key
+    )
 
 
-def copy_sidecar(ctx: RoastContext, name: str, dst: str | Path, *,
-                 tag: str | None = None) -> Iterator[Action]:
+def copy_sidecar(
+    ctx: RoastContext, name: str, dst: str | Path, *, tag: str | None = None
+) -> Iterator[Action]:
     """
     Copy a sidecar template found with `ctx.resource`.
 
@@ -154,14 +162,23 @@ def copy_sidecar(ctx: RoastContext, name: str, dst: str | Path, *,
     if template is not None:
         yield CopyJSON(template, dst, tag=tag)
     elif ctx.accepts("sidecar"):
-        yield Fail(f"{name} not found (sidecar template)",
-                   name=Path(dst).name, tag=tag)
+        yield Fail(
+            f"{name} not found (sidecar template)",
+            name=Path(dst).name,
+            tag=tag,
+        )
 
 
 def template_sidecar(
-    template: Path, stem: Path, key: str, *, bold: bool = False,
-    image: Path | None = None, open_image: Callable | None = None,
-    image_name: str = "", default_tr: float | None = None,
+    template: Path,
+    stem: Path,
+    key: str,
+    *,
+    bold: bool = False,
+    image: Path | None = None,
+    open_image: Callable | None = None,
+    image_name: str = "",
+    default_tr: float | None = None,
     on_default: Callable[[], None] | None = None,
 ) -> Iterator[Action]:
     """
@@ -191,9 +208,17 @@ def template_sidecar(
         yield error
         return
     if bold:
-        yield bold_sidecar(template, content, stem, image, open_image,
-                           image_name, default_tr=default_tr,
-                           on_default=on_default, tag=key)
+        yield bold_sidecar(
+            template,
+            content,
+            stem,
+            image,
+            open_image,
+            image_name,
+            default_tr=default_tr,
+            on_default=on_default,
+            tag=key,
+        )
         return
     yield CopyJSON(template, f"{stem}.json", tag=key)
 
@@ -275,10 +300,18 @@ class HeaderSidecar(WriteJSON):
         Options of `WriteJSON`
     """
 
-    def __init__(self, template, dst, image, open_image: Callable,
-                 image_name: str, extra: Mapping | None = None,
-                 default_tr: float | None = None,
-                 on_default: Callable[[], None] | None = None, **kwargs):
+    def __init__(
+        self,
+        template,
+        dst,
+        image,
+        open_image: Callable,
+        image_name: str,
+        extra: Mapping | None = None,
+        default_tr: float | None = None,
+        on_default: Callable[[], None] | None = None,
+        **kwargs,
+    ):
         self.template = Path(template)
         self.image = Path(image)
         self.open_image = open_image
@@ -303,8 +336,10 @@ class HeaderSidecar(WriteJSON):
     def action(self, file):
         """Write the template, with the RepetitionTime of the policy."""
         meta = read_json(self.template)
-        meta = {**meta, **{k: v for k, v in self.extra.items()
-                           if k not in meta}}
+        meta = {
+            **meta,
+            **{k: v for k, v in self.extra.items() if k not in meta},
+        }
         tr, source = repetition_time(meta, self.header_tr, self.default_tr)
         if source == "template":
             return write_json(meta, file)
@@ -315,7 +350,8 @@ class HeaderSidecar(WriteJSON):
                 f"{self.declared[0].name}: template {self.template.name} "
                 f"({self.template.parent.name}) has no RepetitionTime "
                 f"(REQUIRED) and the NIfTI header of {self.image_name} "
-                f"gives none")
+                f"gives none"
+            )
         return write_json({**meta, "RepetitionTime": tr}, file)
 
 
@@ -337,11 +373,18 @@ def bold_fields(stem: str | Path) -> dict:
     return {"TaskName": match[1]} if match else {}
 
 
-def bold_sidecar(template: Path, content: dict, stem: Path, image: Path,
-                 open_image: Callable, image_name: str, *,
-                 default_tr: float | None = None,
-                 on_default: Callable[[], None] | None = None,
-                 **kwargs) -> Action:
+def bold_sidecar(
+    template: Path,
+    content: dict,
+    stem: Path,
+    image: Path,
+    open_image: Callable,
+    image_name: str,
+    *,
+    default_tr: float | None = None,
+    on_default: Callable[[], None] | None = None,
+    **kwargs,
+) -> Action:
     """
     Make the sidecar of a bold image, with its REQUIRED fields.
 
@@ -377,6 +420,14 @@ def bold_sidecar(template: Path, content: dict, stem: Path, image: Path,
     extra = {k: v for k, v in bold_fields(stem).items() if k not in content}
     if not extra and repetition_time(content)[1] == "template":
         return CopyJSON(template, f"{stem}.json", **kwargs)
-    return HeaderSidecar(template, f"{stem}.json", image, open_image,
-                         image_name, extra=extra, default_tr=default_tr,
-                         on_default=on_default, **kwargs)
+    return HeaderSidecar(
+        template,
+        f"{stem}.json",
+        image,
+        open_image,
+        image_name,
+        extra=extra,
+        default_tr=default_tr,
+        on_default=on_default,
+        **kwargs,
+    )

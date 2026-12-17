@@ -15,6 +15,7 @@ Sources:
   (architecture §9). Sites that the bucket lacks (SU, U_MIA) come from
   NITRC as tarballs, which `roast` reads (the same roaster).
 """
+
 import re
 
 from brainspresso.datasets.indi.abide.ii.roaster import roast_nitrc
@@ -29,24 +30,30 @@ from brainspresso.sources.nitrc import NITRC
 KEYS = ("raw", "meta")
 
 
-URLBASE = 'https://fcon_1000.projects.nitrc.org/indi/abide2/release'
-IMGBASE = f'{URLBASE}/imaging_data'
-PHNBASE = f'{URLBASE}/phenotypic_data'
-SAMPS = {'KUL': [3], 'NYU': [1, 2], 'UCLA': [1, 'Long'], 'UPSM': ['Long'],
-         'ONRC': [2], 'SU': [2]}
+URLBASE = "https://fcon_1000.projects.nitrc.org/indi/abide2/release"
+IMGBASE = f"{URLBASE}/imaging_data"
+PHNBASE = f"{URLBASE}/phenotypic_data"
+SAMPS = {
+    "KUL": [3],
+    "NYU": [1, 2],
+    "UCLA": [1, "Long"],
+    "UPSM": ["Long"],
+    "ONRC": [2],
+    "SU": [2],
+}
 PARTS = {
-    'KKI': ['_29273_29322', '_29323_29372', '_29373_29423', '_29424_29485'],
-    'ONRC': ['_part1', '_part2', '_part3', '_part4'],
+    "KKI": ["_29273_29322", "_29323_29372", "_29373_29423", "_29424_29485"],
+    "ONRC": ["_part1", "_part2", "_part3", "_part4"],
 }
 URLS = {
     SITE: {
-        'raw': [
-            f'{IMGBASE}/ABIDEII-{SITE}_{SAMP}{SUFFIX}.tar.gz'
-            for SUFFIX in PARTS.get(SITE, [''])
+        "raw": [
+            f"{IMGBASE}/ABIDEII-{SITE}_{SAMP}{SUFFIX}.tar.gz"
+            for SUFFIX in PARTS.get(SITE, [""])
             for SAMP in SAMPS.get(SITE, [1])
         ],
-        'meta': [
-            f'{PHNBASE}/ABIDEII-{SITE}_{SAMP}.csv'
+        "meta": [
+            f"{PHNBASE}/ABIDEII-{SITE}_{SAMP}.csv"
             for SAMP in SAMPS.get(SITE, [1])
         ],
     }
@@ -54,9 +61,9 @@ URLS = {
 }
 
 # Site folder names of the bucket (`ABIDEII-<name>_<sample>`) -> site
-S3_SITES = {'ETHZ': 'ETH'}
+S3_SITES = {"ETHZ": "ETH"}
 # Sites that the bucket lacks
-NOT_ON_S3 = frozenset({'SU', 'U_MIA'})
+NOT_ON_S3 = frozenset({"SU", "U_MIA"})
 
 
 class SitesOption:
@@ -74,8 +81,11 @@ class NITRCTarballs(SitesOption, NITRC):
 
     provides = frozenset({"raw", "meta"})
     urls = {
-        key: [NITRC.entry(url, site=site)
-              for site, per_key in URLS.items() for url in per_key[key]]
+        key: [
+            NITRC.entry(url, site=site)
+            for site, per_key in URLS.items()
+            for url in per_key[key]
+        ]
         for key in KEYS
     }
 
@@ -95,13 +105,14 @@ class NITRCMissingFromS3(NITRCTarballs):
 
     def keep(self, entry, selection, wants) -> bool:
         """Whether to fetch an entry (a selected site the bucket lacks)."""
-        return entry.meta["site"] in NOT_ON_S3 and \
-            super().keep(entry, selection, wants)
+        return entry.meta["site"] in NOT_ON_S3 and super().keep(
+            entry, selection, wants
+        )
 
 
 def s3_site(folder: str) -> str:
     """Site of a bucket folder (`ABIDEII-ETHZ_1` -> `ETH`)."""
-    name = folder[len("ABIDEII-"):].rsplit("_", 1)[0]
+    name = folder[len("ABIDEII-") :].rsplit("_", 1)[0]
     return S3_SITES.get(name, name)
 
 
@@ -150,11 +161,10 @@ def sources() -> dict:
     """Return the sources of ABIDE-II (one roaster: the NITRC tarballs)."""
     return {
         "nitrc": NITRCTarballs(roaster=roast_nitrc),
-        "s3": CompositeSource(S3(), NITRCMissingFromS3(), name="s3",
-                              roaster=roast_nitrc),
+        "s3": CompositeSource(
+            S3(), NITRCMissingFromS3(), name="s3", roaster=roast_nitrc
+        ),
     }
 
 
 DEFAULTS = {"raw": ["nitrc"], "meta": ["nitrc"]}
-
-

@@ -77,6 +77,7 @@ that a shard may use (paths, hashes) are its `Shard.config`. A corrupt
 or truncated tarball fails its shard only (the session it was reading
 is not written).
 """  # noqa: E501
+
 from __future__ import annotations
 
 import gzip
@@ -155,8 +156,14 @@ KEYS = KeyAliases(
 ROAST_SPEC = KeySpec(KEYS)
 
 #: Sidecar templates of a site and sample (`templates/<SITE>/<sample>/`)
-TEMPLATE_NAMES = ("T1w.json", "acq-hires_T2w.json", "FLAIR.json",
-                  "bold.json", "dwi.json", "fieldmap.json")
+TEMPLATE_NAMES = (
+    "T1w.json",
+    "acq-hires_T2w.json",
+    "FLAIR.json",
+    "bold.json",
+    "dwi.json",
+    "fieldmap.json",
+)
 
 #: Sites whose `anat_<n>` (n > 1) may be a high-resolution scan of
 #: another kind (the bucket's `acq-hires`), which has no template: not
@@ -165,8 +172,12 @@ HIRES_SITES = ("UCLA",)
 
 #: Gradient tables of a DWI folder: member suffix (any case) -> BIDS
 #: extension
-GRADIENTS = {".bval": ".bval", ".bvals": ".bval",
-             ".bvec": ".bvec", ".bvecs": ".bvec"}
+GRADIENTS = {
+    ".bval": ".bval",
+    ".bvals": ".bval",
+    ".bvec": ".bvec",
+    ".bvecs": ".bvec",
+}
 
 #: Folder of a session that holds the gradient tables of its DWI (NYU_2),
 #: and its tables (b-values; directions in scanner coordinates)
@@ -237,8 +248,9 @@ class Kind(NamedTuple):
 KINDS = {
     "anat": Kind("T1w", "anat", "", "T1w", "T1w.json"),
     # (the sequence of ABIDE-I's UCLA `anat_2`: a 2D spin-echo EPI)
-    "anat_hires": Kind("T2w", "anat", "acq-hires_", "T2w",
-                       "acq-hires_T2w.json"),
+    "anat_hires": Kind(
+        "T2w", "anat", "acq-hires_", "T2w", "acq-hires_T2w.json"
+    ),
     "flair": Kind("FLAIR", "anat", "", "FLAIR", "FLAIR.json"),
     "rest": Kind("rest", "func", "task-rest_", "bold", "bold.json"),
     "dti": Kind("dti", "dwi", "", "dwi", "dwi.json"),
@@ -250,7 +262,8 @@ RAW_KEYS = tuple(sorted({*(kind.key for kind in KINDS.values()), "fmap"}))
 
 SCAN_FOLDER = re.compile(r"(?P<kind>[A-Za-z]+(?:_[A-Za-z]+)*)_(?P<n>\d+)")
 SESSION_FOLDER = re.compile(
-    r"session_(?P<n>\d+)|baseline|followup_(?P<followup>\d+)", re.IGNORECASE)
+    r"session_(?P<n>\d+)|baseline|followup_(?P<followup>\d+)", re.IGNORECASE
+)
 
 
 def session_number(folder: str) -> int | None:
@@ -280,6 +293,7 @@ def session_number(folder: str) -> int | None:
 #   Roaster (sources `nitrc`, `s3`)
 # ----------------------------------------------------------------------
 
+
 def phenotype_files(source: Path) -> list[Path]:
     """
     Phenotypic CSV files of a source folder.
@@ -308,8 +322,10 @@ def tarballs(source: Path) -> list[Path]:
     if not source.is_dir():
         return []
     return sorted_paths(
-        p for p in source.iterdir()
-        if p.is_file() and p.name.endswith((".tar.gz", ".tgz")))
+        p
+        for p in source.iterdir()
+        if p.is_file() and p.name.endswith((".tar.gz", ".tgz"))
+    )
 
 
 def wants_raw(ctx: RoastContext) -> bool:
@@ -347,15 +363,19 @@ def template_config(ctx: RoastContext, path: Path) -> dict:
     """
     site = tarball_site(path)
     if site is not None:
-        return {"site": f"{site[0]}/{site[1] or '1'}",
-                "templates": sidecars.template_config(
-                    lambda name: site_template(*site, name, ctx.resource),
-                    TEMPLATE_NAMES)}
+        return {
+            "site": f"{site[0]}/{site[1] or '1'}",
+            "templates": sidecars.template_config(
+                lambda name: site_template(*site, name, ctx.resource),
+                TEMPLATE_NAMES,
+            ),
+        }
     out = {}
     for site, sample in template_folders(ctx.source):
         out[f"{site}/{sample}"] = sidecars.template_config(
             partial(site_template, site, sample, resource=ctx.resource),
-            TEMPLATE_NAMES)
+            TEMPLATE_NAMES,
+        )
     return {"site": None, "templates": out}
 
 
@@ -366,8 +386,9 @@ def template_folders(source: Path) -> list[tuple[str, str]]:
         for site in SITES:
             folder = Path(root) / site
             if folder.is_dir():
-                out.update((site, p.name) for p in folder.iterdir()
-                           if p.is_dir())
+                out.update(
+                    (site, p.name) for p in folder.iterdir() if p.is_dir()
+                )
     return sorted(out)
 
 
@@ -400,27 +421,34 @@ def migrate_renamed_phenotypes(ctx: RoastContext) -> None:
         pristine = ctx.layout.original(table)
         if not any(p.exists() for p in (pristine, table, sidecar)):
             continue
-        checks = {table: partial(_is_trim_of, ctx, table, pristine),
-                  sidecar: partial(_is_recorded, ctx, sidecar)}
+        checks = {
+            table: partial(_is_trim_of, ctx, table, pristine),
+            sidecar: partial(_is_recorded, ctx, sidecar),
+        }
         for path, unedited in checks.items():
             if not path.exists():
                 continue
             try:
                 if not unedited():
-                    lg.warning(f"phenotype/{path.name}: renamed {new}"
-                               f"{path.suffix}, but edited since "
-                               f"brainspresso wrote it: kept (delete it "
-                               f"by hand)")
+                    lg.warning(
+                        f"phenotype/{path.name}: renamed {new}"
+                        f"{path.suffix}, but edited since "
+                        f"brainspresso wrote it: kept (delete it "
+                        f"by hand)"
+                    )
                     continue
                 path.unlink()
             except Exception as e:
-                lg.warning(f"phenotype/{path.name} (renamed {new}"
-                           f"{path.suffix}): not removed "
-                           f"({type(e).__name__}: {e})")
+                lg.warning(
+                    f"phenotype/{path.name} (renamed {new}"
+                    f"{path.suffix}): not removed "
+                    f"({type(e).__name__}: {e})"
+                )
                 continue
             removed.append(path)
-            lg.info(f"phenotype/{path.name}: removed (renamed "
-                    f"{new}{path.suffix})")
+            lg.info(
+                f"phenotype/{path.name}: removed (renamed {new}{path.suffix})"
+            )
         if pristine.exists():
             rel = pristine.relative_to(ctx.root).as_posix()
             try:
@@ -431,8 +459,10 @@ def migrate_renamed_phenotypes(ctx: RoastContext) -> None:
             removed.append(pristine)
             lg.info(f"{rel}: removed (renamed {new}.tsv)")
     if removed:
-        update_files(ctx.layout, deleted=[
-            p.relative_to(ctx.root).as_posix() for p in removed])
+        update_files(
+            ctx.layout,
+            deleted=[p.relative_to(ctx.root).as_posix() for p in removed],
+        )
 
 
 def _is_trim_of(ctx: RoastContext, table: Path, pristine: Path) -> bool:
@@ -441,18 +471,21 @@ def _is_trim_of(ctx: RoastContext, table: Path, pristine: Path) -> bool:
         return False
     rel = table.relative_to(ctx.root).as_posix()
     with tempfile.TemporaryDirectory() as tmp:
-        trim_tables(Path(tmp), {rel: pristine}, subjects=ctx.layout.raw,
-                    sessions=True)
+        trim_tables(
+            Path(tmp), {rel: pristine}, subjects=ctx.layout.raw, sessions=True
+        )
         trimmed = Path(tmp) / rel
-        return trimmed.exists() and \
-            trimmed.read_bytes() == table.read_bytes()
+        return trimmed.exists() and trimmed.read_bytes() == table.read_bytes()
 
 
 def _is_recorded(ctx: RoastContext, path: Path) -> bool:
     """Whether a file holds the hash that the manifest records for it."""
     digest = ctx.recorded(path)
-    return path.exists() and digest is not None and \
-        hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    return (
+        path.exists()
+        and digest is not None
+        and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    )
 
 
 def roast_nitrc(ctx: RoastContext) -> Iterator:
@@ -471,24 +504,39 @@ def roast_nitrc(ctx: RoastContext) -> Iterator:
     """
     migrate_renamed_phenotypes(ctx)
     yield from scans.roast_meta(
-        ctx, phenotype_files(ctx.source), "ABIDEII-<SITE>_<sample>.csv",
-        PARTICIPANTS, PHENOTYPES, pristine_phenotypes=True)
+        ctx,
+        phenotype_files(ctx.source),
+        "ABIDEII-<SITE>_<sample>.csv",
+        PARTICIPANTS,
+        PHENOTYPES,
+        pristine_phenotypes=True,
+    )
     if not wants_raw(ctx):
         return
     archives.sweep_spools(ctx, SPOOL_NAME)
     bucket = (ctx.source / RAWDATA).is_dir()
     if bucket:
-        lg.warning(f"{RAWDATA}/ (the bucket copy, harvested with --source "
-                   f"s3) is not roasted: only the NITRC tarballs are")
+        lg.warning(
+            f"{RAWDATA}/ (the bucket copy, harvested with --source "
+            f"s3) is not roasted: only the NITRC tarballs are"
+        )
     found = tarballs(ctx.source)
     if not found:
         note = f" ({RAWDATA}/ is not roasted)" if bucket else ""
-        yield Fail(f"no NITRC tarball (ABIDEII-<SITE>_<sample>.tar.gz) "
-                   f"found{note}", name="raw", tag="raw")
+        yield Fail(
+            f"no NITRC tarball (ABIDEII-<SITE>_<sample>.tar.gz) found{note}",
+            name="raw",
+            tag="raw",
+        )
         return
-    yield from archive_shards(ctx, found, roast_archive, tag="raw",
-                              keys=RAW_KEYS,
-                              config=partial(template_config, ctx))
+    yield from archive_shards(
+        ctx,
+        found,
+        roast_archive,
+        tag="raw",
+        keys=RAW_KEYS,
+        config=partial(template_config, ctx),
+    )
 
 
 class Member(NamedTuple):
@@ -522,8 +570,9 @@ class Member(NamedTuple):
     file: str
 
 
-def parse_member(parts: tuple[str, ...],
-                 default: tuple | None = None) -> Member | None:
+def parse_member(
+    parts: tuple[str, ...], default: tuple | None = None
+) -> Member | None:
     """
     Parse a member of a NITRC tarball.
 
@@ -544,7 +593,7 @@ def parse_member(parts: tuple[str, ...],
     """
     name = "/".join(parts)
     if len(parts) == 4:
-        parts = ("", *parts)    # (no site folder: UPSM_Long)
+        parts = ("", *parts)  # (no site folder: UPSM_Long)
     if len(parts) < 5:
         return None
     root, sub, ses, folder, file = parts[-5:]
@@ -563,10 +612,14 @@ def parse_member(parts: tuple[str, ...],
     if not sub.isdigit():
         lg.warning(f"{name}: subject {sub!r} is not a number: skipped")
         return None
-    kind, run = (SESSION_GRADIENTS, 1) if gradients else \
-        (scan_match["kind"].lower(), int(scan_match["n"]))
-    return Member(site, sample, participant_label(sub),
-                  f"{session:02d}", kind, run, file)
+    kind, run = (
+        (SESSION_GRADIENTS, 1)
+        if gradients
+        else (scan_match["kind"].lower(), int(scan_match["n"]))
+    )
+    return Member(
+        site, sample, participant_label(sub), f"{session:02d}", kind, run, file
+    )
 
 
 @dataclass
@@ -627,15 +680,17 @@ class Scan:
             return None
         best = next((c for c in candidates if c.preferred), candidates[0])
         if len(candidates) > 1:
-            lg.warning(f"{path.name}: {len(candidates)} files for "
-                       f"{best.ext} in {PurePosixPath(best.name).parent}: "
-                       f"{PurePosixPath(best.name).name} used")
+            lg.warning(
+                f"{path.name}: {len(candidates)} files for "
+                f"{best.ext} in {PurePosixPath(best.name).parent}: "
+                f"{PurePosixPath(best.name).name} used"
+            )
         return best
 
 
 def preferred(folder: str, name: str, ext: str) -> bool:
     """Whether a file's stem is the kind of its folder (any case)."""
-    stem = name[:len(name) - len(ext)].lower()
+    stem = name[: len(name) - len(ext)].lower()
     kinds = {"dti", "dwi"} if folder in ("dti", "dwi") else {folder}
     return stem in kinds
 
@@ -674,8 +729,11 @@ def shared_gradients(path: Path) -> dict[str, bytes]:
             if bvals is not None:
                 ext = ".bvec" if member.name.endswith("/dti.bvec") else None
             else:
-                ext = GRADIENTS.get(f".{member.parts[-1].lower()}") \
-                    if len(member.parts) == 2 else None
+                ext = (
+                    GRADIENTS.get(f".{member.parts[-1].lower()}")
+                    if len(member.parts) == 2
+                    else None
+                )
             if ext is not None:
                 out[ext] = member.read()
                 if len(out) == 2:
@@ -703,8 +761,10 @@ def fallback_gradients(path: Path) -> dict[str, bytes]:
     if site is None or site[0] not in SESSION_FALLBACK:
         return {}
     folder = Path(__file__).parent / "gradients" / site[0]
-    return {key: (folder / name).read_bytes()
-            for name, key in SESSION_TABLES.items()}
+    return {
+        key: (folder / name).read_bytes()
+        for name, key in SESSION_TABLES.items()
+    }
 
 
 def image_bvecs(data: bytes, header: nib.Nifti1Header) -> bytes:
@@ -730,23 +790,28 @@ def image_bvecs(data: bytes, header: nib.Nifti1Header) -> bytes:
     bvecs = axes.T @ bvecs
     if np.linalg.det(axes) > 0:
         bvecs[0] *= -1
-    bvecs += 0.                 # (no negative zeros)
-    return "".join(" ".join(f"{x:.6g}" for x in row) + "\n"
-                   for row in bvecs).encode()
+    bvecs += 0.0  # (no negative zeros)
+    return "".join(
+        " ".join(f"{x:.6g}" for x in row) + "\n" for row in bvecs
+    ).encode()
 
 
 def read_header(image: Candidate) -> nib.Nifti1Header:
     """Read the NIfTI header of an image (spooled, or its first bytes)."""
-    file = open(image.spool, "rb") if image.spool is not None else \
-        io.BytesIO(image.data or b"")
+    file = (
+        open(image.spool, "rb")
+        if image.spool is not None
+        else io.BytesIO(image.data or b"")
+    )
     with file:
         if image.ext.endswith(".gz"):
             return nib.Nifti1Header.from_fileobj(gzip.GzipFile(fileobj=file))
         return nib.Nifti1Header.from_fileobj(file)
 
 
-def write_volumes(src: Path, start: int, stop: int, path: str, *,
-                  squeeze: bool = False) -> None:
+def write_volumes(
+    src: Path, start: int, stop: int, path: str, *, squeeze: bool = False
+) -> None:
     """
     Write some volumes of a 4D NIfTI image (the stored values, as is).
 
@@ -768,14 +833,17 @@ def write_volumes(src: Path, start: int, stop: int, path: str, *,
     shape = header.get_data_shape()
     size = int(np.prod(shape[:3])) * header.get_data_dtype().itemsize
     offset = int(header["vox_offset"])
-    header.set_data_shape(shape[:3] if squeeze
-                          else (*shape[:3], stop - start))
+    header.set_data_shape(shape[:3] if squeeze else (*shape[:3], stop - start))
     head = header.binaryblock
-    out = head + raw[len(head):offset] + \
-        raw[offset + start * size:offset + stop * size]
+    out = (
+        head
+        + raw[len(head) : offset]
+        + raw[offset + start * size : offset + stop * size]
+    )
     # (level 9, the default, takes half a minute for a series of BNI)
     Path(path).write_bytes(
-        gzip.compress(out, compresslevel=6, mtime=0) if zipped else out)
+        gzip.compress(out, compresslevel=6, mtime=0) if zipped else out
+    )
 
 
 def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
@@ -812,15 +880,15 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
     unknown = Counter()
     notes = set()
     with tempfile.TemporaryDirectory(
-            prefix=archives.spool_prefix(SPOOL_NAME),
-            dir=archives.spool_folder(ctx)) as tmp:
+        prefix=archives.spool_prefix(SPOOL_NAME),
+        dir=archives.spool_folder(ctx),
+    ) as tmp:
         session = None
-        current = None          # (sub, ses) of the member being read
+        current = None  # (sub, ses) of the member being read
         done = set()
         try:
             shared = shared_gradients(path) if ctx.wants("dti") else {}
-            fallback = fallback_gradients(path) if ctx.wants("dti") \
-                else {}
+            fallback = fallback_gradients(path) if ctx.wants("dti") else {}
             with archives.reading(path, opener=TarArchive) as archive:
                 for member in archive:
                     parsed = parse_member(member.parts, default)
@@ -828,9 +896,11 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                         if image_ext(member.name) is not None:
                             unknown["images outside a scan folder"] += 1
                         continue
-                    kind = KINDS["dti"] \
-                        if parsed.folder == SESSION_GRADIENTS \
+                    kind = (
+                        KINDS["dti"]
+                        if parsed.folder == SESSION_GRADIENTS
                         else KINDS.get(parsed.folder)
+                    )
                     if kind is None:
                         unknown[f"{parsed.folder}_<n>"] += 1
                         continue
@@ -844,8 +914,11 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                         done.add(current)
                     current = key
                     # (the field maps list the DWI they are for)
-                    wanted = ctx.wants(kind.key) or \
-                        kind.key == "dti" and ctx.wants("fmap")
+                    wanted = (
+                        ctx.wants(kind.key)
+                        or kind.key == "dti"
+                        and ctx.wants("fmap")
+                    )
                     if not (kept and wanted):
                         continue
                     if key in done:
@@ -858,25 +931,29 @@ def roast_archive(ctx: RoastContext, path: Path) -> Iterator[Action]:
                                 f"(their runs could contradict the names "
                                 f"already written)",
                                 name=f"sub-{key[0]}_ses-{key[1]}",
-                                tag=kind.key)
+                                tag=kind.key,
+                            )
                         continue
                     if session is None:
-                        session = Session(key, Path(tmp), shared,
-                                          fallback)
-                    session.add(ctx, path, archive, member, parsed, kind,
-                                unknown)
+                        session = Session(key, Path(tmp), shared, fallback)
+                    session.add(
+                        ctx, path, archive, member, parsed, kind, unknown
+                    )
                 if session is not None:
                     yield from session.actions(ctx, path, notes)
         except archives.ArchiveError as e:
-            lost = "" if session is None else \
-                f"; sub-{session.key[0]} ses-{session.key[1]} not written"
+            lost = (
+                ""
+                if session is None
+                else f"; sub-{session.key[0]} ses-{session.key[1]} not written"
+            )
             yield e.fail(tag="raw", note=lost)
         finally:
             if unknown:
-                files = ", ".join(f"{k} ({n} files)"
-                                  for k, n in sorted(unknown.items()))
-                lg.warning(f"{path.name}: no BIDS name for {files}: "
-                           f"skipped")
+                files = ", ".join(
+                    f"{k} ({n} files)" for k, n in sorted(unknown.items())
+                )
+                lg.warning(f"{path.name}: no BIDS name for {files}: skipped")
 
 
 class Session:
@@ -895,23 +972,35 @@ class Session:
         Session tables for a session without (`fallback_gradients`)
     """
 
-    def __init__(self, key: tuple[str, str], tmp: Path,
-                 shared: dict[str, bytes] | None = None,
-                 fallback: dict[str, bytes] | None = None):
+    def __init__(
+        self,
+        key: tuple[str, str],
+        tmp: Path,
+        shared: dict[str, bytes] | None = None,
+        fallback: dict[str, bytes] | None = None,
+    ):
         self.key = key
         self.shared = shared or {}
         self.fallback = fallback or {}
-        self.tables: dict[str, bytes] = {}      # (`SESSION_TABLES`)
+        self.tables: dict[str, bytes] = {}  # (`SESSION_TABLES`)
         self.fieldmap: dict[int, Candidate] = {}
-        self.dwi: dict[int, str] = {}           # run -> extension
+        self.dwi: dict[int, str] = {}  # run -> extension
         self.site: tuple = ()
         self.tmp = tmp
         self.scans: dict[tuple[str, int], Scan] = {}
         self.spooled: list[Path] = []
         self.previous: dict[tuple[str, str], set] = {}
 
-    def add(self, ctx: RoastContext, path: Path, archive, member,
-            parsed: Member, kind: Kind, unknown: Counter) -> None:
+    def add(
+        self,
+        ctx: RoastContext,
+        path: Path,
+        archive,
+        member,
+        parsed: Member,
+        kind: Kind,
+        unknown: Counter,
+    ) -> None:
         """
         Read one member: spool an image, keep a gradient table.
 
@@ -934,7 +1023,7 @@ class Session:
         """
         name = PurePosixPath(member.name).name
         if name.startswith("."):
-            unknown["hidden files"] += 1      # (`._anat.nii.gz`: macOS)
+            unknown["hidden files"] += 1  # (`._anat.nii.gz`: macOS)
             return
         if parsed.folder == SESSION_GRADIENTS:
             if name.lower() in SESSION_TABLES:
@@ -953,14 +1042,16 @@ class Session:
             elif name.lower() != "dti.bvecs_image":
                 unknown[f"{parsed.folder}/{name}"] += 1
             return
-        if kind.key == "T1w" and parsed.run > 1 and \
-                parsed.site in HIRES_SITES:
-            lg.warning(f"{path.name}: {member.name}: {parsed.site} "
-                       f"anat_{parsed.run} may be the high-resolution scan "
-                       f"(no template): skipped")
+        if kind.key == "T1w" and parsed.run > 1 and parsed.site in HIRES_SITES:
+            lg.warning(
+                f"{path.name}: {member.name}: {parsed.site} "
+                f"anat_{parsed.run} may be the high-resolution scan "
+                f"(no template): skipped"
+            )
             return
-        scan = self.scans.setdefault((kind.key, parsed.run),
-                                     Scan(parsed, kind))
+        scan = self.scans.setdefault(
+            (kind.key, parsed.run), Scan(parsed, kind)
+        )
         ext = image_ext(name)
         if kind.key == "dti":
             if ext is not None:
@@ -968,35 +1059,45 @@ class Session:
             if not ctx.wants("dti"):
                 return
         if ext is not None:
-            candidate = Candidate(member.name, ext,
-                                  preferred(parsed.folder, name, ext))
-            if any(c.preferred for c in scan.images) or \
-                    (scan.images and not candidate.preferred):
-                scan.images.append(candidate)   # (never used: not read)
+            candidate = Candidate(
+                member.name, ext, preferred(parsed.folder, name, ext)
+            )
+            if any(c.preferred for c in scan.images) or (
+                scan.images and not candidate.preferred
+            ):
+                scan.images.append(candidate)  # (never used: not read)
                 return
-            if ctx.accepts("data") and not self.present(ctx, parsed, kind,
-                                                        ext):
+            if ctx.accepts("data") and not self.present(
+                ctx, parsed, kind, ext
+            ):
                 candidate.spool = self.tmp / f"{len(self.spooled)}{ext}"
                 self.spooled.append(candidate.spool)
                 with member.open() as src:
                     candidate.error = spool(src, candidate.spool)
-            else:       # (`--sidecars only`, or the outputs are there)
+            else:  # (`--sidecars only`, or the outputs are there)
                 candidate.data = member.read(HEADER_BYTES)
             scan.images.append(candidate)
             return
         lower = name.lower()
-        ext = next((v for k, v in GRADIENTS.items() if lower.endswith(k)),
-                   None)
+        ext = next(
+            (v for k, v in GRADIENTS.items() if lower.endswith(k)), None
+        )
         if ext is None or kind.datatype != "dwi":
             unknown[f"{parsed.folder}_<n>/{name}"] += 1
             return
         data = member.read()
-        scan.gradients.setdefault(ext, []).append(Candidate(
-            member.name, ext, preferred(parsed.folder, name, ext),
-            data=data))
+        scan.gradients.setdefault(ext, []).append(
+            Candidate(
+                member.name,
+                ext,
+                preferred(parsed.folder, name, ext),
+                data=data,
+            )
+        )
 
-    def present(self, ctx: RoastContext, parsed: Member, kind: Kind,
-                ext: str) -> bool:
+    def present(
+        self, ctx: RoastContext, parsed: Member, kind: Kind, ext: str
+    ) -> bool:
         """
         Whether an image need not be spooled (`--if-exists skip`).
 
@@ -1028,20 +1129,27 @@ class Session:
         if None in runs:
             # one scan before: this one, if it is the first of its kind
             return runs == {None} and not any(
-                s.images for (k, _), s in self.scans.items()
-                if k == kind.key)
+                s.images for (k, _), s in self.scans.items() if k == kind.key
+            )
         return parsed.run in runs
 
-    def written(self, ctx: RoastContext, parsed: Member, kind: Kind,
-                ext: str) -> set:
+    def written(
+        self, ctx: RoastContext, parsed: Member, kind: Kind, ext: str
+    ) -> set:
         """Find the runs of the images of a kind on disk (None: no run)."""
         key = (kind.key, ext)
         if key not in self.previous:
-            folder = (ctx.layout.raw / f"sub-{parsed.sub}"
-                      / f"ses-{parsed.ses}" / kind.datatype)
+            folder = (
+                ctx.layout.raw
+                / f"sub-{parsed.sub}"
+                / f"ses-{parsed.ses}"
+                / kind.datatype
+            )
             head = f"sub-{parsed.sub}_ses-{parsed.ses}_{kind.entities}"
-            name = re.compile(rf"{re.escape(head)}(?:run-(?P<run>\d+)_)?"
-                              rf"{re.escape(kind.suffix + ext)}")
+            name = re.compile(
+                rf"{re.escape(head)}(?:run-(?P<run>\d+)_)?"
+                rf"{re.escape(kind.suffix + ext)}"
+            )
             runs = set()
             for file in folder.iterdir() if folder.is_dir() else ():
                 match = name.fullmatch(file.name)
@@ -1050,8 +1158,9 @@ class Session:
             self.previous[key] = runs
         return self.previous[key]
 
-    def actions(self, ctx: RoastContext, path: Path,
-                notes: set) -> Iterator[Action]:
+    def actions(
+        self, ctx: RoastContext, path: Path, notes: set
+    ) -> Iterator[Action]:
         """
         Convert the scans of the session (all of them have been read).
 
@@ -1075,8 +1184,13 @@ class Session:
         for scan in sorted(scans_, key=lambda s: (s.kind.key, s.member.run)):
             m, kind = scan.member, scan.kind
             run = m.run if counts[kind.key] > 1 else None
-            stem = (ctx.layout.raw / f"sub-{m.sub}" / f"ses-{m.ses}"
-                    / kind.datatype / kind.name(m.sub, m.ses, run))
+            stem = (
+                ctx.layout.raw
+                / f"sub-{m.sub}"
+                / f"ses-{m.ses}"
+                / kind.datatype
+                / kind.name(m.sub, m.ses, run)
+            )
             image = scan.chosen(scan.images, path)
             dst = Path(f"{stem}{image.ext}")
             gradients, volumes, error = {}, None, None
@@ -1087,39 +1201,58 @@ class Session:
                 except Exception as e:
                     error = f"{type(e).__name__}: {e}"
             if image.error is not None:
-                yield Fail(f"{PurePosixPath(image.name).name}: cannot be "
-                           f"spooled ({image.error})", name=dst.name,
-                           tag=kind.key)
+                yield Fail(
+                    f"{PurePosixPath(image.name).name}: cannot be "
+                    f"spooled ({image.error})",
+                    name=dst.name,
+                    tag=kind.key,
+                )
                 image.spool = None
-            elif image.spool is None and ctx.accepts("data") and \
-                    not dst.exists():
+            elif (
+                image.spool is None
+                and ctx.accepts("data")
+                and not dst.exists()
+            ):
                 # (not spooled: an earlier roast wrote the other name,
                 # `Session.present`)
-                yield Fail(f"{PurePosixPath(image.name).name}: not "
-                           f"spooled (an earlier roast wrote it with or "
-                           f"without `run-<n>`): roast again with "
-                           f"--if-exists overwrite", name=dst.name,
-                           tag=kind.key)
+                yield Fail(
+                    f"{PurePosixPath(image.name).name}: not "
+                    f"spooled (an earlier roast wrote it with or "
+                    f"without `run-<n>`): roast again with "
+                    f"--if-exists overwrite",
+                    name=dst.name,
+                    tag=kind.key,
+                )
             elif image.spool is not None or ctx.accepts("data"):
                 # (not spooled: it is there, and the action skips it)
                 action = partial(place, image.spool)
                 if volumes is not None and image.spool is not None:
                     action = partial(write_volumes, image.spool, 0, volumes)
-                yield Action(path, dst, action, input="path", kind="data",
-                             tag=kind.key)
-            yield from sidecar_actions(ctx, path, scan, stem, dst, image,
-                                       notes)
+                yield Action(
+                    path, dst, action, input="path", kind="data", tag=kind.key
+                )
+            yield from sidecar_actions(
+                ctx, path, scan, stem, dst, image, notes
+            )
             if error is not None:
-                yield Fail(f"{image.name}: gradient table: {error}",
-                           name=f"{stem.name}.bvec", tag=kind.key)
+                yield Fail(
+                    f"{image.name}: gradient table: {error}",
+                    name=f"{stem.name}.bvec",
+                    tag=kind.key,
+                )
             for ext, data in gradients.items():
-                yield Action(path, f"{stem}{ext}", partial(write_bytes, data),
-                             tag=kind.key)
+                yield Action(
+                    path,
+                    f"{stem}{ext}",
+                    partial(write_bytes, data),
+                    tag=kind.key,
+                )
         if self.fieldmap:
             yield from self.fieldmap_actions(ctx, path)
 
-    def fieldmap_actions(self, ctx: RoastContext, path: Path
-                         ) -> Iterator[Action]:
+    def fieldmap_actions(
+        self, ctx: RoastContext, path: Path
+    ) -> Iterator[Action]:
         """
         Convert the field map of the DWI of the session.
 
@@ -1140,65 +1273,98 @@ class Session:
         sub, ses = self.key
         folder = ctx.layout.raw / f"sub-{sub}" / f"ses-{ses}"
         stem = folder / "fmap" / f"sub-{sub}_ses-{ses}"
-        error = next((i.error for i in self.fieldmap.values() if i.error),
-                     None)
+        error = next(
+            (i.error for i in self.fieldmap.values() if i.error), None
+        )
         if error is not None:
-            yield Fail(f"field map: cannot be spooled ({error})",
-                       name=f"{stem.name}_phasediff.nii.gz", tag="fmap")
+            yield Fail(
+                f"field map: cannot be spooled ({error})",
+                name=f"{stem.name}_phasediff.nii.gz",
+                tag="fmap",
+            )
             return
         try:
-            shapes = {n: read_header(image).get_data_shape()
-                      for n, image in sorted(self.fieldmap.items())}
+            shapes = {
+                n: read_header(image).get_data_shape()
+                for n, image in sorted(self.fieldmap.items())
+            }
         except Exception as e:
-            yield Fail(f"field map: {type(e).__name__}: {e}",
-                       name=f"{stem.name}_phasediff.nii.gz", tag="fmap")
+            yield Fail(
+                f"field map: {type(e).__name__}: {e}",
+                name=f"{stem.name}_phasediff.nii.gz",
+                tag="fmap",
+            )
             return
         grid = shapes.get(1, ())[:3]
         if shapes != {1: (*grid, 2), 2: grid}:
-            lg.warning(f"{path.name}: sub-{sub} ses-{ses}: not the two "
-                       f"magnitudes and the phase difference of a field "
-                       f"map (shapes {list(shapes.values())}): skipped")
+            lg.warning(
+                f"{path.name}: sub-{sub} ses-{ses}: not the two "
+                f"magnitudes and the phase difference of a field "
+                f"map (shapes {list(shapes.values())}): skipped"
+            )
             return
         magnitude, phase = self.fieldmap[1], self.fieldmap[2]
         for i in (0, 1):
-            yield Action(path, f"{stem}_magnitude{i + 1}{magnitude.ext}",
-                         partial(write_volumes, magnitude.spool, i, i + 1,
-                                 squeeze=True),
-                         input="path", kind="data", tag="fmap")
-        yield Action(path, f"{stem}_phasediff{phase.ext}",
-                     partial(place, phase.spool), input="path", kind="data",
-                     tag="fmap")
+            yield Action(
+                path,
+                f"{stem}_magnitude{i + 1}{magnitude.ext}",
+                partial(
+                    write_volumes, magnitude.spool, i, i + 1, squeeze=True
+                ),
+                input="path",
+                kind="data",
+                tag="fmap",
+            )
+        yield Action(
+            path,
+            f"{stem}_phasediff{phase.ext}",
+            partial(place, phase.spool),
+            input="path",
+            kind="data",
+            tag="fmap",
+        )
         if not ctx.accepts("sidecar"):
             return
         name = f"{stem.name}_phasediff.json"
         try:
-            template = site_template(*self.site, "fieldmap.json",
-                                     ctx.resource)
+            template = site_template(*self.site, "fieldmap.json", ctx.resource)
         except TemplateError as e:
             yield Fail(f"field map: {e}", name=name, tag="fmap")
             return
         content, error = sidecars.read_template(
-            template, Path(f"{stem}_phasediff"), "fmap")
+            template, Path(f"{stem}_phasediff"), "fmap"
+        )
         if error is not None:
             yield error
             return
         for i, echo in enumerate(ECHO_TIMES):
-            yield WriteJSON({**content, "EchoTime": echo},
-                            f"{stem}_magnitude{i + 1}.json", src=template,
-                            tag="fmap")
+            yield WriteJSON(
+                {**content, "EchoTime": echo},
+                f"{stem}_magnitude{i + 1}.json",
+                src=template,
+                tag="fmap",
+            )
         dwi = KINDS["dti"]
-        yield WriteJSON({
-            **content,
-            "EchoTime1": ECHO_TIMES[0],
-            "EchoTime2": ECHO_TIMES[1],
-            "IntendedFor": [
-                f"bids::sub-{sub}/ses-{ses}/dwi/"
-                + dwi.name(sub, ses, run if len(self.dwi) > 1 else None)
-                + ext for run, ext in sorted(self.dwi.items())],
-        }, f"{stem}_phasediff.json", src=template, tag="fmap")
+        yield WriteJSON(
+            {
+                **content,
+                "EchoTime1": ECHO_TIMES[0],
+                "EchoTime2": ECHO_TIMES[1],
+                "IntendedFor": [
+                    f"bids::sub-{sub}/ses-{ses}/dwi/"
+                    + dwi.name(sub, ses, run if len(self.dwi) > 1 else None)
+                    + ext
+                    for run, ext in sorted(self.dwi.items())
+                ],
+            },
+            f"{stem}_phasediff.json",
+            src=template,
+            tag="fmap",
+        )
 
-    def gradients(self, scan: Scan, image: Candidate, path: Path
-                  ) -> tuple[dict[str, bytes], int | None]:
+    def gradients(
+        self, scan: Scan, image: Candidate, path: Path
+    ) -> tuple[dict[str, bytes], int | None]:
         """
         Return the gradient tables of a DWI, and the volumes they describe.
 
@@ -1228,8 +1394,10 @@ class Session:
             the header cannot be read
         """
         site = scan.member.site
-        tables = {ext: scan.chosen(candidates, path).data
-                  for ext, candidates in sorted(scan.gradients.items())}
+        tables = {
+            ext: scan.chosen(candidates, path).data
+            for ext, candidates in sorted(scan.gradients.items())
+        }
         if site in BVALS:
             # (`.bval`: from the scan table, not from its folder)
             tables = {**self.shared, **tables, ".bval": BVALS[site]}
@@ -1241,28 +1409,36 @@ class Session:
         if not {"bval", "absolute"} <= set(session) and self.fallback:
             session = self.fallback
             if not tables:
-                lg.info(f"{path.name}: {image.name}: the gradient table "
-                        f"of another session of the site")
+                lg.info(
+                    f"{path.name}: {image.name}: the gradient table "
+                    f"of another session of the site"
+                )
         if not tables and {"bval", "absolute"} <= set(session):
             header = read_header(image)
-            tables = {".bval": session["bval"].strip() + b"\n",
-                      ".bvec": image_bvecs(session["absolute"], header)}
+            tables = {
+                ".bval": session["bval"].strip() + b"\n",
+                ".bvec": image_bvecs(session["absolute"], header),
+            }
         if not tables:
-            lg.warning(f"{path.name}: {image.name}: no gradient table "
-                       f"(.bval, .bvec)")
+            lg.warning(
+                f"{path.name}: {image.name}: no gradient table (.bval, .bvec)"
+            )
             return {}, None
         shape = (header or read_header(image)).get_data_shape()
         volumes = shape[3] if len(shape) > 3 else 1
-        counts = {ext: np.loadtxt(io.BytesIO(data), ndmin=2).shape
-                  for ext, data in tables.items()}
+        counts = {
+            ext: np.loadtxt(io.BytesIO(data), ndmin=2).shape
+            for ext, data in tables.items()
+        }
         keep = None
-        if site in DERIVED_VOLUME and \
-                counts.get(".bval") == (1, volumes - 1):
+        if site in DERIVED_VOLUME and counts.get(".bval") == (1, volumes - 1):
             keep = volumes = volumes - 1
         for ext, rows in ((".bval", 1), (".bvec", 3)):
             if counts.get(ext) != (rows, volumes):
-                raise ValueError(f"{ext} table of shape {counts.get(ext)}, "
-                                 f"expected {(rows, volumes)}")
+                raise ValueError(
+                    f"{ext} table of shape {counts.get(ext)}, "
+                    f"expected {(rows, volumes)}"
+                )
         return tables, keep
 
     def close(self) -> None:
@@ -1281,9 +1457,15 @@ def write_bytes(data: bytes, file) -> None:
     file.write(data)
 
 
-def sidecar_actions(ctx: RoastContext, path: Path, scan: Scan, stem: Path,
-                    image_path: Path, image: Candidate,
-                    notes: set) -> Iterator[Action]:
+def sidecar_actions(
+    ctx: RoastContext,
+    path: Path,
+    scan: Scan,
+    stem: Path,
+    image_path: Path,
+    image: Candidate,
+    notes: set,
+) -> Iterator[Action]:
     """
     Write the sidecar of a scan.
 
@@ -1317,27 +1499,36 @@ def sidecar_actions(ctx: RoastContext, path: Path, scan: Scan, stem: Path,
     m, kind = scan.member, scan.kind
     image_name = PurePosixPath(image.name).name
     try:
-        template = site_template(m.site, m.sample, kind.template,
-                                 ctx.resource)
+        template = site_template(m.site, m.sample, kind.template, ctx.resource)
     except TemplateError as e:
         if m.site in NO_TEMPLATES:
             if m.site not in notes:
                 notes.add(m.site)
-                lg.warning(f"{path.name}: {m.site} has no sidecar "
-                           f"templates (no protocol printout): its images "
-                           f"are written without sidecars")
+                lg.warning(
+                    f"{path.name}: {m.site} has no sidecar "
+                    f"templates (no protocol printout): its images "
+                    f"are written without sidecars"
+                )
             return
-        yield Fail(f"{image_name}: {e}", name=f"{stem.name}.json",
-                   tag=kind.key)
+        yield Fail(
+            f"{image_name}: {e}", name=f"{stem.name}.json", tag=kind.key
+        )
         return
+
     def open_image(image=image):
         if image.spool is not None and image.spool.is_file():
             return open(image.spool, "rb")
         return io.BytesIO(image.data or b"")
 
-    yield from template_sidecar(template, stem, kind.key,
-                                bold=kind.suffix == "bold", image=image_path,
-                                open_image=open_image, image_name=image_name)
+    yield from template_sidecar(
+        template,
+        stem,
+        kind.key,
+        bold=kind.suffix == "bold",
+        image=image_path,
+        open_image=open_image,
+        image_name=image_name,
+    )
 
 
 # ----------------------------------------------------------------------
@@ -1345,5 +1536,11 @@ def sidecar_actions(ctx: RoastContext, path: Path, scan: Scan, stem: Path,
 # ----------------------------------------------------------------------
 
 #: Roast `<root>` (the `ABIDE-2` folder): `roast(root, keys=..., sub=...)`
-roast = python_api(roast_nitrc, KEYS, folder="ABIDE-2",
-                   width=WIDTH, example=29001, spec=ROAST_SPEC)
+roast = python_api(
+    roast_nitrc,
+    KEYS,
+    folder="ABIDE-2",
+    width=WIDTH,
+    example=29001,
+    spec=ROAST_SPEC,
+)

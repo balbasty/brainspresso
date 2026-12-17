@@ -1,4 +1,5 @@
 """A local fake of an anonymous S3 bucket (ListObjectsV2 and GET)."""
+
 import asyncio
 import hashlib
 import socket
@@ -41,6 +42,7 @@ def bucket_app(name: str, objects: dict, requests=None, fail=None):
     (a Counter) counts listings by prefix and downloads by key; the keys
     in `fail` (a set) are listed, but their download fails (404).
     """
+
     def listing(request):
         prefix = request.query.get("prefix", "")
         delimiter = request.query.get("delimiter")
@@ -50,7 +52,7 @@ def bucket_app(name: str, objects: dict, requests=None, fail=None):
         for key, value in sorted(objects.items()):
             if not key.startswith(prefix):
                 continue
-            rest = key[len(prefix):]
+            rest = key[len(prefix) :]
             if delimiter and delimiter in rest:
                 prefixes.add(prefix + rest.split(delimiter)[0] + delimiter)
                 continue
@@ -67,7 +69,7 @@ def bucket_app(name: str, objects: dict, requests=None, fail=None):
         xml = (
             '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/'
             '2006-03-01/">'
-            f'<IsTruncated>false</IsTruncated>{"".join(contents)}{common}'
+            f"<IsTruncated>false</IsTruncated>{''.join(contents)}{common}"
             "</ListBucketResult>"
         )
         return web.Response(text=xml, content_type="application/xml")

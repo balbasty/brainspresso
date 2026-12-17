@@ -7,6 +7,7 @@ The command line built from `Dataset` classes (step 4).
 * The root help lists the catalog without importing datasets; a dataset
   help is the full help; `python -m brainspresso[.cli]` works.
 """
+
 import importlib
 import io
 import json
@@ -63,8 +64,17 @@ from make_catalog import groups, render_groups  # noqa: E402
 from make_catalog import main as make_catalog  # noqa: E402
 
 SNAPSHOT = Path(__file__).parent / "data" / "cli_flags_step3.json"
-INDI = ("acpi", "fcon1000", "hbn", "mpi-lemon", "natview", "nki-rs",
-        "sald", "simon", "slim")
+INDI = (
+    "acpi",
+    "fcon1000",
+    "hbn",
+    "mpi-lemon",
+    "natview",
+    "nki-rs",
+    "sald",
+    "simon",
+    "slim",
+)
 
 # (dataset or "*", command or "*", flag) -> why it changes
 EXCEPTIONS = {
@@ -91,8 +101,12 @@ EXCEPTIONS = {
 
 
 def _exception(ds, cmd, flag):
-    for key in ((ds, cmd, flag), (ds, cmd, "*"), ("*", cmd, flag),
-                (ds, "*", flag)):
+    for key in (
+        (ds, cmd, flag),
+        (ds, cmd, "*"),
+        ("*", cmd, flag),
+        (ds, "*", flag),
+    ):
         if key in EXCEPTIONS:
             return EXCEPTIONS[key]
     return None
@@ -125,17 +139,23 @@ def test_flags_superset(current):
                     problems.append(f"{ds} {cmd} {flag}: missing")
                     continue
                 if not set(old["names"]) <= set(new["names"]):
-                    problems.append(f"{ds} {cmd} {flag}: names "
-                                    f"{old['names']} -> {new['names']}")
+                    problems.append(
+                        f"{ds} {cmd} {flag}: names "
+                        f"{old['names']} -> {new['names']}"
+                    )
                 if old["choices"] is not None and (
                     new["choices"] is None
                     or not set(old["choices"]) <= set(new["choices"])
                 ):
-                    problems.append(f"{ds} {cmd} {flag}: choices "
-                                    f"{old['choices']} -> {new['choices']}")
+                    problems.append(
+                        f"{ds} {cmd} {flag}: choices "
+                        f"{old['choices']} -> {new['choices']}"
+                    )
                 if _norm(old["default"]) != _norm(new["default"]):
-                    problems.append(f"{ds} {cmd} {flag}: default "
-                                    f"{old['default']} -> {new['default']}")
+                    problems.append(
+                        f"{ds} {cmd} {flag}: default "
+                        f"{old['default']} -> {new['default']}"
+                    )
     assert not problems, "\n".join(problems)
 
 
@@ -143,10 +163,15 @@ def test_flags_superset(current):
 #   Root help, catalog, `python -m`
 # ----------------------------------------------------------------------
 
+
 def run_python(*args, **kwargs):
-    return subprocess.run([sys.executable, *args], capture_output=True,
-                          text=True, cwd=Path(__file__).parents[1],
-                          **kwargs)
+    return subprocess.run(
+        [sys.executable, *args],
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).parents[1],
+        **kwargs,
+    )
 
 
 @pytest.mark.parametrize("module", ["brainspresso.cli", "brainspresso"])
@@ -194,7 +219,7 @@ def test_openneuro_help_imports_no_listing():
 def test_dataset_help_is_the_long_help(capsys):
     try:
         main(["ixi", "--help"])
-    except SystemExit:          # (cyclopts >= 4 exits after the help)
+    except SystemExit:  # (cyclopts >= 4 exits after the help)
         pass
     out = capsys.readouterr().out
     assert "Information eXtraction from Images" in out
@@ -228,13 +253,13 @@ def test_catalog_name_resolves_and_has_help(name, capsys):
     """Every catalog import path resolves; `bx <name> --help` works."""
     module, _, attr = CATALOG[name][0].partition(":")
     assert module.startswith("brainspresso.datasets.")
-    assert module == module.lower()             # PEP 8 package names
+    assert module == module.lower()  # PEP 8 package names
     assert hasattr(importlib.import_module(module), attr)
     dataset = load(name)
     assert dataset.name == name
     try:
         main([name, "--help"])
-    except SystemExit as e:     # (cyclopts >= 4 exits after the help)
+    except SystemExit as e:  # (cyclopts >= 4 exits after the help)
         assert not e.code, e.code
     out = capsys.readouterr()
     assert "unavailable" not in out.err, out.err
@@ -244,10 +269,19 @@ def test_catalog_name_resolves_and_has_help(name, capsys):
 
 # INDI sharing category (`fcon_1000.projects.nitrc.org/indi/<category>/`)
 INDI_CATEGORIES = {
-    "abide1": "retro", "abide2": "retro", "adhd200": "retro",
-    "cobre": "retro", "corr": "retro", "mpi-lemon": "retro",
-    "natview": "retro", "sald": "retro", "simon": "retro", "slim": "retro",
-    "hbn": "pro", "nki-rs": "enhanced", "fcon1000": "fcp",
+    "abide1": "retro",
+    "abide2": "retro",
+    "adhd200": "retro",
+    "cobre": "retro",
+    "corr": "retro",
+    "mpi-lemon": "retro",
+    "natview": "retro",
+    "sald": "retro",
+    "simon": "retro",
+    "slim": "retro",
+    "hbn": "pro",
+    "nki-rs": "enhanced",
+    "fcon1000": "fcp",
 }
 
 
@@ -262,8 +296,11 @@ def test_indi_category(capsys):
 
 
 def test_broken_dataset(monkeypatch, capsys):
-    monkeypatch.setitem(catalog.CATALOG, "broken",
-                        ("brainspresso.datasets.nowhere:X", "Broken"))
+    monkeypatch.setitem(
+        catalog.CATALOG,
+        "broken",
+        ("brainspresso.datasets.nowhere:X", "Broken"),
+    )
     with pytest.raises(SystemExit) as e:
         cli.main(["broken", "harvest", "--sub", "1"])
     assert e.value.code == 1
@@ -273,6 +310,7 @@ def test_broken_dataset(monkeypatch, capsys):
 # ----------------------------------------------------------------------
 #   A toy dataset
 # ----------------------------------------------------------------------
+
 
 def _toy():
 
@@ -298,8 +336,10 @@ def _toy():
         roaster = staticmethod(lambda ctx: iter(()))
 
         def sources(self, args=None):
-            return {"urls": StaticURLs({"raw": []}, name="urls"),
-                    "local": LocalSource(provides={"meta"}, name="local")}
+            return {
+                "urls": StaticURLs({"raw": []}, name="urls"),
+                "local": LocalSource(provides={"meta"}, name="local"),
+            }
 
         def options(self, command):
             return {"toy": ToyOptions} if command == "harvest" else {}
@@ -316,7 +356,8 @@ def _toy():
 def test_toy_commands():
     app = register(_toy())
     assert {"harvest", "roast", "compost", "info", "hello"} <= set(
-        app._commands)
+        app._commands
+    )
     assert any(u.command == "toy roast" for u in UNAVAILABLE)
     harvest = snapshot_of(app, "harvest")
     assert harvest["--keys"]["choices"] == ["meta", "raw"]
@@ -336,17 +377,18 @@ def test_toy_args_and_labels():
     args = Args.of(toy, "harvest")
     assert args.harvest.jobs == 3 and args.extras["toy"].colour == "red"
     assert toy.source_options(args)["colour"] == "red"
-    assert toy.labels(["2", "sub-012", "0:3"]) == {"000", "001", "002",
-                                                   "012"}
+    assert toy.labels(["2", "sub-012", "0:3"]) == {"000", "001", "002", "012"}
     # no width: verbatim (zero-padded labels kept)
     assert OpenNeuroDataset().labels(["0005", "sub-07", "1:3"]) == {
-        "0005", "07", "1:3"}
+        "0005",
+        "07",
+        "1:3",
+    }
 
 
 def test_toy_dry_run_creates_nothing(tmp_path):
     toy = _toy()()
-    toy.execute("harvest", path=tmp_path,
-                harvest=HarvestOptions(dry_run=True))
+    toy.execute("harvest", path=tmp_path, harvest=HarvestOptions(dry_run=True))
     assert not any(tmp_path.iterdir())
 
 
@@ -388,12 +430,13 @@ def test_sites_layout_only_for_multisite(tmp_path, capsys):
 #   Every dataset option reaches a source
 # ----------------------------------------------------------------------
 
+
 def test_source_options_are_accepted():
     problems = []
     for name in CATALOG:
         ds = load(name)
         if type(ds).harvest is not type(ds).__mro__[-2].harvest:
-            continue                # own harvest (INDI, OpenNeuro)
+            continue  # own harvest (INDI, OpenNeuro)
         args = Args.of(ds, "harvest")
         groups = ds.groups("harvest")
         options = {}
@@ -415,9 +458,18 @@ def test_compost_zero_padded_labels(tmp_path):
         (root / sub / "anat").mkdir(parents=True)
         (root / sub / "anat" / f"{sub}_T1w.nii.gz").write_bytes(b"x")
     (root / "dataset_description.json").write_text(
-        '{"Name": "x", "BIDSVersion": "1.10.0"}')
-    bx("openneuro", "compost", "ds000001", "--out", root,
-       "--exclude-sub", "0005", "--yes")
+        '{"Name": "x", "BIDSVersion": "1.10.0"}'
+    )
+    bx(
+        "openneuro",
+        "compost",
+        "ds000001",
+        "--out",
+        root,
+        "--exclude-sub",
+        "0005",
+        "--yes",
+    )
     assert not (root / "sub-0005").exists()
     assert (root / "sub-5").exists()
 
@@ -434,12 +486,14 @@ def test_bad_option_creates_nothing(tmp_path, capsys):
 #   Review of PR #19
 # ----------------------------------------------------------------------
 
+
 def _bids(root, subs=("sub-0005", "sub-5")):
     for sub in subs:
         (root / sub / "anat").mkdir(parents=True)
         (root / sub / "anat" / f"{sub}_T1w.nii.gz").write_bytes(b"x")
     (root / "dataset_description.json").write_text(
-        '{"Name": "x", "BIDSVersion": "1.10.0"}')
+        '{"Name": "x", "BIDSVersion": "1.10.0"}'
+    )
     return root
 
 
@@ -447,16 +501,33 @@ def test_commands_return_nothing(tmp_path, capsys):
     # cyclopts >= 4 prints what a command returns; the console script of
     # cyclopts 3 (`sys.exit(main())`) would print it and exit 1
     root = _bids(tmp_path / "ds")
-    out = run_python("-c", (
-        "import sys\nfrom brainspresso.cli import main\n"
-        f"sys.exit(main(['openneuro', 'compost', 'ds1', '--out', "
-        f"{str(root)!r}, '--exclude-sub', '0005', '--dry-run']))\n"))
+    out = run_python(
+        "-c",
+        (
+            "import sys\nfrom brainspresso.cli import main\n"
+            f"sys.exit(main(['openneuro', 'compost', 'ds1', '--out', "
+            f"{str(root)!r}, '--exclude-sub', '0005', '--dry-run']))\n"
+        ),
+    )
     assert out.returncode == 0, out.stderr
     assert "CompostPlan(" not in out.stdout + out.stderr
     try:
-        assert main(["openneuro", "compost", "ds1", "--out", str(root),
-                     "--exclude-sub", "0005", "--dry-run"]) is None
-    except SystemExit as e:     # (cyclopts >= 4 exits after a command)
+        assert (
+            main(
+                [
+                    "openneuro",
+                    "compost",
+                    "ds1",
+                    "--out",
+                    str(root),
+                    "--exclude-sub",
+                    "0005",
+                    "--dry-run",
+                ]
+            )
+            is None
+        )
+    except SystemExit as e:  # (cyclopts >= 4 exits after a command)
         assert not e.code
     assert "CompostPlan(" not in capsys.readouterr().out
 
@@ -465,10 +536,19 @@ def test_ignore_runs_is_not_force(tmp_path, capsys):
     root = _bids(tmp_path / "ds")
     runs = root / ".brainspresso" / "runs"
     runs.mkdir(parents=True)
-    (runs / "elsewhere-12.json").write_text(json.dumps(
-        {"command": "harvest", "host": "elsewhere", "pid": 12}))
-    args = ["openneuro", "compost", "ds1", "--out", str(root),
-            "--exclude-sub", "0005", "--yes"]
+    (runs / "elsewhere-12.json").write_text(
+        json.dumps({"command": "harvest", "host": "elsewhere", "pid": 12})
+    )
+    args = [
+        "openneuro",
+        "compost",
+        "ds1",
+        "--out",
+        str(root),
+        "--exclude-sub",
+        "0005",
+        "--yes",
+    ]
     with pytest.raises(SystemExit):
         main([*args, "--force"])
     assert "--ignore-runs" in capsys.readouterr().err
@@ -515,18 +595,24 @@ def test_key_spec_effective():
     assert roast.effective(KEYS, ["T2w"]) == ((), ("T2w", "trace"))
     assert roast.effective(["T1w", "trace"]) == (("T1w", "trace"), ())
     assert roast.effective([*KEYS, "trace"]) == ((), ())
-    assert IXI().keys_for("harvest").effective(KEYS, ["dwi"]) == (
-        (), ("dwi",))
+    assert IXI().keys_for("harvest").effective(KEYS, ["dwi"]) == ((), ("dwi",))
     unc = UNCWisconsin().keys_for("harvest")
     assert unc.effective(("raw", "meta")) == (("raw", "meta"), ())
-    assert unc.effective(("raw", "meta"), ["dwi"]) == (("raw", "meta"),
-                                                       ("dwi",))
+    assert unc.effective(("raw", "meta"), ["dwi"]) == (
+        ("raw", "meta"),
+        ("dwi",),
+    )
 
 
-@pytest.mark.parametrize("flags,value", [
-    ([], True), (["--no-bids"], False), (["--no-bidsify"], False),
-    (["--bidsify"], True),
-])
+@pytest.mark.parametrize(
+    "flags,value",
+    [
+        ([], True),
+        (["--no-bids"], False),
+        (["--no-bidsify"], False),
+        (["--bidsify"], True),
+    ],
+)
 def test_adhd200_bids_flag(tmp_path, monkeypatch, caplog, flags, value):
     seen = {}
 
@@ -548,20 +634,28 @@ def test_adhd200_bids_flag(tmp_path, monkeypatch, caplog, flags, value):
 #   Review of the fix commit (round 3)
 # ----------------------------------------------------------------------
 
+
 def test_group_defaults_cover_all():
     # ("all",) and groups that cover every key count as "no --keys"
     abide = ABIDE1().keys_for("harvest")
     # (excluding `fs` excludes its add-on `fs-all`; the QA, off, is
     # excluded unless named)
     assert abide.effective(("all",), ["fs"]) == (
-        (), ("fs", "qa-man", "qa-pcp", "fs-all"))
+        (),
+        ("fs", "qa-man", "qa-pcp", "fs-all"),
+    )
     adhd = ADHD200().keys_for("harvest")
     assert adhd.effective(("all",), ["mriqc"]) == ((), ("mriqc",))
     # Bullitt's default leaves `phantoms` out: it stays a selection
     bullitt = Bullitt().keys_for("harvest")
     assert bullitt.effective(bullitt.default) == (bullitt.default, ())
-    assert bullitt.leaves(["raw"]) == {"flash", "mprage", "T2w", "angio",
-                                       "dwi"}
+    assert bullitt.leaves(["raw"]) == {
+        "flash",
+        "mprage",
+        "T2w",
+        "angio",
+        "dwi",
+    }
 
 
 def test_abide1_fs_keys_are_siblings():
@@ -599,17 +693,25 @@ def test_bad_subject_range(tmp_path, capsys):
 
 def test_abide_two_exclude_keys(tmp_path):
     # (engine) two excluded keys select the rest
-    for dataset, excluded, kept in ((ABIDE1, ["T1w", "rest"], "meta"),
-                                    (ABIDE2, ["dti", "rest"], "T1w")):
-        selection = dataset().keys_for("roast").resolve().selection(
-            exclude_keys=excluded)
+    for dataset, excluded, kept in (
+        (ABIDE1, ["T1w", "rest"], "meta"),
+        (ABIDE2, ["dti", "rest"], "T1w"),
+    ):
+        selection = (
+            dataset()
+            .keys_for("roast")
+            .resolve()
+            .selection(exclude_keys=excluded)
+        )
         assert not any(selection.wants(k) for k in excluded)
         assert selection.wants(kept) and selection.wants("pheno")
 
 
 def test_abide_roast_help_notes(capsys):
-    for ds, note in (("abide1", "--source xnat"),
-                     ("abide2", "is not roasted")):
+    for ds, note in (
+        ("abide1", "--source xnat"),
+        ("abide2", "is not roasted"),
+    ):
         try:
             main([ds, "roast", "--help"])
         except SystemExit:
@@ -639,17 +741,24 @@ def test_lock_states_parent_first(tmp_path):
     for name in ("A", "NEW"):
         site = make_layout("study", root / name)
         assert Dataset.lock_states(site) == (
-            [root / ".brainspresso"], [root / name / ".brainspresso"])
+            [root / ".brainspresso"],
+            [root / name / ".brainspresso"],
+        )
     found = Layout.detect(root)
     assert Dataset.lock_states(found) == (
-        [], [root / ".brainspresso", root / "A" / ".brainspresso"])
+        [],
+        [root / ".brainspresso", root / "A" / ".brainspresso"],
+    )
     # not a site
     assert Dataset.lock_states(make_layout("flat", tmp_path / "X")) == (
-        [], [tmp_path / "X" / ".brainspresso"])
+        [],
+        [tmp_path / "X" / ".brainspresso"],
+    )
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason=(
-    "Windows file names cannot contain ':'"))
+@pytest.mark.skipif(
+    sys.platform == "win32", reason=("Windows file names cannot contain ':'")
+)
 def test_subject_file_with_colon(tmp_path):
     subs = tmp_path / "a:b.txt"
     subs.write_text("2\n12\n")
@@ -660,13 +769,20 @@ def test_subject_file_with_colon(tmp_path):
 #   Roast --sidecars (`--json VALUE`, `--no-json`: deprecated aliases)
 # ----------------------------------------------------------------------
 
+
 def _roast(tmp_path, *tokens, dataset=IXI):
     """`Args` of `bx <dataset> roast <tokens>` (parsed, nothing runs)."""
     app = register(dataset())
-    _, bound, _ = app.parse_args(["roast", str(tmp_path), *tokens],
-                                 exit_on_error=False, print_error=False)
-    groups = {k: v for k, v in bound.arguments.items()
-              if k not in ("path", "out") and v is not None}
+    _, bound, _ = app.parse_args(
+        ["roast", str(tmp_path), *tokens],
+        exit_on_error=False,
+        print_error=False,
+    )
+    groups = {
+        k: v
+        for k, v in bound.arguments.items()
+        if k not in ("path", "out") and v is not None
+    }
     return Args.of(dataset(), "roast", **groups)
 
 
@@ -687,8 +803,13 @@ SIDECARS = [
 ]
 
 #: the old `--json` forms -> their policy (step 3: `Literal | bool`)
-OLD_JSON = {("--json", "yes"): "yes", ("--json", "no"): "no",
-            ("--json", "only"): "only", ("--no-json",): "no", (): "yes"}
+OLD_JSON = {
+    ("--json", "yes"): "yes",
+    ("--json", "no"): "no",
+    ("--json", "only"): "only",
+    ("--no-json",): "no",
+    (): "yes",
+}
 
 
 @pytest.mark.parametrize("tokens,policy,old", SIDECARS)
@@ -699,15 +820,18 @@ def test_sidecars(tmp_path, tokens, policy, old):
     assert OLD_JSON[tuple(old)] == policy
 
 
-@pytest.mark.parametrize("tokens", [
-    ["--json", "yes", "--sidecars", "no"],
-    ["--json", "only", "--sidecars", "no"],
-    ["--json", "no", "--sidecars", "only"],
-    ["--no-json", "--sidecars", "only"],
-    ["--no-json", "--sidecars", "yes"],
-    ["--json", "only", "--no-json"],
-    ["--json", "yes", "--no-json"],
-])
+@pytest.mark.parametrize(
+    "tokens",
+    [
+        ["--json", "yes", "--sidecars", "no"],
+        ["--json", "only", "--sidecars", "no"],
+        ["--json", "no", "--sidecars", "only"],
+        ["--no-json", "--sidecars", "only"],
+        ["--no-json", "--sidecars", "yes"],
+        ["--json", "only", "--no-json"],
+        ["--json", "yes", "--no-json"],
+    ],
+)
 def test_sidecars_conflict(tmp_path, tokens):
     args = _roast(tmp_path, *tokens)
     with pytest.raises(UsageError, match="contradict"):
@@ -717,11 +841,18 @@ def test_sidecars_conflict(tmp_path, tokens):
         IXI().check("roast", args)
 
 
-@pytest.mark.parametrize("tokens", [
-    ["--sidecars"], ["--sidecars", "maybe"], ["--json"],
-    ["--json", "maybe"], ["--no-sidecars"], ["--sidecars-only"],
-    ["--no-no-json"],
-])
+@pytest.mark.parametrize(
+    "tokens",
+    [
+        ["--sidecars"],
+        ["--sidecars", "maybe"],
+        ["--json"],
+        ["--json", "maybe"],
+        ["--no-sidecars"],
+        ["--sidecars-only"],
+        ["--no-no-json"],
+    ],
+)
 def test_sidecars_bad(tmp_path, tokens):
     with pytest.raises(CycloptsError):
         _roast(tmp_path, *tokens)
@@ -734,39 +865,55 @@ def test_json_aliases_are_deprecated(tmp_path, caplog):
     assert caplog.text.count("--json is deprecated: use --sidecars") == 1
     args = _roast(tmp_path, "--no-json")
     assert args.roast.sidecar_policy == "no"
-    assert caplog.text.count(
-        "--no-json is deprecated: use --sidecars no") == 1
+    assert caplog.text.count("--no-json is deprecated: use --sidecars no") == 1
     snapshot = snapshot_of(register(IXI()), "roast")
     assert "--json" not in snapshot and "--no-json" not in snapshot
     assert snapshot["--sidecars"]["names"] == ["--sidecars"]
-    assert sorted(snapshot["--sidecars"]["choices"]) == ["no", "only",
-                                                         "yes"]
+    assert sorted(snapshot["--sidecars"]["choices"]) == ["no", "only", "yes"]
 
 
-@pytest.mark.parametrize("name,dataset", [
-    ("cobre", COBRE), ("abide1", ABIDE1), ("abide2", ABIDE2),
-    ("bullitt", Bullitt), ("oasis3", OASIS3),
-])
+@pytest.mark.parametrize(
+    "name,dataset",
+    [
+        ("cobre", COBRE),
+        ("abide1", ABIDE1),
+        ("abide2", ABIDE2),
+        ("bullitt", Bullitt),
+        ("oasis3", OASIS3),
+    ],
+)
 def test_sidecars_of_every_roast(tmp_path, name, dataset):
     # legacy roasters (`json=args.roast.sidecar_policy`) and the engine
-    for tokens, policy in ((["--sidecars", "only"], "only"),
-                           (["--no-json"], "no")):
-        assert _roast(tmp_path, *tokens, dataset=dataset
-                      ).roast.sidecar_policy == policy
+    for tokens, policy in (
+        (["--sidecars", "only"], "only"),
+        (["--no-json"], "no"),
+    ):
+        assert (
+            _roast(tmp_path, *tokens, dataset=dataset).roast.sidecar_policy
+            == policy
+        )
 
 
 # ----------------------------------------------------------------------
 #   --lock-wait (`--wait SECONDS`: deprecated on harvest and compost)
 # ----------------------------------------------------------------------
 
-@pytest.mark.parametrize("command,group", [
-    ("harvest", "harvest"), ("roast", "roast"), ("compost", "compost"),
-])
+
+@pytest.mark.parametrize(
+    "command,group",
+    [
+        ("harvest", "harvest"),
+        ("roast", "roast"),
+        ("compost", "compost"),
+    ],
+)
 def test_lock_wait(tmp_path, command, group):
     app = register(IXI())
-    _, bound, _ = app.parse_args([command, str(tmp_path), "--lock-wait",
-                                  "2.5"], exit_on_error=False,
-                                 print_error=False)
+    _, bound, _ = app.parse_args(
+        [command, str(tmp_path), "--lock-wait", "2.5"],
+        exit_on_error=False,
+        print_error=False,
+    )
     args = Args.of(IXI(), command, **{group: bound.arguments[group]})
     assert args.lock_wait == 2.5
 
@@ -774,33 +921,45 @@ def test_lock_wait(tmp_path, command, group):
 @pytest.mark.parametrize("command", ["harvest", "compost"])
 def test_wait_is_a_deprecated_alias(tmp_path, caplog, command):
     app = register(IXI())
-    _, bound, _ = app.parse_args([command, str(tmp_path), "--wait", "3"],
-                                 exit_on_error=False, print_error=False)
+    _, bound, _ = app.parse_args(
+        [command, str(tmp_path), "--wait", "3"],
+        exit_on_error=False,
+        print_error=False,
+    )
     args = Args.of(IXI(), command, **{command: bound.arguments[command]})
     assert args.lock_wait == 3
     assert args.lock_wait == 3
     assert caplog.text.count("--wait is deprecated: use --lock-wait") == 1
-    assert "--wait" not in snapshot_of(app, command)    # hidden
+    assert "--wait" not in snapshot_of(app, command)  # hidden
 
 
 def test_roast_has_no_wait(tmp_path):
     # reserved for the execution flag `--wait/--detach` (grind, §7)
     app = register(IXI())
     with pytest.raises(CycloptsError):
-        app.parse_args(["roast", str(tmp_path), "--wait", "3"],
-                       exit_on_error=False, print_error=False)
+        app.parse_args(
+            ["roast", str(tmp_path), "--wait", "3"],
+            exit_on_error=False,
+            print_error=False,
+        )
 
 
 @pytest.mark.parametrize("command", ["harvest", "compost"])
-@pytest.mark.parametrize("tokens,expected", [
-    (["--wait", "3", "--lock-wait", "3"], 3),
-    (["--wait", "3", "--lock-wait", "4"], None),
-    (["--wait", "0", "--lock-wait", "4"], None),
-])
+@pytest.mark.parametrize(
+    "tokens,expected",
+    [
+        (["--wait", "3", "--lock-wait", "3"], 3),
+        (["--wait", "3", "--lock-wait", "4"], None),
+        (["--wait", "0", "--lock-wait", "4"], None),
+    ],
+)
 def test_wait_and_lock_wait(tmp_path, command, tokens, expected):
     app = register(IXI())
-    _, bound, _ = app.parse_args([command, str(tmp_path), *tokens],
-                                 exit_on_error=False, print_error=False)
+    _, bound, _ = app.parse_args(
+        [command, str(tmp_path), *tokens],
+        exit_on_error=False,
+        print_error=False,
+    )
     args = Args.of(IXI(), command, **{command: bound.arguments[command]})
     if expected is None:
         with pytest.raises(UsageError, match="contradict"):
@@ -811,8 +970,11 @@ def test_wait_and_lock_wait(tmp_path, command, tokens, expected):
 
 def test_roast_wait_suggests_lock_wait(tmp_path):
     with pytest.raises(CycloptsError, match="--lock-wait"):
-        register(IXI()).parse_args(["roast", str(tmp_path), "--wait", "3"],
-                                   exit_on_error=False, print_error=False)
+        register(IXI()).parse_args(
+            ["roast", str(tmp_path), "--wait", "3"],
+            exit_on_error=False,
+            print_error=False,
+        )
 
 
 # ----------------------------------------------------------------------
@@ -820,11 +982,19 @@ def test_roast_wait_suggests_lock_wait(tmp_path):
 # ----------------------------------------------------------------------
 
 #: old plural name -> BIDS entity name (no deprecated alias is kept)
-RENAMED = {"--" + old: "--" + new for old, new in (
-    ("subs", "sub"), ("exclude-subs", "exclude-sub"), ("sessions", "ses"),
-    ("sites", "site"), ("exclude-sites", "exclude-site"),
-    ("datatypes", "datatype"), ("suffixes", "suffix"), ("tasks", "task"),
-)}
+RENAMED = {
+    "--" + old: "--" + new
+    for old, new in (
+        ("subs", "sub"),
+        ("exclude-subs", "exclude-sub"),
+        ("sessions", "ses"),
+        ("sites", "site"),
+        ("exclude-sites", "exclude-site"),
+        ("datatypes", "datatype"),
+        ("suffixes", "suffix"),
+        ("tasks", "task"),
+    )
+}
 
 
 def test_selection_flags_renamed(current):
@@ -847,24 +1017,37 @@ def test_old_selection_flags_refused(tmp_path):
     for old in ("--sub", "--exclude-sub"):
         old += "s"
         with pytest.raises(CycloptsError):
-            app.parse_args(["harvest", str(tmp_path), old, "2"],
-                           exit_on_error=False, print_error=False)
+            app.parse_args(
+                ["harvest", str(tmp_path), old, "2"],
+                exit_on_error=False,
+                print_error=False,
+            )
     _, bound, _ = app.parse_args(
         ["harvest", str(tmp_path), "--sub", "2", "--exclude-sub", "3"],
-        exit_on_error=False, print_error=False)
+        exit_on_error=False,
+        print_error=False,
+    )
     subjects = bound.arguments["subjects"]
     assert (subjects.sub, subjects.exclude_sub) == (("2",), ("3",))
 
 
 def test_dataset_selection_bids_names():
     """`Dataset.selection` takes the names of the command line"""
-    sel = IXI().selection(sub=["2"], exclude_sub=["sub-012"], ses=["ses-1"],
-                          datatype=["anat"], suffix=["T1w"], task=["rest"],
-                          include=["sub-*/anat/*"])
-    assert (sel.sub, sel.exclude_sub, sel.ses) == (
-        {"002"}, {"012"}, {"1"})
+    sel = IXI().selection(
+        sub=["2"],
+        exclude_sub=["sub-012"],
+        ses=["ses-1"],
+        datatype=["anat"],
+        suffix=["T1w"],
+        task=["rest"],
+        include=["sub-*/anat/*"],
+    )
+    assert (sel.sub, sel.exclude_sub, sel.ses) == ({"002"}, {"012"}, {"1"})
     assert (sel.datatype, sel.suffix, sel.task) == (
-        {"anat"}, {"T1w"}, {"rest"})
+        {"anat"},
+        {"T1w"},
+        {"rest"},
+    )
     assert list(sel.include) == ["sub-*/anat/*"]
     assert IXI().selection() is None
     with pytest.raises(TypeError, match=r"'datatypes' \(use 'datatype'\)"):
@@ -874,6 +1057,7 @@ def test_dataset_selection_bids_names():
 # ----------------------------------------------------------------------
 #   Help panels (`Dataset.help_group`, `catalog.GROUPS`)
 # ----------------------------------------------------------------------
+
 
 class _Collection(Dataset):
     name = "prime-toy"
@@ -917,11 +1101,16 @@ class _Encoded(io.StringIO):
 @pytest.mark.parametrize("encoding", ["utf-8", "cp1252"])
 def test_panels_of_any_box(legacy_windows, encoding):
     """`_panels` reads the boxes of every platform (rich substitutes)."""
-    console = Console(file=_Encoded(encoding), width=40,
-                      legacy_windows=legacy_windows, force_terminal=False)
+    console = Console(
+        file=_Encoded(encoding),
+        width=40,
+        legacy_windows=legacy_windows,
+        force_terminal=False,
+    )
     for title, body in (("Origins", "ixi"), ("PRIME-DE collections", "x")):
-        console.print(Panel(body, title=title, title_align="left",
-                            box=ROUNDED))
+        console.print(
+            Panel(body, title=title, title_align="left", box=ROUNDED)
+        )
     text = console.file.getvalue()
     assert set(_panels(text)) == {"Origins", "PRIME-DE collections"}, text
     assert "ixi" in _panels(text)["Origins"]
@@ -938,12 +1127,15 @@ def test_help_groups_of_the_catalog():
 
 
 def test_root_help_panels(monkeypatch, capsys):
-    monkeypatch.setitem(catalog.CATALOG, "prime-toy",
-                        ("brainspresso.datasets.nowhere:X", "Toy PRIME"))
+    monkeypatch.setitem(
+        catalog.CATALOG,
+        "prime-toy",
+        ("brainspresso.datasets.nowhere:X", "Toy PRIME"),
+    )
     monkeypatch.setitem(catalog.GROUPS, "prime-toy", _Collection.help_group)
     try:
         main(["--help"])
-    except SystemExit:          # (cyclopts >= 4 exits after the help)
+    except SystemExit:  # (cyclopts >= 4 exits after the help)
         pass
     panels = _panels(capsys.readouterr().out)
     assert "prime-toy" in panels["PRIME-DE collections"]
@@ -953,13 +1145,15 @@ def test_root_help_panels(monkeypatch, capsys):
     monkeypatch.setattr(cli, "load", lambda name: _Collection())
     app = cli.build_app("prime-toy")
     assert [getattr(g, "name", g) for g in app["prime-toy"].group] == [
-        "PRIME-DE collections"]
+        "PRIME-DE collections"
+    ]
     assert [getattr(g, "name", g) for g in app["ixi"].group] == ["Origins"]
 
 
 # ----------------------------------------------------------------------
 #   Per-dataset default layout (`Dataset.default_layout`)
 # ----------------------------------------------------------------------
+
 
 @pytest.fixture
 def flat_ixi(monkeypatch, tmp_path):
@@ -970,25 +1164,27 @@ def flat_ixi(monkeypatch, tmp_path):
             monkeypatch.delenv(var)
     monkeypatch.setattr(IXI, "default_layout", "flat")
     seen = []
-    monkeypatch.setattr(IXI, "harvest",
-                        lambda self, layout, args: seen.append(layout.kind))
+    monkeypatch.setattr(
+        IXI, "harvest", lambda self, layout, args: seen.append(layout.kind)
+    )
     return seen
 
 
 def test_default_layout_precedence(flat_ixi, tmp_path, monkeypatch):
     """CLI > env > config files > dataset default > "study"."""
+
     def kind(name, *tokens):
         bx("ixi", "harvest", "--out", tmp_path / name, *tokens)
         return flat_ixi[-1]
 
-    assert kind("default") == "flat"                    # dataset default
+    assert kind("default") == "flat"  # dataset default
     home = tmp_path / "home"
     home.mkdir()
     (home / "config.toml").write_text("[ixi.harvest]\nlayout = 'study'\n")
-    assert kind("config") == "study"                    # config file
+    assert kind("config") == "study"  # config file
     (home / "config.toml").write_text("[harvest]\nlayout = 'flat'\n")
     monkeypatch.setenv("BRAINSPRESSO_OPT_LAYOUT", "study")
-    assert kind("env") == "study"                       # env > config
+    assert kind("env") == "study"  # env > config
     monkeypatch.setenv("BRAINSPRESSO_OPT_LAYOUT", "flat")
     assert kind("cli", "--layout", "study") == "study"  # CLI > env
     # an existing dataset keeps its detected layout
@@ -1004,8 +1200,9 @@ def test_default_layout_precedence(flat_ixi, tmp_path, monkeypatch):
 def test_default_layout_python_api(flat_ixi, tmp_path):
     IXI().execute("harvest", out=tmp_path / "a")
     assert flat_ixi == ["flat"]
-    IXI().execute("harvest", out=tmp_path / "b",
-                  layout=opt.LayoutOptions(layout="study"))
+    IXI().execute(
+        "harvest", out=tmp_path / "b", layout=opt.LayoutOptions(layout="study")
+    )
     assert flat_ixi == ["flat", "study"]
     assert IXI().layout(tmp_path / "c").kind == "flat"
     assert IXI().layout(tmp_path / "c", "study").kind == "study"
@@ -1016,18 +1213,18 @@ def test_default_layout_of_sites(tmp_path):
     assert layout.kind == "sites" and layout.child_kind == "flat"
     layout = resolve_layout(tmp_path / "b", None, default="sites")
     assert layout.kind == "sites" and layout.child_kind == "study"
-    assert resolve_layout(tmp_path / "c", "flat", default="sites").kind \
-        == "flat"
-    (tmp_path / "d" / "sub-01").mkdir(parents=True)      # existing: flat
-    assert resolve_layout(tmp_path / "d", None, default="sites").kind \
-        == "flat"
+    assert (
+        resolve_layout(tmp_path / "c", "flat", default="sites").kind == "flat"
+    )
+    (tmp_path / "d" / "sub-01").mkdir(parents=True)  # existing: flat
+    assert resolve_layout(tmp_path / "d", None, default="sites").kind == "flat"
 
 
 def test_default_layout_help_and_info(flat_ixi, capsys):
     app = register(IXI())
     try:
         app(["harvest", "--help"])
-    except SystemExit:          # (cyclopts >= 4 exits after the help)
+    except SystemExit:  # (cyclopts >= 4 exits after the help)
         pass
     out = " ".join(capsys.readouterr().out.split())
     assert 'else "flat"' in out.replace("│ ", "")
@@ -1040,19 +1237,25 @@ def test_default_layout_help_and_info(flat_ixi, capsys):
 
 def test_registered_dataset_uses_its_own_help_group(monkeypatch):
     """A loaded dataset's own `help_group`, even if `GROUPS` lacks it."""
-    assert [getattr(g, "name", g) for g in register(_Collection()).group] \
-        == ["PRIME-DE collections"]
-    monkeypatch.setitem(catalog.CATALOG, "prime-toy",
-                        ("brainspresso.datasets.nowhere:X", "Toy PRIME"))
+    assert [getattr(g, "name", g) for g in register(_Collection()).group] == [
+        "PRIME-DE collections"
+    ]
+    monkeypatch.setitem(
+        catalog.CATALOG,
+        "prime-toy",
+        ("brainspresso.datasets.nowhere:X", "Toy PRIME"),
+    )
     assert "prime-toy" not in catalog.GROUPS
     monkeypatch.setattr(cli, "load", lambda name: _Collection())
     app = cli.build_app("prime-toy")
     assert [getattr(g, "name", g) for g in app["prime-toy"].group] == [
-        "PRIME-DE collections"]
+        "PRIME-DE collections"
+    ]
     # the unloaded placeholder: from the catalog (default panel)
     app = cli.build_app("ixi")
     assert [getattr(g, "name", g) for g in app["prime-toy"].group] == [
-        "Origins"]
+        "Origins"
+    ]
 
 
 def test_site_layout_with_a_sites_default(monkeypatch):
@@ -1062,17 +1265,21 @@ def test_site_layout_with_a_sites_default(monkeypatch):
         opt.LayoutOptions(site_layout="flat").value(nki)
     monkeypatch.setattr(type(nki), "default_layout", "sites")
     assert opt.LayoutOptions(site_layout="flat").value(nki) == "sites:flat"
-    assert opt.LayoutOptions(layout="sites",
-                             site_layout="flat").value(nki) == "sites:flat"
+    assert (
+        opt.LayoutOptions(layout="sites", site_layout="flat").value(nki)
+        == "sites:flat"
+    )
     with pytest.raises(UsageError, match="requires --layout sites"):
         opt.LayoutOptions(layout="study", site_layout="flat").value(nki)
 
 
 def test_default_layout_must_be_a_layout(monkeypatch, tmp_path):
     with pytest.raises(TypeError, match="not one of its layouts"):
+
         class Bad(Dataset):
             name = "bad"
             default_layout = "sites"
+
     # (set after the class body: checked when the layout is resolved)
     monkeypatch.setattr(IXI, "default_layout", "sites")
     with pytest.raises(TypeError, match="not one of its layouts"):
@@ -1080,15 +1287,21 @@ def test_default_layout_must_be_a_layout(monkeypatch, tmp_path):
 
 
 def test_default_layout_keeps_the_callers_child_kind(tmp_path):
-    layout = resolve_layout(tmp_path / "a", None, default="sites:flat",
-                            child_kind="study")
+    layout = resolve_layout(
+        tmp_path / "a", None, default="sites:flat", child_kind="study"
+    )
     assert layout.kind == "sites" and layout.child_kind == "study"
-    layout = resolve_layout(tmp_path / "b", None, default="sites:flat",
-                            child_kind=None)
+    layout = resolve_layout(
+        tmp_path / "b", None, default="sites:flat", child_kind=None
+    )
     assert layout.child_kind == "flat"
     # a default that is not sites: no child kind
-    assert resolve_layout(tmp_path / "c", None, default="flat",
-                          child_kind="study").kind == "flat"
+    assert (
+        resolve_layout(
+            tmp_path / "c", None, default="flat", child_kind="study"
+        ).kind
+        == "flat"
+    )
 
 
 def test_config_show_reports_the_default_layout(flat_ixi, capsys):

@@ -1,4 +1,5 @@
 """A script shipped with a grinder: `exclaim.py SRC DST [--times N]`."""
+
 import argparse
 from pathlib import Path
 

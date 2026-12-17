@@ -18,6 +18,7 @@ Converters of image formats are not here: `brainspresso.convert`
 (`Convert`, `BabelConvert`) and `brainspresso.freesurfer.actions`
 (`Freesurfer2Gifti`); `actions/` imports no format package.
 """
+
 import errno
 import os
 import shutil
@@ -441,8 +442,18 @@ class CopyBytes(Action):
 
 #: Files that `LinkOrCopy` copies (never links): small text files,
 #: which are relabelled or rewritten (sidecars, tables, gradients)
-TEXT_SUFFIXES = (".json", ".tsv", ".bval", ".bvec", ".txt", ".md", ".csv",
-                 ".rst", ".html", ".bidsignore")
+TEXT_SUFFIXES = (
+    ".json",
+    ".tsv",
+    ".bval",
+    ".bvec",
+    ".txt",
+    ".md",
+    ".csv",
+    ".rst",
+    ".html",
+    ".bidsignore",
+)
 #: ... and these names, with or without a suffix (`README.md`)
 TEXT_NAMES = ("README", "CHANGES", "LICENSE", "CITATION")
 
@@ -452,10 +463,19 @@ TEXT_NAMES = ("README", "CHANGES", "LICENSE", "CITATION")
 #: link): `LinkOrCopy` copies instead. Others (a missing source) are
 #: errors of the action.
 LINK_ERRNOS = frozenset(
-    getattr(errno, name) for name in (
-        "EXDEV", "EPERM", "EMLINK", "ENOTSUP", "EOPNOTSUPP", "EACCES",
-        "ENOSYS", "EINVAL")
-    if hasattr(errno, name))
+    getattr(errno, name)
+    for name in (
+        "EXDEV",
+        "EPERM",
+        "EMLINK",
+        "ENOTSUP",
+        "EOPNOTSUPP",
+        "EACCES",
+        "ENOSYS",
+        "EINVAL",
+    )
+    if hasattr(errno, name)
+)
 #: Seconds within which a copy has the time of its source (FAT: 2 s)
 TIME_WINDOW = 2.0
 #: Whether links work between two devices, learnt by `LinkOrCopy`
@@ -476,7 +496,8 @@ def _no_link(error: OSError) -> bool:
     if isinstance(error, FileNotFoundError):
         return False
     return error.errno in LINK_ERRNOS or (
-        os.name == "nt" and getattr(error, "winerror", None) is not None)
+        os.name == "nt" and getattr(error, "winerror", None) is not None
+    )
 
 
 def _same_copy(src: Path, dst: Path) -> bool:
@@ -485,8 +506,9 @@ def _same_copy(src: Path, dst: Path) -> bool:
         a, b = os.stat(src), os.stat(dst)
     except OSError:
         return False
-    return a.st_size == b.st_size and \
-        abs(a.st_mtime - b.st_mtime) <= TIME_WINDOW
+    return (
+        a.st_size == b.st_size and abs(a.st_mtime - b.st_mtime) <= TIME_WINDOW
+    )
 
 
 def is_text_file(path: str | Path) -> bool:
@@ -504,8 +526,7 @@ def is_text_file(path: str | Path) -> bool:
     """
     name = Path(path).name.lower()
     stem = name.split(".", 1)[0]
-    return name.endswith(TEXT_SUFFIXES) or \
-        stem.upper() in TEXT_NAMES
+    return name.endswith(TEXT_SUFFIXES) or stem.upper() in TEXT_NAMES
 
 
 class LinkOrCopy(Action):
@@ -618,26 +639,35 @@ class LinkOrCopy(Action):
             digests=digests,
             compare=compare,
         )
-        self.link = (not is_text_file(dst) and not is_text_file(src)) \
-            if link is None else bool(link)
+        self.link = (
+            (not is_text_file(dst) and not is_text_file(src))
+            if link is None
+            else bool(link)
+        )
         self.linked: bool | None = None
 
     def _should_overwrite(self):
         """`Action._should_overwrite`, and a stale link (see the class)."""
         mode = IfExists.current or self.ifexists
         src, dst = Path(self.src), Path(self.dst)
-        if mode in (IfExists.SKIP, IfExists.DIFFERENT, IfExists.UPDATE) \
-                and self.link and not (self.digests or self.size is not None
-                                       or self.compare) \
-                and dst.is_file() and src.is_file():
+        if (
+            mode in (IfExists.SKIP, IfExists.DIFFERENT, IfExists.UPDATE)
+            and self.link
+            and not (self.digests or self.size is not None or self.compare)
+            and dst.is_file()
+            and src.is_file()
+        ):
             try:
                 same = dst.samefile(src)
             except OSError:
                 same = False
             if not same:
                 devices = _devices(src, dst)
-                links = devices is not None and devices[0] == devices[1] \
+                links = (
+                    devices is not None
+                    and devices[0] == devices[1]
                     and _LINKS.get(devices, True)
+                )
                 copy = _same_copy(src, dst)
                 if links and (copy or mode is not IfExists.SKIP):
                     # (skip: only a copy of the source, by size and time,
@@ -662,8 +692,7 @@ class LinkOrCopy(Action):
                 if not _no_link(e):
                     raise
                 # (another filesystem, FAT/exFAT, no hard links...)
-                lg.debug(f"{src}: no hard link to {self.dst} ({e}): "
-                         f"copied")
+                lg.debug(f"{src}: no hard link to {self.dst} ({e}): copied")
                 if devices is not None:
                     _LINKS[devices] = False
             else:
@@ -807,6 +836,6 @@ class Unlink(Action):
                 self.action()
         except Exception as e:
             lg.error(f"Could not delete {self.dst}: {e}")
-            yield {'status': 'error', 'message': str(e)}
+            yield {"status": "error", "message": str(e)}
             return
-        yield {'status': 'done'}
+        yield {"status": "done"}

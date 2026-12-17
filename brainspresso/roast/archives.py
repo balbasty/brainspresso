@@ -47,6 +47,7 @@ are read (ABIDE-II) are copied to a spool folder of the dataset
 (`.brainspresso/tmp/<name>-<host>-<pid>-*`) as they are reached, then
 moved into place.
 """
+
 from __future__ import annotations
 
 import io
@@ -122,11 +123,14 @@ class ArchiveError(Exception):
 
     def __str__(self) -> str:
         """`<label>: cannot be read (<Type>: <message>)`."""
-        return (f"{self.label}: cannot be read ({type(self.cause).__name__}:"
-                f" {self.cause})")
+        return (
+            f"{self.label}: cannot be read ({type(self.cause).__name__}:"
+            f" {self.cause})"
+        )
 
-    def fail(self, *, tag: str, name: str | None = None,
-             note: str = "") -> Fail:
+    def fail(
+        self, *, tag: str, name: str | None = None, note: str = ""
+    ) -> Fail:
         """
         Report the archive: the one `Fail` of an unreadable archive.
 
@@ -143,8 +147,12 @@ class ArchiveError(Exception):
         -------
         Fail
         """
-        return Fail(f"{self}{note}", name=name or self.path.name, tag=tag,
-                    mark=UNREADABLE)
+        return Fail(
+            f"{self}{note}",
+            name=name or self.path.name,
+            tag=tag,
+            mark=UNREADABLE,
+        )
 
 
 class BackwardRead(RuntimeError):
@@ -317,14 +325,18 @@ class Reader:
         extractfile = archive.extractfile
 
         def checked(member):
-            info = archive.getmember(member) if isinstance(member, str) \
+            info = (
+                archive.getmember(member)
+                if isinstance(member, str)
                 else member
+            )
             offset = getattr(info, "offset", None)
             if offset is not None:
                 if offset < self.last:
                     raise BackwardRead(
                         f"{self.label}: {info.name} (offset {offset}) "
-                        f"opened after a member at offset {self.last}")
+                        f"opened after a member at offset {self.last}"
+                    )
                 self.last = offset
             return extractfile(member)
 
@@ -333,8 +345,10 @@ class Reader:
     def _member(self, info) -> Member | None:
         """Return a `Member` (None: not a regular file, or outside)."""
         if getattr(info, "isfile", lambda: True)() is False:
-            if getattr(info, "issym", lambda: False)() or \
-                    getattr(info, "islnk", lambda: False)():
+            if (
+                getattr(info, "issym", lambda: False)()
+                or getattr(info, "islnk", lambda: False)()
+            ):
                 self.links.append(info.name)
             return None
         parts = member_parts(info.name)
@@ -362,7 +376,7 @@ class Reader:
         members = None
         while True:
             try:
-                if members is None:     # (a folder is listed here)
+                if members is None:  # (a folder is listed here)
                     members = iter(self.archive)
                 info = next(members)
             except StopIteration:
@@ -445,8 +459,14 @@ class reading:  # (lower case: used as a function, `with reading(...)`)
         If it cannot be opened (on entering the `with` block)
     """
 
-    def __init__(self, path, *, opener: Callable, label: str | None = None,
-                 strict: bool = False):
+    def __init__(
+        self,
+        path,
+        *,
+        opener: Callable,
+        label: str | None = None,
+        strict: bool = False,
+    ):
         self.path = Path(path)
         self.opener = opener
         self.label = label or self.path.name
@@ -471,13 +491,20 @@ class reading:  # (lower case: used as a function, `with reading(...)`)
         finally:
             outside = self.reader.outside
             if outside:
-                lg.warning(f"{self.label}: {len(outside)} member(s) "
-                           f"outside the archive (`..`) skipped, e.g. "
-                           f"{outside[0]}")
+                lg.warning(
+                    f"{self.label}: {len(outside)} member(s) "
+                    f"outside the archive (`..`) skipped, e.g. "
+                    f"{outside[0]}"
+                )
 
 
-def names(path, *, opener: Callable, label: str | None = None,
-          extractable: bool = False) -> list[str]:
+def names(
+    path,
+    *,
+    opener: Callable,
+    label: str | None = None,
+    extractable: bool = False,
+) -> list[str]:
     """
     List the normalised names of the regular files of an archive.
 
@@ -507,12 +534,16 @@ def names(path, *, opener: Callable, label: str | None = None,
         If it cannot be opened or listed
     """
     with reading(path, opener=opener, label=label) as reader:
-        return [member.path for member in reader.listing()
-                if not (extractable and is_unsafe(member.name))]
+        return [
+            member.path
+            for member in reader.listing()
+            if not (extractable and is_unsafe(member.name))
+        ]
 
 
-def in_order(items: Iterable[tuple[Iterable[Member], Action]]
-             ) -> Iterator[Action]:
+def in_order(
+    items: Iterable[tuple[Iterable[Member], Action]],
+) -> Iterator[Action]:
     """
     Sort actions by the offset of the first member that each one reads.
 
@@ -527,6 +558,7 @@ def in_order(items: Iterable[tuple[Iterable[Member], Action]]
         In archive order (a stable sort: actions that read nothing keep
         their order, first)
     """
+
     def position(item) -> int:
         return min((m.offset for m in item[0]), default=-1)
 
@@ -538,13 +570,14 @@ def in_order(items: Iterable[tuple[Iterable[Member], Action]]
 #   Spools
 # ----------------------------------------------------------------------
 
+
 def spool_folder(ctx: RoastContext) -> Path | None:
     """Folder of the spooled files (`.brainspresso/tmp/`, else None)."""
     folder = Path(ctx.layout.state) / "tmp"
     try:
         folder.mkdir(parents=True, exist_ok=True)
     except OSError:
-        return None                     # (the system's temporary folder)
+        return None  # (the system's temporary folder)
     return folder
 
 
@@ -599,8 +632,11 @@ def sweep_spools(ctx: RoastContext, name: str) -> list[Path]:
     host = spool_host()
     removed = []
     for spool_ in sorted_paths(folder.glob(f"{name}-*")):
-        match = re.fullmatch(rf"{re.escape(name)}-(?P<host>.+)-"
-                             rf"(?P<pid>\d+)-[^-]+", spool_.name)
+        match = re.fullmatch(
+            rf"{re.escape(name)}-(?P<host>.+)-"
+            rf"(?P<pid>\d+)-[^-]+",
+            spool_.name,
+        )
         if not (spool_.is_dir() and match and match["host"] == host):
             continue
         if int(match["pid"]) == os.getpid() or pid_alive(int(match["pid"])):
@@ -608,8 +644,10 @@ def sweep_spools(ctx: RoastContext, name: str) -> list[Path]:
         shutil.rmtree(spool_, ignore_errors=True)
         removed.append(spool_)
     if removed:
-        lg.info(f"Removed {len(removed)} spool folder(s) of interrupted "
-                f"roasts in {folder}")
+        lg.info(
+            f"Removed {len(removed)} spool folder(s) of interrupted "
+            f"roasts in {folder}"
+        )
     return removed
 
 
@@ -641,7 +679,7 @@ def spool(src, path: Path) -> str | None:
         with dst:
             while chunk := src.read(1 << 20):
                 if error is not None:
-                    continue            # (read on: forward only)
+                    continue  # (read on: forward only)
                 try:
                     dst.write(chunk)
                 except OSError as e:
@@ -669,7 +707,8 @@ def place(spool: Path | None, path: str) -> None:
         raise FileNotFoundError(
             "the image was not spooled (an earlier roast wrote it under "
             "the other name: with or without `run-<n>`): roast again with "
-            "--if-exists overwrite")
+            "--if-exists overwrite"
+        )
     try:
         os.replace(spool, path)
     except OSError:

@@ -50,6 +50,7 @@ again, and a watch ends with the plan "incomplete".
 The local pool: a task whose resources ask for more CPUs than `--jobs`
 could never start, so the plan is refused before anything runs.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -59,15 +60,23 @@ from typing import Protocol, Sequence, runtime_checkable
 from brainspresso.percolate.options import ExecutionOptions, Profile
 from brainspresso.percolate.plan import Plan, PlanTask
 
-__all__ = ["PLANNERS", "TASK_STATUSES", "PlanStatus", "StagePlanner",
-           "cancel_plan",
-           "get_planner", "list_plans", "percolate", "plan_status",
-           "run_task", "watch_plan"]
+__all__ = [
+    "PLANNERS",
+    "TASK_STATUSES",
+    "PlanStatus",
+    "StagePlanner",
+    "cancel_plan",
+    "get_planner",
+    "list_plans",
+    "percolate",
+    "plan_status",
+    "run_task",
+    "watch_plan",
+]
 
 #: Statuses of task records ("waiting": an upstream task is not over;
 #: added to those of `actions.state` in step 7)
-TASK_STATUSES = ("pending", "running", "waiting", "done", "failed",
-                 "skipped")
+TASK_STATUSES = ("pending", "running", "waiting", "done", "failed", "skipped")
 #: Planner of each stage, "module:attribute", loaded on first use
 PLANNERS: dict[str, str] = {
     "roast": "brainspresso.roast.plan:planner",
@@ -293,8 +302,12 @@ def percolate(
     raise NotImplementedError
 
 
-def run_task(plan: Plan | str | Path, task: str, *,
-             options: ExecutionOptions | None = None) -> str:
+def run_task(
+    plan: Plan | str | Path,
+    task: str,
+    *,
+    options: ExecutionOptions | None = None,
+) -> str:
     """
     Run one task: the body of `bx percolate PLAN --task KEY`.
 
@@ -318,8 +331,9 @@ def run_task(plan: Plan | str | Path, task: str, *,
     raise NotImplementedError
 
 
-def plan_status(plan: Plan | str | Path, *,
-                reconcile: bool = True) -> PlanStatus:
+def plan_status(
+    plan: Plan | str | Path, *, reconcile: bool = True
+) -> PlanStatus:
     """
     Report the state of a plan: the body of `--status`.
 
@@ -351,8 +365,9 @@ def plan_status(plan: Plan | str | Path, *,
     raise NotImplementedError
 
 
-def watch_plan(plan: Plan | str | Path, *, interval: float = 10.0,
-               display: bool = True) -> PlanStatus:
+def watch_plan(
+    plan: Plan | str | Path, *, interval: float = 10.0, display: bool = True
+) -> PlanStatus:
     """
     Watch a plan until it finishes: the body of `--status --watch`.
 
@@ -418,5 +433,3 @@ def list_plans(state: str | Path) -> list[PlanStatus]:
         reconciled
     """
     raise NotImplementedError
-
-

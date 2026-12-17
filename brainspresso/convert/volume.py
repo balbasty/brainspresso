@@ -3,6 +3,7 @@ Volume helpers of the converters.
 
 Affines of headerless orientations, relabelling of label volumes.
 """
+
 from __future__ import annotations
 
 from typing import Iterable, Mapping
@@ -12,7 +13,7 @@ import numpy as np
 __all__ = ["make_affine", "relabel"]
 
 
-def make_affine(shape, voxel_size=1, orient='RAS', center='(x-1)/2'):
+def make_affine(shape, voxel_size=1, orient="RAS", center="(x-1)/2"):
     """
     Generate an affine matrix with (0, 0, 0) in the center of the FOV.
 
@@ -33,11 +34,11 @@ def make_affine(shape, voxel_size=1, orient='RAS', center='(x-1)/2'):
     affine : (4, 4) array
         voxel -> world
     """
-    pos_orient = {'L': 'R', 'P': 'A', 'I': 'S'}
+    pos_orient = {"L": "R", "P": "A", "I": "S"}
     pos_orient = [pos_orient.get(x, x) for x in orient]
-    flip_orient = {'L': -1, 'P': -1, 'I': -1}
+    flip_orient = {"L": -1, "P": -1, "I": -1}
     flip_orient = [flip_orient.get(x, 1) for x in orient]
-    perm = [pos_orient.index(x) for x in 'RAS']
+    perm = [pos_orient.index(x) for x in "RAS"]
 
     lin = np.eye(3)
     lin = lin * np.asarray(flip_orient) * np.asarray(voxel_size)
@@ -45,28 +46,29 @@ def make_affine(shape, voxel_size=1, orient='RAS', center='(x-1)/2'):
 
     if isinstance(center, str):
         shape = np.asarray(shape)
-        if center == '(x-1)/2':
+        if center == "(x-1)/2":
             center = (shape - 1) / 2
-        elif center == '(x-1)//2':
+        elif center == "(x-1)//2":
             center = (shape - 1) // 2
-        elif center == 'x/2':
+        elif center == "x/2":
             center = shape / 2
-        elif center == 'x//2':
+        elif center == "x//2":
             center = shape // 2
         else:
-            raise ValueError('invalid value for `center`')
+            raise ValueError("invalid value for `center`")
     else:
         center = np.asarray(center)
 
     aff = np.eye(4)
     aff[:3, :3] = lin
-    aff[:3, -1:] = - lin @ center[:, None]
+    aff[:3, -1:] = -lin @ center[:, None]
 
     return aff
 
 
-def relabel(data: np.ndarray,
-            sources: Mapping[int, int | Iterable[int]]) -> np.ndarray:
+def relabel(
+    data: np.ndarray, sources: Mapping[int, int | Iterable[int]]
+) -> np.ndarray:
     """
     Relabel a label volume.
 
@@ -89,7 +91,7 @@ def relabel(data: np.ndarray,
     """
     out = np.zeros_like(data)
     for new, old in sources.items():
-        if hasattr(old, '__iter__'):
+        if hasattr(old, "__iter__"):
             for old1 in old:
                 out[data == old1] = new
         else:

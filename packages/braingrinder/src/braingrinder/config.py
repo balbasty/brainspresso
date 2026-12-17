@@ -11,6 +11,7 @@ A subclass of `Config` is made a frozen dataclass, and the docstring
 under each field is kept in `__field_docs__` (for command-line help and
 descriptions). A field whose default would be a list uses a tuple.
 """
+
 from __future__ import annotations
 
 import ast
@@ -43,7 +44,8 @@ class Config:
         for base in reversed(cls.__mro__):
             docs.update(attribute_docs(base))
         cls.__field_docs__ = {
-            f.name: docs[f.name] for f in dataclasses.fields(cls)
+            f.name: docs[f.name]
+            for f in dataclasses.fields(cls)
             if f.name in docs
         }
 
@@ -116,21 +118,25 @@ def attribute_docs(cls: type) -> dict[str, str]:
         tree = ast.parse(textwrap.dedent(source))
     except SyntaxError:
         return {}
-    body = next(
-        (n.body for n in tree.body if isinstance(n, ast.ClassDef)), []
-    )
+    body = next((n.body for n in tree.body if isinstance(n, ast.ClassDef)), [])
     docs = {}
     for node, after in zip(body, body[1:]):
-        if isinstance(node, ast.AnnAssign) and \
-                isinstance(node.target, ast.Name):
+        if isinstance(node, ast.AnnAssign) and isinstance(
+            node.target, ast.Name
+        ):
             name = node.target.id
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and \
-                isinstance(node.targets[0], ast.Name):
+        elif (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+        ):
             name = node.targets[0].id
         else:
             continue
-        if isinstance(after, ast.Expr) and \
-                isinstance(after.value, ast.Constant) and \
-                isinstance(after.value.value, str):
+        if (
+            isinstance(after, ast.Expr)
+            and isinstance(after.value, ast.Constant)
+            and isinstance(after.value.value, str)
+        ):
             docs[name] = inspect.cleandoc(after.value.value)
     return docs

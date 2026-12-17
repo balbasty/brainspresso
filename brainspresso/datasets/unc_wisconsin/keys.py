@@ -8,9 +8,9 @@ allkeys: dict = {
             "dwi": {},
         },
         "derivatives": {
-            "reg": {},          # sMRI/Reg2Atlas (+ masks, skull-stripped)
-            "dti-qc": {},       # DTI/AUTOQC (QCed DWI, tensors, FA, MD)
-            "dti-proc": {},     # DTI/PROCESSED + DTI/MASKMANUAL
+            "reg": {},  # sMRI/Reg2Atlas (+ masks, skull-stripped)
+            "dti-qc": {},  # DTI/AUTOQC (QCed DWI, tensors, FA, MD)
+            "dti-proc": {},  # DTI/PROCESSED + DTI/MASKMANUAL
         },
     }
 }

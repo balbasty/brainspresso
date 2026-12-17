@@ -17,6 +17,7 @@ from brainspresso_data_open import path
 path("ixi/IXI.xls")         # Traversable, or None if there is no such file
 ```
 """
+
 from __future__ import annotations
 
 from importlib.resources import files

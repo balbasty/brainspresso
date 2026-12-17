@@ -204,6 +204,7 @@ Limitations
   group); a writer that cannot open its lock file for writing raises
   `LockError`.
 """
+
 from __future__ import annotations
 
 import ctypes
@@ -224,17 +225,24 @@ from pathlib import Path
 
 try:
     import fcntl
-except ImportError:                     # pragma: no cover (Windows)
+except ImportError:  # pragma: no cover (Windows)
     fcntl = None
-if os.name == "nt":                     # pragma: no cover (Windows)
+if os.name == "nt":  # pragma: no cover (Windows)
     import msvcrt
 
 lg = getLogger(__name__)
 
 __all__ = [
-    "DEFAULT_TIMEOUT", "FileLock", "LockError", "LockTimeout",
-    "find_dataset", "forget_datasets", "is_state_folder", "lock_file",
-    "lock_timeout", "locks_enabled",
+    "DEFAULT_TIMEOUT",
+    "FileLock",
+    "LockError",
+    "LockTimeout",
+    "find_dataset",
+    "forget_datasets",
+    "is_state_folder",
+    "lock_file",
+    "lock_timeout",
+    "locks_enabled",
 ]
 
 #: State folder of a dataset (`bids.layout.STATE_DIR`)
@@ -247,8 +255,9 @@ LOCKS_DIR = "locks"
 #: of hosted datasets. Anything else (a
 #: config file, `config.toml`, with its backup or swap files) does not:
 #: `~/.brainspresso/` and `<root>/.brainspresso/` are config folders
-STATE_ENTRIES = frozenset({LOCKS_DIR, "manifest.json", "run", "runs",
-                           "tasks", "orig", "generated"})
+STATE_ENTRIES = frozenset(
+    {LOCKS_DIR, "manifest.json", "run", "runs", "tasks", "orig", "generated"}
+)
 #: Folder of the user config file instead of `~/.brainspresso`
 #: (`brainspresso.config.HOME_ENV`): never a state folder
 CONFIG_HOME_ENV = "BRAINSPRESSO_CONFIG_HOME"
@@ -377,19 +386,19 @@ def is_state_folder(folder: str | os.PathLike) -> bool:
     state = os.path.join(folder, STATE_DIR)
     try:
         names = os.listdir(state)
-    except OSError:                 # (none, or not a folder)
+    except OSError:  # (none, or not a folder)
         return False
     if names and not any(name in STATE_ENTRIES for name in names):
         return False
     return os.path.realpath(state) != _config_home(
-        os.environ.get(CONFIG_HOME_ENV, ""), os.path.expanduser("~"))
+        os.environ.get(CONFIG_HOME_ENV, ""), os.path.expanduser("~")
+    )
 
 
 @functools.lru_cache(maxsize=8)
 def _config_home(env: str, home: str) -> str:
     """Resolve the user config folder (for one value of its variable)."""
-    folder = os.path.expanduser(env) if env else os.path.join(
-        home, STATE_DIR)
+    folder = os.path.expanduser(env) if env else os.path.join(home, STATE_DIR)
     return os.path.realpath(folder)
 
 
@@ -484,7 +493,7 @@ def _private(folder: Path) -> None:
     """Create the folder of local locks, refusing one of another user."""
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not hasattr(os, "getuid") or os.environ.get(LOCAL_DIR_ENV):
-        return                      # (a folder chosen by the user)
+        return  # (a folder chosen by the user)
     for path in (folder.parent, folder):
         if os.path.islink(path) or os.lstat(path).st_uid != os.getuid():
             raise LockError(
@@ -551,11 +560,14 @@ def lock_file(path: str | os.PathLike) -> tuple[Path, Path | None]:
 _BUSY = (errno.EACCES, errno.EAGAIN)
 # errno of a primitive that this filesystem or kernel does not offer:
 # the next mechanism of the chain is used
-_UNSUPPORTED = tuple({
-    errno.EINVAL, errno.ENOSYS,
-    getattr(errno, "ENOTSUP", errno.EINVAL),
-    getattr(errno, "EOPNOTSUPP", errno.EINVAL),
-})
+_UNSUPPORTED = tuple(
+    {
+        errno.EINVAL,
+        errno.ENOSYS,
+        getattr(errno, "ENOTSUP", errno.EINVAL),
+        getattr(errno, "EOPNOTSUPP", errno.EINVAL),
+    }
+)
 # `struct flock` of Linux (`F_OFD_SETLK`): l_type, l_whence, l_start,
 # l_len, l_pid, padded to its alignment (checked by the tests: F_OFD_GETLK
 # reads it back)
@@ -712,14 +724,16 @@ class _FlockLock(_Mechanism):
 
 
 class _OVERLAPPED(ctypes.Structure):
-    _fields_ = [("Internal", ctypes.c_void_p),
-                ("InternalHigh", ctypes.c_void_p),
-                ("Offset", ctypes.c_uint32),
-                ("OffsetHigh", ctypes.c_uint32),
-                ("hEvent", ctypes.c_void_p)]
+    _fields_ = [
+        ("Internal", ctypes.c_void_p),
+        ("InternalHigh", ctypes.c_void_p),
+        ("Offset", ctypes.c_uint32),
+        ("OffsetHigh", ctypes.c_uint32),
+        ("hEvent", ctypes.c_void_p),
+    ]
 
 
-class _WindowsLock(_Mechanism):           # pragma: no cover (Windows)
+class _WindowsLock(_Mechanism):  # pragma: no cover (Windows)
     """
     `LockFileEx` on byte 0 of the lock file (through `ctypes`).
 
@@ -737,8 +751,7 @@ class _WindowsLock(_Mechanism):           # pragma: no cover (Windows)
         handle, dword = ctypes.c_void_p, ctypes.c_uint32
         overlapped = ctypes.POINTER(_OVERLAPPED)
         self._lock = kernel32.LockFileEx
-        self._lock.argtypes = [handle, dword, dword, dword, dword,
-                               overlapped]
+        self._lock.argtypes = [handle, dword, dword, dword, dword, overlapped]
         self._lock.restype = ctypes.c_int
         self._unlock = kernel32.UnlockFileEx
         self._unlock.argtypes = [handle, dword, dword, dword, overlapped]
@@ -746,11 +759,11 @@ class _WindowsLock(_Mechanism):           # pragma: no cover (Windows)
 
     def try_lock(self, fd: int, exclusive: bool) -> bool:
         """Take the lock if it is free (False: held by another)."""
-        flags = self._FAIL_IMMEDIATELY | (self._EXCLUSIVE if exclusive
-                                          else 0)
+        flags = self._FAIL_IMMEDIATELY | (self._EXCLUSIVE if exclusive else 0)
         overlapped = _OVERLAPPED()
-        if self._lock(msvcrt.get_osfhandle(fd), flags, 0, 1, 0,
-                      ctypes.byref(overlapped)):
+        if self._lock(
+            msvcrt.get_osfhandle(fd), flags, 0, 1, 0, ctypes.byref(overlapped)
+        ):
             return True
         code = ctypes.get_last_error()
         if code == self._ERROR_LOCK_VIOLATION:
@@ -760,8 +773,9 @@ class _WindowsLock(_Mechanism):           # pragma: no cover (Windows)
     def unlock(self, fd: int) -> None:
         """Release the lock (the exclusive one first, if both)."""
         overlapped = _OVERLAPPED()
-        if not self._unlock(msvcrt.get_osfhandle(fd), 0, 1, 0,
-                            ctypes.byref(overlapped)):
+        if not self._unlock(
+            msvcrt.get_osfhandle(fd), 0, 1, 0, ctypes.byref(overlapped)
+        ):
             raise ctypes.WinError(ctypes.get_last_error())
 
     def downgrade(self, fd: int) -> bool:
@@ -777,9 +791,9 @@ class _WindowsLock(_Mechanism):           # pragma: no cover (Windows)
 
 def _default_mechanisms() -> tuple[_Mechanism, ...]:
     """Return the chain of lock primitives of this platform."""
-    if _WINDOWS:                            # pragma: no cover (Windows)
+    if _WINDOWS:  # pragma: no cover (Windows)
         return (_WindowsLock(),)
-    if fcntl is None:                       # pragma: no cover
+    if fcntl is None:  # pragma: no cover
         return ()
     if sys.platform.startswith("linux"):
         return (_OFDLock(), _ClassicLock())
@@ -803,6 +817,7 @@ def _check_backend() -> None:
 # ----------------------------------------------------------------------
 #   Layer A: one entry per lock file in a process
 # ----------------------------------------------------------------------
+
 
 def _file_id(fd: int) -> tuple[int, int]:
     """(st_dev, st_ino) of an open descriptor."""
@@ -889,22 +904,23 @@ class _Entry:
     thread waits for the OS lock.
     """
 
-    def __init__(self, fd: int, writable: bool, ident: tuple | None,
-                 path: str):
+    def __init__(
+        self, fd: int, writable: bool, ident: tuple | None, path: str
+    ):
         self.fd, self.writable, self.ident = fd, writable, ident
         self.lockfile = Path(path)
         self.paths = {path}
-        self.spares: list[tuple[int, bool]] = []   # (fd, writable)
-        self.mech = 0                       # in `_MECHANISMS`
+        self.spares: list[tuple[int, bool]] = []  # (fd, writable)
+        self.mech = 0  # in `_MECHANISMS`
         self.cond = threading.Condition()
-        self.mode: str | None = None        # None | "shared" | "exclusive"
-        self.readers: Counter = Counter()   # thread -> number of holds
-        self.writer: int | None = None      # thread
+        self.mode: str | None = None  # None | "shared" | "exclusive"
+        self.readers: Counter = Counter()  # thread -> number of holds
+        self.writer: int | None = None  # thread
         self.busy = False
-        self.users = 0                      # holders and waiters
+        self.users = 0  # holders and waiters
         self.retired = False
-        self.gone = threading.Event()       # descriptors closed
-        self.forked = False                 # dead: inherited by a fork
+        self.gone = threading.Event()  # descriptors closed
+        self.forked = False  # dead: inherited by a fork
 
     def descriptors(self) -> list[int]:
         """Its descriptor and the parked ones."""
@@ -930,8 +946,8 @@ class _Entry:
 # The registry (layer A), under `_registry_lock` (R): a leaf lock, under
 # which only dictionaries and counters change (never a filesystem call,
 # never another lock); `_Entry.cond` may take it, never the reverse.
-_by_path: dict[str, _Entry] = {}        # str(lockfile) -> entry
-_by_id: dict[tuple, _Entry] = {}        # `_ident` -> entry
+_by_path: dict[str, _Entry] = {}  # str(lockfile) -> entry
+_by_id: dict[tuple, _Entry] = {}  # `_ident` -> entry
 _registry_lock = threading.Lock()
 # Descriptors whose `fstat` failed: never closed (a live entry may hold
 # their file, and closing one drops its classic POSIX locks)
@@ -941,8 +957,8 @@ _ROUNDS = 3
 # Seconds that a thread waits for a retired entry to close its
 # descriptors (in-process, short), even past a zero timeout
 _GONE_GRACE = 10.0
-_RETIRED = object()                 # found retired by another thread
-_STALE = object()                   # retired by this thread's verification
+_RETIRED = object()  # found retired by another thread
+_STALE = object()  # retired by this thread's verification
 
 
 def _entries() -> set[_Entry]:
@@ -951,7 +967,7 @@ def _entries() -> set[_Entry]:
         return {*_by_path.values(), *_by_id.values()}
 
 
-def _after_fork() -> None:              # pragma: no cover
+def _after_fork() -> None:  # pragma: no cover
     # The child does not hold the locks of its parent. Every entry dies
     # (descriptor -1, no spares, retired, `forked`): the `FileLock`s
     # that still name one never touch a descriptor in the child, whose
@@ -1046,8 +1062,9 @@ class FileLock:
         self.path = Path(path)
         self.exclusive = exclusive
         self.timeout = timeout
-        self._lockfile = None if lockfile is None else Path(
-            os.path.abspath(lockfile))
+        self._lockfile = (
+            None if lockfile is None else Path(os.path.abspath(lockfile))
+        )
         self._sign_it = sign
         self.lockfile: Path | None = None
         self.locked = False
@@ -1078,8 +1095,10 @@ class FileLock:
             or if no lock backend is available while locks are enabled
         """
         if self._entry is not None:
-            raise LockError(f"The {self.kind} lock of {self.path} is "
-                            f"already held by this object")
+            raise LockError(
+                f"The {self.kind} lock of {self.path} is "
+                f"already held by this object"
+            )
         if not locks_enabled():
             return self
         _check_backend()
@@ -1096,8 +1115,8 @@ class FileLock:
                     return self._unlocked(f"no local lock folder ({e})")
         self.lockfile = lockfile
         path = str(lockfile)
-        stale = 0                   # retirements of this thread's own
-        while True:                 # verification (others: not counted)
+        stale = 0  # retirements of this thread's own
+        while True:  # verification (others: not counted)
             entry = self._join(path, deadline, timeout)
             if entry is None:
                 return self._unlocked(f"cannot create {lockfile}")
@@ -1113,16 +1132,22 @@ class FileLock:
                 if stale < _ROUNDS - 1:
                     lg.debug(f"{lockfile} was replaced: locking it again")
                 else:
-                    lg.warning(f"{lockfile} was replaced while it was "
-                               f"being locked, {stale} times: locking it "
-                               f"as it is now, without verification")
+                    lg.warning(
+                        f"{lockfile} was replaced while it was "
+                        f"being locked, {stale} times: locking it "
+                        f"as it is now, without verification"
+                    )
                 continue
-            if took is _RETIRED:    # (retired by another thread)
+            if took is _RETIRED:  # (retired by another thread)
                 self._leave(entry)
                 if time.monotonic() > deadline + _GONE_GRACE:
-                    raise LockTimeout(self.path, lockfile, self.exclusive,
-                                      "lock files replaced in this process",
-                                      timeout)
+                    raise LockTimeout(
+                        self.path,
+                        lockfile,
+                        self.exclusive,
+                        "lock files replaced in this process",
+                        timeout,
+                    )
                 continue
             self._entry, self.locked = entry, True
             self._pid = os.getpid()
@@ -1135,17 +1160,23 @@ class FileLock:
         lg.debug(f"{self.path} is read without a lock: {why}")
         return self
 
-    def _wait_gone(self, entry: _Entry, deadline: float,
-                   timeout: float) -> None:
+    def _wait_gone(
+        self, entry: _Entry, deadline: float, timeout: float
+    ) -> None:
         """Wait until a retired entry has closed its descriptors."""
         remaining = max(deadline - time.monotonic(), _GONE_GRACE)
         if not entry.gone.wait(remaining):
-            raise LockTimeout(self.path, entry.lockfile, self.exclusive,
-                              "a lock file being closed in this process",
-                              timeout)
+            raise LockTimeout(
+                self.path,
+                entry.lockfile,
+                self.exclusive,
+                "a lock file being closed in this process",
+                timeout,
+            )
 
-    def _join(self, path: str, deadline: float,
-              timeout: float) -> _Entry | None:
+    def _join(
+        self, path: str, deadline: float, timeout: float
+    ) -> _Entry | None:
         """
         Find or make the entry of a lock file, counting this holder.
 
@@ -1175,15 +1206,19 @@ class FileLock:
                 fd, writable = _open_lockfile(Path(path))
             except OSError as e:
                 if self.exclusive:
-                    raise LockError(f"Cannot lock {self.path} for "
-                                    f"writing: cannot create {path} ({e})")
+                    raise LockError(
+                        f"Cannot lock {self.path} for "
+                        f"writing: cannot create {path} ({e})"
+                    )
                 return None
             try:
                 ident = _ident(fd, path)
             except OSError as e:
-                _leaked.append(fd)          # (I4: never closed)
-                raise LockError(f"Cannot lock {self.path}: cannot read "
-                                f"the identity of {path} ({e})") from e
+                _leaked.append(fd)  # (I4: never closed)
+                raise LockError(
+                    f"Cannot lock {self.path}: cannot read "
+                    f"the identity of {path} ({e})"
+                ) from e
             with _registry_lock:
                 by_id = _by_id.get(ident) if ident is not None else None
                 by_path = _by_path.get(path)
@@ -1209,8 +1244,14 @@ class FileLock:
             os.close(fd)
             self._wait_gone(retired, deadline, timeout)
 
-    def _take(self, entry: _Entry, path: str, deadline: float,
-              timeout: float, verify: bool):
+    def _take(
+        self,
+        entry: _Entry,
+        path: str,
+        deadline: float,
+        timeout: float,
+        verify: bool,
+    ):
         """Take the lock of `entry` (`_RETIRED`: join again)."""
         me = threading.get_ident()
         with entry.cond:
@@ -1224,13 +1265,18 @@ class FileLock:
                     f"Cannot write {self.path} while this thread reads it "
                     f"(lock upgrades are not supported: they deadlock)"
                 )
-            while not entry.retired and \
-                    not entry.compatible(self.exclusive, me):
+            while not entry.retired and not entry.compatible(
+                self.exclusive, me
+            ):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    raise LockTimeout(self.path, entry.lockfile,
-                                      self.exclusive, entry.local_holder(),
-                                      timeout)
+                    raise LockTimeout(
+                        self.path,
+                        entry.lockfile,
+                        self.exclusive,
+                        entry.local_holder(),
+                        timeout,
+                    )
                 entry.cond.wait(remaining)
             if entry.retired:
                 return _RETIRED
@@ -1240,9 +1286,13 @@ class FileLock:
                 entry.busy = True
                 try:
                     self._take_os(entry, deadline, timeout)
-                    if verify and not _WINDOWS and entry.ident is not None \
-                            and entry.mode is None \
-                            and self._stale(entry, path):
+                    if (
+                        verify
+                        and not _WINDOWS
+                        and entry.ident is not None
+                        and entry.mode is None
+                        and self._stale(entry, path)
+                    ):
                         # lock, then verify: the path names another file
                         # now (replaced or deleted): retire the entry
                         try:
@@ -1251,7 +1301,8 @@ class FileLock:
                             raise LockError(
                                 f"Cannot unlock {entry.lockfile} (replaced "
                                 f"while it was being locked): "
-                                f"{_describe(e)}") from e
+                                f"{_describe(e)}"
+                            ) from e
                         finally:
                             # (an entry whose unlock failed still holds
                             # the OS lock until its descriptors close)
@@ -1283,9 +1334,11 @@ class FileLock:
         lives).
         """
         if entry.mode is not None:
-            raise LockError(f"Cannot lock {self.path} for writing: "
-                            f"{entry.lockfile} is open read-only, by "
-                            f"readers of this process")
+            raise LockError(
+                f"Cannot lock {self.path} for writing: "
+                f"{entry.lockfile} is open read-only, by "
+                f"readers of this process"
+            )
         for i, (fd, writable) in enumerate(entry.spares):
             if writable and self._same_file(entry, fd, path):
                 entry.spares[i] = (entry.fd, False)
@@ -1295,13 +1348,17 @@ class FileLock:
         try:
             fd = os.open(path, flags)
         except OSError as e:
-            raise LockError(f"Cannot lock {self.path} for writing: "
-                            f"{entry.lockfile} is read-only ({e})") from e
+            raise LockError(
+                f"Cannot lock {self.path} for writing: "
+                f"{entry.lockfile} is read-only ({e})"
+            ) from e
         if not self._same_file(entry, fd, path):
-            _leaked.append(fd)      # (never closed: it may be a live
+            _leaked.append(fd)  # (never closed: it may be a live
             # entry's file)
-            raise LockError(f"Cannot lock {self.path} for writing: "
-                            f"{entry.lockfile} was replaced")
+            raise LockError(
+                f"Cannot lock {self.path} for writing: "
+                f"{entry.lockfile} was replaced"
+            )
         entry.spares.append((entry.fd, False))
         entry.fd, entry.writable = fd, True
 
@@ -1322,12 +1379,14 @@ class FileLock:
             found = _path_id(path)
         except OSError as e:
             # gone; other errors (EIO...) keep the lock
-            return e.errno in (errno.ENOENT, errno.ENOTDIR,
-                               getattr(errno, "ESTALE", errno.ENOENT))
+            return e.errno in (
+                errno.ENOENT,
+                errno.ENOTDIR,
+                getattr(errno, "ESTALE", errno.ENOENT),
+            )
         return found != entry.ident[:2]
 
-    def _take_os(self, entry: _Entry, deadline: float,
-                 timeout: float) -> None:
+    def _take_os(self, entry: _Entry, deadline: float, timeout: float) -> None:
         """Take the OS lock, polling (with `entry.cond` held)."""
         delay = _FIRST_DELAY
         while True:
@@ -1336,11 +1395,16 @@ class FileLock:
                 if mechanism.try_lock(entry.fd, self.exclusive):
                     return
             except OSError as e:
-                if e.errno in _UNSUPPORTED and entry.mode is None \
-                        and entry.mech + 1 < len(_MECHANISMS):
-                    lg.debug(f"{entry.lockfile}: {mechanism.name} locks "
-                             f"refused ({_describe(e)}): "
-                             f"{_MECHANISMS[entry.mech + 1].name} locks")
+                if (
+                    e.errno in _UNSUPPORTED
+                    and entry.mode is None
+                    and entry.mech + 1 < len(_MECHANISMS)
+                ):
+                    lg.debug(
+                        f"{entry.lockfile}: {mechanism.name} locks "
+                        f"refused ({_describe(e)}): "
+                        f"{_MECHANISMS[entry.mech + 1].name} locks"
+                    )
                     entry.mech += 1
                     continue
                 raise LockError(
@@ -1350,8 +1414,13 @@ class FileLock:
                 ) from e
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise LockTimeout(self.path, entry.lockfile, self.exclusive,
-                                  self._os_holder(entry), timeout)
+                raise LockTimeout(
+                    self.path,
+                    entry.lockfile,
+                    self.exclusive,
+                    self._os_holder(entry),
+                    timeout,
+                )
             entry.cond.wait(min(delay, remaining))
             delay = min(2 * delay, _MAX_DELAY)
 
@@ -1400,8 +1469,10 @@ class FileLock:
         if self._pid != os.getpid() or entry.forked:
             # (a lock of the parent, in a forked child: it holds nothing
             # here, and its descriptor numbers may be reused)
-            lg.debug(f"{self.path}: lock taken by process {self._pid}, "
-                     f"not released by process {os.getpid()}")
+            lg.debug(
+                f"{self.path}: lock taken by process {self._pid}, "
+                f"not released by process {os.getpid()}"
+            )
             return
         try:
             with entry.cond:
@@ -1413,8 +1484,9 @@ class FileLock:
                 try:
                     if entry.writer is None:
                         if +entry.readers:
-                            if entry.mode == "exclusive" \
-                                    and self._downgrade(entry):
+                            if entry.mode == "exclusive" and self._downgrade(
+                                entry
+                            ):
                                 entry.mode = "shared"
                         else:
                             try:
@@ -1432,14 +1504,16 @@ class FileLock:
         try:
             return bool(_MECHANISMS[entry.mech].downgrade(entry.fd))
         except OSError as e:
-            lg.debug(f"{entry.lockfile}: downgrade failed ({e}): the lock "
-                     f"stays exclusive until its last reader leaves")
+            lg.debug(
+                f"{entry.lockfile}: downgrade failed ({e}): the lock "
+                f"stays exclusive until its last reader leaves"
+            )
             return False
 
     @staticmethod
     def _leave(entry: _Entry) -> None:
         """Count a holder out; the last one retires and closes the entry."""
-        if entry.forked:            # (dead in a forked child)
+        if entry.forked:  # (dead in a forked child)
             return
         with _registry_lock:
             entry.users -= 1

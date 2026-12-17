@@ -55,6 +55,7 @@ index = indexes.get("BMB_1_0003001_0003042.tar.gz")
 index.match(size=2_700_000_000, etag='"abc"')      # "match" or "stale"
 ```
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -86,13 +87,37 @@ from brainspresso.utils.archive import is_unsafe, member_parts
 lg = getLogger(__name__)
 
 __all__ = [
-    "SCHEMA", "SUFFIX", "MATCH", "ASSUMED", "STALE", "UNKNOWN",
-    "IndexMember", "ArchiveIndex", "ArchiveIndexes", "IndexFileError",
-    "LOCAL", "archive_format", "is_archive", "index_path", "tar_members",
-    "zip_members", "host_metadata", "attach_indexes", "probe_entries",
-    "trusted", "selects_subjects", "holds_selected", "decisive",
-    "plan_archives", "unchecked_note", "is_archive_entry", "SKIPPED",
-    "skip_record", "skipped_archives", "dry_run_lines", "info_lines",
+    "SCHEMA",
+    "SUFFIX",
+    "MATCH",
+    "ASSUMED",
+    "STALE",
+    "UNKNOWN",
+    "IndexMember",
+    "ArchiveIndex",
+    "ArchiveIndexes",
+    "IndexFileError",
+    "LOCAL",
+    "archive_format",
+    "is_archive",
+    "index_path",
+    "tar_members",
+    "zip_members",
+    "host_metadata",
+    "attach_indexes",
+    "probe_entries",
+    "trusted",
+    "selects_subjects",
+    "holds_selected",
+    "decisive",
+    "plan_archives",
+    "unchecked_note",
+    "is_archive_entry",
+    "SKIPPED",
+    "skip_record",
+    "skipped_archives",
+    "dry_run_lines",
+    "info_lines",
 ]
 
 #: Version of the file format
@@ -111,14 +136,18 @@ LOCAL = "local"
 
 # archive suffix -> format
 FORMATS = {
-    ".tar.gz": "tar.gz", ".tgz": "tar.gz", ".tar": "tar",
-    ".tar.bz2": "tar.bz2", ".tbz2": "tar.bz2", ".tar.xz": "tar.xz",
-    ".txz": "tar.xz", ".zip": "zip",
+    ".tar.gz": "tar.gz",
+    ".tgz": "tar.gz",
+    ".tar": "tar",
+    ".tar.bz2": "tar.bz2",
+    ".tbz2": "tar.bz2",
+    ".tar.xz": "tar.xz",
+    ".txz": "tar.xz",
+    ".zip": "zip",
 }
 
 # HEAD requests of `probe_entries`: per request, at once, in all
-PROBE_TIMEOUT = aiohttp.ClientTimeout(total=20, sock_connect=10,
-                                      sock_read=15)
+PROBE_TIMEOUT = aiohttp.ClientTimeout(total=20, sock_connect=10, sock_read=15)
 PROBE_JOBS = 8
 PROBE_BUDGET = 60.0
 
@@ -173,6 +202,7 @@ def index_path(folder: str | os.PathLike, name: str) -> Path:
 #   Format
 # ----------------------------------------------------------------------
 
+
 class IndexMember(NamedTuple):
     """A member of an archive: path as stored, size, offset."""
 
@@ -202,7 +232,8 @@ def _utc(value) -> datetime.datetime | None:
     if isinstance(value, str):
         try:
             value = datetime.datetime.fromisoformat(
-                value.replace("Z", "+00:00"))
+                value.replace("Z", "+00:00")
+            )
         except ValueError:
             try:
                 value = parsedate_to_datetime(value)
@@ -215,8 +246,7 @@ def _utc(value) -> datetime.datetime | None:
 
 def _iso(value: datetime.datetime | None) -> str | None:
     value = _utc(value)
-    return None if value is None else \
-        value.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return None if value is None else value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _etag(value: str | None) -> str | None:
@@ -265,8 +295,10 @@ class ArchiveIndex:
 
     def __post_init__(self):
         """Normalise members and dates."""
-        self.members = [m if isinstance(m, IndexMember) else IndexMember(*m)
-                        for m in self.members]
+        self.members = [
+            m if isinstance(m, IndexMember) else IndexMember(*m)
+            for m in self.members
+        ]
         self.last_modified = _utc(self.last_modified)
         if self.format is None:
             self.format = archive_format(self.name)
@@ -276,13 +308,20 @@ class ArchiveIndex:
     # ------------------------------------------------------------------
     def to_json(self) -> dict:
         """Return the JSON document of the index."""
-        archive = {"name": self.name, "url": self.url, "size": self.size,
-                   "etag": self.etag,
-                   "last_modified": _iso(self.last_modified),
-                   "format": self.format}
-        return {"schema": SCHEMA, "archive": archive,
-                "built": dict(self.built),
-                "members": [list(m) for m in self.members]}
+        archive = {
+            "name": self.name,
+            "url": self.url,
+            "size": self.size,
+            "etag": self.etag,
+            "last_modified": _iso(self.last_modified),
+            "format": self.format,
+        }
+        return {
+            "schema": SCHEMA,
+            "archive": archive,
+            "built": dict(self.built),
+            "members": [list(m) for m in self.members],
+        }
 
     @classmethod
     def from_json(cls, doc: dict) -> "ArchiveIndex":
@@ -309,14 +348,19 @@ class ArchiveIndex:
         if schema != SCHEMA:
             raise IndexFileError(
                 f"index schema {schema!r}, this brainspresso reads "
-                f"{SCHEMA} (built by a newer version?)")
+                f"{SCHEMA} (built by a newer version?)"
+            )
         try:
             archive = doc["archive"]
-            members = [IndexMember(str(p), int(s), int(o))
-                       for p, s, o in doc.get("members", [])]
+            members = [
+                IndexMember(str(p), int(s), int(o))
+                for p, s, o in doc.get("members", [])
+            ]
             return cls(
-                name=str(archive["name"]), size=int(archive["size"]),
-                members=members, url=archive.get("url"),
+                name=str(archive["name"]),
+                size=int(archive["size"]),
+                members=members,
+                url=archive.get("url"),
                 etag=archive.get("etag"),
                 last_modified=archive.get("last_modified"),
                 format=archive.get("format"),
@@ -336,8 +380,9 @@ class ArchiveIndex:
         doc = self.to_json()
         members = doc.pop("members")
         head = json.dumps(doc, sort_keys=True, separators=(",", ":"))
-        lines = ",\n".join(json.dumps(m, separators=(",", ":"))
-                           for m in members)
+        lines = ",\n".join(
+            json.dumps(m, separators=(",", ":")) for m in members
+        )
         text = f'{head[:-1]},"members":[\n{lines}\n]}}\n'
         return gzip.compress(text.encode(), mtime=0)
 
@@ -408,8 +453,12 @@ class ArchiveIndex:
     # ------------------------------------------------------------------
     #   Keying
     # ------------------------------------------------------------------
-    def match(self, size: int | None = None, etag: str | None = None,
-              last_modified=None) -> str:
+    def match(
+        self,
+        size: int | None = None,
+        etag: str | None = None,
+        last_modified=None,
+    ) -> str:
         """
         Whether the index describes a copy of its archive.
 
@@ -432,8 +481,12 @@ class ArchiveIndex:
         """
         return self.compare(size, etag, last_modified)[0]
 
-    def compare(self, size: int | None = None, etag: str | None = None,
-                last_modified=None) -> tuple[str, str]:
+    def compare(
+        self,
+        size: int | None = None,
+        etag: str | None = None,
+        last_modified=None,
+    ) -> tuple[str, str]:
         """`match`, with the reason (for messages)."""
         if size is None:
             # (an ETag alone identifies a host copy)
@@ -453,8 +506,9 @@ class ArchiveIndex:
         mine, theirs = self.last_modified, _utc(last_modified)
         if mine and theirs:
             if mine != theirs:
-                return STALE, (f"modified {_iso(theirs)} instead of "
-                               f"{_iso(mine)}")
+                return STALE, (
+                    f"modified {_iso(theirs)} instead of {_iso(mine)}"
+                )
             return MATCH, "size and Last-Modified"
         return ASSUMED, "size only"
 
@@ -496,8 +550,9 @@ class ArchiveIndex:
             stat = path.stat()
         except OSError:
             return UNKNOWN
-        mtime = datetime.datetime.fromtimestamp(stat.st_mtime,
-                                                datetime.timezone.utc)
+        mtime = datetime.datetime.fromtimestamp(
+            stat.st_mtime, datetime.timezone.utc
+        )
         return self.match(stat.st_size, last_modified=mtime)
 
     # ------------------------------------------------------------------
@@ -513,8 +568,9 @@ class ArchiveIndex:
         """Members whose names a roast refuses (`IndexMember.unsafe`)."""
         return [m for m in self.members if m.unsafe]
 
-    def subjects(self, subject: SubjectOf) -> dict[str | None,
-                                                   list[IndexMember]]:
+    def subjects(
+        self, subject: SubjectOf
+    ) -> dict[str | None, list[IndexMember]]:
         """
         Members per subject (members of unsafe names left out).
 
@@ -540,8 +596,7 @@ class ArchiveIndex:
             out.setdefault(label, []).append(member)
         return out
 
-    def select(self, subject: SubjectOf,
-               selection=None) -> list[IndexMember]:
+    def select(self, subject: SubjectOf, selection=None) -> list[IndexMember]:
         """
         Members of the selected subjects, and those of no subject.
 
@@ -571,6 +626,7 @@ class ArchiveIndex:
 # ----------------------------------------------------------------------
 #   Bundled indexes of a dataset
 # ----------------------------------------------------------------------
+
 
 def _no_subject(parts: tuple[str, ...], archive: str) -> str | None:
     return None
@@ -606,8 +662,13 @@ class ArchiveIndexes:
         needs (`Dataset.index_skip`); `--sub` errors do not depend on it
     """
 
-    def __init__(self, folder=None, subject: SubjectOf | None = None,
-                 needs: NeedsOf | None = None, skip: bool = True):
+    def __init__(
+        self,
+        folder=None,
+        subject: SubjectOf | None = None,
+        needs: NeedsOf | None = None,
+        skip: bool = True,
+    ):
         self.folder = folder
         self.knows_subjects = subject is not None
         self.subject = subject or _no_subject
@@ -630,9 +691,10 @@ class ArchiveIndexes:
             try:
                 if folder is not None and folder.is_dir():
                     for item in folder.iterdir():
-                        if item.name.endswith(SUFFIX) and \
-                                not item.name.startswith("."):
-                            names[item.name[:-len(SUFFIX)]] = item
+                        if item.name.endswith(
+                            SUFFIX
+                        ) and not item.name.startswith("."):
+                            names[item.name[: -len(SUFFIX)]] = item
             except OSError as e:
                 lg.warning(f"Archive indexes in {folder}: {e}")
             self._names = dict(sorted(names.items()))
@@ -710,6 +772,7 @@ class ArchiveIndexes:
 #   Building (`scripts/make_archive_index.py`)
 # ----------------------------------------------------------------------
 
+
 def _magic(fileobj: IO[bytes], n: int) -> bytes:
     """Return the first bytes of a stream, without consuming them."""
     peek = getattr(fileobj, "peek", None)
@@ -758,7 +821,8 @@ def tar_members(fileobj: IO[bytes]) -> list[IndexMember]:
     with contextlib.ExitStack() as stack:
         if _magic(fileobj, 2) == b"\x1f\x8b":
             fileobj = stack.enter_context(
-                gzip.GzipFile(fileobj=fileobj, mode="rb"))
+                gzip.GzipFile(fileobj=fileobj, mode="rb")
+            )
             mode = "r|"
         else:
             mode = "r|*"
@@ -771,7 +835,8 @@ def tar_members(fileobj: IO[bytes]) -> list[IndexMember]:
         if tar.fileobj.tell() < tar.offset + tarfile.BLOCKSIZE:
             raise TruncatedArchive(
                 f"the tar data ends at byte {tar.fileobj.tell()} without "
-                f"an end-of-archive block")
+                f"an end-of-archive block"
+            )
     return out
 
 
@@ -795,9 +860,10 @@ def zip_members(fileobj: IO[bytes]) -> list[IndexMember]:
         for info in zf.infolist():
             kind = stat.S_IFMT(info.external_attr >> 16)  # (0: unknown)
             if info.is_dir() or kind not in (0, stat.S_IFREG):
-                continue                # (folders, links...)
-            out.append(IndexMember(info.filename, info.file_size,
-                                   info.header_offset))
+                continue  # (folders, links...)
+            out.append(
+                IndexMember(info.filename, info.file_size, info.header_offset)
+            )
     out.sort(key=lambda m: m.offset)
     return out
 
@@ -806,24 +872,28 @@ def zip_members(fileobj: IO[bytes]) -> list[IndexMember]:
 #   Use: entries of a listing
 # ----------------------------------------------------------------------
 
+
 def host_metadata(entry) -> dict:
     """`{size, etag, last_modified}` of a `RemoteEntry`."""
-    return {"size": entry.size, "etag": entry.meta.get("etag"),
-            "last_modified": entry.mtime}
+    return {
+        "size": entry.size,
+        "etag": entry.meta.get("etag"),
+        "last_modified": entry.mtime,
+    }
 
 
-async def _probe(entries, insecure: bool,
-                 budget: float) -> list[dict | None]:
+async def _probe(entries, insecure: bool, budget: float) -> list[dict | None]:
     # (imported here: download.remote imports requests and aiohttp
     # sessions, not needed until an index is checked)
     from brainspresso.download.remote import RemoteFile  # noqa: PLC0415
     from brainspresso.download.session import new_session  # noqa: PLC0415
 
     limit = asyncio.Semaphore(PROBE_JOBS)
-    dead: set[str] = set()          # hosts that could not be reached
+    dead: set[str] = set()  # hosts that could not be reached
     deadline = time.monotonic() + budget
     out: list[dict | None] = [None] * len(entries)
     async with new_session(timeout=PROBE_TIMEOUT) as session:
+
         async def one(i, entry):
             host = urlparse(entry.url).netloc
             async with limit:
@@ -831,29 +901,38 @@ async def _probe(entries, insecure: bool,
                     return
                 try:
                     out[i] = await RemoteFile(
-                        entry.url, session=session, insecure=insecure,
+                        entry.url,
+                        session=session,
+                        insecure=insecure,
                     ).stat(strict=True)
-                except (aiohttp.ClientConnectionError,
-                        asyncio.TimeoutError) as e:
+                except (
+                    aiohttp.ClientConnectionError,
+                    asyncio.TimeoutError,
+                ) as e:
                     if not isinstance(e, aiohttp.ServerDisconnectedError):
-                        dead.add(host)      # (no other request to it)
+                        dead.add(host)  # (no other request to it)
                     lg.debug(f"HEAD {entry.url}: {e}")
-                except Exception as e:      # (a probe never fails a run)
+                except Exception as e:  # (a probe never fails a run)
                     lg.debug(f"HEAD {entry.url}: {e}")
-        tasks = [asyncio.ensure_future(one(i, e))
-                 for i, e in enumerate(entries)]
+
+        tasks = [
+            asyncio.ensure_future(one(i, e)) for i, e in enumerate(entries)
+        ]
         done, pending = await asyncio.wait(tasks, timeout=budget)
         for task in pending:
             task.cancel()
         if pending:
             await asyncio.wait(pending)
-            lg.info(f"{len(pending)} indexed archives not checked in "
-                    f"{budget:.0f} s")
+            lg.info(
+                f"{len(pending)} indexed archives not checked in "
+                f"{budget:.0f} s"
+            )
     return out
 
 
-def probe_entries(entries, insecure: bool = False,
-                  budget: float = PROBE_BUDGET) -> list[dict | None]:
+def probe_entries(
+    entries, insecure: bool = False, budget: float = PROBE_BUDGET
+) -> list[dict | None]:
     """
     Size, ETag and Last-Modified of remote files (one HEAD each).
 
@@ -879,28 +958,41 @@ def probe_entries(entries, insecure: bool = False,
     entries = list(entries)
     if not entries:
         return []
-    lg.info(f"Checking {len(entries)} indexed archive"
-            f"{'s' if len(entries) != 1 else ''} against the host")
+    lg.info(
+        f"Checking {len(entries)} indexed archive"
+        f"{'s' if len(entries) != 1 else ''} against the host"
+    )
     try:
         asyncio.get_running_loop()
     except RuntimeError:
         return asyncio.run(_probe(entries, insecure, budget))
     # (called from a running loop: in a thread of its own)
     with concurrent.futures.ThreadPoolExecutor(1) as pool:
-        return pool.submit(asyncio.run,
-                           _probe(entries, insecure, budget)).result()
+        return pool.submit(
+            asyncio.run, _probe(entries, insecure, budget)
+        ).result()
 
 
 def is_archive_entry(entry) -> bool:
     """Whether an entry is an archive file to download."""
-    return bool(entry.path) and not entry.path.endswith("/") and \
-        entry.meta.get("content") is None and is_archive(entry.name)
+    return (
+        bool(entry.path)
+        and not entry.path.endswith("/")
+        and entry.meta.get("content") is None
+        and is_archive(entry.name)
+    )
 
 
-def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
-                   probe: bool = False, insecure: bool = False,
-                   source: str = "", local: Callable | None = None,
-                   decide: Callable | None = None) -> list:
+def attach_indexes(
+    entries: Iterable,
+    indexes: ArchiveIndexes | None,
+    *,
+    probe: bool = False,
+    insecure: bool = False,
+    source: str = "",
+    local: Callable | None = None,
+    decide: Callable | None = None,
+) -> list:
     """
     Attach their index to the entries of indexed archives.
 
@@ -955,8 +1047,11 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
         return entries
     found = {}
     for i, entry in enumerate(entries):
-        if entry.path and not entry.path.endswith("/") and \
-                entry.name in indexes:
+        if (
+            entry.path
+            and not entry.path.endswith("/")
+            and entry.name in indexes
+        ):
             index = indexes.get(entry.name)
             if index is not None:
                 entry = copy.copy(entry)
@@ -968,8 +1063,7 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
     if local is not None:
         for i, index in found.items():
             path = local(entries[i])
-            if path is not None and \
-                    index.match_file(path) in (MATCH, ASSUMED):
+            if path is not None and index.match_file(path) in (MATCH, ASSUMED):
                 on_disk.add(i)
     asked = set(decide(entries, found)) if decide is not None else set()
     todo = []
@@ -978,12 +1072,14 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
         if i in on_disk or not entry.url:
             continue
         validated = entry.meta.get("etag") or entry.mtime
-        if (probe and entry.size is None) or \
-                (i in asked and (entry.size is None or not validated)):
+        if (probe and entry.size is None) or (
+            i in asked and (entry.size is None or not validated)
+        ):
             todo.append(i)
     if todo:
-        for i, info in zip(todo, probe_entries([entries[i] for i in todo],
-                                               insecure)):
+        for i, info in zip(
+            todo, probe_entries([entries[i] for i in todo], insecure)
+        ):
             if not info:
                 continue
             entry = entries[i]
@@ -1006,8 +1102,10 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
             entry.meta["index"] = index
             entry.meta["index_match"] = status
             if status == UNKNOWN:
-                lg.debug(f"{prefix}{entry.name}: the bundled index is not "
-                         f"checked against the host ({why})")
+                lg.debug(
+                    f"{prefix}{entry.name}: the bundled index is not "
+                    f"checked against the host ({why})"
+                )
         else:
             if entry.name not in warned:
                 warned.add(entry.name)
@@ -1015,13 +1113,15 @@ def attach_indexes(entries: Iterable, indexes: ArchiveIndexes | None, *,
                     f"{prefix}{entry.name}: the bundled index does not "
                     f"match the host copy ({why}); it is not used: what "
                     f"the archive holds is only known once it is "
-                    f"downloaded")
+                    f"downloaded"
+                )
     return entries
 
 
 # ----------------------------------------------------------------------
 #   Decisions: archives to skip, `--sub` errors
 # ----------------------------------------------------------------------
+
 
 def trusted(entry) -> bool:
     """
@@ -1042,23 +1142,27 @@ def trusted(entry) -> bool:
     """
     if entry.meta.get("index") is None:
         return False
-    return entry.meta.get("index_match") == MATCH or \
-        entry.meta.get("index_copy") == LOCAL
+    return (
+        entry.meta.get("index_match") == MATCH
+        or entry.meta.get("index_copy") == LOCAL
+    )
 
 
 def selects_subjects(selection) -> bool:
     """Whether a selection keeps only some subjects (`--sub`...)."""
     return selection is not None and bool(
-        getattr(selection, "sub", None) or
-        getattr(selection, "exclude_sub", None))
+        getattr(selection, "sub", None)
+        or getattr(selection, "exclude_sub", None)
+    )
 
 
 def _wants_all(key) -> bool:
     return True
 
 
-def holds_selected(index: ArchiveIndex, indexes: ArchiveIndexes,
-                   selection=None, wants=None) -> bool:
+def holds_selected(
+    index: ArchiveIndex, indexes: ArchiveIndexes, selection=None, wants=None
+) -> bool:
     """
     Whether an archive holds members that a harvest needs.
 
@@ -1083,8 +1187,10 @@ def holds_selected(index: ArchiveIndex, indexes: ArchiveIndexes,
     wants = wants or _wants_all
     for label, members in indexes.subjects_of(index).items():
         if label is None:
-            if any(indexes.needs(m.parts or (), index.name, wants)
-                   for m in members):
+            if any(
+                indexes.needs(m.parts or (), index.name, wants)
+                for m in members
+            ):
                 return True
         elif selection is None or selection.keeps_subject(label):
             return True
@@ -1101,9 +1207,16 @@ def _complete(entries, indexed, selection) -> list[int] | None:
     return archives
 
 
-def decisive(entries: list, found: dict, indexes: ArchiveIndexes,
-             selection=None, wants=None, *, complete: bool = False,
-             named: Callable | None = None) -> list[int]:
+def decisive(
+    entries: list,
+    found: dict,
+    indexes: ArchiveIndexes,
+    selection=None,
+    wants=None,
+    *,
+    complete: bool = False,
+    named: Callable | None = None,
+) -> list[int]:
     """
     Indexed entries whose check may change what a harvest fetches.
 
@@ -1142,24 +1255,30 @@ def decisive(entries: list, found: dict, indexes: ArchiveIndexes,
         return []
     out = set()
     if indexes.skip:
-        out = {i for i, index in found.items()
-               if not (named and named(entries[i])) and
-               not holds_selected(index, indexes, selection, wants)}
+        out = {
+            i
+            for i, index in found.items()
+            if not (named and named(entries[i]))
+            and not holds_selected(index, indexes, selection, wants)
+        }
     archives = _complete(entries, found, selection) if complete else None
     if archives is not None:
-        labels = set().union(*(indexes.labels_of(found[i])
-                               for i in archives))
+        labels = set().union(*(indexes.labels_of(found[i]) for i in archives))
         # (a glob label is held if it matches a label of the archives)
-        if any(not match_labels(labels, [label])
-               for label in selection.sub):
+        if any(not match_labels(labels, [label]) for label in selection.sub):
             out.update(archives)
     return sorted(out)
 
 
-def plan_archives(entries: Iterable, indexes: ArchiveIndexes | None,
-                  selection=None, wants=None, *, complete: bool = False,
-                  named: Callable | None = None
-                  ) -> tuple[list, list, set | None]:
+def plan_archives(
+    entries: Iterable,
+    indexes: ArchiveIndexes | None,
+    selection=None,
+    wants=None,
+    *,
+    complete: bool = False,
+    named: Callable | None = None,
+) -> tuple[list, list, set | None]:
     """
     Decide from the trusted indexes what a harvest fetches.
 
@@ -1195,29 +1314,42 @@ def plan_archives(entries: Iterable, indexes: ArchiveIndexes | None,
         `--sub`, and every archive indexed and trusted; else None
     """
     entries = list(entries)
-    if indexes is None or not indexes.knows_subjects or \
-            not selects_subjects(selection):
+    if (
+        indexes is None
+        or not indexes.knows_subjects
+        or not selects_subjects(selection)
+    ):
         return entries, [], None
     found = None
     trust = {i for i, e in enumerate(entries) if trusted(e)}
     archives = _complete(entries, trust, selection) if complete else None
     if archives is not None:
-        found = set().union(*(indexes.labels_of(entries[i].meta["index"])
-                              for i in archives))
+        found = set().union(
+            *(indexes.labels_of(entries[i].meta["index"]) for i in archives)
+        )
     kept, skipped = [], []
     for i, entry in enumerate(entries):
-        if indexes.skip and i in trust and \
-                not (named and named(entry)) and not holds_selected(
-                    entry.meta["index"], indexes, selection, wants):
+        if (
+            indexes.skip
+            and i in trust
+            and not (named and named(entry))
+            and not holds_selected(
+                entry.meta["index"], indexes, selection, wants
+            )
+        ):
             skipped.append(entry)
         else:
             kept.append(entry)
     return kept, skipped, found
 
 
-def unchecked_note(entries: Iterable, indexes: ArchiveIndexes | None,
-                   selection=None, *, complete: bool = False
-                   ) -> str | None:
+def unchecked_note(
+    entries: Iterable,
+    indexes: ArchiveIndexes | None,
+    selection=None,
+    *,
+    complete: bool = False,
+) -> str | None:
     """
     Say what a subject selection could not decide (one warning).
 
@@ -1240,27 +1372,39 @@ def unchecked_note(entries: Iterable, indexes: ArchiveIndexes | None,
         else how many archives are downloaded whole, and, for a complete
         source, the selected subjects that no trusted index holds
     """
-    if indexes is None or not indexes.knows_subjects or \
-            not selects_subjects(selection):
+    if (
+        indexes is None
+        or not indexes.knows_subjects
+        or not selects_subjects(selection)
+    ):
         return None
     archives = [e for e in entries if is_archive_entry(e)]
     unchecked = [e for e in archives if not trusted(e)]
     if not unchecked:
         return None
-    text = (f"the subject selection is not applied to "
-            f"{_count(len(unchecked), 'archive', len(archives))} (no "
-            f"bundled index, or one that does not match the host copy or "
-            f"could not be checked against it): "
-            f"{'they are' if len(unchecked) != 1 else 'it is'} "
-            f"downloaded whole")
+    text = (
+        f"the subject selection is not applied to "
+        f"{_count(len(unchecked), 'archive', len(archives))} (no "
+        f"bundled index, or one that does not match the host copy or "
+        f"could not be checked against it): "
+        f"{'they are' if len(unchecked) != 1 else 'it is'} "
+        f"downloaded whole"
+    )
     wanted = {str(s) for s in getattr(selection, "sub", None) or ()}
     if complete and wanted:
-        labels = set().union(*(indexes.labels_of(e.meta["index"])
-                               for e in archives if trusted(e)))
+        labels = set().union(
+            *(
+                indexes.labels_of(e.meta["index"])
+                for e in archives
+                if trusted(e)
+            )
+        )
         missing = sorted(wanted - labels)
         if missing:
-            text += (f"; selected subjects in none of the checked "
-                     f"indexes: {', '.join(missing)}")
+            text += (
+                f"; selected subjects in none of the checked "
+                f"indexes: {', '.join(missing)}"
+            )
     return text
 
 
@@ -1283,8 +1427,13 @@ def skip_record(entry, labels: Iterable[str], source: str = "") -> dict:
         `{"source", "size", "etag", "index", "subjects"}`
     """
     index = entry.meta["index"]
-    return {"source": source, "size": index.size, "etag": index.etag,
-            "index": index.built.get("date"), "subjects": sorted(labels)}
+    return {
+        "source": source,
+        "size": index.size,
+        "etag": index.etag,
+        "index": index.built.get("date"),
+        "subjects": sorted(labels),
+    }
 
 
 def skipped_archives(layout) -> dict[str, dict]:
@@ -1310,17 +1459,20 @@ def skipped_archives(layout) -> dict[str, dict]:
     if state is None:
         return {}
     try:
-        doc = json.loads((Path(state) / SKIPPED).read_text(
-            encoding="utf-8"))
+        doc = json.loads((Path(state) / SKIPPED).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return {str(k): v for k, v in doc.items() if isinstance(v, dict)} \
-        if isinstance(doc, dict) else {}
+    return (
+        {str(k): v for k, v in doc.items() if isinstance(v, dict)}
+        if isinstance(doc, dict)
+        else {}
+    )
 
 
 # ----------------------------------------------------------------------
 #   Reports (`harvest --dry-run`, `info`)
 # ----------------------------------------------------------------------
+
 
 def _size(n: int | None) -> str:
     return "?" if n is None else naturalsize(n)
@@ -1337,10 +1489,13 @@ def _subjects(n: int, of: int | None = None) -> str:
     return _count(n, "subject", of)
 
 
-def dry_run_lines(entries: Iterable, selection=None,
-                  subject: Callable | None = None,
-                  skipped: Iterable = (),
-                  indexes: ArchiveIndexes | None = None) -> list[str]:
+def dry_run_lines(
+    entries: Iterable,
+    selection=None,
+    subject: Callable | None = None,
+    skipped: Iterable = (),
+    indexes: ArchiveIndexes | None = None,
+) -> list[str]:
     """
     Describe what a roast reads from the indexed archives of a harvest.
 
@@ -1371,6 +1526,7 @@ def dry_run_lines(entries: Iterable, selection=None,
 
         def subjects_of(index):
             return index.subjects(subject)
+
     rows, total, members, nbytes = [], 0, 0, 0
 
     def checked(entry) -> str:
@@ -1393,16 +1549,26 @@ def dry_run_lines(entries: Iterable, selection=None,
             continue
         per = subjects_of(index)
         labels = [k for k in per if k is not None]
-        kept_labels = {label for label in labels
-                       if selection is None or
-                       selection.keeps_subject(label)}
-        kept = sorted((m for label, ms in per.items()
-                       if label is None or label in kept_labels
-                       for m in ms), key=lambda m: m.offset)
+        kept_labels = {
+            label
+            for label in labels
+            if selection is None or selection.keeps_subject(label)
+        }
+        kept = sorted(
+            (
+                m
+                for label, ms in per.items()
+                if label is None or label in kept_labels
+                for m in ms
+            ),
+            key=lambda m: m.offset,
+        )
         size = sum(m.size for m in kept)
-        text = (f"  {entry.name} ({_size(index.size)}): "
-                f"{_count(len(kept), 'member', len(index.members))}, "
-                f"{_size(size)} uncompressed")
+        text = (
+            f"  {entry.name} ({_size(index.size)}): "
+            f"{_count(len(kept), 'member', len(index.members))}, "
+            f"{_size(size)} uncompressed"
+        )
         if labels:
             text += ", " + _subjects(len(kept_labels), len(labels))
             if not kept_labels:
@@ -1410,8 +1576,7 @@ def dry_run_lines(entries: Iterable, selection=None,
         text += built(index)
         unsafe = len(index.unsafe)
         if unsafe:
-            text += (f"; {_count(unsafe, 'member')} of unsafe names "
-                     f"skipped")
+            text += f"; {_count(unsafe, 'member')} of unsafe names skipped"
         rows.append(text + checked(entry))
         total += index.size
         members += len(kept)
@@ -1421,24 +1586,30 @@ def dry_run_lines(entries: Iterable, selection=None,
     for entry in skipped:
         index = entry.meta["index"]
         labels = {k for k in subjects_of(index) if k is not None}
-        rows.append(f"  {entry.name} ({_size(index.size)}): skipped, no "
-                    f"selected subject in its {_subjects(len(labels))}"
-                    f"{built(index)}{checked(entry)}")
+        rows.append(
+            f"  {entry.name} ({_size(index.size)}): skipped, no "
+            f"selected subject in its {_subjects(len(labels))}"
+            f"{built(index)}{checked(entry)}"
+        )
     if not rows:
         return []
-    summary = (f"{_count(count, 'indexed archive')}, {_size(total)}: "
-               f"{_count(members, 'member')}, {_size(nbytes)} "
-               f"uncompressed")
+    summary = (
+        f"{_count(count, 'indexed archive')}, {_size(total)}: "
+        f"{_count(members, 'member')}, {_size(nbytes)} "
+        f"uncompressed"
+    )
     if skipped:
-        summary += (f"; {_count(len(skipped), 'archive')} skipped "
-                    f"({_size(sum(e.meta['index'].size for e in skipped))}"
-                    f" not downloaded)")
-    return ["Indexed archives (members for this selection):", *rows,
-            summary]
+        summary += (
+            f"; {_count(len(skipped), 'archive')} skipped "
+            f"({_size(sum(e.meta['index'].size for e in skipped))}"
+            f" not downloaded)"
+        )
+    return ["Indexed archives (members for this selection):", *rows, summary]
 
 
-def info_lines(indexes: ArchiveIndexes | None,
-               archives: Iterable = ()) -> list[str]:
+def info_lines(
+    indexes: ArchiveIndexes | None, archives: Iterable = ()
+) -> list[str]:
     """
     Describe the bundled indexes of a dataset, per key and archive.
 
@@ -1473,22 +1644,35 @@ def info_lines(indexes: ArchiveIndexes | None,
     other = [name for name in indexed if name not in declared]
     if other:
         keys.setdefault("(no source)", []).extend(other)
-    dates = sorted({i.built.get("date") for i in indexed.values()
-                    if i.built.get("date")})
-    built = (f"built {dates[0]}" if len(dates) == 1 else
-             f"built {dates[0]} to {dates[-1]}" if dates else "")
+    dates = sorted(
+        {i.built.get("date") for i in indexed.values() if i.built.get("date")}
+    )
+    built = (
+        f"built {dates[0]}"
+        if len(dates) == 1
+        else f"built {dates[0]} to {dates[-1]}"
+        if dates
+        else ""
+    )
     head = "  archive indexes: " + (
-        _count(len(indexed), "archive", len(declared)) if declared
-        else _count(len(indexed), "archive"))
-    lines = [head + (f" ({built})" if built else "")
-             + ", not checked against the hosts"]
+        _count(len(indexed), "archive", len(declared))
+        if declared
+        else _count(len(indexed), "archive")
+    )
+    lines = [
+        head
+        + (f" ({built})" if built else "")
+        + ", not checked against the hosts"
+    ]
 
     def summary(index_list, labels) -> str:
         members = sum(len(i.members) for i in index_list)
-        text = (f"{_size(sum(i.size for i in index_list))}, "
-                f"{_count(members, 'member')}, "
-                f"{_size(sum(i.uncompressed for i in index_list))} "
-                f"uncompressed")
+        text = (
+            f"{_size(sum(i.size for i in index_list))}, "
+            f"{_count(members, 'member')}, "
+            f"{_size(sum(i.uncompressed for i in index_list))} "
+            f"uncompressed"
+        )
         if labels:
             text += ", " + _subjects(len(labels))
         unsafe = sum(len(i.unsafe) for i in index_list)
@@ -1498,17 +1682,23 @@ def info_lines(indexes: ArchiveIndexes | None,
 
     labels_of = {}
     for name, index in indexed.items():
-        labels_of[name] = {k for k in index.subjects(indexes.subject)
-                           if k is not None}
+        labels_of[name] = {
+            k for k in index.subjects(indexes.subject) if k is not None
+        }
     for key, names in keys.items():
         mine = [indexed[n] for n in names if n in indexed]
         if not mine:
             continue
         labels = set().union(*(labels_of[i.name] for i in mine))
-        count = _count(len(mine), "archive", len(names)) \
-            if key != "(no source)" else _count(len(mine), "archive")
+        count = (
+            _count(len(mine), "archive", len(names))
+            if key != "(no source)"
+            else _count(len(mine), "archive")
+        )
         lines.append(f"    {key}: {count}, {summary(mine, labels)}")
         for index in mine:
-            lines.append(f"      {index.name}: "
-                         f"{summary([index], labels_of[index.name])}")
+            lines.append(
+                f"      {index.name}: "
+                f"{summary([index], labels_of[index.name])}"
+            )
     return lines

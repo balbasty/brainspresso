@@ -47,6 +47,7 @@ subject is converted (`MR2` are repeats). The participants table is
 written complete to `.brainspresso/orig/` and trimmed to the subjects
 on disk.
 """  # noqa: E501
+
 import re
 from functools import partial
 from logging import WARNING, getLogger
@@ -94,7 +95,7 @@ FS_VERSION = (4, 0)
 FS_RELPATH = fixed_root(2)
 XLSX = "oasis_cross-sectional.xlsx"
 SIDECAR = "T1w.json"
-WIDTH = 4               # subject labels: `sub-0001`
+WIDTH = 4  # subject labels: `sub-0001`
 
 #: Keys of the roast
 ROAST_KEYS = ("raw", "fs", "fs-all", "fsl", "avg", "tal", "meta")
@@ -149,14 +150,17 @@ def processed_description(drv) -> dict:
     desc = drv.dataset_description()
     desc["Name"] = "OASIS-I - processed images"
     desc["License"] = "OASIS Data Use Agreement (non-commercial)"
-    desc["GeneratedBy"] = [{
-        "Name": "OASIS",
-        "Description": "Images distributed with the dataset: motion-"
-                       "corrected average of the runs, gain-field "
-                       "corrected and registered to the Talairach and "
-                       "Tournoux atlas (with and without the skull), and "
-                       "its grey/white/CSF segmentation (FSL FAST).",
-    }, BRAINSPRESSO]
+    desc["GeneratedBy"] = [
+        {
+            "Name": "OASIS",
+            "Description": "Images distributed with the dataset: motion-"
+            "corrected average of the runs, gain-field "
+            "corrected and registered to the Talairach and "
+            "Tournoux atlas (with and without the skull), and "
+            "its grey/white/CSF segmentation (FSL FAST).",
+        },
+        BRAINSPRESSO,
+    ]
     return desc
 
 
@@ -165,11 +169,14 @@ def freesurfer_description(drv) -> dict:
     desc = drv.dataset_description()
     desc["Name"] = "OASIS-I - FreeSurfer"
     desc["License"] = "OASIS Data Use Agreement (non-commercial)"
-    desc["GeneratedBy"] = [{
-        "Name": "FreeSurfer",
-        "Version": ".".join(map(str, FS_VERSION)),
-        "Description": "FreeSurfer outputs distributed with the dataset.",
-    }, BRAINSPRESSO]
+    desc["GeneratedBy"] = [
+        {
+            "Name": "FreeSurfer",
+            "Version": ".".join(map(str, FS_VERSION)),
+            "Description": "FreeSurfer outputs distributed with the dataset.",
+        },
+        BRAINSPRESSO,
+    ]
     return desc
 
 
@@ -189,8 +196,10 @@ def check_discs(discs) -> None:
     """
     wrong = sorted(set(discs) - set(DISCS["raw"]))
     if wrong:
-        raise UsageError(f"--discs: no disc {', '.join(map(str, wrong))} "
-                         f"(discs are 1 to 12)")
+        raise UsageError(
+            f"--discs: no disc {', '.join(map(str, wrong))} "
+            f"(discs are 1 to 12)"
+        )
 
 
 def roast_oasis1(ctx: RoastContext) -> Iterator:
@@ -212,16 +221,19 @@ def roast_oasis1(ctx: RoastContext) -> Iterator:
         yield from roast_meta(ctx)
     if ctx.wants_any(("fs", "fs-all")):
         drv = ctx.layout.derivative(FS_NAME)
-        yield WriteJSON(freesurfer_description(drv), drv.description,
-                        tag="derivatives")
+        yield WriteJSON(
+            freesurfer_description(drv), drv.description, tag="derivatives"
+        )
         for action in fs.bidsify_toplevel(drv.root, FS_VERSION):
             action.tag = "fs"
             yield action
 
     named = ctx.options.get("discs")
     shards = []
-    for kind, roaster in (("raw", roast_image_disc),
-                          ("fs", roast_freesurfer_disc)):
+    for kind, roaster in (
+        ("raw", roast_image_disc),
+        ("fs", roast_freesurfer_disc),
+    ):
         if not ctx.wants_any(DISC_KEYS[kind]):
             continue
         for disc in DISCS[kind]:
@@ -230,21 +242,36 @@ def roast_oasis1(ctx: RoastContext) -> Iterator:
             path = disc_path(ctx, kind, disc)
             if not path.exists():
                 if skipped_by_harvest(ctx, path.name):
-                    lg.info(f"{path.name}: not harvested (its index holds "
-                            f"no selected subject)")
+                    lg.info(
+                        f"{path.name}: not harvested (its index holds "
+                        f"no selected subject)"
+                    )
                     continue
                 yield from missing_input(
-                    f"{path.name} not found", name=path.name, tag="discs",
-                    required=named is not None, level=WARNING,
-                    logger=lg)
+                    f"{path.name} not found",
+                    name=path.name,
+                    tag="discs",
+                    required=named is not None,
+                    level=WARNING,
+                    logger=lg,
+                )
                 continue
-            shards.append(Shard(
-                roaster, path, tag="discs", advance="discs",
-                id=f"roast/discs/{kind}-disc{disc:02d}", inputs=[path],
-                config=(template_config(ctx.resource, [SIDECAR])
-                        if kind == "raw" else None),
-                scope=scope(keys=DISC_KEYS[kind], sub=SEEN),
-            ))
+            shards.append(
+                Shard(
+                    roaster,
+                    path,
+                    tag="discs",
+                    advance="discs",
+                    id=f"roast/discs/{kind}-disc{disc:02d}",
+                    inputs=[path],
+                    config=(
+                        template_config(ctx.resource, [SIDECAR])
+                        if kind == "raw"
+                        else None
+                    ),
+                    scope=scope(keys=DISC_KEYS[kind], sub=SEEN),
+                )
+            )
     ctx.progress(total=len(shards), tag="discs")
     yield from shards
 
@@ -271,15 +298,22 @@ def warn_duplicates(ctx: RoastContext) -> Iterator[Action]:
         match = re.fullmatch(r"roast/discs/(raw|fs)-disc\d+", task)
         if not match:
             continue
-        subjects = {m[1] for m in map(
-            partial(re.search, r"(?:^|/)sub-(\d+)/"),
-            record.get("outputs") or []) if m}
+        subjects = {
+            m[1]
+            for m in map(
+                partial(re.search, r"(?:^|/)sub-(\d+)/"),
+                record.get("outputs") or [],
+            )
+            if m
+        }
         for sub in subjects:
             found.setdefault((match[1], sub), []).append(task)
     for (kind, sub), tasks in sorted(found.items()):
         if len(tasks) > 1:
-            lg.warning(f"sub-{sub} is on several {kind} discs: "
-                       f"{', '.join(sorted(tasks))}")
+            lg.warning(
+                f"sub-{sub} is on several {kind} discs: "
+                f"{', '.join(sorted(tasks))}"
+            )
     yield from ()
 
 
@@ -296,8 +330,9 @@ def processed_toplevel(ctx: RoastContext) -> Iterator[Action]:
     drv = ctx.layout.derivative(PROC_NAME)
     if not any(p.is_dir() for p in drv.root.glob("sub-*")):
         return
-    yield WriteJSON(processed_description(drv), drv.description,
-                    tag="derivatives")
+    yield WriteJSON(
+        processed_description(drv), drv.description, tag="derivatives"
+    )
     if ctx.wants("fsl"):
         yield WriteTSV(DSEG_TABLE, drv.root / DSEG_NAME, tag="fsl")
 
@@ -349,8 +384,7 @@ def raw_scan(name: str) -> tuple[str, str, int] | None:
         Subject label, session folder (`<disc>/OAS1_<sub>_MR1`) and run
         of `<folder>/RAW/OAS1_<sub>_MR1_mpr-<run>_anon.img`
     """
-    match = re.fullmatch(
-        r"(.+)/RAW/OAS1_(\d+)_MR1_mpr-(\d+)_anon\.img", name)
+    match = re.fullmatch(r"(.+)/RAW/OAS1_(\d+)_MR1_mpr-(\d+)_anon\.img", name)
     if not match:
         return None
     folder, sub, run = match.groups()
@@ -377,14 +411,16 @@ def fs_subject(name: str, everything: bool = False) -> str | None:
     if not everything and not name.endswith(fs.bidsifiable_outputs):
         return None
     parts = PurePosixPath(name).parts
-    match = re.fullmatch(r"OAS1_(\d+)_MR1", parts[1]) \
-        if len(parts) > 2 else None
+    match = (
+        re.fullmatch(r"OAS1_(\d+)_MR1", parts[1]) if len(parts) > 2 else None
+    )
     return f"{int(match[1]):04d}" if match else None
 
 
 # ----------------------------------------------------------------------
 #   Image discs
 # ----------------------------------------------------------------------
+
 
 def roast_image_disc(ctx: RoastContext, path: Path) -> Iterator[Action]:
     """
@@ -412,25 +448,32 @@ def roast_image_disc(ctx: RoastContext, path: Path) -> Iterator[Action]:
         # (closed on every path: Windows locks open files)
         with archives.reading(path, opener=TarArchive) as tar:
             index = tar.index()
-            subjects = {}       # {sub: (folder, [runs])}, in archive order
+            subjects = {}  # {sub: (folder, [runs])}, in archive order
             for name in index:
                 scan = raw_scan(name)
                 if scan is not None:
                     sub, folder, run = scan
                     subjects.setdefault(sub, (folder, []))[1].append(run)
-            actions = []        # [(members, action)]
+            actions = []  # [(members, action)]
             for sub, (folder, runs) in subjects.items():
                 if ctx.keeps_subject(sub):
-                    actions += subject_actions(ctx, tar.archive, path, sub,
-                                               folder, runs, index)
+                    actions += subject_actions(
+                        ctx, tar.archive, path, sub, folder, runs, index
+                    )
             yield from archives.in_order(actions)
     except archives.ArchiveError as e:
         yield e.fail(tag="discs")
 
 
-def subject_actions(ctx: RoastContext, archive: TarArchive, path: Path,
-                    sub: str, folder: str, runs: list[int],
-                    index: dict[str, archives.Member]) -> list:
+def subject_actions(
+    ctx: RoastContext,
+    archive: TarArchive,
+    path: Path,
+    sub: str,
+    folder: str,
+    runs: list[int],
+    index: dict[str, archives.Member],
+) -> list:
     """
     Return the actions of a subject of an image disc.
 
@@ -471,29 +514,47 @@ def subject_actions(ctx: RoastContext, archive: TarArchive, path: Path,
         """Add a sidecar from the template (`content(base)`, or a copy)."""
         if problem is not None:
             if ctx.accepts("sidecar"):
-                out.append(([], Fail(problem, name=Path(dst).name,
-                                     tag=tag)))
+                out.append(([], Fail(problem, name=Path(dst).name, tag=tag)))
         elif content is None:
             out.append(([], CopyJSON(sidecar, dst, tag=tag)))
         else:
-            out.append(([], WriteJSON(content(base), dst, src=sidecar,
-                                      tag=tag)))
+            out.append(
+                ([], WriteJSON(content(base), dst, src=sidecar, tag=tag))
+            )
 
     def convert(stem: str, dst: str, affine, tag: str, **kwargs) -> None:
         """Conversion of `<stem>.{hdr,img}`, or a `Fail` if missing."""
         names = [f"{stem}{ext}" for ext in (".hdr", ".img")]
         missing = [m for m in names if m not in index]
         if missing and ctx.json == "only":
-            return              # (no data written: nothing is missing)
+            return  # (no data written: nothing is missing)
         if missing:
-            out.append(([], Fail(f"{', '.join(missing)} not found in "
-                                 f"{path.name}", name=Path(dst).name,
-                                 tag=tag)))
+            out.append(
+                (
+                    [],
+                    Fail(
+                        f"{', '.join(missing)} not found in {path.name}",
+                        name=Path(dst).name,
+                        tag=tag,
+                    ),
+                )
+            )
             return
         members = sorted((index[m] for m in names), key=lambda m: m.offset)
-        out.append((members, analyze_action(
-            archive, path, [m.name for m in members], dst, affine=affine,
-            tag=tag, **kwargs)))
+        out.append(
+            (
+                members,
+                analyze_action(
+                    archive,
+                    path,
+                    [m.name for m in members],
+                    dst,
+                    affine=affine,
+                    tag=tag,
+                    **kwargs,
+                ),
+            )
+        )
 
     def find_bias(stem: str, tag: str) -> tuple[str | None, str | None]:
         """Bias correction (N4, else N3) found in the disc."""
@@ -501,10 +562,9 @@ def subject_actions(ctx: RoastContext, archive: TarArchive, path: Path,
             if f"{stem.format(bias=bias)}.img" in index:
                 return bias, stem.format(bias=bias)
         if ctx.json == "only":
-            return None, None   # (no data written: nothing is missing)
+            return None, None  # (no data written: nothing is missing)
         stem = stem.format(bias="{n4,n3}")
-        out.append(([], Fail(f"{stem}.img not found in {path.name}",
-                             tag=tag)))
+        out.append(([], Fail(f"{stem}.img not found in {path.name}", tag=tag)))
         return None, None
 
     if ctx.wants("raw"):
@@ -515,8 +575,10 @@ def subject_actions(ctx: RoastContext, archive: TarArchive, path: Path,
             convert(stem, f"{dst}.nii.gz", AFFINE_RAW, "raw")
 
     # T1w from the raw runs (bids:raw)
-    sources = [f"bids:raw:sub-{sub}/anat/sub-{sub}_run-{run}_T1w.nii.gz"
-               for run in runs]
+    sources = [
+        f"bids:raw:sub-{sub}/anat/sub-{sub}_run-{run}_T1w.nii.gz"
+        for run in runs
+    ]
 
     def t1w_sidecar(bias: str, skullstripped: bool = False):
         """Sidecar of an average of the runs (a function of the base)."""
@@ -524,16 +586,18 @@ def subject_actions(ctx: RoastContext, archive: TarArchive, path: Path,
             **base,
             "SkullStripped": skullstripped,
             "BiasCorrected": bias.upper(),
-            "Resolution":
-                "Resampled and averaged across runs (1mm, isotropic)",
+            "Resolution": (
+                "Resampled and averaged across runs (1mm, isotropic)"
+            ),
             "Sources": sources,
         }
 
     mpr = f"{folder}/PROCESSED/MPRAGE"
     if ctx.wants("avg"):
         # average of the runs, 1mm
-        bias, stem = find_bias(f"{mpr}/SUBJ_111/OAS1_{sub}_MR1_mpr_{{bias}}"
-                               f"_anon_sbj_111", "avg")
+        bias, stem = find_bias(
+            f"{mpr}/SUBJ_111/OAS1_{sub}_MR1_mpr_{{bias}}_anon_sbj_111", "avg"
+        )
         if stem:
             dst = proc / f"sub-{sub}_res-1mm_T1w"
             write_sidecar(f"{dst}.json", "avg", t1w_sidecar(bias))
@@ -542,36 +606,50 @@ def subject_actions(ctx: RoastContext, archive: TarArchive, path: Path,
     if ctx.wants("tal"):
         # average of the runs, in Talairach space (with and without
         # skull)
-        bias, stem = find_bias(f"{mpr}/T88_111/OAS1_{sub}_MR1_mpr_{{bias}}"
-                               f"_anon_111_t88_gfc", "tal")
+        bias, stem = find_bias(
+            f"{mpr}/T88_111/OAS1_{sub}_MR1_mpr_{{bias}}_anon_111_t88_gfc",
+            "tal",
+        )
         if stem:
             dst = proc / f"sub-{sub}_space-Talairach_res-1mm"
             write_sidecar(f"{dst}_T1w.json", "tal", t1w_sidecar(bias))
             convert(stem, f"{dst}_T1w.nii.gz", AFFINE_TAL, "tal")
-            write_sidecar(f"{dst}_desc-skullstripped_T1w.json", "tal",
-                          t1w_sidecar(bias, True))
-            convert(stem[:-3] + "masked_gfc",
-                    f"{dst}_desc-skullstripped_T1w.nii.gz", AFFINE_TAL,
-                    "tal")
+            write_sidecar(
+                f"{dst}_desc-skullstripped_T1w.json",
+                "tal",
+                t1w_sidecar(bias, True),
+            )
+            convert(
+                stem[:-3] + "masked_gfc",
+                f"{dst}_desc-skullstripped_T1w.nii.gz",
+                AFFINE_TAL,
+                "tal",
+            )
 
     if ctx.wants("fsl"):
         # FSL segmentation of the skull-stripped Talairach scan
-        _, stem = find_bias(f"{folder}/FSL_SEG/OAS1_{sub}_MR1_mpr_{{bias}}"
-                            f"_anon_111_t88_masked_gfc_fseg", "fsl")
+        _, stem = find_bias(
+            f"{folder}/FSL_SEG/OAS1_{sub}_MR1_mpr_{{bias}}"
+            f"_anon_111_t88_masked_gfc_fseg",
+            "fsl",
+        )
         if stem:
             dst = proc / f"sub-{sub}_space-Talairach_res-1mm_dseg"
             flags = "space-Talairach_res-1mm_desc-skullstripped"
             meta = {
                 "Manual": False,
                 "Resolution": "In the space of the 1mm Talairach T1w "
-                              "scan (1mm, isotropic)",
-                "Sources": [f"bids::sub-{sub}/anat/"
-                            f"sub-{sub}_{flags}_T1w.nii.gz"],
+                "scan (1mm, isotropic)",
+                "Sources": [
+                    f"bids::sub-{sub}/anat/sub-{sub}_{flags}_T1w.nii.gz"
+                ],
             }
-            out.append(([], WriteJSON(meta, f"{dst}.json", src=sidecar,
-                                      tag="fsl")))
-            convert(stem, f"{dst}.nii.gz", AFFINE_TAL, "fsl",
-                    sources=FSL_RELABEL)
+            out.append(
+                ([], WriteJSON(meta, f"{dst}.json", src=sidecar, tag="fsl"))
+            )
+            convert(
+                stem, f"{dst}.nii.gz", AFFINE_TAL, "fsl", sources=FSL_RELABEL
+            )
     return out
 
 
@@ -579,8 +657,8 @@ def subject_actions(ctx: RoastContext, archive: TarArchive, path: Path,
 #   FreeSurfer discs
 # ----------------------------------------------------------------------
 
-def roast_freesurfer_disc(ctx: RoastContext,
-                          path: Path) -> Iterator[Action]:
+
+def roast_freesurfer_disc(ctx: RoastContext, path: Path) -> Iterator[Action]:
     """
     Unpack and roast the FreeSurfer trees of a disc (a shard).
 
@@ -609,19 +687,19 @@ def roast_freesurfer_disc(ctx: RoastContext,
     drv = ctx.layout.derivative(FS_NAME)
     everything = ctx.wants("fs-all")
     subjects = set()
-    runs = {}               # {sub: {run}} from `mri/orig/<NNN>.mgz`
+    runs = {}  # {sub: {run}} from `mri/orig/<NNN>.mgz`
 
     def rename(member: str) -> Path | None:
         """Path of a member (None: not unpacked), by normalised name."""
         parts = member_parts(member)
         if parts is None:
             return None
-        member = "/".join(parts)        # (`./disc1/...` is `disc1/...`)
-        match = re.fullmatch(r"[^/]+/OAS1_(\d+)_MR1/mri/orig/(\d{3})\.mgz",
-                             member)
+        member = "/".join(parts)  # (`./disc1/...` is `disc1/...`)
+        match = re.fullmatch(
+            r"[^/]+/OAS1_(\d+)_MR1/mri/orig/(\d{3})\.mgz", member
+        )
         if match:
-            runs.setdefault(f"{int(match[1]):04d}", set()).add(
-                int(match[2]))
+            runs.setdefault(f"{int(match[1]):04d}", set()).add(int(match[2]))
         # (every subject is reported, before `everything` prunes it)
         sub = fs_subject(member, True)
         if sub is None or not ctx.keeps_subject(sub):
@@ -635,8 +713,12 @@ def roast_freesurfer_disc(ctx: RoastContext,
     if ctx.json == "only" and not everything:
         try:
             # (the names that `ExtractMembers` would give to `rename`)
-            members = set(map(rename, archives.names(
-                path, opener=TarArchive, extractable=True)))
+            members = set(
+                map(
+                    rename,
+                    archives.names(path, opener=TarArchive, extractable=True),
+                )
+            )
         except archives.ArchiveError as e:
             yield e.fail(tag="discs")
             return
@@ -644,8 +726,14 @@ def roast_freesurfer_disc(ctx: RoastContext,
     else:
         # unpacked files are inputs of the conversion (`staging`: the
         # JSON policy does not apply to them)
-        yield ExtractMembers(path, Claim(drv.source), rename, tag="fs",
-                             root=ctx.layout.root, staging=True)
+        yield ExtractMembers(
+            path,
+            Claim(drv.source),
+            rename,
+            tag="fs",
+            root=ctx.layout.root,
+            staging=True,
+        )
     # (converted once unpacked: the engine runs each action before
     # asking for the next one)
     if any(sub not in runs for sub in subjects):
@@ -653,13 +741,21 @@ def roast_freesurfer_disc(ctx: RoastContext,
             runs.setdefault(sub, set(found))
     for sub in sorted(subjects):
         if sub not in runs:
-            lg.warning(f"sub-{sub}: raw runs unknown ({path.name} has no "
-                       f"mri/orig/ volumes, no image disc lists them)")
-        t1w = [f"bids:raw:sub-{sub}/anat/sub-{sub}_run-{run}_T1w.nii.gz"
-               for run in sorted(runs.get(sub, ()))]
-        for action in fs.bidsify(drv.source / f"sub-{sub}",
-                                 drv.root / f"sub-{sub}", t1w,
-                                 json=ctx.json, exists=exists):
+            lg.warning(
+                f"sub-{sub}: raw runs unknown ({path.name} has no "
+                f"mri/orig/ volumes, no image disc lists them)"
+            )
+        t1w = [
+            f"bids:raw:sub-{sub}/anat/sub-{sub}_run-{run}_T1w.nii.gz"
+            for run in sorted(runs.get(sub, ()))
+        ]
+        for action in fs.bidsify(
+            drv.source / f"sub-{sub}",
+            drv.root / f"sub-{sub}",
+            t1w,
+            json=ctx.json,
+            exists=exists,
+        ):
             action.tag = "fs"
             yield action
 
@@ -686,7 +782,7 @@ def image_runs(ctx: RoastContext, fs_disc: Path) -> dict[str, list[int]]:
     out = {}
     try:
         names = archives.names(path, opener=TarArchive)
-    except archives.ArchiveError:       # (missing, or unreadable)
+    except archives.ArchiveError:  # (missing, or unreadable)
         return out
     for scan in map(raw_scan, names):
         if scan is not None:
@@ -700,8 +796,19 @@ def image_runs(ctx: RoastContext, fs_disc: Path) -> dict[str, list[int]]:
 
 #: Columns of the spreadsheet (`ID`, then those of `PARTICIPANTS_HEADER`;
 #: `Delay` is not read)
-XLSX_HEADER = ["ID", "M/F", "Hand", "Age", "Educ", "SES", "MMSE", "CDR",
-               "eTIV", "nWBV", "ASF"]
+XLSX_HEADER = [
+    "ID",
+    "M/F",
+    "Hand",
+    "Age",
+    "Educ",
+    "SES",
+    "MMSE",
+    "CDR",
+    "eTIV",
+    "nWBV",
+    "ASF",
+]
 #: Values of the spreadsheet that mean "missing"
 NANS = frozenset({"", "N/A"})
 
@@ -736,15 +843,20 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
         `.brainspresso/orig/`)
     """
     raw = ctx.layout.raw
-    yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                    "participants.json"])
+    yield from copy_templates(
+        ctx, ["README", "dataset_description.json", "participants.json"]
+    )
     xlsx = ctx.source / XLSX
     if not xlsx.exists():
-        yield Fail(f"sourcedata/{XLSX} not found: harvest with --keys meta",
-                   name="participants.tsv", tag="meta")
+        yield Fail(
+            f"sourcedata/{XLSX} not found: harvest with --keys meta",
+            name="participants.tsv",
+            tag="meta",
+        )
         return
-    yield table_action(ctx, raw / "participants.tsv",
-                       partial(participant_rows, xlsx), xlsx)
+    yield table_action(
+        ctx, raw / "participants.tsv", partial(participant_rows, xlsx), xlsx
+    )
 
 
 def participant_rows(path_xlsx: Path) -> list[list]:
@@ -778,23 +890,26 @@ def participant_rows(path_xlsx: Path) -> list[list]:
     for nrow, row in sheet.rows:
         value = str(sheet.cell(row, sid) or "").strip()
         if not value:
-            continue                    # formatted trailing row
+            continue  # formatted trailing row
         match = re.fullmatch(r"OAS1_(\d+)_MR(\d+)", value)
         if not match:
-            lg.warning(f"{XLSX}, row {nrow}: subject ID {value!r} "
-                       f"(skipped)")
+            lg.warning(f"{XLSX}, row {nrow}: subject ID {value!r} (skipped)")
             continue
         if int(match[2]) == 2:
-            continue                    # repeat session
-        rows.append([f"sub-{int(match[1]):0{WIDTH}d}",
-                     *(clean(sheet.cell(row, i, None), nans=NANS)
-                       for i in index)])
+            continue  # repeat session
+        rows.append(
+            [
+                f"sub-{int(match[1]):0{WIDTH}d}",
+                *(clean(sheet.cell(row, i, None), nans=NANS) for i in index),
+            ]
+        )
     return rows
 
 
 # ----------------------------------------------------------------------
 #   Python API
 # ----------------------------------------------------------------------
+
 
 def disc_options(keys, discs=None) -> dict | None:
     """
@@ -826,10 +941,15 @@ def disc_options(keys, discs=None) -> dict | None:
 #: Roast `<root>` (the `OASIS-1` folder): `roast(root, keys=..., sub=...,
 #: discs=...)`
 roast = python_api(
-    roast_oasis1, KEYS, folder="OASIS-1", width=WIDTH,
-    options=disc_options, options_doc=doc_entry(
+    roast_oasis1,
+    KEYS,
+    folder="OASIS-1",
+    width=WIDTH,
+    options=disc_options,
+    options_doc=doc_entry(
         "discs : list[int]",
         "Only these discs, 1 to 12 (default: all; a disc named here that "
         "is not in `sourcedata/` is an error, other missing discs are "
-        "skipped). A disc that is not one of 1 to 12 raises `UsageError`"),
+        "skipped). A disc that is not one of 1 to 12 raises `UsageError`",
+    ),
 )

@@ -1,4 +1,5 @@
 """Characterization tests for the COBRE roast step (on the roast engine)."""
+
 import hashlib
 import json
 import os
@@ -42,12 +43,17 @@ def make_source(root):
     src = root / "sourcedata"
     src.mkdir(parents=True)
     (src / "COBRE_phenotypic_data.csv").write_text(CSV)
-    make_tar(src / "COBRE_scan_data.tgz", {
-        "COBRE/0040000/session_1/anat_1/mprage.nii.gz": nii_bytes(),
-        "COBRE/0040000/session_1/rest_1/rest.nii.gz":
-            nii_bytes((2, 2, 2, 3), tr=2.0),
-        "COBRE/0040001/session_1/anat_1/mprage.nii.gz": nii_bytes(),
-    }, dirs=["COBRE", "COBRE/0040000"])
+    make_tar(
+        src / "COBRE_scan_data.tgz",
+        {
+            "COBRE/0040000/session_1/anat_1/mprage.nii.gz": nii_bytes(),
+            "COBRE/0040000/session_1/rest_1/rest.nii.gz": nii_bytes(
+                (2, 2, 2, 3), tr=2.0
+            ),
+            "COBRE/0040001/session_1/anat_1/mprage.nii.gz": nii_bytes(),
+        },
+        dirs=["COBRE", "COBRE/0040000"],
+    )
     return root
 
 
@@ -67,11 +73,20 @@ RAW = {
     "sub-0040001/anat/sub-0040001_T1w.json",
 }
 META = {
-    "README", "dataset_description.json",
-    "participants.json", "participants.tsv",
+    "README",
+    "dataset_description.json",
+    "participants.json",
+    "participants.tsv",
 }
-HEADER = ["participant_id", "age", "sex", "handedness", "patient", "icd9",
-          "icd9_subtype"]
+HEADER = [
+    "participant_id",
+    "age",
+    "sex",
+    "handedness",
+    "patient",
+    "icd9",
+    "icd9_subtype",
+]
 
 
 def original(root, name="participants.tsv"):
@@ -81,7 +96,7 @@ def original(root, name="participants.tsv"):
 
 def test_age_units():
     """`age` in years: BIDS unit "year" (not "years")"""
-    for name in ('participants.json',):
+    for name in ("participants.json",):
         meta = json.loads((roaster.TEMPLATES / name).read_text())
         assert meta["age"]["Units"] == "year"
 
@@ -90,10 +105,11 @@ def test_roast_all(root):
     report = roast(root, keys={"meta", "T1w", "func"}, display=False)
     assert not report.errors
     assert raw_tree(root) == RAW | META
-    img = nib.load(raw_file(root, "sub-0040000/func/"
-                                  "sub-0040000_task-rest_bold.nii.gz"))
+    img = nib.load(
+        raw_file(root, "sub-0040000/func/sub-0040000_task-rest_bold.nii.gz")
+    )
     assert img.shape == (2, 2, 2, 3)
-    assert np.allclose(img.affine, np.diag([2., 2., 2., 1.]))
+    assert np.allclose(img.affine, np.diag([2.0, 2.0, 2.0, 1.0]))
     assert json.loads(
         raw_file(root, "sub-0040000/anat/sub-0040000_T1w.json").read_text()
     ) == json.loads((roaster.TEMPLATES / "T1w.json").read_text())
@@ -112,10 +128,13 @@ def test_study_readme(tmp_path, caplog):
     roast(root, keys={"meta"}, display=False)
     assert readme.read_text().startswith("# COBRE\n")
     assert "`rawbids/`" in readme.read_text()
-    files = json.loads((root / ".brainspresso" / "manifest.json")
-                       .read_text())["files"]
-    assert files["README"]["sha256"] == \
-        hashlib.sha256(readme.read_bytes()).hexdigest()
+    files = json.loads((root / ".brainspresso" / "manifest.json").read_text())[
+        "files"
+    ]
+    assert (
+        files["README"]["sha256"]
+        == hashlib.sha256(readme.read_bytes()).hexdigest()
+    )
     readme.write_text("edited")
     roast(root, keys={"meta"}, ifexists="update", display=False)
     assert readme.read_text() == "edited"
@@ -126,19 +145,22 @@ def test_study_readme(tmp_path, caplog):
     (root / "readme.md").write_text("mine")
     report = roast(root, keys={"meta"}, ifexists="overwrite", display=False)
     assert "study" not in report.counts
-    assert {p.name for p in root.glob("*") if "eadme" in p.name.lower()} \
-        == {"readme.md"}
+    assert {p.name for p in root.glob("*") if "eadme" in p.name.lower()} == {
+        "readme.md"
+    }
 
     flat = tmp_path / "flat" / "COBRE"
     init_layout(flat, "flat")
     make_source(flat)
     roast(flat, keys={"meta"}, display=False)
-    assert (flat / "README").read_text() == \
-        (roaster.TEMPLATES / "README").read_text()
+    assert (flat / "README").read_text() == (
+        roaster.TEMPLATES / "README"
+    ).read_text()
 
 
-@pytest.mark.parametrize("policy", ["skip", "different", "overwrite",
-                                    "update"])
+@pytest.mark.parametrize(
+    "policy", ["skip", "different", "overwrite", "update"]
+)
 def test_study_readme_of_user_never_written(tmp_path, policy):
     """A `<DS>/README` that we did not write (no hash in the manifest,
     not our text) is the user's: never written or replaced"""
@@ -150,8 +172,9 @@ def test_study_readme_of_user_never_written(tmp_path, policy):
     assert not report.errors
     assert (root / "README").read_text() == "my study"
     assert "study" not in report.counts
-    files = json.loads((root / ".brainspresso" / "manifest.json")
-                       .read_text())["files"]
+    files = json.loads((root / ".brainspresso" / "manifest.json").read_text())[
+        "files"
+    ]
     assert "README" not in files
 
 
@@ -165,11 +188,19 @@ def test_bold_sidecar(root):
     template = json.loads((roaster.TEMPLATES / "bold.json").read_text())
     assert not {"RepetitionTime", "TaskName"} & set(template)
     for policy in ("only", "yes"):
-        report = roast(root, keys={"func"}, json=policy,
-                       ifexists="overwrite", display=False)
+        report = roast(
+            root,
+            keys={"func"},
+            json=policy,
+            ifexists="overwrite",
+            display=False,
+        )
         assert not report.errors, report.errors
         assert json.loads(raw_file(root, BOLD).read_text()) == {
-            **template, "TaskName": "rest", "RepetitionTime": 2.0}
+            **template,
+            "TaskName": "rest",
+            "RepetitionTime": 2.0,
+        }
 
 
 @pytest.mark.parametrize("policy", ["yes", "only"])
@@ -179,20 +210,28 @@ def test_bold_sidecar_without_tr(tmp_path, caplog, policy):
     root = tmp_path / "COBRE"
     init_layout(root, "flat")
     make_source(root)
-    make_tar(root / "sourcedata" / "COBRE_scan_data.tgz", {
-        "COBRE/0040000/session_1/rest_1/rest.nii.gz": nii_bytes((2, 2, 2, 3)),
-        "COBRE/0040001/session_1/rest_1/rest.nii.gz":
-            nii_bytes((2, 2, 2, 3), tr=300.0),
-    })
+    make_tar(
+        root / "sourcedata" / "COBRE_scan_data.tgz",
+        {
+            "COBRE/0040000/session_1/rest_1/rest.nii.gz": nii_bytes(
+                (2, 2, 2, 3)
+            ),
+            "COBRE/0040001/session_1/rest_1/rest.nii.gz": nii_bytes(
+                (2, 2, 2, 3), tr=300.0
+            ),
+        },
+    )
     assert "TR: 2 s" in (roaster.TEMPLATES / "README").read_text()
     report = roast(root, keys={"func"}, json=policy, display=False)
     assert not report.errors, report.errors
     template = json.loads((roaster.TEMPLATES / "bold.json").read_text())
     for sub in ("0040000", "0040001"):
-        meta = json.loads(raw_file(
-            root, f"sub-{sub}/func/sub-{sub}_task-rest_bold.json").read_text())
-        assert meta == {**template, "TaskName": "rest",
-                        "RepetitionTime": 2.0}
+        meta = json.loads(
+            raw_file(
+                root, f"sub-{sub}/func/sub-{sub}_task-rest_bold.json"
+            ).read_text()
+        )
+        assert meta == {**template, "TaskName": "rest", "RepetitionTime": 2.0}
     assert caplog.text.count("without a usable RepetitionTime") == 1
     assert "2 bold image(s)" in caplog.text
 
@@ -201,33 +240,49 @@ def test_participants(root):
     roast(root, display=False)
     rows = read_tsv(raw_file(root, "participants.tsv"))
     assert rows[0] == HEADER
-    assert rows[1] == ["sub-0040000", "20", "M", "R", "Y", "295.70",
-                       "depressed"]
+    assert rows[1] == [
+        "sub-0040000",
+        "20",
+        "M",
+        "R",
+        "Y",
+        "295.70",
+        "depressed",
+    ]
     assert rows[2][:5] == ["sub-0040001", "30", "F", "L", "N"]
     # trimmed to the subjects on disk; the pristine copy has them all
     assert [r[0] for r in rows[1:]] == ["sub-0040000", "sub-0040001"]
     rows = read_tsv(original(root))
-    assert [r[0] for r in rows[1:]] == ["sub-0040000", "sub-0040001",
-                                        "sub-0040002"]
-    assert raw_file(root, "participants.tsv").read_bytes() == \
-        b"".join(line for line in original(root).read_bytes()
-                 .splitlines(keepends=True) if b"0040002" not in line)
+    assert [r[0] for r in rows[1:]] == [
+        "sub-0040000",
+        "sub-0040001",
+        "sub-0040002",
+    ]
+    assert raw_file(root, "participants.tsv").read_bytes() == b"".join(
+        line
+        for line in original(root).read_bytes().splitlines(keepends=True)
+        if b"0040002" not in line
+    )
 
 
 def test_participants_subtype(caplog):
     """The word after a diagnosis code is a subtype only if
     `participants.json` declares it (else n/a, warned once)"""
-    levels = json.loads((roaster.TEMPLATES / "participants.json")
-                        .read_text())["icd9_subtype"]["Levels"]
+    levels = json.loads((roaster.TEMPLATES / "participants.json").read_text())[
+        "icd9_subtype"
+    ]["Levels"]
     assert set(roaster.SUBTYPES) == set(levels)
     row = ["40000", "20", "Male", "Right", "Patient"]
     warned = set()
-    assert roaster.participant_row(row + ["295.70 Bipolar"], warned)[-2:] \
-        == ["295.70", "bipolar"]
+    assert roaster.participant_row(row + ["295.70 Bipolar"], warned)[-2:] == [
+        "295.70",
+        "bipolar",
+    ]
     assert "WARNING" not in caplog.text
     for _ in range(2):
-        assert roaster.participant_row(row + ["295.3 Schizophrenia"],
-                                       warned)[-2:] == ["295.3", "n/a"]
+        assert roaster.participant_row(row + ["295.3 Schizophrenia"], warned)[
+            -2:
+        ] == ["295.3", "n/a"]
     assert caplog.text.count("is not a subtype") == 1
 
 
@@ -239,7 +294,8 @@ def test_participants_subtype_warned_per_roast(tmp_path, caplog):
     (root / "sourcedata" / "COBRE_phenotypic_data.csv").write_text(
         CSV.splitlines(keepends=True)[0]
         + "0040000,20,Male,Right,Patient,295.3 Schizophrenia\n"
-        + "0040001,30,Female,Left,Patient,295.3 Schizophrenia\n")
+        + "0040001,30,Female,Left,Patient,295.3 Schizophrenia\n"
+    )
     for _ in range(2):
         roast(root, keys={"meta"}, ifexists="overwrite", display=False)
     assert caplog.text.count("is not a subtype") == 2
@@ -280,20 +336,29 @@ def test_participants_unpadded_ids(root):
     assert "\n40000," in csv.read_text()
     roast(root, display=False)
     assert [r[0] for r in read_tsv(raw_file(root, "participants.tsv"))] == [
-        "participant_id", "sub-0040000", "sub-0040001"]
+        "participant_id",
+        "sub-0040000",
+        "sub-0040001",
+    ]
 
 
 def test_participants_bad_rows(root, caplog):
     """Blank and short rows are skipped (short ones with a warning), empty
     cells are n/a"""
     csv = root / "sourcedata" / "COBRE_phenotypic_data.csv"
-    csv.write_text(CSV + "\n0040003,40\n,,,,,\n,50,Male,Right,Patient,None\n"
-                   "0040004,,,,,\n")
+    csv.write_text(
+        CSV + "\n0040003,40\n,,,,,\n,50,Male,Right,Patient,None\n"
+        "0040004,,,,,\n"
+    )
     report = roast(root, keys={"meta"}, display=False)
     assert not report.errors
     rows = read_tsv(original(root))
-    assert [r[0] for r in rows[1:]] == ["sub-0040000", "sub-0040001",
-                                        "sub-0040002", "sub-0040004"]
+    assert [r[0] for r in rows[1:]] == [
+        "sub-0040000",
+        "sub-0040001",
+        "sub-0040002",
+        "sub-0040004",
+    ]
     assert rows[4] == ["sub-0040004"] + ["n/a"] * 6
     assert caplog.text.count("row skipped") == 2
 
@@ -318,12 +383,15 @@ def test_keys_and_subject_filters(root):
     }
 
 
-@pytest.mark.parametrize("filters,kept", [
-    ({"datatype": ["anat"]}, "anat/"),
-    ({"datatype": "func"}, "func/"),
-    ({"suffix": ["T1w"]}, "_T1w."),
-    ({"datatype": "func", "task": "task-rest"}, "_task-rest_"),
-])
+@pytest.mark.parametrize(
+    "filters,kept",
+    [
+        ({"datatype": ["anat"]}, "anat/"),
+        ({"datatype": "func"}, "func/"),
+        ({"suffix": ["T1w"]}, "_T1w."),
+        ({"datatype": "func", "task": "task-rest"}, "_task-rest_"),
+    ],
+)
 def test_bids_filters_in_python_api(root, filters, kept):
     """`roast(datatype=, suffix=, task=)`: the BIDS filters of the
     selection, as their command-line options (`FILTERS`)"""
@@ -334,16 +402,21 @@ def test_bids_filters_in_python_api(root, filters, kept):
 
 
 def test_bids_filter_excludes_all(root):
-    roast(root, keys={"T1w", "func"}, datatype="func", task=["other"],
-          display=False)
+    roast(
+        root,
+        keys={"T1w", "func"},
+        datatype="func",
+        task=["other"],
+        display=False,
+    )
     assert not raw_tree(root)
 
 
 def test_json_only_and_no(root):
-    roast(root, keys={"T1w", "func"}, json="only", sub=[40000],
-          display=False)
-    assert raw_tree(root) == {p for p in RAW
-                              if p.endswith(".json") and "0040000" in p}
+    roast(root, keys={"T1w", "func"}, json="only", sub=[40000], display=False)
+    assert raw_tree(root) == {
+        p for p in RAW if p.endswith(".json") and "0040000" in p
+    }
     roast(root, keys={"T1w"}, json="no", sub=[40001], display=False)
     assert "sub-0040001/anat/sub-0040001_T1w.nii.gz" in raw_tree(root)
     assert "sub-0040001/anat/sub-0040001_T1w.json" not in raw_tree(root)
@@ -357,8 +430,10 @@ def test_participants_refreshed_under_different(root):
     first = tsv.stat()
     # unchanged input: the table is left untouched
     roast(root, keys={"meta"}, ifexists="different", display=False)
-    assert (tsv.stat().st_ino, tsv.stat().st_mtime_ns) == \
-        (first.st_ino, first.st_mtime_ns)
+    assert (tsv.stat().st_ino, tsv.stat().st_mtime_ns) == (
+        first.st_ino,
+        first.st_mtime_ns,
+    )
     # new input (e.g. after a harvest): the table is rewritten
     csv.write_text(CSV.replace("0040001,30", "0040001,31"))
     os.utime(csv, (first.st_atime + 10, first.st_mtime + 10))
@@ -377,7 +452,7 @@ def test_state_folder_exists_before_locks(tmp_path, monkeypatch):
     acquire = FileLock.acquire
 
     def spy(self):
-        if self.path.is_relative_to(root):      # (not package templates)
+        if self.path.is_relative_to(root):  # (not package templates)
             seen.append(find_dataset(self.path))
         return acquire(self)
 
@@ -409,13 +484,16 @@ def test_dataset_files_compared(root, caplog):
     under `skip` (pure skip), compared under `update`, so that a new
     template replaces them"""
     roast(root, keys={"meta"}, display=False)
-    files = [raw_file(root, n) for n in ("dataset_description.json",
-                                         "participants.json")]
+    files = [
+        raw_file(root, n)
+        for n in ("dataset_description.json", "participants.json")
+    ]
     first = [f.stat().st_mtime_ns for f in files]
     roast(root, keys={"meta"}, display=False)
     assert [f.stat().st_mtime_ns for f in files] == first
     (root / "sourcedata" / "dataset_description.json").write_text(
-        json.dumps({"Name": "COBRE (local)", "BIDSVersion": "1.8.0"}))
+        json.dumps({"Name": "COBRE (local)", "BIDSVersion": "1.8.0"})
+    )
     caplog.clear()
     roast(root, keys={"meta"}, display=False)
     assert json.loads(files[0].read_text())["Name"] == "COBRE"
@@ -423,22 +501,24 @@ def test_dataset_files_compared(root, caplog):
     assert "WARNING" not in caplog.text
     roast(root, keys={"meta"}, ifexists="update", display=False)
     assert json.loads(files[0].read_text())["Name"] == "COBRE (local)"
-    assert files[1].stat().st_mtime_ns == first[1]       # (unchanged)
+    assert files[1].stat().st_mtime_ns == first[1]  # (unchanged)
     assert "WARNING" not in caplog.text
 
 
 def test_subject_labels_in_python_api(root):
     roast(root, keys={"T1w"}, sub=["sub-0040001"], display=False)
     assert raw_tree(root) == {p for p in RAW if "0040001" in p}
-    roast(root, keys={"T1w"}, sub=["0040000:0040001"], json="no",
-          display=False)
+    roast(
+        root, keys={"T1w"}, sub=["0040000:0040001"], json="no", display=False
+    )
     assert "sub-0040000/anat/sub-0040000_T1w.nii.gz" in raw_tree(root)
 
 
 def test_missing_sidecar_template(root, monkeypatch):
     """A missing sidecar resource is an error only if sidecars are wanted"""
-    monkeypatch.setattr(roaster.RoastContext, "resource",
-                        lambda self, name: None)
+    monkeypatch.setattr(
+        roaster.RoastContext, "resource", lambda self, name: None
+    )
     report = roast(root, keys={"T1w"}, json="no", display=False)
     assert not report.errors
     assert raw_tree(root) == {p for p in RAW if p.endswith("T1w.nii.gz")}
@@ -448,6 +528,7 @@ def test_missing_sidecar_template(root, monkeypatch):
 
 def test_tarball_read_once(root, monkeypatch):
     """Members are read lazily (no listing first: one decompression)"""
+
     def listing(self):
         raise AssertionError("the tarball is listed")
 
@@ -491,8 +572,10 @@ def test_pure_skip_then_update(root, monkeypatch, caplog):
 
     monkeypatch.setattr(roaster, "TarArchive", opener)
     roast(root, keys={"T1w", "meta"}, display=False)
-    t1w = [raw_file(root, f"sub-{s}/anat/sub-{s}_T1w.json")
-           for s in ("0040000", "0040001")]
+    t1w = [
+        raw_file(root, f"sub-{s}/anat/sub-{s}_T1w.json")
+        for s in ("0040000", "0040001")
+    ]
     readme = raw_file(root, "README")
     old = [f.read_bytes() for f in (*t1w, readme)]
     (root / "sourcedata" / "T1w.json").write_text('{"EchoTime": 1}')
@@ -515,8 +598,11 @@ def test_pure_skip_then_update(root, monkeypatch, caplog):
     assert readme.read_text() == "A local README\n"
     assert json.loads(t1w[1].read_text())["Mine"] is True
     assert "was edited" in caplog.text and t1w[1].name in caplog.text
-    assert not [r for r in caplog.records if r.levelname == "WARNING"
-                and t1w[0].name in r.getMessage()]
+    assert not [
+        r
+        for r in caplog.records
+        if r.levelname == "WARNING" and t1w[0].name in r.getMessage()
+    ]
     # 4. different: the edit is replaced
     roast(root, keys={"T1w", "meta"}, ifexists="different", display=False)
     assert json.loads(t1w[1].read_text()) == {"EchoTime": 1}
@@ -533,9 +619,11 @@ def test_scoped_skip_then_update(root, monkeypatch, caplog):
     opened = open_spy(monkeypatch, roaster)
     roast(root, display=False)
     roast(root, sub=[40000], display=False)
-    assert len(opened) == 1                 # (skipped by its scope)
-    t1w = [raw_file(root, f"sub-{s}/anat/sub-{s}_T1w.json")
-           for s in ("0040000", "0040001")]
+    assert len(opened) == 1  # (skipped by its scope)
+    t1w = [
+        raw_file(root, f"sub-{s}/anat/sub-{s}_T1w.json")
+        for s in ("0040000", "0040001")
+    ]
     t1w[1].write_text('{"Mine": true}')
     (root / "sourcedata" / "T1w.json").write_text('{"EchoTime": 1}')
     caplog.clear()
@@ -555,19 +643,21 @@ def test_update_never_skips_by_scope(root, monkeypatch):
     selected subjects follow their template"""
     opened = open_spy(monkeypatch, roaster)
     roast(root, display=False)
-    t1w = [raw_file(root, f"sub-{s}/anat/sub-{s}_T1w.json")
-           for s in ("0040000", "0040001")]
+    t1w = [
+        raw_file(root, f"sub-{s}/anat/sub-{s}_T1w.json")
+        for s in ("0040000", "0040001")
+    ]
     old = t1w[1].read_bytes()
     (root / "sourcedata" / "T1w.json").write_text('{"EchoTime": 1}')
-    roast(root, display=False)              # (pure skip: re-signed only)
+    roast(root, display=False)  # (pure skip: re-signed only)
     assert len(opened) == 2
     assert json.loads(t1w[0].read_text()) != {"EchoTime": 1}
     roast(root, sub=[40000], display=False)
-    assert len(opened) == 2                 # (covered, under `skip`)
+    assert len(opened) == 2  # (covered, under `skip`)
     roast(root, sub=[40000], ifexists="update", display=False)
     assert len(opened) == 3
     assert json.loads(t1w[0].read_text()) == {"EchoTime": 1}
-    assert t1w[1].read_bytes() == old       # (not selected)
+    assert t1w[1].read_bytes() == old  # (not selected)
 
 
 def test_exclude_keys(root):
@@ -618,17 +708,31 @@ def test_scope_of_the_image_shard(root, monkeypatch, scenario):
     it re-reads it (`roast.scope`)"""
     opened = open_spy(monkeypatch, roaster)
     check_scope(
-        scenario, root, lambda **kw: roast(root, display=False, **kw),
-        opened, a=40000, b=40001, label_a="0040000", label_b="0040001",
-        archives={"COBRE_scan_data.tgz": ({"0040000", "0040001"},
-                                          "roast/scans")},
-        keys={"meta", "T1w", "func"}, key="func", absent=49999)
+        scenario,
+        root,
+        lambda **kw: roast(root, display=False, **kw),
+        opened,
+        a=40000,
+        b=40001,
+        label_a="0040000",
+        label_b="0040001",
+        archives={
+            "COBRE_scan_data.tgz": ({"0040000", "0040001"}, "roast/scans")
+        },
+        keys={"meta", "T1w", "func"},
+        key="func",
+        absent=49999,
+    )
 
 
 def test_keys_of_the_image_shard(root):
     """Adding a key that the shard reads re-runs it"""
-    check_keys_rerun(root, lambda **kw: roast(root, display=False, **kw),
-                     {"meta", "T1w", "func"}, {"roast/scans": ("T1w", "func")})
+    check_keys_rerun(
+        root,
+        lambda **kw: roast(root, display=False, **kw),
+        {"meta", "T1w", "func"},
+        {"roast/scans": ("T1w", "func")},
+    )
 
 
 def test_skipped_shard_counts_what_is_expected(root):
@@ -637,13 +741,17 @@ def test_skipped_shard_counts_what_is_expected(root):
     roast(root, sub=[40000], display=False)
     roast(root, sub=[40001], display=False)
     report = roast(root, keys={"T1w", "func"}, sub=[40000], display=False)
-    assert report.summary() == {"T1w": {"skipped": 2},
-                                "func": {"skipped": 2},
-                                **readme_counts(root, "skipped")}
+    assert report.summary() == {
+        "T1w": {"skipped": 2},
+        "func": {"skipped": 2},
+        **readme_counts(root, "skipped"),
+    }
     report = roast(root, keys={"T1w", "func"}, display=False)
-    assert report.summary() == {"T1w": {"skipped": 4},
-                                "func": {"skipped": 2},
-                                **readme_counts(root, "skipped")}
+    assert report.summary() == {
+        "T1w": {"skipped": 4},
+        "func": {"skipped": 2},
+        **readme_counts(root, "skipped"),
+    }
 
 
 def test_jobs(root):
@@ -656,6 +764,7 @@ def test_jobs(root):
 #   Command line
 # ----------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_cli_layout(tmp_path, layout):
     root = make_source(tmp_path / "COBRE")
@@ -667,12 +776,35 @@ def test_cli_layout(tmp_path, layout):
 
 def test_cli_keys_subjects_sidecars(tmp_path):
     root = make_source(tmp_path / "COBRE")
-    bx("cobre", "roast", "--out", root, "--keys", "T1w", "func",
-       "--sub", "40000", "--sidecars", "no")
-    assert raw_tree(root) == {p for p in RAW
-                              if p.endswith(".nii.gz") and "0040000" in p}
-    bx("cobre", "roast", "--out", root, "--exclude-keys", "func", "meta",
-       "--exclude-sub", "sub-0040000", "--sidecars", "only")
+    bx(
+        "cobre",
+        "roast",
+        "--out",
+        root,
+        "--keys",
+        "T1w",
+        "func",
+        "--sub",
+        "40000",
+        "--sidecars",
+        "no",
+    )
+    assert raw_tree(root) == {
+        p for p in RAW if p.endswith(".nii.gz") and "0040000" in p
+    }
+    bx(
+        "cobre",
+        "roast",
+        "--out",
+        root,
+        "--exclude-keys",
+        "func",
+        "meta",
+        "--exclude-sub",
+        "sub-0040000",
+        "--sidecars",
+        "only",
+    )
     assert "sub-0040001/anat/sub-0040001_T1w.json" in raw_tree(root)
     assert "sub-0040001/anat/sub-0040001_T1w.nii.gz" not in raw_tree(root)
     assert "participants.tsv" not in raw_tree(root)
@@ -684,11 +816,20 @@ def test_cli_if_exists(tmp_path):
     sidecar = raw_file(root, "sub-0040000/anat/sub-0040000_T1w.json")
     sidecar.write_text("{}")
     bx("cobre", "roast", "--out", root, "--keys", "T1w")
-    assert sidecar.read_text() == "{}"                  # skip (default)
-    bx("cobre", "roast", "--out", root, "--keys", "T1w",
-       "--if-exists", "overwrite")
+    assert sidecar.read_text() == "{}"  # skip (default)
+    bx(
+        "cobre",
+        "roast",
+        "--out",
+        root,
+        "--keys",
+        "T1w",
+        "--if-exists",
+        "overwrite",
+    )
     assert json.loads(sidecar.read_text()) == json.loads(
-        (roaster.TEMPLATES / "T1w.json").read_text())
+        (roaster.TEMPLATES / "T1w.json").read_text()
+    )
 
 
 def test_dataset_declares_the_roaster():

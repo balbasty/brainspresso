@@ -2,6 +2,7 @@
 Tests for the download engine, against a local HTTP server that can
 inject faults (dropped connections, 5xx, ignored Range, auth...).
 """
+
 import asyncio
 import errno
 import hashlib
@@ -20,7 +21,7 @@ from brainspresso.download import Downloader, DownloadManager, incomplete
 from brainspresso.download.constants import TIMEOUT
 from brainspresso.download.incomplete import IncompleteFile
 
-SIZE = 3 * 2**20 + 123          # not a multiple of the chunk size
+SIZE = 3 * 2**20 + 123  # not a multiple of the chunk size
 
 
 def content(name: str, version: int = 0, size: int = SIZE) -> bytes:
@@ -32,6 +33,7 @@ def content(name: str, version: int = 0, size: int = SIZE) -> bytes:
 # ----------------------------------------------------------------------
 #   Fault-injecting server
 # ----------------------------------------------------------------------
+
 
 class Server:
     """
@@ -90,8 +92,10 @@ class Server:
         start, status = 0, 200
         rng = request.headers.get("Range")
         if_range = request.headers.get("If-Range")
-        if rng and not rule.get("no_range") and (
-            if_range is None or if_range == etag
+        if (
+            rng
+            and not rule.get("no_range")
+            and (if_range is None or if_range == etag)
         ):
             self.ranges.append((name, rng))
             start = int(rng.split("=")[1].split("-")[0])
@@ -102,7 +106,7 @@ class Server:
                 )
             status = 206
             headers["Content-Range"] = (
-                f"bytes {start}-{len(data)-1}/{len(data)}"
+                f"bytes {start}-{len(data) - 1}/{len(data)}"
             )
         body = data[start:]
         headers["Content-Length"] = str(len(body))
@@ -115,9 +119,8 @@ class Server:
         self.max_active = max(self.max_active, self.active)
         try:
             drop = rule.get("drop_after")
-            if (
-                drop is not None and
-                self.gets[name] > rule.get("drop_times", 1)
+            if drop is not None and self.gets[name] > rule.get(
+                "drop_times", 1
             ):
                 drop = None
             rate = rule.get("rate")
@@ -134,11 +137,12 @@ class Server:
                         # has buffered: without this, a client that is
                         # slow to start reading gets none of them
                         await asyncio.get_running_loop().run_in_executor(
-                            None, event.wait, 30)
+                            None, event.wait, 30
+                        )
                         event.clear()
                     request.transport.close()
                     return resp
-                await resp.write(body[sent:sent+k])
+                await resp.write(body[sent : sent + k])
                 sent += k
                 if rate:
                     delay = t0 + sent / rate - time.monotonic()
@@ -162,7 +166,8 @@ async def _failing(server: Server, request):
             if "retry_after" in rule:
                 headers["Retry-After"] = rule["retry_after"]
             return web.Response(
-                status=rule.get("fail_status", 503), headers=headers,
+                status=rule.get("fail_status", 503),
+                headers=headers,
                 text="<html>error page</html>",
             )
     return await server.handler(request)
@@ -223,6 +228,7 @@ async def collect(downloader):
 def appended(monkeypatch) -> threading.Event:
     """An event set each time a download writes a chunk."""
     from brainspresso.download.incomplete import IncompleteFile
+
     event, append = threading.Event(), IncompleteFile.append
 
     async def spy(self, blob):
@@ -236,12 +242,14 @@ def appended(monkeypatch) -> threading.Event:
 
 def fast_retries(monkeypatch):
     import brainspresso.download.downloader as dl
+
     monkeypatch.setattr(dl, "_retry_delay", lambda exc, attempt: 0.01)
 
 
 # ----------------------------------------------------------------------
 #   Tests
 # ----------------------------------------------------------------------
+
 
 def test_no_total_timeout():
     # aiohttp's default (total=300s) kills any download > 5 minutes
@@ -254,10 +262,12 @@ def test_downloads_run_concurrently(srv, tmp_path):
         srv.rules[f"f{i}"] = {"rate": 4 * 2**20}
     DownloadManager(
         [Downloader(f"{srv.url}/f{i}", tmp_path / f"f{i}") for i in range(6)],
-        jobs=6, ifexists="overwrite", on_error="raise",
+        jobs=6,
+        ifexists="overwrite",
+        on_error="raise",
     ).run()
     assert srv.max_active == 6
-    assert srv.counts["HEAD"] == 0      # no pre-flight HEAD requests
+    assert srv.counts["HEAD"] == 0  # no pre-flight HEAD requests
     for i in range(6):
         assert (tmp_path / f"f{i}").read_bytes() == content(f"f{i}")
 
@@ -267,7 +277,9 @@ def test_jobs_limit(srv, tmp_path):
         srv.rules[f"g{i}"] = {"rate": 8 * 2**20}
     DownloadManager(
         (Downloader(f"{srv.url}/g{i}", tmp_path / f"g{i}") for i in range(6)),
-        jobs=2, ifexists="overwrite", on_error="raise",
+        jobs=2,
+        ifexists="overwrite",
+        on_error="raise",
     ).run()
     assert srv.max_active == 2
     assert len(list(tmp_path.iterdir())) == 6
@@ -276,12 +288,16 @@ def test_jobs_limit(srv, tmp_path):
 def test_resume_after_dropped_connection(srv, tmp_path, monkeypatch):
     fast_retries(monkeypatch)
     srv.rules["a"] = {
-        "drop_after": 2**20, "drop_times": 2, "rate": 16 * 2**20,
+        "drop_after": 2**20,
+        "drop_times": 2,
+        "rate": 16 * 2**20,
         "drop_when": appended(monkeypatch),
     }
-    statuses = asyncio.run(collect(
-        Downloader(f"{srv.url}/a", tmp_path / "a", ifexists="overwrite")
-    ))
+    statuses = asyncio.run(
+        collect(
+            Downloader(f"{srv.url}/a", tmp_path / "a", ifexists="overwrite")
+        )
+    )
     assert statuses[-1]["status"] == "done"
     assert (tmp_path / "a").read_bytes() == content("a")
     # second and third GETs resumed from where the previous one stopped
@@ -299,9 +315,11 @@ def test_resume_after_dropped_connection(srv, tmp_path, monkeypatch):
 def test_restart_when_range_ignored(srv, tmp_path, monkeypatch):
     fast_retries(monkeypatch)
     srv.rules["b"] = {"drop_after": 2**20, "no_range": True}
-    statuses = asyncio.run(collect(
-        Downloader(f"{srv.url}/b", tmp_path / "b", ifexists="overwrite")
-    ))
+    statuses = asyncio.run(
+        collect(
+            Downloader(f"{srv.url}/b", tmp_path / "b", ifexists="overwrite")
+        )
+    )
     assert statuses[-1]["status"] == "done"
     assert (tmp_path / "b").read_bytes() == content("b")
 
@@ -310,8 +328,11 @@ def test_restart_when_remote_changed(srv, tmp_path, monkeypatch):
     fast_retries(monkeypatch)
     # first attempt gets v0 and is interrupted
     srv.rules["c"] = {
-        "drop_after": 2**20, "drop_times": 1, "version": 0,
-        "rate": 16 * 2**20, "drop_when": appended(monkeypatch),
+        "drop_after": 2**20,
+        "drop_times": 1,
+        "version": 0,
+        "rate": 16 * 2**20,
+        "drop_when": appended(monkeypatch),
     }
     dl = Downloader(
         f"{srv.url}/c", tmp_path / "c", ifexists="overwrite", max_attempts=1
@@ -321,27 +342,31 @@ def test_restart_when_remote_changed(srv, tmp_path, monkeypatch):
     assert 0 < (tmp_path / "c.download").stat().st_size <= 2**20
     # remote file changes; the next run must not mix v0 and v1 bytes
     srv.rules["c"] = {"version": 1}
-    statuses = asyncio.run(collect(
-        Downloader(f"{srv.url}/c", tmp_path / "c", ifexists="overwrite")
-    ))
+    statuses = asyncio.run(
+        collect(
+            Downloader(f"{srv.url}/c", tmp_path / "c", ifexists="overwrite")
+        )
+    )
     assert statuses[-1]["status"] == "done"
     assert (tmp_path / "c").read_bytes() == content("c", 1)
 
 
 def test_retry_on_503_with_retry_after(srv, tmp_path, monkeypatch):
     import brainspresso.download.downloader as dl
+
     delays = []
     original = dl._retry_delay
     monkeypatch.setattr(
-        dl, "_retry_delay",
-        lambda exc, attempt: delays.append(original(exc, attempt)) or 0.01
+        dl,
+        "_retry_delay",
+        lambda exc, attempt: delays.append(original(exc, attempt)) or 0.01,
     )
-    srv.rules["d"] = {
-        "fail_times": 2, "fail_status": 503, "retry_after": "7"
-    }
-    statuses = asyncio.run(collect(
-        Downloader(f"{srv.url}/d", tmp_path / "d", ifexists="overwrite")
-    ))
+    srv.rules["d"] = {"fail_times": 2, "fail_status": 503, "retry_after": "7"}
+    statuses = asyncio.run(
+        collect(
+            Downloader(f"{srv.url}/d", tmp_path / "d", ifexists="overwrite")
+        )
+    )
     assert statuses[-1]["status"] == "done"
     assert delays == [7.0, 7.0]
     assert (tmp_path / "d").read_bytes() == content("d")
@@ -350,21 +375,30 @@ def test_retry_on_503_with_retry_after(srv, tmp_path, monkeypatch):
 def test_http_error_is_not_written(srv, tmp_path, monkeypatch):
     fast_retries(monkeypatch)
     srv.rules["e"] = {"missing": True}
-    statuses = asyncio.run(collect(
-        Downloader(f"{srv.url}/e", tmp_path / "e", ifexists="overwrite")
-    ))
+    statuses = asyncio.run(
+        collect(
+            Downloader(f"{srv.url}/e", tmp_path / "e", ifexists="overwrite")
+        )
+    )
     assert statuses[-1]["status"] == "error"
     assert "404" in statuses[-1]["message"]
-    assert srv.counts["GET"] == 1    # 404 is not retried
+    assert srv.counts["GET"] == 1  # 404 is not retried
     assert not (tmp_path / "e").exists()
 
 
 def test_error_after_max_attempts(srv, tmp_path, monkeypatch):
     fast_retries(monkeypatch)
     srv.rules["f"] = {"fail_times": 100, "fail_status": 502}
-    statuses = asyncio.run(collect(Downloader(
-        f"{srv.url}/f", tmp_path / "f", ifexists="overwrite", max_attempts=3
-    )))
+    statuses = asyncio.run(
+        collect(
+            Downloader(
+                f"{srv.url}/f",
+                tmp_path / "f",
+                ifexists="overwrite",
+                max_attempts=3,
+            )
+        )
+    )
     assert statuses[-1]["status"] == "error"
     assert srv.gets["f"] == 3
     assert not (tmp_path / "f").exists()
@@ -379,9 +413,13 @@ def test_auth_on_401(srv, tmp_path):
         async with session.post(f"{srv.url}/login") as r:
             await r.read()
 
-    statuses = asyncio.run(collect(Downloader(
-        f"{srv.url}/g", tmp_path / "g", ifexists="overwrite", auth=auth
-    )))
+    statuses = asyncio.run(
+        collect(
+            Downloader(
+                f"{srv.url}/g", tmp_path / "g", ifexists="overwrite", auth=auth
+            )
+        )
+    )
     assert statuses[-1]["status"] == "done"
     assert calls == [1]
     assert (tmp_path / "g").read_bytes() == content("g")
@@ -389,17 +427,29 @@ def test_auth_on_401(srv, tmp_path):
 
 def test_digest_ok_and_mismatch(srv, tmp_path):
     md5 = hashlib.md5(content("h")).hexdigest()
-    statuses = asyncio.run(collect(Downloader(
-        f"{srv.url}/h", tmp_path / "h", ifexists="overwrite",
-        digests={"md5": md5},
-    )))
+    statuses = asyncio.run(
+        collect(
+            Downloader(
+                f"{srv.url}/h",
+                tmp_path / "h",
+                ifexists="overwrite",
+                digests={"md5": md5},
+            )
+        )
+    )
     assert {"checksum": "ok"} in statuses
     assert statuses[-1]["status"] == "done"
 
-    statuses = asyncio.run(collect(Downloader(
-        f"{srv.url}/h", tmp_path / "h2", ifexists="overwrite",
-        digests={"md5": "0" * 32},
-    )))
+    statuses = asyncio.run(
+        collect(
+            Downloader(
+                f"{srv.url}/h",
+                tmp_path / "h2",
+                ifexists="overwrite",
+                digests={"md5": "0" * 32},
+            )
+        )
+    )
     assert statuses[-1]["status"] == "error"
     assert statuses[-1]["checksum"] == "differs"
     assert not (tmp_path / "h2").exists()
@@ -410,7 +460,8 @@ def test_skip_existing_does_not_touch_network(srv, tmp_path):
     (tmp_path / "i").write_bytes(b"local")
     DownloadManager(
         [Downloader(f"{srv.url}/i", tmp_path / "i")],
-        ifexists="skip", on_error="raise",
+        ifexists="skip",
+        on_error="raise",
     ).run()
     assert srv.counts["GET"] == srv.counts["HEAD"] == 0
     assert (tmp_path / "i").read_bytes() == b"local"
@@ -419,9 +470,16 @@ def test_skip_existing_does_not_touch_network(srv, tmp_path):
 def test_known_size_short_read_is_resumed(srv, tmp_path, monkeypatch):
     fast_retries(monkeypatch)
     srv.rules["j"] = {"drop_after": 1000, "drop_times": 1}
-    statuses = asyncio.run(collect(Downloader(
-        f"{srv.url}/j", tmp_path / "j", ifexists="overwrite", size=SIZE,
-    )))
+    statuses = asyncio.run(
+        collect(
+            Downloader(
+                f"{srv.url}/j",
+                tmp_path / "j",
+                ifexists="overwrite",
+                size=SIZE,
+            )
+        )
+    )
     assert statuses[-1]["status"] == "done"
     assert (tmp_path / "j").read_bytes() == content("j")
 
@@ -430,6 +488,7 @@ def test_known_size_short_read_is_resumed(srv, tmp_path, monkeypatch):
 #   Actions (used by `roast`)
 # ----------------------------------------------------------------------
 
+
 def test_action_writes_new_files(tmp_path):
     # Regressions: writing a new file with ifexists="different" raised
     # IndexError, and file-object actions (CopyJSON...) failed with
@@ -437,6 +496,7 @@ def test_action_writes_new_files(tmp_path):
     import json as _json
 
     from brainspresso.actions import Action, CopyJSON
+
     (tmp_path / "in.json").write_text('{"x": 1}')
 
     statuses = list(CopyJSON(tmp_path / "in.json", tmp_path / "out.json"))
@@ -471,10 +531,12 @@ def test_sessions_honour_proxy_settings():
 #   The download lock never leaks
 # ----------------------------------------------------------------------
 
+
 def assert_download_lock_free(dst):
     assert not locks._entries()
-    with FileLock(dst.with_name(dst.name + ".download"), exclusive=True,
-                  timeout=0):
+    with FileLock(
+        dst.with_name(dst.name + ".download"), exclusive=True, timeout=0
+    ):
         pass
 
 
@@ -499,14 +561,15 @@ def test_download_lock_released_after_an_open_error(tmp_path, monkeypatch):
 
 
 def test_download_lock_released_when_cancelled_while_acquiring(
-    tmp_path, monkeypatch,
+    tmp_path,
+    monkeypatch,
 ):
     dst = tmp_path / "x"
     acquire, started = FileLock.acquire, threading.Event()
 
     def slow(self):
         started.set()
-        time.sleep(0.5)                 # (cancelled meanwhile)
+        time.sleep(0.5)  # (cancelled meanwhile)
         return acquire(self)
 
     monkeypatch.setattr(FileLock, "acquire", slow)
@@ -523,13 +586,14 @@ def test_download_lock_released_when_cancelled_while_acquiring(
         with pytest.raises(asyncio.CancelledError):
             await task
 
-    asyncio.run(go())               # (waits for the executor's acquire)
+    asyncio.run(go())  # (waits for the executor's acquire)
     monkeypatch.undo()
     assert_download_lock_free(dst)
 
 
 def test_download_lock_released_when_cancelled_after_acquiring(
-    tmp_path, monkeypatch,
+    tmp_path,
+    monkeypatch,
 ):
     dst = tmp_path / "x"
 
@@ -574,6 +638,7 @@ class _ClosedFile:
 def test_download_lock_released_when_cancelled_while_releasing(tmp_path):
     """The release, queued in a saturated executor, still runs."""
     from concurrent.futures import ThreadPoolExecutor
+
     dst = tmp_path / "x"
     busy = threading.Event()
 
@@ -585,16 +650,17 @@ def test_download_lock_released_when_cancelled_while_releasing(tmp_path):
         await partial.file.close()
         partial.file = _ClosedFile()
         blocker = loop.run_in_executor(None, busy.wait, 30)  # (saturated)
-        exiting = asyncio.ensure_future(partial.__aexit__(
-            RuntimeError, RuntimeError("interrupted"), None))
-        await asyncio.sleep(0.2)        # (the release is queued)
+        exiting = asyncio.ensure_future(
+            partial.__aexit__(RuntimeError, RuntimeError("interrupted"), None)
+        )
+        await asyncio.sleep(0.2)  # (the release is queued)
         exiting.cancel()
         busy.set()
         with pytest.raises(asyncio.CancelledError):
             await exiting
         await blocker
 
-    asyncio.run(go())               # (waits for the executor)
+    asyncio.run(go())  # (waits for the executor)
     assert_download_lock_free(dst)
 
 
@@ -632,8 +698,7 @@ def test_download_lock_held_until_the_rename_is_done(tmp_path, monkeypatch):
     assert not dst.with_name("x.download").exists()
 
 
-def test_release_errors_never_replace_the_original_one(tmp_path,
-                                                       monkeypatch):
+def test_release_errors_never_replace_the_original_one(tmp_path, monkeypatch):
     dst = tmp_path / "x"
     real_open, real_release = incomplete.aiofiles.open, FileLock.release
 

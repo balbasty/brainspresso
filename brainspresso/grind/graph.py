@@ -12,6 +12,7 @@ of `actions.state`. The graph is static: `plan` returns a
 `percolate.plan.Plan` before anything runs, and each task checks its
 requirements and its signature again when it starts.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -26,9 +27,18 @@ from brainspresso.grind.overrides import GrindOverrides
 from brainspresso.percolate.plan import Plan
 
 __all__ = [
-    "GRIND_FIELDS", "VERDICTS", "DatasetScope", "IfStale",
-    "Scope", "Verdict", "canonical_key", "derivative_name",
-    "enumerate_units", "plan", "signature", "task_id",
+    "GRIND_FIELDS",
+    "VERDICTS",
+    "DatasetScope",
+    "IfStale",
+    "Scope",
+    "Verdict",
+    "canonical_key",
+    "derivative_name",
+    "enumerate_units",
+    "plan",
+    "signature",
+    "task_id",
 ]
 
 #: Fields that grind adds to task records (`actions.state`):
@@ -39,9 +49,18 @@ __all__ = [
 #: given, e.g. "$SLURM_TMPDIR": never a full path). They are passed to
 #: the engine as the extra record fields of the shard, and merged into
 #: the record
-GRIND_FIELDS = ("pipeline_stage", "variant", "dataset", "requires",
-                "version", "container", "plan", "job", "staged",
-                "scratch")
+GRIND_FIELDS = (
+    "pipeline_stage",
+    "variant",
+    "dataset",
+    "requires",
+    "version",
+    "container",
+    "plan",
+    "job",
+    "staged",
+    "scratch",
+)
 #: What the plan says of a task
 Verdict = Literal["todo", "done", "queued", "stale", "blocked"]
 #: The verdicts: "todo" (no record; failed, skipped or waiting before:
@@ -134,8 +153,9 @@ def derivative_name(pipeline: str, variant: str | None = None) -> str:
     raise NotImplementedError
 
 
-def canonical_key(task_id: str, dataset: str | None,
-                  seen_from: str | None) -> str:
+def canonical_key(
+    task_id: str, dataset: str | None, seen_from: str | None
+) -> str:
     """
     Return the key of an upstream task for signatures and `requires`.
 
@@ -163,8 +183,9 @@ def canonical_key(task_id: str, dataset: str | None,
     raise NotImplementedError
 
 
-def task_id(pipeline: str, stage: str, unit: Unit,
-            variant: str | None = None) -> str:
+def task_id(
+    pipeline: str, stage: str, unit: Unit, variant: str | None = None
+) -> str:
     """
     Return the id of a task.
 

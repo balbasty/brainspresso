@@ -2,6 +2,7 @@
 Girder backend and the Girder-backed datasets (UNC-Wisconsin, Bullitt),
 against a fake Girder server modelled on data.kitware.com.
 """
+
 import asyncio
 import contextlib
 import hashlib
@@ -50,6 +51,7 @@ def nrrd_bytes(data, dwi=False) -> bytes:
         header["space directions"] = np.diag([1.0, 1.0, 2.0])
     buf = io.BytesIO()
     import tempfile
+
     with tempfile.TemporaryDirectory() as d:
         nrrd.write(f"{d}/x.nrrd", data, header)
         buf.write(Path(f"{d}/x.nrrd").read_bytes())
@@ -63,25 +65,39 @@ DWI = nrrd_bytes(np.ones((4, 4, 2, 3), np.int16), dwi=True)
 
 def scan(sub, age, weight, dwi=True):
     folder = {
-        "meta": {"folder_type": "scan", "scan_age": f"{age}months",
-                 "scan_date": "2011-06-01", "scan_weight_kg": weight,
-                 "subject_id": sub},
+        "meta": {
+            "folder_type": "scan",
+            "scan_age": f"{age}months",
+            "scan_date": "2011-06-01",
+            "scan_weight_kg": weight,
+            "subject_id": sub,
+        },
         "folders": {
-            "sMRI": {"folders": {
-                "ORIG": {"items": {
-                    f"{sub}_{age}months_T1_ORIG.nrrd": T1,
-                    f"{sub}_{age}months_T2_ORIG.nrrd": T2,
-                }},
-                "Reg2Atlas": {"items": {
-                    f"{sub}_{age}months_T1_Reg2Atlas.nrrd": T1,
-                }},
-            }},
-            "DTI": {"folders": {
-                "ORIG": {"items": {}},
-                "AUTOQC": {"items": {
-                    f"{sub}_{age}months_AutoQCed_DTI_FA.nrrd": T1,
-                }},
-            }},
+            "sMRI": {
+                "folders": {
+                    "ORIG": {
+                        "items": {
+                            f"{sub}_{age}months_T1_ORIG.nrrd": T1,
+                            f"{sub}_{age}months_T2_ORIG.nrrd": T2,
+                        }
+                    },
+                    "Reg2Atlas": {
+                        "items": {
+                            f"{sub}_{age}months_T1_Reg2Atlas.nrrd": T1,
+                        }
+                    },
+                }
+            },
+            "DTI": {
+                "folders": {
+                    "ORIG": {"items": {}},
+                    "AUTOQC": {
+                        "items": {
+                            f"{sub}_{age}months_AutoQCed_DTI_FA.nrrd": T1,
+                        }
+                    },
+                }
+            },
         },
     }
     if dwi:
@@ -92,17 +108,27 @@ def scan(sub, age, weight, dwi=True):
     return folder
 
 
-TREE = {   # scan_data
+TREE = {  # scan_data
     "folders": {
         "001": {
-            "meta": {"folder_type": "subject", "sex": "F",
-                     "dob": "2010-06-06", "subject_id": "001"},
-            "folders": {"12months": scan("001", 12, 1.9),
-                        "16months": scan("001", 16, 2.6)},
+            "meta": {
+                "folder_type": "subject",
+                "sex": "F",
+                "dob": "2010-06-06",
+                "subject_id": "001",
+            },
+            "folders": {
+                "12months": scan("001", 12, 1.9),
+                "16months": scan("001", 16, 2.6),
+            },
         },
         "002": {
-            "meta": {"folder_type": "subject", "sex": "M",
-                     "dob": "2010-07-01", "subject_id": "002"},
+            "meta": {
+                "folder_type": "subject",
+                "sex": "M",
+                "dob": "2010-07-01",
+                "subject_id": "002",
+            },
             "folders": {"12months": scan("002", 12, 2.1, dwi=False)},
         },
     },
@@ -112,29 +138,40 @@ TREE = {   # scan_data
 
 class FakeGirder:
     def __init__(self, tree):
-        self.folders = {}   # id -> dict(name, parentId, meta)
-        self.items = {}     # id -> dict(name, folderId)
-        self.files = {}     # id -> dict(name, itemId, data)
+        self.folders = {}  # id -> dict(name, parentId, meta)
+        self.items = {}  # id -> dict(name, folderId)
+        self.files = {}  # id -> dict(name, itemId, data)
         self.requests = 0
         self.root = self._add_folder("scan_data", "collection-id", tree, {})
 
     def _add_folder(self, name, parent, node, meta):
         fid = next(_ids)
-        self.folders[fid] = {"_id": fid, "name": name, "parentId": parent,
-                             "meta": meta}
+        self.folders[fid] = {
+            "_id": fid,
+            "name": name,
+            "parentId": parent,
+            "meta": meta,
+        }
         for sub, child in node.get("folders", {}).items():
             self._add_folder(sub, fid, child, child.get("meta", {}))
         for item, content in node.get("items", {}).items():
             iid = next(_ids)
-            self.items[iid] = {"_id": iid, "name": item, "folderId": fid,
-                               "meta": {}}
+            self.items[iid] = {
+                "_id": iid,
+                "name": item,
+                "folderId": fid,
+                "meta": {},
+            }
             if isinstance(content, bytes):
                 content = {item: content}
             for fname, data in content.items():
                 xid = next(_ids)
                 self.files[xid] = {
-                    "_id": xid, "name": fname, "itemId": iid,
-                    "size": len(data), "data": data,
+                    "_id": xid,
+                    "name": fname,
+                    "itemId": iid,
+                    "size": len(data),
+                    "data": data,
                     "sha512": hashlib.sha512(data).hexdigest(),
                 }
         return fid
@@ -142,7 +179,7 @@ class FakeGirder:
     def page(self, request, rows):
         limit = int(request.query.get("limit", 50))
         offset = int(request.query.get("offset", 0))
-        return web.json_response(rows[offset:offset + limit])
+        return web.json_response(rows[offset : offset + limit])
 
     def app(self):
         async def folder_list(request):
@@ -163,8 +200,11 @@ class FakeGirder:
         async def item_files(request):
             self.requests += 1
             iid = request.match_info["id"]
-            rows = [{k: v for k, v in f.items() if k != "data"}
-                    for f in self.files.values() if f["itemId"] == iid]
+            rows = [
+                {k: v for k, v in f.items() if k != "data"}
+                for f in self.files.values()
+                if f["itemId"] == iid
+            ]
             return self.page(request, rows)
 
         async def download(request):
@@ -211,19 +251,24 @@ def server():
 
 
 def files(root: Path) -> set[str]:
-    return {p.relative_to(root).as_posix()
-            for p in root.rglob("*") if p.is_file()}
+    return {
+        p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
+    }
 
 
 # ----------------------------------------------------------------------
 #   Girder client
 # ----------------------------------------------------------------------
 
+
 def test_parse_girder_url():
     assert parse_girder_url(
         "https://data.kitware.com/#collection/54b582c38d777f4362aa9cb3"
-    ) == ("https://data.kitware.com/api/v1", "collection",
-          "54b582c38d777f4362aa9cb3")
+    ) == (
+        "https://data.kitware.com/api/v1",
+        "collection",
+        "54b582c38d777f4362aa9cb3",
+    )
     assert parse_girder_url(
         "https://data.kitware.com/#collection/abc/folder/def"
     ) == ("https://data.kitware.com/api/v1", "folder", "def")
@@ -232,7 +277,7 @@ def test_parse_girder_url():
 
 
 def test_walk_paths_metadata_and_pagination(server, monkeypatch):
-    monkeypatch.setattr(girder_mod, "PAGE", 2)     # force pagination
+    monkeypatch.setattr(girder_mod, "PAGE", 2)  # force pagination
     folders = []
     listing = Girder(server.api).walk("folder", server.root, folders=folders)
     paths = {str(f.path) for f in listing}
@@ -240,8 +285,10 @@ def test_walk_paths_metadata_and_pagination(server, monkeypatch):
     # single-file item: <folders>/<item>
     assert "001/12months/sMRI/ORIG/001_12months_T1_ORIG.nrrd" in paths
     # item holding a differently-named file: <folders>/<item>/<file>
-    assert ("001/12months/DTI/ORIG/001_12months_DWI_ORIG.nrrd/"
-            "001_12months_dwi.nrrd") in paths
+    assert (
+        "001/12months/DTI/ORIG/001_12months_DWI_ORIG.nrrd/"
+        "001_12months_dwi.nrrd"
+    ) in paths
     assert len(paths) == len(server.files)
     assert all(f.digests["sha512"] and f.size for f in listing)
     meta = {str(f.path): f.meta for f in folders}
@@ -252,7 +299,8 @@ def test_walk_paths_metadata_and_pagination(server, monkeypatch):
 def test_walk_prunes_folders(server):
     before = server.requests
     listing = Girder(server.api).walk(
-        "folder", server.root,
+        "folder",
+        server.root,
         keep_folder=lambda p: p.parts[0] == "002",
     )
     assert listing and all(
@@ -266,8 +314,13 @@ def test_walk_prunes_folders(server):
 
 def test_mirror_verifies_sha512(server, tmp_path):
     g = Girder(server.api)
-    dls = list(mirror(g.walk("folder", server.root), tmp_path,
-                        keep=lambda f: f.name == "README.txt"))
+    dls = list(
+        mirror(
+            g.walk("folder", server.root),
+            tmp_path,
+            keep=lambda f: f.name == "README.txt",
+        )
+    )
     assert len(dls) == 1 and dls[0].digests
     # tamper with the expected checksum: the download is rejected
     dls[0].digests = {"sha512": "0" * 128}
@@ -275,6 +328,7 @@ def test_mirror_verifies_sha512(server, tmp_path):
 
     async def run():
         from brainspresso.download import new_session
+
         async with new_session() as s:
             dls[0].session = s
             async for st in dls[0]:
@@ -290,9 +344,11 @@ def test_mirror_verifies_sha512(server, tmp_path):
 #   UNC-Wisconsin
 # ----------------------------------------------------------------------
 
+
 @pytest.fixture
 def uncwisc(server, monkeypatch):
     from brainspresso.datasets.unc_wisconsin import harvest as dl
+
     monkeypatch.setattr(dl, "KITWARE", server.api)
     monkeypatch.setattr(dl, "SCAN_DATA", server.root)
     return Harvest("unc-wisconsin", dl)
@@ -326,15 +382,19 @@ def test_uncwisc_roast(uncwisc, tmp_path, layout):
     import nibabel as nib
 
     from brainspresso.datasets.unc_wisconsin.roaster import roast
-    uncwisc.download(tmp_path, layout=layout)   # raw + meta, all subjects
+
+    uncwisc.download(tmp_path, layout=layout)  # raw + meta, all subjects
     root = tmp_path / "UNC-Wisconsin"
-    roast(root)                                 # layout from the manifest
+    roast(root)  # layout from the manifest
     found = Layout.detect(root)
     assert found.kind == layout
     raw = found.raw
     out = files(raw)
-    for sub, ses in [("001", "12months"), ("001", "16months"),
-                     ("002", "12months")]:
+    for sub, ses in [
+        ("001", "12months"),
+        ("001", "16months"),
+        ("002", "12months"),
+    ]:
         base = f"sub-{sub}/ses-{ses}"
         assert f"{base}/anat/sub-{sub}_ses-{ses}_T1w.nii.gz" in out
         assert f"{base}/anat/sub-{sub}_ses-{ses}_T2w.nii.gz" in out
@@ -344,8 +404,7 @@ def test_uncwisc_roast(uncwisc, tmp_path, layout):
     assert nib.load(raw / f"{dwi}.nii.gz").shape == (4, 4, 2, 3)
     assert (raw / f"{dwi}.bval").read_text().split() == ["0", "1000", "1000"]
     t1 = nib.load(
-        raw / "sub-002/ses-12months/anat/"
-        "sub-002_ses-12months_T1w.nii.gz"
+        raw / "sub-002/ses-12months/anat/sub-002_ses-12months_T1w.nii.gz"
     )
     assert nib.aff2axcodes(t1.affine) == ("L", "P", "S")
 
@@ -354,19 +413,24 @@ def test_uncwisc_roast(uncwisc, tmp_path, layout):
         "sub-001\tMacaca mulatta\tF\t2010-06-06",
         "sub-002\tMacaca mulatta\tM\t2010-07-01",
     ]
-    assert (
-        raw / "sub-001/sub-001_sessions.tsv"
-    ).read_text().splitlines() == [
+    assert (raw / "sub-001/sub-001_sessions.tsv").read_text().splitlines() == [
         "session_id\tacq_time\tage\tweight",
         "ses-12months\t2011-06-01\t12\t1.9",
         "ses-16months\t2011-06-01\t16\t2.6",
     ]
-    for name in ("README", "dataset_description.json",
-                 "participants.json", "sessions.json"):
+    for name in (
+        "README",
+        "dataset_description.json",
+        "participants.json",
+        "sessions.json",
+    ):
         assert name in out
-    assert json.loads(
-        (raw / "dataset_description.json").read_text()
-    )["DatasetType"] == "raw"
+    assert (
+        json.loads((raw / "dataset_description.json").read_text())[
+            "DatasetType"
+        ]
+        == "raw"
+    )
     if layout == "study":
         study = json.loads((root / "dataset_description.json").read_text())
         assert study["DatasetType"] == "study"
@@ -376,15 +440,18 @@ def test_download_manager_integration(server, tmp_path):
     # mirror(listing) yields Downloaders that the manager runs concurrently
     g = Girder(server.api)
     DownloadManager(
-        mirror(g.walk("folder", server.root), tmp_path,
-                 keep=lambda f: f.relpath.parts[0] == "002"),
-        jobs=3, on_error="raise",
+        mirror(
+            g.walk("folder", server.root),
+            tmp_path,
+            keep=lambda f: f.relpath.parts[0] == "002",
+        ),
+        jobs=3,
+        on_error="raise",
     ).run()
-    assert all(
-        PurePosixPath(p).parts[0] == "002" for p in files(tmp_path)
-    )
+    assert all(PurePosixPath(p).parts[0] == "002" for p in files(tmp_path))
     assert len(files(tmp_path)) == sum(
-        1 for f in server.files.values()
+        1
+        for f in server.files.values()
         for i in [server.items[f["itemId"]]]
         if "002" in _folder_path(server, i["folderId"])
     )
@@ -405,8 +472,10 @@ def test_uncwisc_roast_derivatives(uncwisc, tmp_path, layout):
         _age_months,
         roast,
     )
-    uncwisc.download(tmp_path, keys=["derivatives", "meta"], sub=["001"],
-                     layout=layout)
+
+    uncwisc.download(
+        tmp_path, keys=["derivatives", "meta"], sub=["001"], layout=layout
+    )
     root = tmp_path / "UNC-Wisconsin"
     roast(root)
     found = Layout.detect(root)
@@ -415,17 +484,17 @@ def test_uncwisc_roast_derivatives(uncwisc, tmp_path, layout):
     assert {"README", "dataset_description.json"} <= out
     for ses in ("12months", "16months"):
         base = f"sub-001/ses-{ses}"
-        assert (
-            f"{base}/anat/sub-001_ses-{ses}_space-{SPACE}_T1w.nii.gz" in out
-        )
+        assert f"{base}/anat/sub-001_ses-{ses}_space-{SPACE}_T1w.nii.gz" in out
         assert (
             f"{base}/dwi/sub-001_ses-{ses}_"
             f"model-tensor_param-fa_desc-autoqc_dwimap.nii.gz" in out
         )
         # required derivative metadata
-        sidecar = json.loads((drv / (
-            f"{base}/anat/sub-001_ses-{ses}_space-{SPACE}_T1w.json"
-        )).read_text())
+        sidecar = json.loads(
+            (
+                drv / (f"{base}/anat/sub-001_ses-{ses}_space-{SPACE}_T1w.json")
+            ).read_text()
+        )
         assert sidecar["SkullStripped"] is False
         assert "SpatialReference" in sidecar
     assert ".bidsignore" in out
@@ -437,8 +506,10 @@ def test_uncwisc_roast_derivatives(uncwisc, tmp_path, layout):
     url = {"study": "../../rawbids/", "flat": "../../"}[layout]
     assert description["SourceDatasets"][0] == {"URL": url}
     assert (drv / url / "participants.tsv").exists()
-    assert any("kitware" in s.get("URL", "")
-               for s in description["SourceDatasets"][1:])
+    assert any(
+        "kitware" in s.get("URL", "")
+        for s in description["SourceDatasets"][1:]
+    )
 
     assert _age_months("12months") == "12"
     assert _age_months("02weeks") == "0.46"
@@ -448,6 +519,7 @@ def test_uncwisc_roast_derivatives(uncwisc, tmp_path, layout):
 # ----------------------------------------------------------------------
 #   Bullitt
 # ----------------------------------------------------------------------
+
 
 def mha_bytes(value) -> bytes:
     data = np.full((4, 3, 2), value, np.int16)
@@ -469,11 +541,13 @@ def normal(n, t1="T1-Flash", mprage="T1-MPRage"):
         "T2": {"items": {f"Normal{n}-T2.mha": mha_bytes(2)}},
         "MRA": {"items": {f"Normal{n}-MRA.mha": mha_bytes(3)}},
         "DTI": {"items": {f"Normal{n}-DTI.mha": mha_bytes(4)}},
-        "AuxillaryData": {"items": {
-            "SkullStripped-T1-Flash.mha": mha_bytes(5),
-            "VascularNetwork.tre": b"ObjectType = Scene\n",
-            "Something-else.txt": b"not harvested",
-        }},
+        "AuxillaryData": {
+            "items": {
+                "SkullStripped-T1-Flash.mha": mha_bytes(5),
+                "VascularNetwork.tre": b"ObjectType = Scene\n",
+                "Something-else.txt": b"not harvested",
+            }
+        },
     }
     if mprage:
         folders[mprage] = {"items": {f"Normal{n}-MPRage.mha": mha_bytes(6)}}
@@ -500,6 +574,7 @@ def bullitt_server():
 @pytest.fixture
 def bullitt(bullitt_server, monkeypatch):
     from brainspresso.datasets.bullitt import harvest as dl
+
     monkeypatch.setattr(dl, "KITWARE", bullitt_server.api)
     monkeypatch.setattr(dl, "ROOT", bullitt_server.root)
     return Harvest("bullitt", dl)
@@ -508,6 +583,7 @@ def bullitt(bullitt_server, monkeypatch):
 def test_bullitt_subject_labels():
     from brainspresso.datasets.bullitt.harvest import subject_label
     from brainspresso.sources.base import subject_labels
+
     assert subject_label("Normal-042") == "042"
     assert subject_label("Administration") is None
     assert subject_labels(["1", "sub-2", "003"], 3) == {"001", "002", "003"}
@@ -518,21 +594,29 @@ def test_bullitt_harvest(bullitt, tmp_path):
     src = tmp_path / "Bullitt" / "sourcedata"
     assert files(src) == {
         "Administration/NormalDatabase2.pdf",
-        *(f"Normal-001/{x}" for x in (
-            "T1-Flash/Normal001-T1-Flash.mha",
-            "T1-MPRage/Normal001-MPRage.mha",
-            "T2/Normal001-T2.mha", "MRA/Normal001-MRA.mha",
-            "DTI/Normal001-DTI.mha",
-            "AuxillaryData/SkullStripped-T1-Flash.mha",
-            "AuxillaryData/VascularNetwork.tre",
-        )),
-        *(f"Normal-002/{x}" for x in (
-            "T!-Flash/Normal002-T1-Flash.mha",
-            "T2/Normal002-T2.mha", "MRA/Normal002-MRA.mha",
-            "DTI/Normal002-DTI.mha",
-            "AuxillaryData/SkullStripped-T1-Flash.mha",
-            "AuxillaryData/VascularNetwork.tre",
-        )),
+        *(
+            f"Normal-001/{x}"
+            for x in (
+                "T1-Flash/Normal001-T1-Flash.mha",
+                "T1-MPRage/Normal001-MPRage.mha",
+                "T2/Normal001-T2.mha",
+                "MRA/Normal001-MRA.mha",
+                "DTI/Normal001-DTI.mha",
+                "AuxillaryData/SkullStripped-T1-Flash.mha",
+                "AuxillaryData/VascularNetwork.tre",
+            )
+        ),
+        *(
+            f"Normal-002/{x}"
+            for x in (
+                "T!-Flash/Normal002-T1-Flash.mha",
+                "T2/Normal002-T2.mha",
+                "MRA/Normal002-MRA.mha",
+                "DTI/Normal002-DTI.mha",
+                "AuxillaryData/SkullStripped-T1-Flash.mha",
+                "AuxillaryData/VascularNetwork.tre",
+            )
+        ),
     }
 
 
@@ -542,8 +626,10 @@ def test_bullitt_harvest_keys(bullitt, tmp_path):
     assert files(src) == {
         "Normal-001/T1-MPRage/Normal001-MPRage.mha",
         "Normal-003/MPRage/Normal003-MPRage.mha",
-        *(f"Normal-{n}/AuxillaryData/VascularNetwork.tre"
-          for n in ("001", "002", "003")),
+        *(
+            f"Normal-{n}/AuxillaryData/VascularNetwork.tre"
+            for n in ("001", "002", "003")
+        ),
         "Phantoms/phantom.mha",
     }
 
@@ -553,16 +639,24 @@ def test_bullitt_roast(bullitt, tmp_path, layout):
     import nibabel as nib
 
     from brainspresso.datasets.bullitt.roaster import roast
+
     bullitt.download(tmp_path, exclude_sub=["003"], layout=layout)
     root = tmp_path / "Bullitt"
     roast(root, display=False)
     found = Layout.detect(root)
     raw = found.raw
-    out = {p for p in files(raw) if not p.startswith((
-        "sourcedata/", "derivatives/", ".brainspresso/"))}
+    out = {
+        p
+        for p in files(raw)
+        if not p.startswith(("sourcedata/", "derivatives/", ".brainspresso/"))
+    }
 
-    for name in ("README", "dataset_description.json",
-                 "participants.json", "participants.tsv"):
+    for name in (
+        "README",
+        "dataset_description.json",
+        "participants.json",
+        "participants.tsv",
+    ):
         assert name in out
     anat = "sub-001/anat/sub-001"
     for suffix in ("acq-flash_T1w", "acq-mprage_T1w", "T2w", "angio"):
@@ -597,19 +691,22 @@ def test_bullitt_roast(bullitt, tmp_path, layout):
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_bullitt_roast_keys(bullitt, tmp_path, layout):
     from brainspresso.datasets.bullitt.roaster import roast
+
     bullitt.download(tmp_path, sub=["001"], layout=layout)
     root = tmp_path / "Bullitt"
     roast(root, keys=["T2w"], json="no", display=False)
     raw = Layout.detect(root).raw
-    assert {p for p in files(raw) if not p.startswith((
-        "sourcedata/", ".brainspresso/"))} == {
-        "sub-001/anat/sub-001_T2w.nii.gz"
-    }
+    assert {
+        p
+        for p in files(raw)
+        if not p.startswith(("sourcedata/", ".brainspresso/"))
+    } == {"sub-001/anat/sub-001_T2w.nii.gz"}
     assert not (root / "derivatives").exists()
 
 
 def test_compost_commands():
     from brainspresso.cli import app
+
     assert "compost" in app["unc-wisconsin"]._commands
     assert "compost" in app["bullitt"]._commands
 
@@ -618,6 +715,7 @@ def test_compost_commands():
 def test_bullitt_compost_sourcedata(bullitt, tmp_path, layout):
     from brainspresso.bids.compost import compost
     from brainspresso.datasets.bullitt.roaster import roast
+
     bullitt.download(tmp_path, sub=["001"], layout=layout)
     root = tmp_path / "Bullitt"
     roast(root, display=False)

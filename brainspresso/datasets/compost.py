@@ -5,6 +5,7 @@ Body of the `compost` command, shared by all datasets.
 `datasets.options.CompostOptions`, `SubjectOptions`, `SessionOptions`
 and `FilterOptions`.
 """
+
 from pathlib import Path
 from typing import Iterable
 
@@ -100,20 +101,36 @@ def run_compost(
     sites = [str(s) for s in site or ()]
     excluded = {str(s).lower() for s in exclude_site or ()}
     options = dict(
-        sourcedata=sourcedata, nested=nested, keep=keep, sub=sub,
-        exclude_sub=exclude_sub, ses=ses, datatype=datatype,
-        suffix=suffix, task=task, include=include, exclude=exclude,
-        where=where, derivatives=derivatives, trim=trim, force=force,
-        yes=yes, dry_run=dry_run, list=list, after_data=after_data,
+        sourcedata=sourcedata,
+        nested=nested,
+        keep=keep,
+        sub=sub,
+        exclude_sub=exclude_sub,
+        ses=ses,
+        datatype=datatype,
+        suffix=suffix,
+        task=task,
+        include=include,
+        exclude=exclude,
+        where=where,
+        derivatives=derivatives,
+        trim=trim,
+        force=force,
+        yes=yes,
+        dry_run=dry_run,
+        list=list,
+        after_data=after_data,
     )
     if isinstance(found, SitesLayout):
         datasets = [d for d in found.datasets() if Path(d.root).is_dir()]
         if sites:
             names = {s.lower() for s in sites}
-            datasets = [d for d in datasets
-                        if Path(d.root).name.lower() in names]
-        datasets = [d for d in datasets
-                    if Path(d.root).name.lower() not in excluded]
+            datasets = [
+                d for d in datasets if Path(d.root).name.lower() in names
+            ]
+        datasets = [
+            d for d in datasets if Path(d.root).name.lower() not in excluded
+        ]
         if not datasets:
             raise UsageError(f"No site dataset found in {found.root}")
         plans = []
@@ -128,13 +145,27 @@ def run_compost(
             f"layout {found.kind!r}"
         )
     selection = Selection(
-        sub=sub, exclude_sub=exclude_sub, ses=ses,
-        datatype=datatype, suffix=suffix, task=task,
-        include=include, exclude=exclude,
+        sub=sub,
+        exclude_sub=exclude_sub,
+        ses=ses,
+        datatype=datatype,
+        suffix=suffix,
+        task=task,
+        include=include,
+        exclude=exclude,
     )
     return compost(
-        found, sourcedata=sourcedata, nested=nested, keep=keep,
-        selection=selection, where=where, derivatives=derivatives,
-        trim=trim, force=force, yes=yes, dry_run=dry_run, listing=list,
+        found,
+        sourcedata=sourcedata,
+        nested=nested,
+        keep=keep,
+        selection=selection,
+        where=where,
+        derivatives=derivatives,
+        trim=trim,
+        force=force,
+        yes=yes,
+        dry_run=dry_run,
+        listing=list,
         after_data=after_data,
     )

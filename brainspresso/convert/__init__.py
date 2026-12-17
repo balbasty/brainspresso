@@ -32,6 +32,7 @@ choose a name) goes through `roast.helpers.attempt`.
 Layering: `convert/` builds on `actions/` (and `utils/`), never on
 `bids/`, `roast/` or the datasets.
 """
+
 from __future__ import annotations
 
 import os
@@ -47,15 +48,24 @@ from brainspresso.convert.metaimage import metaimage_to_nifti
 from brainspresso.convert.nibabel import BabelConvert, nibabel_convert
 from brainspresso.convert.nrrd import nrrd_to_nifti
 
-__all__ = ["CONVERTERS", "SOURCES", "BabelConvert", "Convert",
-           "ConvertError", "afni_to_nifti", "convert", "converter_of",
-           "sources_of"]
+__all__ = [
+    "CONVERTERS",
+    "SOURCES",
+    "BabelConvert",
+    "Convert",
+    "ConvertError",
+    "afni_to_nifti",
+    "convert",
+    "converter_of",
+    "sources_of",
+]
 
 
-def _analyze(src: str | os.PathLike, dst: str | os.PathLike,
-             **options) -> object:
+def _analyze(
+    src: str | os.PathLike, dst: str | os.PathLike, **options
+) -> object:
     """Convert an Analyze pair named by its `.hdr` or its `.img`."""
-    hdr, img = analyze.pair(src)        # (the other file in any case)
+    hdr, img = analyze.pair(src)  # (the other file in any case)
     return analyze_to_nifti(hdr, img, dst, name=Path(src).name, **options)
 
 
@@ -132,13 +142,15 @@ def converter_of(src: str | os.PathLike) -> Callable:
     ext = Path(name.lower()).suffix
     if ext not in CONVERTERS:
         what = ext or "files without an extension"
-        raise ConvertError(f"{name}: no converter reads {what} (only "
-                           f"{', '.join(CONVERTERS)})")
+        raise ConvertError(
+            f"{name}: no converter reads {what} (only {', '.join(CONVERTERS)})"
+        )
     return CONVERTERS[ext]
 
 
-def convert(src: str | os.PathLike, dst: str | os.PathLike,
-            **options) -> object:
+def convert(
+    src: str | os.PathLike, dst: str | os.PathLike, **options
+) -> object:
     """
     Convert a file with the converter of its extension.
 
@@ -217,13 +229,18 @@ class Convert(Action):
         self.options = options
         dsts: Iterable = [Path(dst), *map(Path, (outputs or {}).values())]
         super().__init__(
-            sources_of(src), Path(dst) if not self.names else list(dsts),
+            sources_of(src),
+            Path(dst) if not self.names else list(dsts),
             self.convert,
-            input="path", tag=tag, kind=kind, ifexists=ifexists,
+            input="path",
+            tag=tag,
+            kind=kind,
+            ifexists=ifexists,
         )
 
     def convert(self, path, *paths) -> None:
         """Run the conversion to the (temporary) output paths."""
         converter = self.converter or converter_of(self.source)
-        converter(self.source, path, **dict(zip(self.names, paths)),
-                  **self.options)
+        converter(
+            self.source, path, **dict(zip(self.names, paths)), **self.options
+        )

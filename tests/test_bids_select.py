@@ -45,17 +45,20 @@ LISTING = [
     "sub-02/ses-1/dwi/sub-02_ses-1_dwi.bvec",
 ]
 ALWAYS = {
-    ".bidsignore", "CHANGES", "README", "dataset_description.json",
-    "participants.json", "participants.tsv", "bold_group.html",
+    ".bidsignore",
+    "CHANGES",
+    "README",
+    "dataset_description.json",
+    "participants.json",
+    "participants.tsv",
+    "bold_group.html",
     "phenotype/NEO_FFI.tsv",
 }
 
 
 def test_parse_name():
     # names are read by brainfilter
-    name = PureBidsPath(
-        "sub-01/ses-2/func/sub-01_ses-2_task-rest_bold.nii.gz"
-    )
+    name = PureBidsPath("sub-01/ses-2/func/sub-01_ses-2_task-rest_bold.nii.gz")
     assert dict(name.entities) == {"sub": "01", "ses": "2", "task": "rest"}
     assert name.suffix == "bold"
     assert name.extension == ".nii.gz"
@@ -73,8 +76,13 @@ def test_select_all_skips_hidden_and_optional_folders():
     assert not any(p.startswith(("derivatives/", "sourcedata/")) for p in kept)
     assert ALWAYS <= kept
     # every sidecar applies to some data file
-    assert {"T1w.json", "T2w.json", "magnitude1.json",
-            "task-rest_bold.json", "task-motor_bold.json"} <= kept
+    assert {
+        "T1w.json",
+        "T2w.json",
+        "magnitude1.json",
+        "task-rest_bold.json",
+        "task-motor_bold.json",
+    } <= kept
 
 
 def test_select_optional_folders():
@@ -125,9 +133,11 @@ def test_select_subjects_sessions_datatypes():
 
 
 def test_select_globs():
-    kept = set(Selection(
-        include=["sub-*/ses-1/anat/*"], exclude=["*.html", "README"]
-    ).select(LISTING))
+    kept = set(
+        Selection(
+            include=["sub-*/ses-1/anat/*"], exclude=["*.html", "README"]
+        ).select(LISTING)
+    )
     data = {p for p in kept if p.endswith(".nii.gz")}
     assert data == {
         "sub-01/ses-1/anat/sub-01_ses-1_T1w.nii.gz",
@@ -148,17 +158,21 @@ def test_glob_labels():
     kept = set(sel.select(LISTING))
     assert any(p.startswith("sub-01/") for p in kept)
     assert not any(p.startswith("sub-02/") for p in kept)
-    assert Selection(sub=["0[2]"], datatype=["d*"]).select(LISTING) == \
-        Selection(sub=["02"], datatype=["dwi"]).select(LISTING)
-    assert Selection(task=["m*"]).select(LISTING) == \
-        Selection(task=["motor"]).select(LISTING)
-    assert Selection(suffix=["T?w"], ses=["*"]).select(LISTING) == \
-        Selection(suffix=["T1w", "T2w"], ses=["1", "2"]).select(LISTING)
+    assert Selection(sub=["0[2]"], datatype=["d*"]).select(
+        LISTING
+    ) == Selection(sub=["02"], datatype=["dwi"]).select(LISTING)
+    assert Selection(task=["m*"]).select(LISTING) == Selection(
+        task=["motor"]
+    ).select(LISTING)
+    assert Selection(suffix=["T?w"], ses=["*"]).select(LISTING) == Selection(
+        suffix=["T1w", "T2w"], ses=["1", "2"]
+    ).select(LISTING)
     # optional folders: the subject and session filters, with globs
     sel = Selection(sub=["0*"], ses=["?"], folders=["derivatives"])
     assert sel.keeps("derivatives/surfaces/sub-01/x.gii")
     assert not Selection(sub=["1*"], folders=["derivatives"]).keeps(
-        "derivatives/surfaces/sub-01/x.gii")
+        "derivatives/surfaces/sub-01/x.gii"
+    )
     assert sel.could_keep("derivatives/surfaces/sub-01")
     # labels without glob characters match exactly
     assert not Selection(sub=["1"]).keeps_subject("01")
@@ -168,8 +182,7 @@ def test_glob_labels_and_participant_queries(tmp_path):
     layout = make_layout("flat", tmp_path / "DS")
     layout.raw.mkdir(parents=True, exist_ok=True)
     (layout.raw / "participants.tsv").write_text(PARTICIPANTS)
-    sel = restrict_participants(layout, Selection(sub=["0[1-3]"]),
-                                ["sex=M"])
+    sel = restrict_participants(layout, Selection(sub=["0[1-3]"]), ["sex=M"])
     assert sel.sub == {"02", "03"}
     sel = restrict_participants(layout, Selection(sub=["01"]), ["sex=M"])
     assert sel.sub == {"__none__"}
@@ -179,14 +192,23 @@ def test_exclude_sub_keeps_top_level_sidecars():
     # a top-level sidecar has no subject: `exclude_sub` keeps it, whatever
     # the subjects of the listing (so a listing pruned to the subjects
     # kept gives the same selection)
-    full = ["dataset_description.json", "task-rest_bold.json",
-            "sub-01/func/sub-01_task-rest_bold.nii.gz",
-            "sub-02/anat/sub-02_T1w.nii.gz"]
+    full = [
+        "dataset_description.json",
+        "task-rest_bold.json",
+        "sub-01/func/sub-01_task-rest_bold.nii.gz",
+        "sub-02/anat/sub-02_T1w.nii.gz",
+    ]
     pruned = [p for p in full if not p.startswith("sub-01/")]
     sel = Selection(exclude_sub=["01"])
-    assert sel.select(full) == sel.select(pruned) == [
-        "dataset_description.json", "sub-02/anat/sub-02_T1w.nii.gz",
-        "task-rest_bold.json"]
+    assert (
+        sel.select(full)
+        == sel.select(pruned)
+        == [
+            "dataset_description.json",
+            "sub-02/anat/sub-02_T1w.nii.gz",
+            "task-rest_bold.json",
+        ]
+    )
     # other filters still judge it
     sel = Selection(exclude_sub=["01"], suffix=["T1w"])
     assert "task-rest_bold.json" not in sel.select(full)
@@ -195,12 +217,16 @@ def test_exclude_sub_keeps_top_level_sidecars():
 def test_sidecar_without_its_image():
     # a sidecar whose image is not listed stands for it, if the filters
     # match the image: `include` does not, so nothing comes along
-    listing = ["dataset_description.json",
-               "sub-01/func/sub-01_task-rest_bold.json",
-               "sub-01/func/sub-01_task-rest_sbref.nii.gz",
-               "sub-01/func/sub-01_task-rest_events.tsv"]
+    listing = [
+        "dataset_description.json",
+        "sub-01/func/sub-01_task-rest_bold.json",
+        "sub-01/func/sub-01_task-rest_sbref.nii.gz",
+        "sub-01/func/sub-01_task-rest_events.tsv",
+    ]
     assert Selection(include=["*.json"]).select(listing) == [
-        "dataset_description.json", "sub-01/func/sub-01_task-rest_bold.json"]
+        "dataset_description.json",
+        "sub-01/func/sub-01_task-rest_bold.json",
+    ]
     assert Selection(sub=["01"]).select(listing) == sorted(listing)
 
 
@@ -221,9 +247,7 @@ PARTICIPANTS = (
 def test_query_participants():
     assert query_participants(PARTICIPANTS, ["age>=60"]) == {"02", "04"}
     assert query_participants(PARTICIPANTS, ["sex==F"]) == {"01", "04"}
-    assert query_participants(
-        PARTICIPANTS, ["sex=f", "age > 50"]
-    ) == {"04"}
+    assert query_participants(PARTICIPANTS, ["sex=f", "age > 50"]) == {"04"}
     assert query_participants(PARTICIPANTS, ["group != control"]) == {"02"}
     with pytest.raises(ValueError):
         query_participants(PARTICIPANTS, ["age ~ 3"])
@@ -250,18 +274,22 @@ def test_trim_tables(tmp_path: Path):
     originals = {
         "participants.tsv": orig / "participants.tsv",
         "sub-01/sub-01_sessions.tsv": orig / "sub-01/sub-01_sessions.tsv",
-        "sub-01/ses-1/sub-01_ses-1_scans.tsv":
-            orig / "sub-01/ses-1/sub-01_ses-1_scans.tsv",
+        "sub-01/ses-1/sub-01_ses-1_scans.tsv": orig
+        / "sub-01/ses-1/sub-01_ses-1_scans.tsv",
     }
     written = trim_tables(tmp_path, originals)
     assert sorted(written) == sorted(originals)
     lines = (tmp_path / "participants.tsv").read_text().splitlines()
     assert [ln.split("\t")[0] for ln in lines] == [
-        "participant_id", "sub-01", "sub-04"
+        "participant_id",
+        "sub-01",
+        "sub-04",
     ]
     lines = (tmp_path / "sub-01/sub-01_sessions.tsv").read_text().splitlines()
     assert lines == ["session_id\tacq_time", "ses-1\tx"]
     lines = (
-        tmp_path / "sub-01/ses-1/sub-01_ses-1_scans.tsv"
-    ).read_text().splitlines()
+        (tmp_path / "sub-01/ses-1/sub-01_ses-1_scans.tsv")
+        .read_text()
+        .splitlines()
+    )
     assert lines == ["filename\tacq_time", "anat/sub-01_ses-1_T1w.nii.gz\tx"]

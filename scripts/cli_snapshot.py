@@ -11,6 +11,7 @@ the current CLI with the snapshot taken before step 4 (every flag of
 the snapshot must still exist, with the same default and at least the
 same choices, except for the documented exceptions).
 """
+
 import enum
 import json
 import sys
@@ -86,5 +87,6 @@ def snapshot(app) -> dict:
 
 if __name__ == "__main__":
     from brainspresso.cli import app
+
     json.dump(snapshot(app), sys.stdout, indent=1, sort_keys=True)
     print()

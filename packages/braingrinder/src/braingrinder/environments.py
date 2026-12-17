@@ -7,6 +7,7 @@ image, with the kitchen mounted at `/work` and the datasets read-only at
 their own paths. Each turns a logical command line into the command line
 to run, and runs it.
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -45,8 +46,12 @@ class Environment:
         return os.fspath(path)
 
     def command(
-        self, argv: Sequence[str], *, kitchen: Path,
-        variables: Mapping[str, str], mounts: Sequence[Path],
+        self,
+        argv: Sequence[str],
+        *,
+        kitchen: Path,
+        variables: Mapping[str, str],
+        mounts: Sequence[Path],
     ) -> list[str]:
         """Return the host command line that runs `argv`."""
         raise NotImplementedError
@@ -56,8 +61,13 @@ class Environment:
         return dict(os.environ)
 
     def run(
-        self, argv: Sequence[str], *, kitchen: Path,
-        variables: Mapping[str, str], mounts: Sequence[Path], log: IO,
+        self,
+        argv: Sequence[str],
+        *,
+        kitchen: Path,
+        variables: Mapping[str, str],
+        mounts: Sequence[Path],
+        log: IO,
     ) -> subprocess.CompletedProcess:
         """
         Run a command, its output appended to `log`.
@@ -74,8 +84,12 @@ class Environment:
         log.flush()
         try:
             done = subprocess.run(
-                line, cwd=kitchen, env=self.environ(variables),
-                stdout=log, stderr=subprocess.STDOUT, check=False,
+                line,
+                cwd=kitchen,
+                env=self.environ(variables),
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                check=False,
             )
         except OSError as e:
             raise ToolError(f"cannot run {argv[0]}: {e}") from e
@@ -109,8 +123,12 @@ class Host(Environment):
     path: tuple[str, ...] = ()
 
     def command(
-        self, argv: Sequence[str], *, kitchen: Path,
-        variables: Mapping[str, str], mounts: Sequence[Path],
+        self,
+        argv: Sequence[str],
+        *,
+        kitchen: Path,
+        variables: Mapping[str, str],
+        mounts: Sequence[Path],
     ) -> list[str]:
         """Return `argv`, after the setup lines if there are any."""
         if not self.setup:
@@ -122,9 +140,7 @@ class Host(Environment):
         """Return this process's environment with the variables set."""
         env = {**os.environ, **self.env, **variables}
         if self.path:
-            env["PATH"] = os.pathsep.join(
-                [*self.path, env.get("PATH", "")]
-            )
+            env["PATH"] = os.pathsep.join([*self.path, env.get("PATH", "")])
         return env
 
 
@@ -165,8 +181,12 @@ class Image(Environment):
         return WORK if rel == Path(".") else f"{WORK}/{rel.as_posix()}"
 
     def command(
-        self, argv: Sequence[str], *, kitchen: Path,
-        variables: Mapping[str, str], mounts: Sequence[Path],
+        self,
+        argv: Sequence[str],
+        *,
+        kitchen: Path,
+        variables: Mapping[str, str],
+        mounts: Sequence[Path],
     ) -> list[str]:
         """Return the `docker run` or `apptainer exec` command line."""
         if self.runtime == "docker":

@@ -1,4 +1,5 @@
 """`bx bullitt`: Designed Database of MR Brain Images (Bullitt, UNC)."""
+
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.bullitt.harvest import Girder
 from brainspresso.datasets.bullitt.keys import allkeys
@@ -79,15 +80,17 @@ class Bullitt(Dataset):
             Roast: what is converted (DTI is not)
         """
         if command == "roast":
-            return ("Convert the harvested MetaImage files to BIDS (NIfTI)."
-                    "\n\nDTI is not converted: the source files have no "
-                    "gradient table. Keys: raw data flash, mprage (T1w), "
-                    "T2w, angio; metadata: meta; derivatives (-> "
-                    "derivatives/bullitt): skullstripped, vessels. A "
-                    "missing scan is an error only when `--keys` names "
-                    "its key or a group above it (many subjects have no "
-                    "MPRAGE). `participants.tsv` lists the subjects on "
-                    "disk.")
+            return (
+                "Convert the harvested MetaImage files to BIDS (NIfTI)."
+                "\n\nDTI is not converted: the source files have no "
+                "gradient table. Keys: raw data flash, mprage (T1w), "
+                "T2w, angio; metadata: meta; derivatives (-> "
+                "derivatives/bullitt): skullstripped, vessels. A "
+                "missing scan is an error only when `--keys` names "
+                "its key or a group above it (many subjects have no "
+                "MPRAGE). `participants.tsv` lists the subjects on "
+                "disk."
+            )
         return super().describe(command)
 
     def roast_options(self, args):

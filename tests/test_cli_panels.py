@@ -1,4 +1,5 @@
 """Help panels of the dataset commands (cyclopts groups, not rendered help)."""
+
 import pytest
 
 from brainspresso.datasets.base import Dataset, KeySpec, tree_keys, tree_lines
@@ -24,7 +25,7 @@ def panels(name: str, command: str) -> dict[str, set[str]]:
     out = {}
     for arg in app.assemble_argument_collection():
         if arg.children or arg.parameter.show is False:
-            continue            # (a flattened group, a hidden alias)
+            continue  # (a flattened group, a hidden alias)
         for group in arg.parameter.group:
             out.setdefault(group.name, set()).add(arg.name)
     return out
@@ -33,9 +34,11 @@ def panels(name: str, command: str) -> dict[str, set[str]]:
 def sort_keys(name: str, command: str) -> dict[str, float]:
     """Panel title -> sort key."""
     app = register(load(name))[command]
-    return {group.name: group.sort_key
-            for arg in app.assemble_argument_collection()
-            for group in arg.parameter.group}
+    return {
+        group.name: group.sort_key
+        for arg in app.assemble_argument_collection()
+        for group in arg.parameter.group
+    }
 
 
 def test_abide1_harvest_source_panels():
@@ -46,8 +49,7 @@ def test_abide1_harvest_source_panels():
     # s3 reads no option of its own: no panel; nor OpenNeuro's
     assert not any(t.startswith(("S3", "OpenNeuro")) for t in found)
     assert "Credentials" not in found
-    assert found["Sources"] == {"--source", "--jobs", "--packet",
-                                "--insecure"}
+    assert found["Sources"] == {"--source", "--jobs", "--packet", "--insecure"}
     assert found["Dataset"] == {"--path", "--out", "--layout"}
 
 
@@ -70,8 +72,7 @@ def test_dataset_panels():
     found = panels("openneuro", "harvest")
     assert found["OpenNeuro"] == {"--tag", "--source", "--token"}
     assert {"--dataset", "--path", "--out"} <= found["Dataset"]
-    assert panels("openneuro", "info")["OpenNeuro"] == {"--source",
-                                                        "--token"}
+    assert panels("openneuro", "info")["OpenNeuro"] == {"--source", "--token"}
     # a collection: INDI projects
     assert panels("hbn", "info")["INDI"] == {"--derivatives"}
 
@@ -86,8 +87,17 @@ def test_hosted_options_panels():
 
 @pytest.mark.parametrize("name", sorted(CATALOG))
 def test_panel_order(name):
-    order = ["Dataset", "Selection", "Filters", "Keys", "Harvest", "Roast",
-             "Compost", "Sources", "Logging"]
+    order = [
+        "Dataset",
+        "Selection",
+        "Filters",
+        "Keys",
+        "Harvest",
+        "Roast",
+        "Compost",
+        "Sources",
+        "Logging",
+    ]
     ds = load(name)
     for command in command_names(ds):
         keys = sort_keys(name, command)
@@ -111,7 +121,9 @@ def test_every_option_has_a_panel():
 def test_source_panels_follow_sources():
     ds = load("abide1")
     assert [g.name for g in source_panels(ds, ["user"])] == [
-        "NITRC (--source nitrc)", "XNAT + NITRC (--source xnat)"]
+        "NITRC (--source nitrc)",
+        "XNAT + NITRC (--source xnat)",
+    ]
     assert source_panels(ds, ["token"]) == ()
 
 
@@ -125,7 +137,12 @@ def test_key_choices_in_declared_order():
     assert list(choices) == listed
     # explicit choices keep their order
     assert config_options(load("oasis1"), "harvest")["keys"].choices == (
-        "raw", "fs", "meta", "reliability", "facts")
+        "raw",
+        "fs",
+        "meta",
+        "reliability",
+        "facts",
+    )
 
 
 def test_help_of_shared_source_options():
@@ -143,13 +160,33 @@ def test_help_of_shared_source_options():
 def test_tree_keys_follow_tree_lines():
     # a list-valued node (sorted, as the help lists it) and a key under
     # two groups (listed under each by the help, once as a choice)
-    tree = {"all": {"raw": ["T2w", "T1w"], "derivatives": {"T1w", "fs"},
-                    "": {"meta"}}}
+    tree = {
+        "all": {
+            "raw": ["T2w", "T1w"],
+            "derivatives": {"T1w", "fs"},
+            "": {"meta"},
+        }
+    }
     lines = [line.strip()[2:] for line in tree_lines(tree)]
-    assert lines == ["all", "raw", "T1w", "T2w", "derivatives", "T1w", "fs",
-                     "meta"]
-    assert tree_keys(tree) == ("all", "raw", "T1w", "T2w", "derivatives",
-                               "fs", "meta")
+    assert lines == [
+        "all",
+        "raw",
+        "T1w",
+        "T2w",
+        "derivatives",
+        "T1w",
+        "fs",
+        "meta",
+    ]
+    assert tree_keys(tree) == (
+        "all",
+        "raw",
+        "T1w",
+        "T2w",
+        "derivatives",
+        "fs",
+        "meta",
+    )
     assert tree_keys(tree) == tuple(dict.fromkeys(lines))
     assert KeySpec(tree).all_choices() == tree_keys(tree)
 
@@ -158,10 +195,11 @@ def test_sources_without_login_read_no_credentials():
     assert NITRC({}).reads("user")
     assert not NITRC({}, login=False).reads("user")
     assert not NITRC({}, login=False).reads("password")
-    assert NITRC({}, login=False).reads("sites") is False   # (no such option)
+    assert NITRC({}, login=False).reads("sites") is False  # (no such option)
     assert not XNAT("P", login=False).reads("password")
-    assert not CompositeSource(XNAT("P", login=False),
-                               NITRC({}, login=False)).reads("user")
+    assert not CompositeSource(
+        XNAT("P", login=False), NITRC({}, login=False)
+    ).reads("user")
 
     class Public(Dataset):
         name = "public"
@@ -171,7 +209,8 @@ def test_sources_without_login_read_no_credentials():
             return {"nitrc": NITRC({}, login=False), "xnat": XNAT("P")}
 
     assert [g.name for g in source_panels(Public(), ["user"])] == [
-        "XNAT (--source xnat)"]
+        "XNAT (--source xnat)"
+    ]
 
 
 def test_jobs_help_lists_default_of_download_manager():
@@ -185,5 +224,7 @@ def test_jobs_help_lists_default_of_download_manager():
         name = "bare"
 
     helps = HarvestOptions.helps(Bare(), "harvest")
-    assert helps == {"jobs": "Number of parallel downloads",
-                     "insecure": "Do not verify TLS certificates"}
+    assert helps == {
+        "jobs": "Number of parallel downloads",
+        "insecure": "Do not verify TLS certificates",
+    }

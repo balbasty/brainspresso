@@ -7,6 +7,7 @@ of the manifest (`filters`) and the dataclass behaviour of `Selection`
 dataset is never re-roasted, nor its scopes invalidated, by the
 migration.
 """
+
 import copy
 import dataclasses
 import json
@@ -22,16 +23,27 @@ from brainspresso.roast import SEEN, RoastPolicy, Shard, make_context, scope
 
 KEYS = KeyAliases(
     {"meta": {}, "raw": {"T1w": {}, "bold": {}}, "fs": {}},
-    bids={"T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
-          "bold": {"datatype": ["func"], "suffix": ["bold"],
-                   "entities": {"task": ["rest"]}}},
+    bids={
+        "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
+        "bold": {
+            "datatype": ["func"],
+            "suffix": ["bold"],
+            "entities": {"task": ["rest"]},
+        },
+    },
     folders={"fs": ["derivatives/fs"]},
 )
 #: Every field (one value per entity: a set prints in hash order)
 FULL = dict(
-    sub=["01", "sub-02"], exclude_sub=["03"], ses=["1"],
-    datatype=["anat", "func"], suffix=["T1w"], task=["task-rest"],
-    include=["*.nii.gz"], exclude=["*.json"], folders=["derivatives"],
+    sub=["01", "sub-02"],
+    exclude_sub=["03"],
+    ses=["1"],
+    datatype=["anat", "func"],
+    suffix=["T1w"],
+    task=["task-rest"],
+    include=["*.nii.gz"],
+    exclude=["*.json"],
+    folders=["derivatives"],
     entities={"acq": ["mprage"], "run": ["01"]},
 )
 FILTERS = (
@@ -63,8 +75,9 @@ def test_manifest_filters():
 
 
 def test_key_selection_fingerprint():
-    sel = KEYS.selection(["raw"], ["bold"], sub=["01", "02"],
-                         exclude_sub=["03"], ses=["1"])
+    sel = KEYS.selection(
+        ["raw"], ["bold"], sub=["01", "02"], exclude_sub=["03"], ses=["1"]
+    )
     assert sel.fingerprint() == (
         '{"base": {"datatype": [], "entities": {}, "exclude": [], '
         '"exclude_sub": ["03"], "folders": ' + FOLDERS + ', "include": [], '
@@ -82,23 +95,34 @@ def test_key_selection_fingerprint():
 
 
 def test_roast_policy_records(root):
-    ctx = make_context(root, KEYS, select_keys=["T1w"], sub=["01", "02"],
-                       exclude_sub=["02"], ses=["1"])
+    ctx = make_context(
+        root,
+        KEYS,
+        select_keys=["T1w"],
+        sub=["01", "02"],
+        exclude_sub=["02"],
+        ses=["1"],
+    )
     policy = RoastPolicy()
     base = (
         '{"base": {"datatype": [], "entities": {}, "exclude": [], '
         '"folders": ' + FOLDERS + ', "include": [], "ses": ["1"], '
         '"suffix": [], "task": []}, '
     )
-    seen = policy.scope(ctx, Shard(lambda c: (), scope=scope(
-        keys=("T1w", "bold"), sub=SEEN)))
+    seen = policy.scope(
+        ctx, Shard(lambda c: (), scope=scope(keys=("T1w", "bold"), sub=SEEN))
+    )
     assert json.dumps(seen, sort_keys=True) == (
         '{"fixed": ' + base + '"declared": {"keys": ["T1w", "bold"], '
         '"sub": "seen"}, "json": "yes"}, "keys": ["T1w"], "mode": "keys", '
         '"sub": {"exclude_sub": ["02"], "sub": ["01", "02"]}}'
     )
-    listed = policy.scope(ctx, Shard(lambda c: (), scope=scope(
-        keys=("T1w",), sub=["01", "02", "03"])))
+    listed = policy.scope(
+        ctx,
+        Shard(
+            lambda c: (), scope=scope(keys=("T1w",), sub=["01", "02", "03"])
+        ),
+    )
     assert json.dumps(listed, sort_keys=True) == (
         '{"fixed": ' + base + '"declared": {"keys": ["T1w"], '
         '"sub": ["01", "02", "03"]}, "json": "yes"}, "keys": ["T1w"], '
@@ -118,12 +142,21 @@ def test_roast_policy_records(root):
 def test_fields():
     # the fields, in order: the records list them
     assert [f.name for f in dataclasses.fields(Selection)] == [
-        "sub", "exclude_sub", "ses", "datatype", "suffix", "task",
-        "include", "exclude", "folders", "entities",
+        "sub",
+        "exclude_sub",
+        "ses",
+        "datatype",
+        "suffix",
+        "task",
+        "include",
+        "exclude",
+        "folders",
+        "entities",
     ]
     # no state beside the fields (a cache would be pickled, copied...)
     assert sorted(vars(Selection(**FULL))) == sorted(
-        f.name for f in dataclasses.fields(Selection))
+        f.name for f in dataclasses.fields(Selection)
+    )
 
 
 def test_pickle():
@@ -140,9 +173,10 @@ def test_replace():
     other = dataclasses.replace(sel, sub={"02"})
     assert other.select(LISTING) == [LISTING[0], LISTING[2]]
     assert sel.select(LISTING) == LISTING[:2]
-    assert json.dumps(_filters(dataclasses.replace(
-        Selection(**FULL), sub={"05"})), default=str) == \
-        FILTERS.replace('"sub": ["01", "02"]', '"sub": ["05"]')
+    assert json.dumps(
+        _filters(dataclasses.replace(Selection(**FULL), sub={"05"})),
+        default=str,
+    ) == FILTERS.replace('"sub": ["01", "02"]', '"sub": ["05"]')
 
 
 def test_copy_then_mutation():
@@ -152,7 +186,7 @@ def test_copy_then_mutation():
     other.sub = {"09"}
     assert other.select(LISTING) == [LISTING[0], LISTING[3]]
     assert sel.select(LISTING) == LISTING[:2]
-    sel.sub.add("02")               # mutated in place
+    sel.sub.add("02")  # mutated in place
     assert sel.select(LISTING) == LISTING[:3]
     deep = copy.deepcopy(sel)
     assert deep == sel and deep.select(LISTING) == LISTING[:3]

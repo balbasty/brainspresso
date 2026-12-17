@@ -13,6 +13,7 @@ default_kind("participants.tsv")                 # "table"
 default_kind("sub-01/dwi/sub-01_dwi.bval")       # "meta"
 ```
 """
+
 from __future__ import annotations
 
 import os
@@ -30,8 +31,16 @@ KINDS: tuple[str, ...] = ("data", "sidecar", "meta", "table")
 _TABLE_JSON_SUFFIXES = ("participants", "sessions", "scans", "samples")
 _DATASET_JSON = ("dataset_description.json", "genetic_info.json")
 _DATASET_FILES = (
-    "README", "README.md", "README.txt", "README.rst", "CHANGES",
-    "LICENSE", "LICENSE.md", "LICENSE.txt", "CITATION.cff", ".bidsignore",
+    "README",
+    "README.md",
+    "README.txt",
+    "README.rst",
+    "CHANGES",
+    "LICENSE",
+    "LICENSE.md",
+    "LICENSE.txt",
+    "CITATION.cff",
+    ".bidsignore",
 )
 
 
@@ -66,11 +75,11 @@ def default_kind(path: str | os.PathLike) -> Kind:
     if name.endswith(".tsv") or name in _DATASET_FILES:
         return "table"
     if name.endswith(".json"):
-        stem = name[:-len(".json")]
+        stem = name[: -len(".json")]
         if (
-            name in _DATASET_JSON or
-            stem.split("_")[-1] in _TABLE_JSON_SUFFIXES or
-            path.parent.name == "phenotype"
+            name in _DATASET_JSON
+            or stem.split("_")[-1] in _TABLE_JSON_SUFFIXES
+            or path.parent.name == "phenotype"
         ):
             return "table"
         return "sidecar"

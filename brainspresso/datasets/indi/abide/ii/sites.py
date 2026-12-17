@@ -15,6 +15,7 @@ phenotypic files (`ABIDEII-NYU_2`, also seen as `ABIDE-II_NYU_2`, and
 longitudinal samples) and the bucket (`ETHZ` for `ETH`). Templates are
 per site and sample: `templates/<SITE>/<sample>/<name>`.
 """
+
 from __future__ import annotations
 
 import os
@@ -45,33 +46,54 @@ TEMPLATES = Path(__file__).parent / "templates"
 
 #: Sites (names of `--site`)
 SITES: tuple[str, ...] = (
-    'BNI', 'EMC', 'ETH', 'GU', 'IU', 'IP', 'KUL', 'KKI', 'NYU', 'ONRC',
-    'OHSU', 'TCD', 'SDSU', 'SU', 'UCD', 'UCLA', 'U_MIA', 'USM', 'UPSM'
+    "BNI",
+    "EMC",
+    "ETH",
+    "GU",
+    "IU",
+    "IP",
+    "KUL",
+    "KKI",
+    "NYU",
+    "ONRC",
+    "OHSU",
+    "TCD",
+    "SDSU",
+    "SU",
+    "UCD",
+    "UCLA",
+    "U_MIA",
+    "USM",
+    "UPSM",
 )
 
 #: Other spellings of sites (upper case, without `_`; `OILH`: Olin,
 #: Institute of Living at Hartford Hospital, the ONRC printouts)
-ALIASES: dict[str, str] = {'ETHZ': 'ETH', 'PITT': 'UPSM', 'MIA': 'U_MIA',
-                           'OILH': 'ONRC'}
+ALIASES: dict[str, str] = {
+    "ETHZ": "ETH",
+    "PITT": "UPSM",
+    "MIA": "U_MIA",
+    "OILH": "ONRC",
+}
 
 #: Sites without sidecar templates (no protocol printout): their images
 #: are written without sidecars, with a warning
-NO_TEMPLATES: tuple[str, ...] = ('SU', 'U_MIA')
+NO_TEMPLATES: tuple[str, ...] = ("SU", "U_MIA")
 
 #: Sites with several samples (their `sample` in `participants.tsv` is
 #: `<SITE><sample>`; that of the others is the site). The `SITE_ID`s of
 #: ABIDE-I (`ABIDE-I_UCLA_1`, `ABIDE-I_PITT`) are the baselines of the
 #: longitudinal samples: their sample is `UCLALong`, `UPSMLong`
 SAMPLES: dict[str, tuple[str, ...]] = {
-    'NYU': ('1', '2'),
-    'ONRC': ('1', '2'),
-    'SU': ('1', '2'),
-    'UCLA': ('1', 'Long'),
-    'UPSM': ('Long',),
+    "NYU": ("1", "2"),
+    "ONRC": ("1", "2"),
+    "SU": ("1", "2"),
+    "UCLA": ("1", "Long"),
+    "UPSM": ("Long",),
 }
 
 #: Site names of `participants.tsv` that are not those of `SITES`
-SITE_LABELS: dict[str, str] = {'U_MIA': 'UMia'}
+SITE_LABELS: dict[str, str] = {"U_MIA": "UMia"}
 
 _PREFIX_II = re.compile(r"^ABIDE[-_]?(?:II|2)[-_]", re.IGNORECASE)
 _PREFIX_I = re.compile(r"^ABIDE[-_]?(?:I|1)[-_]", re.IGNORECASE)
@@ -116,7 +138,7 @@ def parse_site(name: str) -> tuple[str, str | None]:
             site, rest = _NAMES[key], tokens[n:]
             break
     else:
-        raise TemplateError(f'ABIDE-II: unknown site {name!r}')
+        raise TemplateError(f"ABIDE-II: unknown site {name!r}")
     sample = rest[0] if rest and _SAMPLE.fullmatch(rest[0]) else None
     if sample is not None:
         sample = "Long" if sample.lower() == "long" else str(int(sample))
@@ -135,8 +157,10 @@ def _parse_site_id(site_id: str) -> tuple[str, str | None, bool] | None:
     except TemplateError:
         if site_id not in _unknown:
             _unknown.add(site_id)
-            lg.warning(f"ABIDE-II: unknown SITE_ID {site_id!r}: kept as "
-                       f"it is in participants.tsv")
+            lg.warning(
+                f"ABIDE-II: unknown SITE_ID {site_id!r}: kept as "
+                f"it is in participants.tsv"
+            )
         return None
     return site, sample, bool(_PREFIX_I.match(str(site_id).strip()))
 
@@ -233,7 +257,9 @@ def site_template(
     candidate = f"{site}/{sample or '1'}/{name}"
     path = resource(candidate)
     if path is None:
-        raise TemplateError(f'ABIDE-II: no template {name!r} for site '
-                            f'{site} sample {sample or "1"} (tried '
-                            f'{candidate})')
+        raise TemplateError(
+            f"ABIDE-II: no template {name!r} for site "
+            f"{site} sample {sample or '1'} (tried "
+            f"{candidate})"
+        )
     return Path(path)

@@ -65,6 +65,7 @@ and shipped with the package)::
   keeps its origin (`roasted`, or `generated`), both with the list of
   templates (`"fill": [...]`).
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -93,10 +94,22 @@ lg = getLogger(__name__)
 _INDEX_ENTITIES = frozenset({"run", "echo", "flip", "inv", "chunk", "split"})
 
 __all__ = [
-    "FILL_FILE", "DescriptionDefault", "FillPlan", "FillTemplate",
-    "Placement", "describe_defaults", "fill_files",
-    "fill_in", "is_data", "placement", "plan_fill", "read_fill_templates",
-    "relabel_intended", "relabel_scans", "render", "trim_rows",
+    "FILL_FILE",
+    "DescriptionDefault",
+    "FillPlan",
+    "FillTemplate",
+    "Placement",
+    "describe_defaults",
+    "fill_files",
+    "fill_in",
+    "is_data",
+    "placement",
+    "plan_fill",
+    "read_fill_templates",
+    "relabel_intended",
+    "relabel_scans",
+    "render",
+    "trim_rows",
 ]
 
 Placement = Literal["direct", "roasted"]
@@ -107,6 +120,7 @@ FILL_FILE = "_fill.json"
 # ----------------------------------------------------------------------
 #   Placement
 # ----------------------------------------------------------------------
+
 
 def _parts(path: str) -> list[str]:
     return [p for p in str(path).split("/") if p and p != "."]
@@ -136,8 +150,7 @@ def placement(path: str) -> Placement:
     if not parts:
         return "direct"
     if parts[0] == "derivatives":
-        return placement("/".join(parts[2:])) if len(parts) > 2 \
-            else "direct"
+        return placement("/".join(parts[2:])) if len(parts) > 2 else "direct"
     if parts[0] in OPTIONAL_FOLDERS:
         return "direct"
     relpath = "/".join(parts)
@@ -155,8 +168,7 @@ def _in_recording(parts: tuple[str, ...]) -> bool:
     """
     i = 0
     for key in ("sub", "ses"):
-        match = _DIR_ENTITY.fullmatch(parts[i]) if i < len(parts) - 1 \
-            else None
+        match = _DIR_ENTITY.fullmatch(parts[i]) if i < len(parts) - 1 else None
         if not match or match[1] != key:
             break
         i += 1
@@ -182,8 +194,11 @@ def is_data(path: str) -> bool:
     parts = _parts(path)
     if len(parts) > 2 and parts[0] == "derivatives":
         return is_data("/".join(parts[2:]))
-    return len(parts) > 1 and parts[0].startswith("sub-") and \
-        placement(path) == "direct"
+    return (
+        len(parts) > 1
+        and parts[0].startswith("sub-")
+        and placement(path) == "direct"
+    )
 
 
 # ----------------------------------------------------------------------
@@ -229,8 +244,9 @@ def describe_defaults(meta: dict, defaults: dict | None) -> dict:
     out = dict(meta)
     for key, value in (defaults or {}).items():
         old = out.get(key)
-        if old is None or (isinstance(old, str) and
-                           old.strip().lower() in _MISSING):
+        if old is None or (
+            isinstance(old, str) and old.strip().lower() in _MISSING
+        ):
             out[key] = value
     return out
 
@@ -317,18 +333,22 @@ def _match(relpath: str, pattern: str) -> bool:
     """Glob match, one path segment at a time (`*` never matches `/`)."""
     parts, pats = _parts(relpath), _parts(pattern)
     return len(parts) == len(pats) and all(
-        fnmatch.fnmatchcase(p, q) for p, q in zip(parts, pats))
+        fnmatch.fnmatchcase(p, q) for p, q in zip(parts, pats)
+    )
 
 
 def _check_name(name: str, where: Path) -> None:
     entities, suffix, extension = _entities(name)
-    if extension != ".json" or not suffix or \
-            default_kind(name) != "sidecar":
-        raise ValueError(f"{where}: {name} is not the name of a sidecar "
-                         f"(`[<key>-<value>_...]<suffix>.json`)")
+    if extension != ".json" or not suffix or default_kind(name) != "sidecar":
+        raise ValueError(
+            f"{where}: {name} is not the name of a sidecar "
+            f"(`[<key>-<value>_...]<suffix>.json`)"
+        )
     if {"sub", "ses"} & set(entities):
-        raise ValueError(f"{where}: {name}: fill-in templates are for a "
-                         f"dataset or a site, not a subject or session")
+        raise ValueError(
+            f"{where}: {name}: fill-in templates are for a "
+            f"dataset or a site, not a subject or session"
+        )
 
 
 def read_fill_templates(
@@ -373,12 +393,16 @@ def read_fill_templates(
     if unknown:
         raise ValueError(f"{spec}: unknown keys {sorted(unknown)}")
     patterns = data.get("fill", [])
-    if not isinstance(patterns, list) or \
-            not all(isinstance(p, str) for p in patterns):
+    if not isinstance(patterns, list) or not all(
+        isinstance(p, str) for p in patterns
+    ):
         raise ValueError(f"{spec}: `fill` must be a list of paths")
     known = None if sites is None else {str(s) for s in sites if s}
-    found = sorted(p.relative_to(folder).as_posix()
-                   for p in folder.rglob("*.json") if p.is_file())
+    found = sorted(
+        p.relative_to(folder).as_posix()
+        for p in folder.rglob("*.json")
+        if p.is_file()
+    )
     out, seen = [], set()
     for pattern in patterns:
         matches = [f for f in found if _match(f, pattern)]
@@ -390,12 +414,15 @@ def read_fill_templates(
             seen.add(relpath)
             parts = relpath.split("/")
             if len(parts) > 2:
-                raise ValueError(f"{spec}: {relpath}: templates are "
-                                 f"`<name>.json` or `<site>/<name>.json`")
+                raise ValueError(
+                    f"{spec}: {relpath}: templates are "
+                    f"`<name>.json` or `<site>/<name>.json`"
+                )
             site = parts[0] if len(parts) == 2 else None
             if site is not None and known is not None and site not in known:
-                raise ValueError(f"{spec}: {relpath}: {site!r} is not a "
-                                 f"site of the dataset")
+                raise ValueError(
+                    f"{spec}: {relpath}: {site!r} is not a site of the dataset"
+                )
             _check_name(parts[-1], spec)
             path = folder / relpath
             try:
@@ -482,9 +509,11 @@ def _resolve(target: str, placements: set[str]) -> list[str]:
         return [target]
     out = sorted(p for p, other in overlapping if _within(entities, other))
     if len(out) < len(overlapping):
-        lg.warning(f"Fill-in {target} skipped where "
-                   f"{', '.join(sorted(p for p, _ in overlapping))} "
-                   f"(a more general sidecar) already describes the data")
+        lg.warning(
+            f"Fill-in {target} skipped where "
+            f"{', '.join(sorted(p for p, _ in overlapping))} "
+            f"(a more general sidecar) already describes the data"
+        )
         return []
     return out
 
@@ -544,12 +573,12 @@ def plan_fill(
         elif subject_sites and site is None:
             for label in sorted(subject_sites):
                 if subject_sites[label] == template.site:
-                    add(f"sub-{label}/sub-{label}_{template.name}",
-                        template)
+                    add(f"sub-{label}/sub-{label}_{template.name}", template)
 
     # keys of the top-level sidecars (None: unreadable, so unknown)
-    top = {p: read(p) for p in placements
-           if "/" not in p and p.endswith(".json")}
+    top = {
+        p: read(p) for p in placements if "/" not in p and p.endswith(".json")
+    }
     by_subject: dict[str, list[str]] = {}
     for path in present:
         by_subject.setdefault(path.split("/")[0], []).append(path)
@@ -559,8 +588,11 @@ def plan_fill(
         resolved = _resolve(target, placements)
         for path in resolved:
             if path not in placements:
-                scope = present if "/" not in path else \
-                    by_subject.get(path.split("/")[0], [])
+                scope = (
+                    present
+                    if "/" not in path
+                    else by_subject.get(path.split("/")[0], [])
+                )
                 if not any(_applies(path, p) for p in scope if p != path):
                     continue
             exclude, unknown = set(), False
@@ -568,8 +600,7 @@ def plan_fill(
                 entities, suffix, _ = _entities(path.rpartition("/")[2])
                 for name, content in top.items():
                     other, other_suffix, _ = _entities(name)
-                    if other_suffix == suffix and \
-                            _compatible(other, entities):
+                    if other_suffix == suffix and _compatible(other, entities):
                         if content is None:
                             unknown = True
                         else:
@@ -579,15 +610,19 @@ def plan_fill(
                 # known: none is pushed down (never "no keys")
                 if suffix not in warned:
                     warned.add(suffix)
-                    lg.warning(f"Fill-in sidecars of suffix {suffix} not "
-                               f"pushed down: a top-level {suffix} "
-                               f"sidecar cannot be read")
+                    lg.warning(
+                        f"Fill-in sidecars of suffix {suffix} not "
+                        f"pushed down: a top-level {suffix} "
+                        f"sidecar cannot be read"
+                    )
                 continue
             plan = plans.setdefault(path, [[], set()])
             plan[0] += [t for t in layers if t not in plan[0]]
             plan[1] |= exclude
-    return {path: FillPlan(tuple(layers), frozenset(exclude))
-            for path, (layers, exclude) in sorted(plans.items())}
+    return {
+        path: FillPlan(tuple(layers), frozenset(exclude))
+        for path, (layers, exclude) in sorted(plans.items())
+    }
 
 
 def fill_in(meta: dict, plan: FillPlan | None) -> dict:
@@ -607,7 +642,7 @@ def fill_in(meta: dict, plan: FillPlan | None) -> dict:
         A new dictionary: the keys of `meta` first, then those added
     """
     out = dict(meta)
-    for template in (plan.layers if plan else ()):
+    for template in plan.layers if plan else ():
         for key, value in template.content.items():
             if key not in out and key not in plan.exclude:
                 out[key] = value
@@ -618,8 +653,10 @@ def fill_in(meta: dict, plan: FillPlan | None) -> dict:
 #   Relabelling: paths that a hosted file gives, in the local layout
 # ----------------------------------------------------------------------
 
-def relabel_intended(meta: dict, mapping: Mapping[str, str],
-                     remote: str, local: str) -> dict:
+
+def relabel_intended(
+    meta: dict, mapping: Mapping[str, str], remote: str, local: str
+) -> dict:
     """
     Rewrite the `IntendedFor` paths of a field map in the local layout.
 
@@ -648,17 +685,20 @@ def relabel_intended(meta: dict, mapping: Mapping[str, str],
         return meta
     single = isinstance(targets, str)
     out = []
-    for target in ([targets] if single else list(targets)):
+    for target in [targets] if single else list(targets):
         if not isinstance(target, str):
             out.append(target)
         elif target.startswith("bids::"):
-            path = target[len("bids::"):]
+            path = target[len("bids::") :]
             out.append("bids::" + mapping.get(path, path))
         else:
             path = f"{remote}/{target}"
             mapped = mapping.get(path, path)
-            out.append(mapped[len(local) + 1:]
-                       if mapped.startswith(local + "/") else target)
+            out.append(
+                mapped[len(local) + 1 :]
+                if mapped.startswith(local + "/")
+                else target
+            )
     out = out[0] if single else out
     if out == targets:
         return meta
@@ -666,13 +706,14 @@ def relabel_intended(meta: dict, mapping: Mapping[str, str],
 
 
 #: Trimmed tables: the column of each that names what a row describes
-TRIMMED_COLUMNS = {"participants.tsv": ("participant_id", True),
-                   "_sessions.tsv": ("session_id", True),
-                   "_scans.tsv": ("filename", False)}
+TRIMMED_COLUMNS = {
+    "participants.tsv": ("participant_id", True),
+    "_sessions.tsv": ("session_id", True),
+    "_scans.tsv": ("filename", False),
+}
 
 
-def trim_rows(text: str, name: str,
-              here: Callable[[str, bool], bool]) -> str:
+def trim_rows(text: str, name: str, here: Callable[[str, bool], bool]) -> str:
     """
     Keep the rows of a participants, sessions or scans table that are here.
 
@@ -719,8 +760,10 @@ def trim_rows(text: str, name: str,
         cell = cells[col].strip()
         # (an unrepaired table may give labels without `sub-`)
         found = here(cell, folder) or (
-            participants and not cell.startswith("sub-")
-            and here("sub-" + cell, folder))
+            participants
+            and not cell.startswith("sub-")
+            and here("sub-" + cell, folder)
+        )
         if not found:
             dropped = True
             continue
@@ -728,8 +771,9 @@ def trim_rows(text: str, name: str,
     return newline.join(out) if dropped else text
 
 
-def relabel_scans(text: str, mapping: Mapping[str, str],
-                  remote: str, local: str) -> str:
+def relabel_scans(
+    text: str, mapping: Mapping[str, str], remote: str, local: str
+) -> str:
     """
     Rewrite the `filename` column of a scans table in the local layout.
 
@@ -761,9 +805,11 @@ def relabel_scans(text: str, mapping: Mapping[str, str],
         if len(cells) > col and cells[col]:
             path = f"{remote}/{cells[col]}"
             mapped = mapping.get(path, path)
-            if mapped.startswith(local + "/") and \
-                    mapped[len(local) + 1:] != cells[col]:
-                cells[col] = mapped[len(local) + 1:]
+            if (
+                mapped.startswith(local + "/")
+                and mapped[len(local) + 1 :] != cells[col]
+            ):
+                cells[col] = mapped[len(local) + 1 :]
                 changed = True
         out.append("\t".join(cells))
     # (line endings kept; unchanged text as it was)
@@ -773,6 +819,7 @@ def relabel_scans(text: str, mapping: Mapping[str, str],
 # ----------------------------------------------------------------------
 #   Rendering of a roasted file
 # ----------------------------------------------------------------------
+
 
 def render(
     content: bytes | None,
@@ -839,8 +886,11 @@ def render(
             fixed = relabel_scans(fixed, *relabel)
         if fixed is not None and rows is not None:
             fixed = trim_rows(fixed, name, rows)
-        return content if fixed is None or fixed == text \
+        return (
+            content
+            if fixed is None or fixed == text
             else fixed.encode("utf-8")
+        )
     if not name.endswith(".json"):
         return content or b""
     original = None
@@ -873,8 +923,9 @@ def render(
         fixed = relabel_intended(fixed, *relabel)
     if intended is not None:
         root, path, trim, *more = intended
-        fixed = intended_for(fixed, PurePosixPath(path), Path(root), trim,
-                             *more)
+        fixed = intended_for(
+            fixed, PurePosixPath(path), Path(root), trim, *more
+        )
     if original is not None and fixed == original:
         return content
     return dumps(fixed).encode("utf-8")

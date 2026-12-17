@@ -20,6 +20,7 @@ yield from tree_actions(ctx, archive, src, dst, [t1],
                         everything=ctx.wants("fs-all"))
 ```
 """
+
 from __future__ import annotations
 
 import re
@@ -36,8 +37,15 @@ from brainspresso.utils.archive import TarArchive
 
 lg = getLogger(__name__)
 
-__all__ = ["FS_DIRS", "FS_TEMPLATES", "FreeSurferTree", "fixed_root",
-           "tree_actions", "tree_exists", "tree_rename"]
+__all__ = [
+    "FS_DIRS",
+    "FS_TEMPLATES",
+    "FreeSurferTree",
+    "fixed_root",
+    "tree_actions",
+    "tree_exists",
+    "tree_rename",
+]
 
 #: Path of a member in its FreeSurfer tree (None: not in it)
 RelPath = Callable[[str], PurePosixPath | None]
@@ -46,8 +54,9 @@ RelPath = Callable[[str], PurePosixPath | None]
 FS_DIRS = frozenset({"mri", "surf", "label", "stats", "scripts", "touch"})
 
 #: FreeSurfer template subjects (never the subject's tree)
-FS_TEMPLATES = re.compile(r"fsaverage\d*|[lr]h\.EC_average|bert",
-                          re.IGNORECASE)
+FS_TEMPLATES = re.compile(
+    r"fsaverage\d*|[lr]h\.EC_average|bert", re.IGNORECASE
+)
 
 
 def _unsafe(path: PurePosixPath) -> bool:
@@ -130,9 +139,12 @@ class FreeSurferTree:
         path = PurePosixPath(member)
         if _unsafe(path):
             return None
-        if self.root is not None and len(path.parts) > len(self.root) \
-                and path.parts[:len(self.root)] == self.root:
-            return PurePosixPath(*path.parts[len(self.root):])
+        if (
+            self.root is not None
+            and len(path.parts) > len(self.root)
+            and path.parts[: len(self.root)] == self.root
+        ):
+            return PurePosixPath(*path.parts[len(self.root) :])
         split = self.split(member)
         if split is None:
             return None
@@ -144,20 +156,27 @@ class FreeSurferTree:
             return rel
         if root not in self.others:
             self.others.add(root)
-            kept = (f"the subject's is {'/'.join(self.root) or '.'}/"
-                    if self.root is not None else "template subject")
-            lg.warning(f"{self.archive}: FreeSurfer tree "
-                       f"{'/'.join(root) or '.'}/ skipped ({kept})")
+            kept = (
+                f"the subject's is {'/'.join(self.root) or '.'}/"
+                if self.root is not None
+                else "template subject"
+            )
+            lg.warning(
+                f"{self.archive}: FreeSurfer tree "
+                f"{'/'.join(root) or '.'}/ skipped ({kept})"
+            )
         return None
 
     def check_root(self) -> None:
         """Warn if the chosen root is not named after the subject."""
         number = self.sub.lstrip("0") if self.sub.isdigit() else self.sub
         if self.root and number and number not in self.root[-1]:
-            lg.warning(f"{self.archive}: FreeSurfer tree "
-                       f"{'/'.join(self.root)}/ does not name subject "
-                       f"{self.sub}: converted as sub-{self.sub}, check "
-                       f"that it is not another subject's tree")
+            lg.warning(
+                f"{self.archive}: FreeSurfer tree "
+                f"{'/'.join(self.root)}/ does not name subject "
+                f"{self.sub}: converted as sub-{self.sub}, check "
+                f"that it is not another subject's tree"
+            )
 
 
 def fixed_root(depth: int) -> RelPath:
@@ -192,8 +211,9 @@ def _after(depth: int, member: str) -> PurePosixPath | None:
     return PurePosixPath(*path.parts[depth:])
 
 
-def tree_rename(relpath: RelPath, src: Path,
-                everything: bool) -> Callable[[str], Path | None]:
+def tree_rename(
+    relpath: RelPath, src: Path, everything: bool
+) -> Callable[[str], Path | None]:
     """
     Return the `rename` of `ExtractMembers` for a FreeSurfer tree.
 
@@ -213,21 +233,28 @@ def tree_rename(relpath: RelPath, src: Path,
     callable(member) -> Path | None
         Its output path (None: not unpacked)
     """
+
     def rename(member: str) -> Path | None:
         rel = relpath(member)
         if rel is None:
             return None
         if not everything and not rel.as_posix().endswith(
-                fs.bidsifiable_outputs):
+            fs.bidsifiable_outputs
+        ):
             return None
         return src.joinpath(*rel.parts)
 
     return rename
 
 
-def tree_exists(archive: Path, src: Path, relpath: RelPath, *,
-                opener: Callable | None = None,
-                label: str | None = None) -> Callable[[Path], bool]:
+def tree_exists(
+    archive: Path,
+    src: Path,
+    relpath: RelPath,
+    *,
+    opener: Callable | None = None,
+    label: str | None = None,
+) -> Callable[[Path], bool]:
     """
     List a FreeSurfer tree as if it were unpacked.
 
@@ -258,10 +285,14 @@ def tree_exists(archive: Path, src: Path, relpath: RelPath, *,
     roast.archives.ArchiveError
         If the archive cannot be opened or listed
     """
-    names = archives.names(archive, opener=opener or TarArchive, label=label,
-                           extractable=True)
-    members = {src.joinpath(*rel.parts)
-               for rel in map(relpath, names) if rel is not None}
+    names = archives.names(
+        archive, opener=opener or TarArchive, label=label, extractable=True
+    )
+    members = {
+        src.joinpath(*rel.parts)
+        for rel in map(relpath, names)
+        if rel is not None
+    }
     return members.__contains__
 
 
@@ -326,16 +357,21 @@ def tree_actions(
         list_only = ctx.json == "only"
     if list_only:
         try:
-            exists = tree_exists(archive, src, relpath, opener=opener,
-                                 label=label)
+            exists = tree_exists(
+                archive, src, relpath, opener=opener, label=label
+            )
         except archives.ArchiveError as e:
             yield e.fail(tag=tag)
             return
-        yield from fs.bidsify(src, dst, sources, json=ctx.json,
-                              exists=exists)
+        yield from fs.bidsify(src, dst, sources, json=ctx.json, exists=exists)
         return
-    yield ExtractMembers(archive, Claim(src),
-                         tree_rename(relpath, src, everything), tag=tag,
-                         root=ctx.layout.root, staging=True,
-                         **({"opener": opener} if opener else {}))
+    yield ExtractMembers(
+        archive,
+        Claim(src),
+        tree_rename(relpath, src, everything),
+        tag=tag,
+        root=ctx.layout.root,
+        staging=True,
+        **({"opener": opener} if opener else {}),
+    )
     yield from fs.bidsify(src, dst, sources, json=ctx.json)

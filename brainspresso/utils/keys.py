@@ -2,29 +2,29 @@
 allkeys: dict = {
     "all": {
         "meta": {
-            "demo",                     # Demographics
-            "pheno",                    # Phenotypes
+            "demo",  # Demographics
+            "pheno",  # Phenotypes
         },
         "raw": {
-            "mri": {                    # MRI scans
-                "anat": {               # Anatomical scans
-                    "PDw": {},          # Proton-density weighted
-                    "T1w": {            # T1-weighted (e.g., MPRAGE)
+            "mri": {  # MRI scans
+                "anat": {  # Anatomical scans
+                    "PDw": {},  # Proton-density weighted
+                    "T1w": {  # T1-weighted (e.g., MPRAGE)
                         "mprage",
                         "mp2rage",
-                        "UNIT1",        # Homogeneous T1-weighted MP2RAGE
-                        "inplaneT1",    # T1w structural image matched to EPI.
+                        "UNIT1",  # Homogeneous T1-weighted MP2RAGE
+                        "inplaneT1",  # T1w structural image matched to EPI.
                     },
-                    "T2w": {            # T2-weighted
-                        "TSE",          # Turbo Spin Echo
-                        "inplaneT2",    # T2w structural image matched to EPI
+                    "T2w": {  # T2-weighted
+                        "TSE",  # Turbo Spin Echo
+                        "inplaneT2",  # T2w structural image matched to EPI
                     },
-                    "T2starw": {},      # T2*-weighted
-                    "FLAIR": {},        # Fluid-inversion recovery
+                    "T2starw": {},  # T2*-weighted
+                    "FLAIR": {},  # Fluid-inversion recovery
                     "PDT2": {},
-                    "angio": {"tof"},   # Angiography (arteries)
-                    "swi": {},          # Susceptibility-weighted (veins)
-                    "map": {            # Parametric structural MR images
+                    "angio": {"tof"},  # Angiography (arteries)
+                    "swi": {},  # Susceptibility-weighted (veins)
+                    "map": {  # Parametric structural MR images
                         "Chimap",
                         "M0map",
                         "MTRmap",
@@ -44,9 +44,9 @@ allkeys: dict = {
                         "TB1map",
                     },
                 },
-                "func": {"bold", "cbv"},    # Functional scans
-                "perf": {"pasl", "asl"},    # Perfusion imaging
-                "fmap": {                   # B0 field mapping
+                "func": {"bold", "cbv"},  # Functional scans
+                "perf": {"pasl", "asl"},  # Perfusion imaging
+                "fmap": {  # B0 field mapping
                     "fmap-epi",
                     "fmap-fieldmap",
                     "fmap-magnitude",
@@ -56,7 +56,7 @@ allkeys: dict = {
                     "fmap-phase2",
                     "fmap-phasediff",
                 },
-                "dwi": {"sbref"},       # Diffusion-weighted scans
+                "dwi": {"sbref"},  # Diffusion-weighted scans
             },
             "pet": {"FDG", "PIB", "AV45", "AV1451"},
             "ct": {"CT"},
@@ -64,21 +64,19 @@ allkeys: dict = {
         "derivatives": {
             "proc": {
                 "min_proc": {},
-                "fs": {
-                    "fs-all"
-                },              # FreeSurfer
-                "ants": {},     # ANTs
-                "civet": {},    # Civet
+                "fs": {"fs-all"},  # FreeSurfer
+                "ants": {},  # ANTs
+                "civet": {},  # Civet
                 "ccs": {},
-                "cpac": {},     # Configurable Pipeline for the Analysis of Connectomes     # noqa: E501
-                "dparsf": {},   # Data Processing Assistant for Resting-State fMRI          # noqa: E501
-                "niak": {},     # NeuroImaging Analysis Kit @ SIMEXP
-                "pup": {}       # PET Unified Pipeline
+                "cpac": {},  # Configurable Pipeline for the Analysis of Connectomes     # noqa: E501
+                "dparsf": {},  # Data Processing Assistant for Resting-State fMRI          # noqa: E501
+                "niak": {},  # NeuroImaging Analysis Kit @ SIMEXP
+                "pup": {},  # PET Unified Pipeline
             },
             "qa": {
                 "man_qa",
                 "pcp_qa",
-            }
+            },
         },
     }
 }
@@ -145,6 +143,7 @@ def lower_keys(key: str, keys: dict = allkeys) -> set[str]:
 
 def upper_keys(key: str, keys: dict = allkeys) -> set[str]:
     """Return all keys that are above `key` in the hierarchy"""
+
     def _impl(x):
         if isinstance(x, dict):
             if key in x.keys():
@@ -164,6 +163,7 @@ def upper_keys(key: str, keys: dict = allkeys) -> set[str]:
                 return {key}
             else:
                 return set()
+
     keys = _impl(keys)
     keys.discard("")
     return keys
@@ -172,4 +172,3 @@ def upper_keys(key: str, keys: dict = allkeys) -> set[str]:
 def compat_keys(key: str, keys: dict = allkeys) -> set[str]:
     """Return all keys that are compatible with `key`"""
     return lower_keys(key, keys).union(upper_keys(key, keys))
-

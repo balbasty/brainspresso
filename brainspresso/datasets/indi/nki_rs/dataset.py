@@ -4,6 +4,7 @@ NKI Rockland Sample (enhanced): `bx nki-rs`.
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
+
 from __future__ import annotations
 
 from brainspresso.datasets.indi.dataset import project_dataset
@@ -24,8 +25,9 @@ Nathan Kline Institute Rockland Sample (NKI-RS, enhanced)
 * **Citation**      https://doi.org/10.3389/fnins.2012.00152
 """
     PREFIX = "RocklandSample/RawDataBIDSLatest"
-    license = ("Not stated by the provider; phenotypes under a data usage "
-               "agreement")
+    license = (
+        "Not stated by the provider; phenotypes under a data usage agreement"
+    )
     sites = (Site("", PREFIX),)
     tables = {"participants": f"{PREFIX}/participants.tsv"}
 

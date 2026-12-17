@@ -1,4 +1,5 @@
 """A small raw dataset, and an installation of the test tool."""
+
 import gzip
 import sys
 from pathlib import Path

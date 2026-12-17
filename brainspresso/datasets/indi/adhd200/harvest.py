@@ -19,12 +19,15 @@ lg = getLogger(__name__)
 DATA = "ADHD200/RawData"
 PROC = "ADHD200/Outputs"
 SURF = "ADHD200/surfaces"
-BIDS = "RawDataBIDS"    # (relative to ADHD200/)
+BIDS = "RawDataBIDS"  # (relative to ADHD200/)
 
 # Outputs/<folder>/ -> key
 OUTPUTS = {
-    "cpac": "cpa", "denoise": "denoise", "fmriprep": "fmriprep",
-    "mindboggle": "mindboggle", "mindboggle_swf": "mindboggle",
+    "cpac": "cpa",
+    "denoise": "denoise",
+    "fmriprep": "fmriprep",
+    "mindboggle": "mindboggle",
+    "mindboggle_swf": "mindboggle",
     "mriqc": "mriqc",
 }
 PROC_SUBKEYS = ("mindboggle/ants", "mindboggle/freesurfer")
@@ -62,8 +65,9 @@ class S3(FCP):
         super().__init__("ADHD200", **kwargs)
 
     def keep_site(self, site) -> bool:
-        return not (site in self.exclude_site
-                    or (self.site and site not in self.site))
+        return not (
+            site in self.exclude_site or (self.site and site not in self.site)
+        )
 
     def list(self, selection=None, keys=None) -> list[RemoteEntry]:
         wants = keys if callable(keys) else Wants(keys, allkeys)
@@ -75,8 +79,12 @@ class S3(FCP):
             parts = e.relpath.parts[1:]
             if len(parts) == 5 and parts[1].isdigit():
                 sub2site[f"{int(parts[1]):07d}"] = parts[0]
-        out.append(RemoteEntry("sub2site.json", meta={
-            "content": json.dumps(sub2site, indent=2) + "\n"}))
+        out.append(
+            RemoteEntry(
+                "sub2site.json",
+                meta={"content": json.dumps(sub2site, indent=2) + "\n"},
+            )
+        )
 
         def keep_sub(sub, site=None) -> bool:
             if not self.keeps_subject(selection, sub):
@@ -90,16 +98,23 @@ class S3(FCP):
                 parts = e.relpath.parts[1:]
                 if len(parts) == 1 and parts[0].endswith(".csv"):
                     out.append(self._local(e, parts[0]))
-                elif len(parts) == 2 and parts[1].endswith(".csv") and \
-                        self.keep_site(parts[0]):
+                elif (
+                    len(parts) == 2
+                    and parts[1].endswith(".csv")
+                    and self.keep_site(parts[0])
+                ):
                     out.append(self._local(e, "/".join(parts)))
             for e in self.entries(f"{BIDS}/"):
                 parts = e.relpath.parts[1:]
-                if len(parts) < 2 or not self.keep_site(parts[0]) or \
-                        parts[-1].split(".")[-1] not in ("tsv", "json"):
+                if (
+                    len(parts) < 2
+                    or not self.keep_site(parts[0])
+                    or parts[-1].split(".")[-1] not in ("tsv", "json")
+                ):
                     continue
-                if parts[1].startswith("sub-") and \
-                        not keep_sub(parts[1][4:], parts[0]):
+                if parts[1].startswith("sub-") and not keep_sub(
+                    parts[1][4:], parts[0]
+                ):
                     continue
                 out.append(self._local(e, "/".join([BIDS, *parts])))
 
@@ -111,17 +126,19 @@ class S3(FCP):
                 site, sub, ses, mod_run, fname = parts
                 if not sub.isdigit() or not keep_sub(sub, site):
                     continue
-                mod, run = mod_run.split('_')
+                mod, run = mod_run.split("_")
                 if not wants(mod) or fname != EXPECTED.get(mod):
                     continue
-                run, ses = int(run), int(ses.split('_')[-1])
+                run, ses = int(run), int(ses.split("_")[-1])
                 sub = f"{int(sub):07d}"
                 path = f"sub-{sub}/ses-{ses}"
                 if mod == "anat":
                     path += f"/anat/sub-{sub}_ses-{ses}_T1w.nii.gz"
                 else:
-                    path += (f"/func/sub-{sub}_ses-{ses}_task-rest_"
-                             f"run-{run}_bold.nii.gz")
+                    path += (
+                        f"/func/sub-{sub}_ses-{ses}_task-rest_"
+                        f"run-{run}_bold.nii.gz"
+                    )
                 out.append(self._local(e, path, bids=True))
 
         # freesurfer: surfaces/freesurfer/<ver>/<sub>/...
@@ -133,8 +150,11 @@ class S3(FCP):
                 _, fsver, sub, *rest = parts
                 if not keep_sub(sub):
                     continue
-                out.append(self._local(
-                    e, "/".join([f"freesurfer-{fsver}", sub, *rest])))
+                out.append(
+                    self._local(
+                        e, "/".join([f"freesurfer-{fsver}", sub, *rest])
+                    )
+                )
 
         # preprocessed data: Outputs/<pipeline>/... (listed per
         # pipeline: fmriprep alone holds millions of objects)
@@ -146,8 +166,9 @@ class S3(FCP):
                 if len(parts) < 4:
                     continue
                 dirpath = "/".join(parts[:-1])
-                if not all(wants(sub) for sub in PROC_SUBKEYS
-                           if sub in dirpath):
+                if not all(
+                    wants(sub) for sub in PROC_SUBKEYS if sub in dirpath
+                ):
                     continue
                 sub = None
                 for part in parts:
@@ -170,5 +191,3 @@ class S3(FCP):
         if entry.meta.get("bids") and self.bidsify:
             return Path(layout.raw) / path
         return Path(layout.source) / path
-
-

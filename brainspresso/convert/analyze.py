@@ -5,6 +5,7 @@ The pair is read from paths or from binary file objects, in memory: no
 temporary folder. `analyze_action` converts a pair of members of an
 open archive (read in the order given: archive order).
 """
+
 from __future__ import annotations
 
 import io
@@ -55,9 +56,8 @@ def companion(path: str | os.PathLike, ext: str) -> Path:
         the message of the error that follows)
     """
     path = Path(path)
-    stem = path.name[:-len(path.suffix)] if path.suffix else path.name
-    cases = [ext.upper(), ext] if path.suffix.isupper() else \
-        [ext, ext.upper()]
+    stem = path.name[: -len(path.suffix)] if path.suffix else path.name
+    cases = [ext.upper(), ext] if path.suffix.isupper() else [ext, ext.upper()]
     try:
         names = os.listdir(path.parent)
     except OSError:
@@ -166,21 +166,30 @@ def analyze_to_nifti(
         }
         image = nib.AnalyzeImage.from_file_map(file_map)
         # (Python integers: `np.prod` overflows for absurd dimensions)
-        check_size(name, image.header.get_data_shape(),
-                   image.header.get_data_dtype().itemsize, field="dim")
+        check_size(
+            name,
+            image.header.get_data_shape(),
+            image.header.get_data_dtype().itemsize,
+            field="dim",
+        )
         data = np.asarray(image.dataobj)
     if sources is not None:
         data = relabel(data, sources)
-    out = nib.Nifti1Image(data, image.affine if affine is None else affine,
-                          image.header)
-    with LoggingOutputSuppressor('nibabel.global'):
+    out = nib.Nifti1Image(
+        data, image.affine if affine is None else affine, image.header
+    )
+    with LoggingOutputSuppressor("nibabel.global"):
         nib.save(out, str(dst))
     return out
 
 
 def analyze_action(
-    archive, src: str | os.PathLike, members: Sequence[str],
-    dst: str | os.PathLike, *, affine: np.ndarray | None = None,
+    archive,
+    src: str | os.PathLike,
+    members: Sequence[str],
+    dst: str | os.PathLike,
+    *,
+    affine: np.ndarray | None = None,
     sources: Mapping[int, int | Iterable[int]] | None = None,
     tag: str | None = None,
 ) -> Action:
@@ -209,21 +218,29 @@ def analyze_action(
     Action
         The conversion (an error of its output if the pair is corrupt)
     """
+
     def convert(path: Path) -> None:
         """Read the members (in the order given), then convert them."""
         content = {}
         for member in members:
-            with input_errors(member, errors=(*READ_ERRORS,
-                                              tarfile.TarError)):
+            with input_errors(member, errors=(*READ_ERRORS, tarfile.TarError)):
                 with archive.extractfile(member) as f:
                     content[PurePosixPath(member).suffix.lower()] = f.read()
-        image = next((m for m in members if m.lower().endswith(".img")),
-                     members[-1])
+        image = next(
+            (m for m in members if m.lower().endswith(".img")), members[-1]
+        )
         if set(content) != {".hdr", ".img"}:
-            raise ConvertError(f"{PurePosixPath(image).name}: an Analyze "
-                               f"image is a .hdr and an .img")
-        analyze_to_nifti(io.BytesIO(content[".hdr"]),
-                         io.BytesIO(content[".img"]), path, affine=affine,
-                         sources=sources, name=PurePosixPath(image).name)
+            raise ConvertError(
+                f"{PurePosixPath(image).name}: an Analyze "
+                f"image is a .hdr and an .img"
+            )
+        analyze_to_nifti(
+            io.BytesIO(content[".hdr"]),
+            io.BytesIO(content[".img"]),
+            path,
+            affine=affine,
+            sources=sources,
+            name=PurePosixPath(image).name,
+        )
 
     return Action(src, Path(dst), convert, input="path", tag=tag)

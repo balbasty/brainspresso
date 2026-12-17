@@ -6,6 +6,7 @@ ExtractMember(archive, member, dst)       # one member of an open archive
 ExtractMembers(path, claim, rename)       # members only known once opened
 ```
 """
+
 from __future__ import annotations
 
 import os
@@ -61,8 +62,14 @@ class ExtractMember(Action):
         self.archive = archive
         self.member = member
         super().__init__(
-            src, dst, self.extract, mode="wb", input="file",
-            kind=kind, tag=tag, **kwargs,
+            src,
+            dst,
+            self.extract,
+            mode="wb",
+            input="file",
+            kind=kind,
+            tag=tag,
+            **kwargs,
         )
 
     def extract(self, file) -> None:
@@ -134,7 +141,11 @@ class ExtractMembers(Action):
         self.root = None if root is None else Path(root)
         self.kwargs = kwargs
         super().__init__(
-            self.archive, None, self.extract, claim=claim, tag=tag,
+            self.archive,
+            None,
+            self.extract,
+            claim=claim,
+            tag=tag,
             staging=staging,
         )
 
@@ -159,22 +170,30 @@ class ExtractMembers(Action):
                         outside.append(member.name)
                         continue
                     yield ExtractMember(
-                        archive, member, dst, tag=self.tag,
-                        staging=self.staging, **self.kwargs
+                        archive,
+                        member,
+                        dst,
+                        tag=self.tag,
+                        staging=self.staging,
+                        **self.kwargs,
                     )
         except READ_ERRORS as e:
             raise ArchiveReadError(self.archive, e) from e
         finally:
             if unsafe:
-                lg.warning(f"{self.archive.name}: {len(unsafe)} member(s) "
-                           f"outside the archive (`..`, an absolute or a "
-                           f"Windows-anchored name) skipped, e.g. "
-                           f"{unsafe[0]}")
+                lg.warning(
+                    f"{self.archive.name}: {len(unsafe)} member(s) "
+                    f"outside the archive (`..`, an absolute or a "
+                    f"Windows-anchored name) skipped, e.g. "
+                    f"{unsafe[0]}"
+                )
             if outside:
-                lg.warning(f"{self.archive.name}: {len(outside)} member(s) "
-                           f"renamed outside "
-                           f"{self.root or self.claim.folders[0]} "
-                           f"skipped, e.g. {outside[0]}")
+                lg.warning(
+                    f"{self.archive.name}: {len(outside)} member(s) "
+                    f"renamed outside "
+                    f"{self.root or self.claim.folders[0]} "
+                    f"skipped, e.g. {outside[0]}"
+                )
 
 
 def inside(path: str | os.PathLike, roots: list[str]) -> bool:
@@ -197,6 +216,6 @@ def inside(path: str | os.PathLike, roots: list[str]) -> bool:
         try:
             if os.path.commonpath([path, root]) == root and path != root:
                 return True
-        except ValueError:      # (another drive, on Windows)
+        except ValueError:  # (another drive, on Windows)
             continue
     return False

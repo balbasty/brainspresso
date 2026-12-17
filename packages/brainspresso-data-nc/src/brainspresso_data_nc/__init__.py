@@ -21,6 +21,7 @@ from brainspresso_data_nc import path
 path("prime/ecnu/participants.tsv")   # Traversable, or None
 ```
 """
+
 from __future__ import annotations
 
 from importlib.resources import files

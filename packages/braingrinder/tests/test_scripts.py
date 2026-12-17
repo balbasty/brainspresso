@@ -1,4 +1,5 @@
 """Scripts shipped with a grinder, run as commands of its tool."""
+
 from __future__ import annotations
 
 import sys
@@ -70,10 +71,13 @@ def test_a_script_runs_with_its_interpreter(raw):
 
 def test_the_users_own_install_of_the_command_wins(raw):
     # upper.py takes SRC DST too, but writes no "!" (and ignores --times)
-    own = Installation(Host(), {
-        "python": (sys.executable,),
-        "exclaim": (sys.executable, str(SCRIPT)),
-    })
+    own = Installation(
+        Host(),
+        {
+            "python": (sys.executable,),
+            "exclaim": (sys.executable, str(SCRIPT)),
+        },
+    )
 
     class Plain(Exclaim):
         @command("exclaim")
@@ -90,16 +94,17 @@ def test_the_users_own_install_of_the_command_wins(raw):
     assert gunzipped(out) == "HELLO 02"
 
 
-def test_scripts_are_commands_and_need_their_interpreter(tmp_path,
-                                                         monkeypatch):
+def test_scripts_are_commands_and_need_their_interpreter(
+    tmp_path, monkeypatch
+):
     assert set(Exclaim.declared()) == {"exclaim", "python"}
     assert Exclaim.shipped()["exclaim"].runner == "python"
     monkeypatch.setenv("PATH", str(tmp_path))
-    assert Exclaim().find() is None            # no python on PATH
+    assert Exclaim().find() is None  # no python on PATH
     python = tmp_path / "python"
     python.write_text("#!/bin/sh\n")
     python.chmod(0o755)
-    assert Exclaim().find() is not None        # the script is not looked for
+    assert Exclaim().find() is not None  # the script is not looked for
 
 
 def test_interpreters():
@@ -123,6 +128,5 @@ def test_a_script_without_interpreter_runs_itself(raw, tmp_path):
         tool = Itself()
 
     assert Itself.declared() == ("exclaim",)
-    report = Direct().grind(raw, installation=Installation(Host()),
-                            sub="02")
+    report = Direct().grind(raw, installation=Installation(Host()), sub="02")
     assert [r.status for r in report.results] == ["done"]

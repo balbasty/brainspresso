@@ -43,6 +43,16 @@ target-version = "py310"
 # rule does (`ruff check --select I --fix .`).
 select = ["E", "F", "W", "D", "I", "PLC0415"]
 
+[tool.ruff.format]
+# `ruff format` (checked in CI, with the ruff version of lint.yaml)
+# (catalog.py: its generated blocks are laid out by
+# scripts/make_catalog.py, which `--check` compares)
+exclude = ["brainspresso/datasets/catalog.py"]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
 [tool.ruff.lint.isort]
 known-first-party = ["brainspresso"]
 

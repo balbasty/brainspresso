@@ -4,6 +4,7 @@ Healthy Brain Network (HBN), MRI: `bx hbn`.
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
+
 from __future__ import annotations
 
 import re

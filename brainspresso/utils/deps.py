@@ -16,6 +16,7 @@ if requires("ixi roast", "xlrd", extra="ixi"):
     ...
 ```
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -27,9 +28,9 @@ lg = getLogger(__name__)
 
 @dataclass(frozen=True)
 class Unavailable:
-    command: str            # e.g. "ixi roast"
-    missing: tuple[str]     # missing modules, e.g. ("xlrd",)
-    extra: str | None       # extra that installs them, e.g. "ixi"
+    command: str  # e.g. "ixi roast"
+    missing: tuple[str]  # missing modules, e.g. ("xlrd",)
+    extra: str | None  # extra that installs them, e.g. "ixi"
 
     @property
     def hint(self) -> str:
@@ -71,7 +72,6 @@ def requires(command: str, *modules: str, extra: str | None = None) -> bool:
     entry = Unavailable(command, tuple(absent), extra)
     UNAVAILABLE.append(entry)
     lg.debug(
-        f"`{command}` unavailable: missing {', '.join(absent)} "
-        f"({entry.hint})"
+        f"`{command}` unavailable: missing {', '.join(absent)} ({entry.hint})"
     )
     return False

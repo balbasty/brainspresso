@@ -1,4 +1,5 @@
 """`bx ixi`: the IXI dataset."""
+
 import re
 from pathlib import Path
 
@@ -34,6 +35,7 @@ def roast_keys():
     from brainspresso.datasets.ixi.roaster import (  # noqa: PLC0415
         KEYS,  # lazy: import cycle (the roaster imports this module)
     )
+
     return KEYS
 
 
@@ -84,6 +86,7 @@ class IXI(Dataset):
         from brainspresso.datasets.ixi.roaster import (  # noqa: PLC0415
             roast_options,  # lazy: import cycle (the roaster imports KEYS)
         )
+
         return roast_options(args.keys.keys)
 
     def index_subject(self, parts, archive):

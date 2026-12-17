@@ -4,6 +4,7 @@ Southwest University Longitudinal Imaging Multimodal (SLIM): `bx slim`.
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
+
 from __future__ import annotations
 
 import datetime
@@ -43,8 +44,10 @@ Southwest University Longitudinal Imaging Multimodal Brain Data (SLIM)
 * **Citation**      https://doi.org/10.1038/sdata.2017.17
 """
     sites = (Site("", "INDI/SLIM/RawData"),)
-    tables = {f"time{n}": f"INDI/SLIM/swu_slim_phenodata_time{n}.tsv"
-              for n in (1, 2, 3)}
+    tables = {
+        f"time{n}": f"INDI/SLIM/swu_slim_phenodata_time{n}.tsv"
+        for n in (1, 2, 3)
+    }
 
     def _rows(self, tables):
         return {name: read_table(text) for name, text in tables.items()}
@@ -52,12 +55,15 @@ Southwest University Longitudinal Imaging Multimodal Brain Data (SLIM)
     def participants(self, tables):
         rows = []
         for row in self._rows(tables).get("time1", []):
-            rows.append({
-                "participant_id": subject_id(row["Match_ID"]),
-                "sex": {"female": "F", "male": "M"}.get(
-                    row.get("Sex", "").lower(), "n/a"),
-                "age": row.get("age_at_Scan1", "n/a"),
-            })
+            rows.append(
+                {
+                    "participant_id": subject_id(row["Match_ID"]),
+                    "sex": {"female": "F", "male": "M"}.get(
+                        row.get("Sex", "").lower(), "n/a"
+                    ),
+                    "age": row.get("age_at_Scan1", "n/a"),
+                }
+            )
         return format_tsv(rows, ["participant_id", "sex", "age"])
 
     def generated(self, items, tables):
@@ -67,18 +73,23 @@ Southwest University Longitudinal Imaging Multimodal Brain Data (SLIM)
         for name, rows in self._rows(tables).items():
             for row in rows:
                 pid = subject_id(row["Match_ID"])
-                per_subject[pid].append({
-                    "session_id": f"ses-{row.get('Session', name[-1])}",
-                    "scan_date": _date(row.get("Scan_Time", "")),
-                    "age": row.get("age_at_Scan1", "n/a"),
-                })
+                per_subject[pid].append(
+                    {
+                        "session_id": f"ses-{row.get('Session', name[-1])}",
+                        "scan_date": _date(row.get("Scan_Time", "")),
+                        "age": row.get("age_at_Scan1", "n/a"),
+                    }
+                )
         return [
             InlineEntry(
                 f"{pid}/{pid}_sessions.tsv",
-                format_tsv(sorted(rows, key=lambda r: r["session_id"]),
-                           ["session_id", "scan_date", "age"]),
+                format_tsv(
+                    sorted(rows, key=lambda r: r["session_id"]),
+                    ["session_id", "scan_date", "age"],
+                ),
             )
-            for pid, rows in sorted(per_subject.items()) if pid in listed
+            for pid, rows in sorted(per_subject.items())
+            if pid in listed
         ]
 
 

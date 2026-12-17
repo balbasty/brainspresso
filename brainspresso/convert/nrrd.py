@@ -17,6 +17,7 @@ volumes) is a `ConvertError`.
 
 Requires `pynrrd` (`pip install brainspresso[nrrd]`).
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -63,7 +64,7 @@ def sources(path: str | Path) -> list[Path]:
             for line in f:
                 text = line.decode("latin1").strip()
                 if not text:
-                    break               # (end of the header)
+                    break  # (end of the header)
                 key, sep, value = text.partition(":")
                 if sep and key.strip().lower() in ("data file", "datafile"):
                     value = value.lstrip("=").strip()
@@ -114,10 +115,8 @@ def nrrd_affine(header: dict) -> tuple[np.ndarray, np.ndarray]:
     if len(axes) != 3:
         raise ValueError(f"Expected 3 spatial axes, got {len(axes)}")
     dirs = np.asarray(header["space directions"], dtype=float)
-    directions = np.stack([dirs[i] for i in axes], axis=1)    # columns
-    origin = np.asarray(
-        header.get("space origin", np.zeros(3)), dtype=float
-    )
+    directions = np.stack([dirs[i] for i in axes], axis=1)  # columns
+    origin = np.asarray(header.get("space origin", np.zeros(3)), dtype=float)
     flip = np.diag(SPACES[space]).astype(float)
     affine = np.eye(4)
     affine[:3, :3] = flip @ directions
@@ -157,14 +156,14 @@ def dwi_gradients(header: dict, directions: np.ndarray, affine: np.ndarray):
     frame = np.eye(3) if frame is None else np.asarray(frame, float).T
 
     norms = np.linalg.norm(grads, axis=1)
-    bvals = np.where(norms > 1e-6, bmax * norms ** 2, 0.0)
+    bvals = np.where(norms > 1e-6, bmax * norms**2, 0.0)
     unit = np.zeros_like(grads)
     nz = norms > 1e-6
     unit[nz] = grads[nz] / norms[nz, None]
 
-    world = unit @ frame.T                          # rows: world vectors
+    world = unit @ frame.T  # rows: world vectors
     axes = directions / np.linalg.norm(directions, axis=0)
-    voxel = world @ np.linalg.inv(axes).T           # rows: voxel vectors
+    voxel = world @ np.linalg.inv(axes).T  # rows: voxel vectors
     if np.linalg.det(affine[:3, :3]) > 0:
         voxel[:, 0] *= -1
     voxel[~nz] = 0
@@ -241,12 +240,13 @@ def nrrd_to_nifti(
             try:
                 bvals, bvecs = dwi_gradients(header, directions, affine)
             except (NotImplementedError, np.linalg.LinAlgError) as e:
-                raise ConvertError(f"{name}: unsupported DWI gradients "
-                                   f"({type(e).__name__}: {e})") from e
+                raise ConvertError(
+                    f"{name}: unsupported DWI gradients "
+                    f"({type(e).__name__}: {e})"
+                ) from e
         if len(bvals) != data.shape[-1]:
             raise ConvertError(
-                f"{name}: {len(bvals)} gradients for {data.shape[-1]} "
-                f"volumes"
+                f"{name}: {len(bvals)} gradients for {data.shape[-1]} volumes"
             )
 
     img = nib.Nifti1Image(data, affine)
@@ -257,11 +257,17 @@ def nrrd_to_nifti(
     img.header.set_xyzt_units("mm")
 
     if dwi:
-        Path(bval).write_text(" ".join(f"{b:g}" for b in bvals) + "\n",
-                              encoding="utf-8", newline="\n")
-        Path(bvec).write_text("\n".join(
-            " ".join(f"{x:.6f}" for x in row) for row in bvecs
-        ) + "\n", encoding="utf-8", newline="\n")
+        Path(bval).write_text(
+            " ".join(f"{b:g}" for b in bvals) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        Path(bvec).write_text(
+            "\n".join(" ".join(f"{x:.6f}" for x in row) for row in bvecs)
+            + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
 
     nib.save(img, str(out))
     return img

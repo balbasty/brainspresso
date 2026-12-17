@@ -15,6 +15,7 @@ Subject folders hold `dob`, `sex`; session folders hold `scan_date`,
 Harvested into `UNC-Wisconsin/sourcedata/scan_data/` (same layout), and
 the metadata into `UNC-Wisconsin/sourcedata/folders.json`.
 """
+
 import json
 from pathlib import PurePosixPath
 
@@ -24,7 +25,7 @@ from brainspresso.sources.girder import KITWARE, GirderSource
 
 DATASET = "UNC-Wisconsin"
 COLLECTION = "54b582c38d777f4362aa9cb3"
-SCAN_DATA = "553e6db18d777f082b5918eb"      # folder "scan_data"
+SCAN_DATA = "553e6db18d777f082b5918eb"  # folder "scan_data"
 
 # (modality folder, kind folder) -> key
 FOLDER_KEYS = {
@@ -37,6 +38,7 @@ FOLDER_KEYS = {
 }
 # file name suffix (in sMRI/ORIG) -> key
 ANAT_KEYS = {"_T1_ORIG.nrrd": "T1w", "_T2_ORIG.nrrd": "T2w"}
+
 
 class Girder(GirderSource):
     """
@@ -84,10 +86,16 @@ class Girder(GirderSource):
     def folder_entries(self, folders, selection, wants):
         if not wants("meta"):
             return []
-        meta = {str(f.path): f.meta for f in folders
-                if f.meta.get("folder_type") in ("subject", "scan")}
-        return [RemoteEntry("folders.json", meta={"content": meta,
-                                                  "generated": True})]
+        meta = {
+            str(f.path): f.meta
+            for f in folders
+            if f.meta.get("folder_type") in ("subject", "scan")
+        }
+        return [
+            RemoteEntry(
+                "folders.json", meta={"content": meta, "generated": True}
+            )
+        ]
 
     def fetch(self, entries, layout, options=None):
         out = []
@@ -96,13 +104,21 @@ class Girder(GirderSource):
             if isinstance(meta, dict):
                 # Subject and session metadata, merged with previous runs
                 path = self.resolve(layout, entry)
-                old = (json.loads(path.read_text(encoding="utf-8"))
-                       if path.exists() else {})
+                old = (
+                    json.loads(path.read_text(encoding="utf-8"))
+                    if path.exists()
+                    else {}
+                )
                 old.update(meta)
-                entry = RemoteEntry(entry.path, meta={
-                    "generated": True,
-                    "content": json.dumps(dict(sorted(old.items())),
-                                          indent=2)})
+                entry = RemoteEntry(
+                    entry.path,
+                    meta={
+                        "generated": True,
+                        "content": json.dumps(
+                            dict(sorted(old.items())), indent=2
+                        ),
+                    },
+                )
             out.append(entry)
         return super().fetch(out, layout, options)
 
@@ -110,5 +126,3 @@ class Girder(GirderSource):
         if entry.meta.get("generated"):
             return entry.path
         return f"scan_data/{entry.path}"
-
-

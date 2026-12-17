@@ -4,6 +4,7 @@ NIfTI names and headers.
 `image_ext` (the extension of an image name) and `header_tr` (the
 RepetitionTime of a NIfTI-1 header).
 """
+
 from __future__ import annotations
 
 import gzip
@@ -19,7 +20,7 @@ __all__ = ["NIFTI", "TR_RANGE", "header_tr", "image_ext"]
 NIFTI = (".nii.gz", ".nii")
 
 #: plausible RepetitionTime (s) read from a NIfTI header
-TR_RANGE: tuple[float, float] = (0.1, 30.)
+TR_RANGE: tuple[float, float] = (0.1, 30.0)
 
 
 def image_ext(name: str) -> str | None:
@@ -69,8 +70,9 @@ def header_tr(fileobj: IO[bytes], name: str = "") -> float | None:
         hdr = nib.Nifti1Header.from_fileobj(fileobj)
     if hdr["dim"][0] < 4:
         return None
-    scale = {"sec": 1., "msec": 1e-3, "usec": 1e-6}.get(
-        hdr.get_xyzt_units()[1])
+    scale = {"sec": 1.0, "msec": 1e-3, "usec": 1e-6}.get(
+        hdr.get_xyzt_units()[1]
+    )
     if scale is None:
         return None
     tr = float(hdr["pixdim"][4]) * scale

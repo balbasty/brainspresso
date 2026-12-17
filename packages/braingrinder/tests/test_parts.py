@@ -269,6 +269,7 @@ def test_image_command_lines(tmp_path):
     assert docker[:3] == ["docker", "run", "--rm"]
     assert docker[docker.index("--volume") + 1] == f"{kitchen}:/work"
     assert f"{raw}:{raw}:ro" in docker
+    assert "HOME=/work/tmp" in docker
     assert docker[-4:] == ["--entrypoint", "3dcalc", "afni/afni:latest",
                            "/work/in/a.nii"]
     apptainer = Image("afni/afni:latest", "apptainer").command(

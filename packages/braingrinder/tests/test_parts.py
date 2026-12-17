@@ -29,6 +29,8 @@ from braingrinder import (
     find_units,
     install,
 )
+from braingrinder.convert import convert
+from braingrinder.tools import license_files
 
 # --- configs ------------------------------------------------------------
 
@@ -314,8 +316,6 @@ def test_prep_writes_text_files(tmp_path):
 
 
 def test_csv_tables_are_served_as_tsv(tmp_path):
-    from braingrinder.convert import convert
-
     src = tmp_path / "vol.csv"
     src.write_text("subject,total intracranial\nsub-01,1500.5\n")
     convert(src, tmp_path / "vol.tsv")
@@ -324,8 +324,6 @@ def test_csv_tables_are_served_as_tsv(tmp_path):
 
 
 def test_missing_licence_files_are_left_out(tmp_path):
-    from braingrinder.tools import license_files
-
     licence = tmp_path / "license.txt"
     licence.write_text("x")
 

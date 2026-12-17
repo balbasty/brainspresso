@@ -18,6 +18,7 @@ User errors (`USER_ERRORS`) are printed without a traceback (exit
 status 1); other exceptions keep theirs. Tracebacks always go to the
 log files (`--log`), and are printed with `--level debug`.
 """
+
 import dataclasses
 import functools
 import inspect
@@ -47,14 +48,24 @@ from brainspresso.utils.log import setup_filelog
 lg = logging.getLogger(__name__)
 
 #: Exceptions printed without a traceback
-USER_ERRORS = (UsageError, LayoutError, CredentialsError, SourceUnavailable,
-               LockError)
+USER_ERRORS = (
+    UsageError,
+    LayoutError,
+    CredentialsError,
+    SourceUnavailable,
+    LockError,
+)
 
 
 def _log_traceback(error: BaseException) -> None:
     """Write the traceback of an error to the log files only."""
     record = logging.LogRecord(
-        "brainspresso", logging.ERROR, __file__, 0, f"{error}", None,
+        "brainspresso",
+        logging.ERROR,
+        __file__,
+        0,
+        f"{error}",
+        None,
         (type(error), error, error.__traceback__),
     )
     for handler in logging.getLogger().handlers:
@@ -75,20 +86,21 @@ def user_errors(func: Callable) -> Callable:
     -------
     callable
     """
+
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         try:
             return func(*args, **kwargs)
         except USER_ERRORS as e:
             _log_traceback(e)
-            if logging.getLogger("brainspresso").isEnabledFor(
-                    logging.DEBUG):
+            if logging.getLogger("brainspresso").isEnabledFor(logging.DEBUG):
                 traceback.print_exc()
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)
         except Exception as e:
             _log_traceback(e)
             raise
+
     return wrapper
 
 
@@ -119,11 +131,14 @@ def roast_errors(result) -> int:
 def _docstring(dataset: Dataset, command: str) -> str:
     """Docstring of a command (its parameters that are not groups)."""
     lines = [dataset.describe(command), ""]
-    keys = dataset.key_help(command) if command in ("harvest", "roast") \
-        else ""
+    keys = dataset.key_help(command) if command in ("harvest", "roast") else ""
     if keys:
-        lines += ["**Keys** (a group selects the keys below it):", "",
-                  keys, ""]
+        lines += [
+            "**Keys** (a group selects the keys below it):",
+            "",
+            keys,
+            "",
+        ]
     lines += ["Parameters", "----------"]
     for arg in dataset.arguments:
         lines += [arg.name, f"    {arg.help or arg.name}"]
@@ -155,12 +170,15 @@ def command_groups(dataset: Dataset, command: str) -> dict[str, type]:
     """
     groups = {name: opt.STANDARD[name] for name in dataset.groups(command)}
     groups.update(dataset.options(command))
-    return {name: group.for_dataset(dataset, command)
-            for name, group in groups.items()}
+    return {
+        name: group.for_dataset(dataset, command)
+        for name, group in groups.items()
+    }
 
 
-def command_panels(dataset: Dataset, command: str
-                   ) -> dict[str, tuple[Group, ...]]:
+def command_panels(
+    dataset: Dataset, command: str
+) -> dict[str, tuple[Group, ...]]:
     """
     Help panels of the option groups of a command.
 
@@ -176,8 +194,10 @@ def command_panels(dataset: Dataset, command: str
         field with a panel of its own (`--folders`, `--jobs`...) stays in
         it
     """
-    return {name: opt.group_panels(dataset, name, group)
-            for name, group in command_groups(dataset, command).items()}
+    return {
+        name: opt.group_panels(dataset, name, group)
+        for name, group in command_groups(dataset, command).items()
+    }
 
 
 def command_names(dataset: Dataset) -> tuple[str, ...]:
@@ -192,8 +212,11 @@ def command_names(dataset: Dataset) -> tuple[str, ...]:
     -------
     tuple[str]
     """
-    return tuple(c for c in dataset.commands if c in COMMANDS and (
-        c != "roast" or dataset.has_roast()))
+    return tuple(
+        c
+        for c in dataset.commands
+        if c in COMMANDS and (c != "roast" or dataset.has_roast())
+    )
 
 
 def _flag_names(hint) -> tuple[str, ...]:
@@ -201,13 +224,15 @@ def _flag_names(hint) -> tuple[str, ...]:
     names = ()
     for meta in getattr(hint, "__metadata__", ()):
         if isinstance(meta, Parameter) and meta.name:
-            names = (meta.name,) if isinstance(meta.name, str) \
+            names = (
+                (meta.name,)
+                if isinstance(meta.name, str)
                 else tuple(meta.name)
+            )
     return tuple(n[2:] for n in names if n.startswith("--"))
 
 
-def config_options(dataset: Dataset, command: str
-                   ) -> dict[str, OptionInfo]:
+def config_options(dataset: Dataset, command: str) -> dict[str, OptionInfo]:
     """
     Options of a command as config keys (`brainspresso.config`).
 
@@ -230,14 +255,18 @@ def config_options(dataset: Dataset, command: str
         fields = {}
         for f in dataclasses.fields(group):
             hint = hints[f.name]
-            base = hint.__origin__ if hasattr(hint, "__metadata__") \
-                else hint
-            fields[f.name] = (_flag_names(hint) or (
-                f.name.replace("_", "-"),))[0]
+            base = hint.__origin__ if hasattr(hint, "__metadata__") else hint
+            fields[f.name] = (
+                _flag_names(hint) or (f.name.replace("_", "-"),)
+            )[0]
             args = typing.get_args(base)
             is_list = typing.get_origin(base) in (tuple, list)
             fields[f.name] = OptionInfo(
-                fields[f.name], f.name, name, f.default, is_list=is_list,
+                fields[f.name],
+                f.name,
+                name,
+                f.default,
+                is_list=is_list,
                 is_bool=base is bool or bool in args,
                 choices=_choices(args[0] if is_list and args else base),
             )
@@ -246,8 +275,10 @@ def config_options(dataset: Dataset, command: str
         for old, (new, instead) in group.deprecated.items():
             new = (new,) if isinstance(new, str) else tuple(new)
             fields[old] = dataclasses.replace(
-                fields[old], deprecated=instead,
-                instead=tuple(fields[n].key for n in new))
+                fields[old],
+                deprecated=instead,
+                instead=tuple(fields[n].key for n in new),
+            )
             members = {old, *new}
             for other in [p for p in pairs if p & members]:
                 pairs.remove(other)
@@ -256,8 +287,11 @@ def config_options(dataset: Dataset, command: str
         for members in pairs:
             for name in members:
                 fields[name] = dataclasses.replace(
-                    fields[name], aliases=tuple(sorted(
-                        fields[m].key for m in members if m != name)))
+                    fields[name],
+                    aliases=tuple(
+                        sorted(fields[m].key for m in members if m != name)
+                    ),
+                )
         out.update({o.key: o for o in fields.values()})
     return out
 
@@ -266,8 +300,11 @@ def _choices(hint) -> tuple[str, ...] | None:
     """Values of a `Literal` (in a union too), else None."""
     if typing.get_origin(hint) is typing.Literal:
         return tuple(str(v) for v in typing.get_args(hint))
-    values = [_choices(a) for a in typing.get_args(hint)
-              if typing.get_origin(a) is typing.Literal]
+    values = [
+        _choices(a)
+        for a in typing.get_args(hint)
+        if typing.get_origin(a) is typing.Literal
+    ]
     return tuple(v for vs in values for v in vs) if values else None
 
 
@@ -288,15 +325,24 @@ def build_command(dataset: Dataset, command: str) -> Callable:
     P = inspect.Parameter
     # the arguments, `path` and `--out` are in the panel of `--layout`
     where = Parameter(group=opt.panel(*opt.LayoutOptions.panel))
-    params = [P(a.name, P.POSITIONAL_OR_KEYWORD,
-                annotation=Annotated[a.type, where])
-              for a in dataset.arguments]
+    params = [
+        P(a.name, P.POSITIONAL_OR_KEYWORD, annotation=Annotated[a.type, where])
+        for a in dataset.arguments
+    ]
     if command != "info":
         params += [
-            P("path", P.POSITIONAL_OR_KEYWORD, default=None,
-              annotation=Annotated[str | None, where]),
-            P("out", P.KEYWORD_ONLY, default=None,
-              annotation=Annotated[str | None, where]),
+            P(
+                "path",
+                P.POSITIONAL_OR_KEYWORD,
+                default=None,
+                annotation=Annotated[str | None, where],
+            ),
+            P(
+                "out",
+                P.KEYWORD_ONLY,
+                default=None,
+                annotation=Annotated[str | None, where],
+            ),
         ]
     panels = command_panels(dataset, command)
     for name, group in command_groups(dataset, command).items():
@@ -306,8 +352,7 @@ def build_command(dataset: Dataset, command: str) -> Callable:
             # (`name="*"` again: cyclopts 3 does not merge it with that
             # of the class)
             hint = Annotated[hint, Parameter(name="*", group=panels[name])]
-        params.append(P(name, P.KEYWORD_ONLY, default=None,
-                        annotation=hint))
+        params.append(P(name, P.KEYWORD_ONLY, default=None, annotation=hint))
     signature = inspect.Signature(params)
     names = [a.name for a in dataset.arguments]
 
@@ -322,19 +367,22 @@ def build_command(dataset: Dataset, command: str) -> Callable:
         # nothing is returned: cyclopts >= 4 prints what a command
         # returns, and the console script (`sys.exit(main())`) of
         # cyclopts 3 would print it and exit 1 (`execute` returns it)
-        with collect_failures() as failures, \
-                collect_truncated() as truncated:
-            result = dataset.execute(command, *arguments, path=path,
-                                     out=out, **groups)
+        with collect_failures() as failures, collect_truncated() as truncated:
+            result = dataset.execute(
+                command, *arguments, path=path, out=out, **groups
+            )
         if truncated:
             report_truncated(truncated)
         if failures:
-            print(f"Error: {len(failures)} download(s) failed",
-                  file=sys.stderr)
+            print(
+                f"Error: {len(failures)} download(s) failed", file=sys.stderr
+            )
         errors = roast_errors(result) if command == "roast" else 0
         if errors:
-            print(f"Error: the roast is not complete ({errors} error(s))",
-                  file=sys.stderr)
+            print(
+                f"Error: the roast is not complete ({errors} error(s))",
+                file=sys.stderr,
+            )
         if failures or errors:
             sys.exit(1)
 
@@ -347,18 +395,24 @@ def build_command(dataset: Dataset, command: str) -> Callable:
 
 def report_truncated(paths: list[str], shown: int = 20) -> None:
     """Warn about the downloads that are truncated on the server."""
-    print(f"Warning: {len(paths)} downloaded file(s) are truncated or "
-          f"corrupt on the server (their gzip stream does not end); kept, "
-          f"they cannot be read whole:", file=sys.stderr)
+    print(
+        f"Warning: {len(paths)} downloaded file(s) are truncated or "
+        f"corrupt on the server (their gzip stream does not end); kept, "
+        f"they cannot be read whole:",
+        file=sys.stderr,
+    )
     for path in paths[:shown]:
         print(f"  {path}", file=sys.stderr)
     if len(paths) > shown:
-        print(f"  ... and {len(paths) - shown} more (see the log)",
-              file=sys.stderr)
+        print(
+            f"  ... and {len(paths) - shown} more (see the log)",
+            file=sys.stderr,
+        )
 
 
-def missing_command(dataset: Dataset, command: str,
-                    missing: deps.Unavailable) -> Callable:
+def missing_command(
+    dataset: Dataset, command: str, missing: deps.Unavailable
+) -> Callable:
     """
     Build a command whose optional dependencies are missing.
 
@@ -373,15 +427,17 @@ def missing_command(dataset: Dataset, command: str,
     callable
         A command that prints the hint and exits with status 1
     """
+
     def stub(*tokens: Annotated[str, Parameter(allow_leading_hyphen=True)]):
-        print(f"Error: `bx {dataset.name} {command}` needs "
-              f"{', '.join(missing.missing)}: {missing.hint}",
-              file=sys.stderr)
+        print(
+            f"Error: `bx {dataset.name} {command}` needs "
+            f"{', '.join(missing.missing)}: {missing.hint}",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     stub.__name__ = command.replace("-", "_")
-    stub.__doc__ = (f"{dataset.describe(command)} (needs "
-                    f"{missing.hint})\n")
+    stub.__doc__ = f"{dataset.describe(command)} (needs {missing.hint})\n"
     return stub
 
 
@@ -411,8 +467,9 @@ def unavailable(dataset: Dataset, command: str) -> deps.Unavailable | None:
     absent = deps.missing(*modules)
     if not absent:
         return None
-    entry = deps.Unavailable(f"{dataset.name} {command}", tuple(absent),
-                             dataset.extra)
+    entry = deps.Unavailable(
+        f"{dataset.name} {command}", tuple(absent), dataset.extra
+    )
     if entry not in deps.UNAVAILABLE:
         deps.UNAVAILABLE.append(entry)
     return entry
@@ -434,9 +491,13 @@ def register(dataset: Dataset | type) -> App:
     """
     if isinstance(dataset, type):
         dataset = dataset()
-    app = App(name=dataset.name, help=dataset.help or dataset.title,
-              help_format="markdown", group_commands="Commands",
-              group=dataset.help_group)     # (its panel of `bx --help`)
+    app = App(
+        name=dataset.name,
+        help=dataset.help or dataset.title,
+        help_format="markdown",
+        group_commands="Commands",
+        group=dataset.help_group,
+    )  # (its panel of `bx --help`)
     for command in dataset.commands:
         builder = COMMANDS.get(command)
         if builder is None:
@@ -445,8 +506,9 @@ def register(dataset: Dataset | type) -> App:
             continue
         missing = unavailable(dataset, command)
         if missing is not None:
-            app.command(missing_command(dataset, command, missing),
-                        name=command)
+            app.command(
+                missing_command(dataset, command, missing), name=command
+            )
             continue
         app.command(builder(dataset, command), name=command)
     dataset.cli(app)
@@ -476,10 +538,12 @@ def broken(name: str, summary: str, error: BaseException) -> App:
 
     @app.default
     def _unavailable(
-        *tokens: Annotated[str, Parameter(allow_leading_hyphen=True)]
+        *tokens: Annotated[str, Parameter(allow_leading_hyphen=True)],
     ):
-        print(f"Error: dataset {name} is unavailable [{message}]",
-              file=sys.stderr)
+        print(
+            f"Error: dataset {name} is unavailable [{message}]",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     return app

@@ -10,6 +10,7 @@ lets the same conversion code handle both.
 by it); `is_unsafe` tells the names that `actions.archive.ExtractMembers`
 drops, and `member_path` the name it gives to `rename`.
 """
+
 from __future__ import annotations
 
 import gzip
@@ -39,8 +40,11 @@ def member_parts(name: str) -> tuple[str, ...] | None:
         leading `/` (a member never names an absolute path); None if a
         part is `..` (a member outside the archive)
     """
-    parts = tuple(p for p in PurePosixPath(name.replace("\\", "/")).parts
-                  if p not in ("/", "."))
+    parts = tuple(
+        p
+        for p in PurePosixPath(name.replace("\\", "/")).parts
+        if p not in ("/", ".")
+    )
     if ".." in parts:
         return None
     return parts
@@ -116,7 +120,8 @@ class FolderArchive:
 
     def getnames(self) -> list[str]:
         return sorted(
-            p.name for p in self.path.iterdir()
+            p.name
+            for p in self.path.iterdir()
             if p.is_file() and p.name.endswith(self.suffixes)
         )
 
@@ -146,8 +151,13 @@ class FolderArchive:
 
 
 #: What reading a corrupt or truncated archive raises
-READ_ERRORS = (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile,
-               zipfile.BadZipFile)
+READ_ERRORS = (
+    tarfile.TarError,
+    EOFError,
+    zlib.error,
+    gzip.BadGzipFile,
+    zipfile.BadZipFile,
+)
 
 
 class ArchiveReadError(Exception):
@@ -159,8 +169,10 @@ class ArchiveReadError(Exception):
 
     def __str__(self) -> str:
         message = " ".join(str(self.cause).split())
-        return (f"{self.path.parent.name}/{self.path.name}: cannot be read "
-                f"({type(self.cause).__name__}: {message})")
+        return (
+            f"{self.path.parent.name}/{self.path.name}: cannot be read "
+            f"({type(self.cause).__name__}: {message})"
+        )
 
 
 class TarArchive:
@@ -227,7 +239,8 @@ class NestedZipArchive(TarArchive):
             for member in self.tar:
                 if member.isfile() and member.name.endswith(suffix):
                     tmp = tempfile.NamedTemporaryFile(
-                        suffix=suffix, delete=False)
+                        suffix=suffix, delete=False
+                    )
                     self.tmp = Path(tmp.name)
                     with tmp, self.tar.extractfile(member) as src:
                         shutil.copyfileobj(src, tmp, 1 << 20)
@@ -236,7 +249,7 @@ class NestedZipArchive(TarArchive):
         except BaseException:
             self.close()
             raise
-        if self.zip is None:            # (read as a tarball)
+        if self.zip is None:  # (read as a tarball)
             self.tar.close()
             self.tar = tarfile.open(self.path)
 

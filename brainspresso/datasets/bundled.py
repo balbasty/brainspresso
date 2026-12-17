@@ -30,6 +30,7 @@ finds these files in the data package when neither `sourcedata/` nor
 the templates hold them, and `roast.copy_templates` turns those that it
 cannot find into one note.
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -37,10 +38,20 @@ import importlib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-__all__ = ["DataPackage", "PACKAGES", "TEMPLATES", "bundled_table",
-           "describe", "install_hint", "missing_note", "package_root",
-           "package_version", "template_missing", "template_package",
-           "template_resource"]
+__all__ = [
+    "DataPackage",
+    "PACKAGES",
+    "TEMPLATES",
+    "bundled_table",
+    "describe",
+    "install_hint",
+    "missing_note",
+    "package_root",
+    "package_version",
+    "template_missing",
+    "template_package",
+    "template_resource",
+]
 
 
 @dataclass(frozen=True)
@@ -74,10 +85,15 @@ class DataPackage:
 
 #: The data packages: key -> package
 PACKAGES: dict[str, DataPackage] = {
-    "open": DataPackage("brainspresso-data-open", "brainspresso_data_open",
-                        "data-open", "0.1.0"),
-    "nc": DataPackage("brainspresso-data-nc", "brainspresso_data_nc",
-                      "data-nc", "0.6.0"),
+    "open": DataPackage(
+        "brainspresso-data-open",
+        "brainspresso_data_open",
+        "data-open",
+        "0.1.0",
+    ),
+    "nc": DataPackage(
+        "brainspresso-data-nc", "brainspresso_data_nc", "data-nc", "0.6.0"
+    ),
 }
 
 #: Templates folders (relative to the brainspresso package) whose files
@@ -85,13 +101,23 @@ PACKAGES: dict[str, DataPackage] = {
 #: patterns of the moved files, relative to the templates folder)
 TEMPLATES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "datasets/ixi/templates": (
-        "open", "ixi", ("IXI.xls", "bvals.txt", "bvecs.txt")),
+        "open",
+        "ixi",
+        ("IXI.xls", "bvals.txt", "bvecs.txt"),
+    ),
     "datasets/bullitt/templates": ("nc", "bullitt", ("participants.tsv",)),
     "datasets/indi/abide/i/templates": (
-        "nc", "abide/i", ("phenotype/*.json",)),
+        "nc",
+        "abide/i",
+        ("phenotype/*.json",),
+    ),
     "datasets/indi/abide/ii/templates": (
-        "nc", "abide/ii", ("phenotype/*.json",)),
+        "nc",
+        "abide/ii",
+        ("phenotype/*.json",),
+    ),
 }
+
 
 def package_root(package: str) -> Path | None:
     """
@@ -158,8 +184,10 @@ def describe(package: str) -> str:
 def install_hint(package: str) -> str:
     """How to install a data package (from PyPI, or from a checkout)."""
     p = PACKAGES[package]
-    return (f'pip install "brainspresso[{p.extra}]" (from a checkout: '
-            f'pip install ./{p.folder})')
+    return (
+        f'pip install "brainspresso[{p.extra}]" (from a checkout: '
+        f"pip install ./{p.folder})"
+    )
 
 
 def _version(text: str) -> tuple[int, ...]:
@@ -188,17 +216,21 @@ def missing_note(package: str, what: str) -> str:
     p = PACKAGES[package]
     version = package_version(package)
     if version is None:
-        return (f"no {what} from {describe(package)} (install it with: "
-                f"{install_hint(package)})")
+        return (
+            f"no {what} from {describe(package)} (install it with: "
+            f"{install_hint(package)})"
+        )
     older = _version(version) < _version(p.version)
-    return (f"{p.distribution} {version} has no {what}: upgrade it"
-            + (f" (brainspresso needs {p.version} or later)" if older
-               else "")
-            + f" with: {install_hint(package)}")
+    return (
+        f"{p.distribution} {version} has no {what}: upgrade it"
+        + (f" (brainspresso needs {p.version} or later)" if older else "")
+        + f" with: {install_hint(package)}"
+    )
 
 
-def template_package(templates: str | Path | None
-                     ) -> tuple[str, str, tuple[str, ...]] | None:
+def template_package(
+    templates: str | Path | None,
+) -> tuple[str, str, tuple[str, ...]] | None:
     """
     The data package of the moved files of a templates folder.
 
@@ -222,7 +254,7 @@ def template_package(templates: str | Path | None
     path = PurePosixPath(Path(templates).resolve().as_posix())
     for folder, found in TEMPLATES.items():
         parts = ("brainspresso", *PurePosixPath(folder).parts)
-        if path.parts[-len(parts):] == parts:
+        if path.parts[-len(parts) :] == parts:
             return found
     return None
 
@@ -231,8 +263,7 @@ def _moved(patterns: tuple[str, ...], name: str) -> bool:
     return any(fnmatch.fnmatchcase(name, p) for p in patterns)
 
 
-def template_resource(templates: str | Path | None,
-                      name: str) -> Path | None:
+def template_resource(templates: str | Path | None, name: str) -> Path | None:
     """
     A file of a templates folder that moved to a data package.
 
@@ -257,8 +288,7 @@ def template_resource(templates: str | Path | None,
     return bundled_table(package, f"{folder}/{name}")
 
 
-def template_missing(templates: str | Path | None,
-                     name: str) -> str | None:
+def template_missing(templates: str | Path | None, name: str) -> str | None:
     """
     The package of a moved template file (None: the file did not move).
 

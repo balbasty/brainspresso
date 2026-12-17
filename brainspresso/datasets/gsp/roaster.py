@@ -43,6 +43,7 @@ Each tarball (uncompressed) is read once, member by member, by its own
 shard (`roast/parts/<name>`). A missing tarball is skipped with a
 warning (the release is often harvested in part).
 """
+
 from __future__ import annotations
 
 import re
@@ -69,7 +70,7 @@ lg = getLogger(__name__)
 __all__ = ["KEYS", "roast", "roast_gsp"]
 
 TEMPLATES = Path(__file__).parent / "templates"
-WIDTH = 4               # subject labels: `sub-0001`
+WIDTH = 4  # subject labels: `sub-0001`
 
 LIST = "GSP_list_140630.csv"
 RETEST = "GSP_retest_140630.csv"
@@ -80,16 +81,17 @@ KEYS = KeyAliases(
     {"all": {"meta": {"meta", "pheno"}, "raw": {"T1w", "rest"}}},
     bids={
         "T1w": {"datatype": ["anat"], "suffix": ["T1w"]},
-        "rest": {"datatype": ["func"], "suffix": ["bold"],
-                 "task": ["rest"]},
+        "rest": {"datatype": ["func"], "suffix": ["bold"], "task": ["rest"]},
     },
     folders={"pheno": ["phenotype"]},
 )
 IMAGE_KEYS = ("T1w", "rest")
 
 #: Members: `[<dir>/]Sub<N>_Ses<n>_Scan_<NN>_{ANAT,BOLD}<k>.nii.gz`
-MEMBER = re.compile(r"(?:.*/)?Sub(\d+)_Ses(\d+)_Scan_\d+_(ANAT|BOLD)(\d+)"
-                    r"\.nii\.gz")
+MEMBER = re.compile(
+    r"(?:.*/)?Sub(\d+)_Ses(\d+)_Scan_\d+_(ANAT|BOLD)(\d+)"
+    r"\.nii\.gz"
+)
 
 #: Subject and session of a `Subject_ID` (`Sub0001_Ses1`)
 SUBJECT_ID = re.compile(r"Sub(\d+)_Ses(\d+)")
@@ -117,23 +119,38 @@ def roast_gsp(ctx: RoastContext) -> Iterator:
     for name in (*PARTS, RETEST_TAR):
         path = ctx.source / name
         if not path.exists():
-            yield from missing_input(f"{name} not found", name=name,
-                                     tag="parts", required=False,
-                                     level=WARNING, logger=lg)
+            yield from missing_input(
+                f"{name} not found",
+                name=name,
+                tag="parts",
+                required=False,
+                level=WARNING,
+                logger=lg,
+            )
             continue
         found.append(path)
     if not found:
-        yield Fail("no tarball found (harvest `--keys raw` first)",
-                   name="raw", tag="parts")
+        yield Fail(
+            "no tarball found (harvest `--keys raw` first)",
+            name="raw",
+            tag="parts",
+        )
         return
     config = template_config(ctx.resource, ["T1w.json", "bold.json"])
-    yield from archive_shards(ctx, found, roast_tar, tag="parts",
-                              keys=IMAGE_KEYS, config=lambda path: config)
+    yield from archive_shards(
+        ctx,
+        found,
+        roast_tar,
+        tag="parts",
+        keys=IMAGE_KEYS,
+        config=lambda path: config,
+    )
 
 
 # ----------------------------------------------------------------------
 #   Images
 # ----------------------------------------------------------------------
+
 
 def parse_member(name: str) -> tuple[str, str, str, int] | None:
     """
@@ -158,8 +175,9 @@ def parse_member(name: str) -> tuple[str, str, str, int] | None:
     return f"{int(sub):0{WIDTH}d}", str(int(ses)), key, int(run)
 
 
-def image_stem(ctx: RoastContext, sub: str, ses: str, key: str,
-               run: int) -> Path:
+def image_stem(
+    ctx: RoastContext, sub: str, ses: str, key: str, run: int
+) -> Path:
     """Output path of an image, without extension."""
     folder = ctx.layout.raw / f"sub-{sub}" / f"ses-{ses}"
     if key == "T1w":
@@ -199,7 +217,7 @@ def roast_tar(ctx: RoastContext, path: Path) -> Iterator[Action]:
                 if not ctx.keeps_subject(sub):
                     continue
                 if retest and ses == "1":
-                    continue        # (the images of the main release)
+                    continue  # (the images of the main release)
                 if sessions and ses not in sessions:
                     continue
                 if not ctx.wants(key):
@@ -212,8 +230,9 @@ def roast_tar(ctx: RoastContext, path: Path) -> Iterator[Action]:
         yield e.fail(tag="parts")
 
 
-def sidecar_actions(ctx: RoastContext, stem: Path, key: str, image: Path,
-                    member) -> Iterator[Action]:
+def sidecar_actions(
+    ctx: RoastContext, stem: Path, key: str, image: Path, member
+) -> Iterator[Action]:
     """The sidecar of an image: its template (`T1w.json`, `bold.json`)."""
     if not ctx.accepts("sidecar"):
         return
@@ -223,8 +242,14 @@ def sidecar_actions(ctx: RoastContext, stem: Path, key: str, image: Path,
         yield Fail(f"{name} not found", name=f"{stem.name}.json", tag=key)
         return
     yield from template_sidecar(
-        Path(template), stem, key, bold=key == "rest", image=image,
-        open_image=member.open, image_name=Path(member.name).name)
+        Path(template),
+        stem,
+        key,
+        bold=key == "rest",
+        image=image,
+        open_image=member.open,
+        image_name=Path(member.name).name,
+    )
 
 
 # ----------------------------------------------------------------------
@@ -274,11 +299,18 @@ FLANKER = {
 }
 MENTAL_ROTATION = {
     f"{name}_{measure}": f"MenRot_{angle}_{column}"
-    for angle, name in (("0", "rot0"), ("80", "rot80"), ("120", "rot120"),
-                        ("160", "rot160"), ("TOT", "total"))
-    for measure, column in (("correct", "CORRpc"),
-                            ("rt_mean", "meanRTcorr"),
-                            ("rt_median", "medRTcorr"))
+    for angle, name in (
+        ("0", "rot0"),
+        ("80", "rot80"),
+        ("120", "rot120"),
+        ("160", "rot160"),
+        ("TOT", "total"),
+    )
+    for measure, column in (
+        ("correct", "CORRpc"),
+        ("rt_mean", "meanRTcorr"),
+        ("rt_median", "medRTcorr"),
+    )
 }
 #: FreeSurfer regions of the thickness columns (Desikan-Killiany names)
 REGIONS = {
@@ -304,15 +336,21 @@ MORPHOMETRY = {
     "cc_central_vol": "centCorCall_Vol",
     "cc_midanterior_vol": "midantCorCall_Vol",
     "cc_anterior_vol": "antCorCall_Vol",
-    **{f"{h}_{name}": f"{s}_{column}"
-       for name, column in (("thickness_mean", "AvgCortThick"),
-                            ("area_total", "TotCortSurfArea"),
-                            ("amygdala_vol", "Amy_Vol"),
-                            ("hippocampus_vol", "Hipp_Vol"))
-       for h, s in (("lh", "L"), ("rh", "R"))},
-    **{f"{h}_{region}_thickness": f"{s}_{code}_Thick"
-       for code, region in REGIONS.items()
-       for h, s in (("lh", "L"), ("rh", "R"))},
+    **{
+        f"{h}_{name}": f"{s}_{column}"
+        for name, column in (
+            ("thickness_mean", "AvgCortThick"),
+            ("area_total", "TotCortSurfArea"),
+            ("amygdala_vol", "Amy_Vol"),
+            ("hippocampus_vol", "Hipp_Vol"),
+        )
+        for h, s in (("lh", "L"), ("rh", "R"))
+    },
+    **{
+        f"{h}_{region}_thickness": f"{s}_{code}_Thick"
+        for code, region in REGIONS.items()
+        for h, s in (("lh", "L"), ("rh", "R"))
+    },
 }
 #: phenotype/<name>.tsv: (BIDS column -> CSV column, session of the
 #: rows, `session_id` column). One row per participant (the index of a
@@ -326,8 +364,9 @@ PHENOTYPES = {
 }
 
 
-def read_sessions(path_list: Path, path_retest: Path | None
-                  ) -> dict[tuple[str, str], dict[str, str]]:
+def read_sessions(
+    path_list: Path, path_retest: Path | None
+) -> dict[tuple[str, str], dict[str, str]]:
     """
     Read the rows of the CSV files, by subject and session.
 
@@ -373,8 +412,10 @@ def sheet_rows(sheet: Sheet) -> Iterator[tuple[tuple[str, str], dict]]:
         row = dict(zip(header, (str(c).strip() for c in cells)))
         match = SUBJECT_ID.fullmatch(row.get("Subject_ID", ""))
         if not match:
-            lg.warning(f"{sheet.name}, line {line}: subject "
-                       f"{row.get('Subject_ID')!r} (skipped)")
+            lg.warning(
+                f"{sheet.name}, line {line}: subject "
+                f"{row.get('Subject_ID')!r} (skipped)"
+            )
             continue
         yield (f"{int(match[1]):0{WIDTH}d}", str(int(match[2]))), row
 
@@ -401,8 +442,12 @@ def session_rows(rows: dict) -> dict[str, list[list[str]]]:
     out: dict[str, list[list[str]]] = {}
     for (sub, ses), row in sorted(rows.items()):
         table = out.setdefault(sub, [["session_id", *SESSIONS]])
-        table.append([f"ses-{ses}",
-                      *(cell(row, column) for column in SESSIONS.values())])
+        table.append(
+            [
+                f"ses-{ses}",
+                *(cell(row, column) for column in SESSIONS.values()),
+            ]
+        )
     return out
 
 
@@ -414,14 +459,21 @@ def scan_rows(sub: str, ses: str, row: dict) -> list[list[str]]:
     for run in (1, 2):
         if not row.get(f"BOLD{run}", "").strip():
             continue
-        out.append([f"func/{prefix}_task-rest_run-{run}_bold.nii.gz",
-                    *(cell(row, f"BOLD{run}{suffix}")
-                      for suffix in SCANS.values())])
+        out.append(
+            [
+                f"func/{prefix}_task-rest_run-{run}_bold.nii.gz",
+                *(
+                    cell(row, f"BOLD{run}{suffix}")
+                    for suffix in SCANS.values()
+                ),
+            ]
+        )
     return out
 
 
-def phenotype_rows(rows: dict, columns: dict, session: str = "1",
-                   with_session: bool = False) -> list[list[str]]:
+def phenotype_rows(
+    rows: dict, columns: dict, session: str = "1", with_session: bool = False
+) -> list[list[str]]:
     """
     A phenotype table: header, then the rows that have a value.
 
@@ -436,16 +488,18 @@ def phenotype_rows(rows: dict, columns: dict, session: str = "1",
     with_session : bool
         Add a `session_id` column (the scan that the measures are of)
     """
-    out = [["participant_id", *(["session_id"] if with_session else []),
-            *columns]]
+    out = [
+        ["participant_id", *(["session_id"] if with_session else []), *columns]
+    ]
     for (sub, ses), row in sorted(rows.items()):
         if ses != session:
             continue
         cells = [cell(row, column) for column in columns.values()]
         if all(c == "n/a" for c in cells):
             continue
-        out.append([f"sub-{sub}",
-                    *([f"ses-{ses}"] if with_session else []), *cells])
+        out.append(
+            [f"sub-{sub}", *([f"ses-{ses}"] if with_session else []), *cells]
+        )
     return out
 
 
@@ -465,45 +519,72 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
     """
     raw = ctx.layout.raw
     if ctx.wants("meta"):
-        yield from copy_templates(ctx, [
-            "README", "dataset_description.json", "participants.json",
-            "sessions.json", "scans.json"])
+        yield from copy_templates(
+            ctx,
+            [
+                "README",
+                "dataset_description.json",
+                "participants.json",
+                "sessions.json",
+                "scans.json",
+            ],
+        )
     if ctx.wants("pheno"):
         yield from copy_templates(
-            ctx, [f"phenotype/{name}.json" for name in PHENOTYPES])
+            ctx, [f"phenotype/{name}.json" for name in PHENOTYPES]
+        )
     path_list = ctx.source / LIST
     if not path_list.exists():
-        yield Fail(f"{LIST} not found (harvest `--keys meta`)",
-                   name="participants.tsv", tag="meta")
+        yield Fail(
+            f"{LIST} not found (harvest `--keys meta`)",
+            name="participants.tsv",
+            tag="meta",
+        )
         return
     path_retest = ctx.source / RETEST
     if not path_retest.exists():
         lg.info(f"{RETEST} not found: no ses-2 in the tables")
         path_retest = None
     sources = [p for p in (path_list, path_retest) if p]
-    rows, error = attempt(read_sessions, path_list, path_retest,
-                          fail_name="participants.tsv", fail_tag="meta",
-                          fail_errors=(OSError, ValueError, TableError))
+    rows, error = attempt(
+        read_sessions,
+        path_list,
+        path_retest,
+        fail_name="participants.tsv",
+        fail_tag="meta",
+        fail_errors=(OSError, ValueError, TableError),
+    )
     if error:
         yield error
         return
     if ctx.wants("meta"):
-        yield table_action(ctx, raw / "participants.tsv",
-                           participant_rows(rows), sources)
+        yield table_action(
+            ctx, raw / "participants.tsv", participant_rows(rows), sources
+        )
         for sub, table in session_rows(rows).items():
             yield table_action(
-                ctx, raw / f"sub-{sub}" / f"sub-{sub}_sessions.tsv", table,
-                sources)
+                ctx,
+                raw / f"sub-{sub}" / f"sub-{sub}_sessions.tsv",
+                table,
+                sources,
+            )
         for (sub, ses), row in sorted(rows.items()):
             folder = raw / f"sub-{sub}" / f"ses-{ses}"
-            yield table_action(ctx, folder / f"sub-{sub}_ses-{ses}_scans.tsv",
-                               scan_rows(sub, ses, row), sources)
+            yield table_action(
+                ctx,
+                folder / f"sub-{sub}_ses-{ses}_scans.tsv",
+                scan_rows(sub, ses, row),
+                sources,
+            )
     if ctx.wants("pheno"):
         for name, (columns, session, with_session) in PHENOTYPES.items():
             yield table_action(
-                ctx, raw / "phenotype" / f"{name}.tsv",
+                ctx,
+                raw / "phenotype" / f"{name}.tsv",
                 phenotype_rows(rows, columns, session, with_session),
-                sources, tag="pheno")
+                sources,
+                tag="pheno",
+            )
 
 
 # ----------------------------------------------------------------------

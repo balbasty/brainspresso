@@ -18,6 +18,7 @@ checkout of brainspresso, which holds the data package).
 
     python -m brainspresso.datasets.indi.fcon1000.make_templates
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -37,9 +38,15 @@ from brainspresso.sources import fcp
 PREFIX = f"{fcp.PROJECTS}/FCON1000/"
 OUT = TEMPLATES
 #: The merged participants table, in the data package of the checkout
-PARTICIPANTS = (Path(__file__).resolve().parents[4] / "packages"
-                / "brainspresso-data-nc" / "src" / "brainspresso_data_nc"
-                / "fcon1000" / "participants.tsv")
+PARTICIPANTS = (
+    Path(__file__).resolve().parents[4]
+    / "packages"
+    / "brainspresso-data-nc"
+    / "src"
+    / "brainspresso_data_nc"
+    / "fcon1000"
+    / "participants.tsv"
+)
 # column name in the site tables -> harmonised name
 COLUMNS = {"handed": "handedness"}
 # Codes used for missing values in the site tables
@@ -60,10 +67,8 @@ async def read_tr(session, bucket, key: str) -> float | None:
     try:
         data = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(raw)
     except zlib.error:
-        data = raw          # not compressed
-    header = nib.Nifti1Header.from_fileobj(
-        io.BytesIO(data[:348] + b"\0" * 4)
-    )
+        data = raw  # not compressed
+    header = nib.Nifti1Header.from_fileobj(io.BytesIO(data[:348] + b"\0" * 4))
     tr = float(header["pixdim"][4])
     unit = header.get_xyzt_units()[1]
     tr *= {"msec": 1e-3, "usec": 1e-6}.get(unit, 1)
@@ -76,9 +81,11 @@ async def main():
     async with new_session() as session:
         bucket.session = session
         objects = [o async for o in bucket.list(PREFIX)]
-        bolds = [o.key for o in objects
-                 if "/func" in o.key and o.size > 0
-                 and not o.key.endswith("/")]
+        bolds = [
+            o.key
+            for o in objects
+            if "/func" in o.key and o.size > 0 and not o.key.endswith("/")
+        ]
 
         async def tr_of(key):
             async with sem:
@@ -92,14 +99,17 @@ async def main():
                     return None
                 return (await r.read()).decode("latin1")
 
-        tables = {site: await text(f"{PREFIX}{site}/participants.tsv")
-                  for site in CODES}
+        tables = {
+            site: await text(f"{PREFIX}{site}/participants.tsv")
+            for site in CODES
+        }
 
     # --- repetition times -------------------------------------------
     site_tr, exceptions = {}, {}
     for site in CODES:
-        values = Counter(v for k, v in trs.items()
-                         if k.startswith(f"{PREFIX}{site}/") and v)
+        values = Counter(
+            v for k, v in trs.items() if k.startswith(f"{PREFIX}{site}/") and v
+        )
         if not values:
             raise ValueError(f"No TR for {site}")
         site_tr[site], _ = values.most_common(1)[0]
@@ -113,15 +123,18 @@ async def main():
         for label, values in by_subject.items():
             if len(values) > 1:
                 raise ValueError(f"{site}/sub-{label}: TRs {values}")
-            tr, = values
+            (tr,) = values
             if tr != site_tr[site]:
                 exceptions[f"sub-{CODES[site]}{label}"] = tr
 
     # --- subjects with images ---------------------------------------
     imaged = defaultdict(set)
     for o in objects:
-        m = re.match(rf"{PREFIX}([^/]+)/(?:sourcedata|derivatives)/"
-                     r"sub-([A-Za-z0-9]+)", o.key)
+        m = re.match(
+            rf"{PREFIX}([^/]+)/(?:sourcedata|derivatives)/"
+            r"sub-([A-Za-z0-9]+)",
+            o.key,
+        )
         if m and o.size > 0:
             imaged[m.group(1)].add(m.group(2))
 
@@ -135,36 +148,66 @@ async def main():
             label = row.pop("participant_id").strip()
             label = label[4:] if label.startswith("sub-") else label
             row.pop("number", None)
-            row = {COLUMNS.get(k, k): ("n/a" if v in MISSING else v)
-                   for k, v in row.items() if k}
+            row = {
+                COLUMNS.get(k, k): ("n/a" if v in MISSING else v)
+                for k, v in row.items()
+                if k
+            }
             if "sex" in row:
                 row["sex"] = {"m": "M", "f": "F"}.get(
                     row["sex"].strip().lower(), row["sex"].strip()
                 )
             listed[label] = row
         for label in sorted(set(listed) | imaged[site]):
-            rows.append({
-                "participant_id": f"sub-{code}{label}",
-                "site": site,
-                "site_participant_id": f"sub-{label}",
-                **listed.get(label, {}),
-            })
-    first = ["participant_id", "site", "site_participant_id",
-             "age", "sex", "handedness"]
-    PARTICIPANTS.write_text(format_tsv(rows, first), encoding="utf-8",
-                            newline="\n")
-    (OUT / "_sites.tsv").write_text(format_tsv(
-        [{"site": s, "code": c, "repetition_time": site_tr[s],
-          "participants": sum(r["site"] == s for r in rows)}
-         for s, c in CODES.items()],
-    ), encoding="utf-8", newline="\n")
-    (OUT / "_repetition_times.tsv").write_text(format_tsv(
-        [{"participant_id": k, "repetition_time": v}
-         for k, v in sorted(exceptions.items())],
-        ["participant_id", "repetition_time"],
-    ), encoding="utf-8", newline="\n")
-    print(f"{len(rows)} participants, {len(CODES)} sites, "
-          f"{len(exceptions)} subjects with a different TR")
+            rows.append(
+                {
+                    "participant_id": f"sub-{code}{label}",
+                    "site": site,
+                    "site_participant_id": f"sub-{label}",
+                    **listed.get(label, {}),
+                }
+            )
+    first = [
+        "participant_id",
+        "site",
+        "site_participant_id",
+        "age",
+        "sex",
+        "handedness",
+    ]
+    PARTICIPANTS.write_text(
+        format_tsv(rows, first), encoding="utf-8", newline="\n"
+    )
+    (OUT / "_sites.tsv").write_text(
+        format_tsv(
+            [
+                {
+                    "site": s,
+                    "code": c,
+                    "repetition_time": site_tr[s],
+                    "participants": sum(r["site"] == s for r in rows),
+                }
+                for s, c in CODES.items()
+            ],
+        ),
+        encoding="utf-8",
+        newline="\n",
+    )
+    (OUT / "_repetition_times.tsv").write_text(
+        format_tsv(
+            [
+                {"participant_id": k, "repetition_time": v}
+                for k, v in sorted(exceptions.items())
+            ],
+            ["participant_id", "repetition_time"],
+        ),
+        encoding="utf-8",
+        newline="\n",
+    )
+    print(
+        f"{len(rows)} participants, {len(CODES)} sites, "
+        f"{len(exceptions)} subjects with a different TR"
+    )
 
 
 if __name__ == "__main__":

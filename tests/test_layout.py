@@ -1,4 +1,5 @@
 """Dataset layouts (`bids.layout`) and the state they record."""
+
 import hashlib
 import json
 import threading
@@ -36,8 +37,9 @@ from brainspresso.bids.select import Selection
 
 def write(path: Path, content="x") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content if isinstance(content, str)
-                    else json.dumps(content))
+    path.write_text(
+        content if isinstance(content, str) else json.dumps(content)
+    )
     return path
 
 
@@ -47,6 +49,7 @@ def read_json(path: Path) -> dict:
 
 class PathLike:
     """A path that is not a `pathlib.Path`"""
+
     def __init__(self, path):
         self.path = str(path)
 
@@ -57,6 +60,7 @@ class PathLike:
 # ----------------------------------------------------------------------
 #   Paths
 # ----------------------------------------------------------------------
+
 
 def test_default_layout():
     assert DEFAULT_LAYOUT == "study"
@@ -112,9 +116,13 @@ def test_unknown_layout():
         make_layout("rawdata", "/data/DS")
 
 
-@pytest.mark.parametrize("kind, url", [
-    ("study", "../../rawbids/"), ("flat", "../../"),
-])
+@pytest.mark.parametrize(
+    "kind, url",
+    [
+        ("study", "../../rawbids/"),
+        ("flat", "../../"),
+    ],
+)
 def test_derivative(kind, url):
     lay = make_layout(kind, "/data/DS")
     fs = lay.derivative("freesurfer")
@@ -124,7 +132,7 @@ def test_derivative(kind, url):
     assert fs.source == fs.root / "sourcedata"
     assert fs.bidsignore == fs.root / ".bidsignore"
     assert fs.phenotype == fs.root / "phenotype"
-    assert fs.state == lay.state                 # one state per dataset
+    assert fs.state == lay.state  # one state per dataset
     assert fs.source_url == url
     assert (fs.root / url).resolve() == Path(lay.raw).resolve()
     # derivative of a derivative
@@ -148,24 +156,34 @@ def test_list_derivatives(tmp_path):
 #   Mapping
 # ----------------------------------------------------------------------
 
+
 def test_relative_study():
     lay = make_layout("study", "/data/DS")
     raw, root = lay.raw, lay.root
-    assert lay.relative(raw / "sub-01/anat/x.nii.gz") == \
-        (raw, "sub-01/anat/x.nii.gz")
+    assert lay.relative(raw / "sub-01/anat/x.nii.gz") == (
+        raw,
+        "sub-01/anat/x.nii.gz",
+    )
     assert lay.relative(raw) == (raw, ".")
-    assert lay.relative(raw / "participants.tsv") == \
-        (raw, "participants.tsv")
+    assert lay.relative(raw / "participants.tsv") == (raw, "participants.tsv")
     fs = root / "derivatives/fs"
-    assert lay.relative(fs / "sub-01/anat/x.nii.gz") == \
-        (fs, "sub-01/anat/x.nii.gz")
-    assert lay.relative(fs / "sourcedata/sub-01/mri/aseg.mgz") == \
-        (fs, "sourcedata/sub-01/mri/aseg.mgz")
+    assert lay.relative(fs / "sub-01/anat/x.nii.gz") == (
+        fs,
+        "sub-01/anat/x.nii.gz",
+    )
+    assert lay.relative(fs / "sourcedata/sub-01/mri/aseg.mgz") == (
+        fs,
+        "sourcedata/sub-01/mri/aseg.mgz",
+    )
     # files of the study dataset itself
-    assert lay.relative(root / "sourcedata/a.tar") == \
-        (root, "sourcedata/a.tar")
-    assert lay.relative(root / "dataset_description.json") == \
-        (root, "dataset_description.json")
+    assert lay.relative(root / "sourcedata/a.tar") == (
+        root,
+        "sourcedata/a.tar",
+    )
+    assert lay.relative(root / "dataset_description.json") == (
+        root,
+        "dataset_description.json",
+    )
     # relative paths are relative to the dataset folder
     assert lay.relative("rawbids/sub-01") == (raw, "sub-01")
     assert lay.relative("derivatives/fs/sub-01") == (fs, "sub-01")
@@ -179,53 +197,77 @@ def test_relative_flat():
     lay = make_layout("flat", "/data/DS")
     root = lay.root
     assert lay.relative(root / "sub-01/x.nii") == (root, "sub-01/x.nii")
-    assert lay.relative(root / "sourcedata/a.tar") == \
-        (root, "sourcedata/a.tar")
-    assert lay.relative(root / "derivatives/fs/sub-01/x") == \
-        (root / "derivatives/fs", "sub-01/x")
+    assert lay.relative(root / "sourcedata/a.tar") == (
+        root,
+        "sourcedata/a.tar",
+    )
+    assert lay.relative(root / "derivatives/fs/sub-01/x") == (
+        root / "derivatives/fs",
+        "sub-01/x",
+    )
 
 
 @pytest.mark.parametrize("kind", ["study", "flat"])
 def test_resolve(kind):
     """Paths of a flat BIDS listing (as hosted) placed in the layout"""
     lay = make_layout(kind, "/data/DS")
-    assert lay.resolve("sub-01/anat/x.nii.gz") == \
-        lay.raw / "sub-01/anat/x.nii.gz"
+    assert (
+        lay.resolve("sub-01/anat/x.nii.gz") == lay.raw / "sub-01/anat/x.nii.gz"
+    )
     assert lay.resolve("participants.tsv") == lay.raw / "participants.tsv"
     assert lay.resolve(".bidsignore") == lay.bidsignore
     assert lay.resolve("phenotype/a.tsv") == lay.phenotype / "a.tsv"
     assert lay.resolve("code/run.sh") == lay.raw / "code/run.sh"
-    assert lay.resolve("sourcedata/ICBM/README.txt") == \
-        lay.source / "ICBM/README.txt"
-    assert lay.resolve("derivatives/fs/sub-01/x.mgz") == \
-        lay.derivative("fs").root / "sub-01/x.mgz"
-    assert lay.resolve("derivatives/fs/sourcedata/sub-01/x.mgz") == \
-        lay.derivative("fs").source / "sub-01/x.mgz"
+    assert (
+        lay.resolve("sourcedata/ICBM/README.txt")
+        == lay.source / "ICBM/README.txt"
+    )
+    assert (
+        lay.resolve("derivatives/fs/sub-01/x.mgz")
+        == lay.derivative("fs").root / "sub-01/x.mgz"
+    )
+    assert (
+        lay.resolve("derivatives/fs/sourcedata/sub-01/x.mgz")
+        == lay.derivative("fs").source / "sub-01/x.mgz"
+    )
     assert lay.resolve("derivatives/README") == lay.derivatives / "README"
 
 
 def test_original():
     lay = make_layout("study", "/data/DS")
-    assert lay.original(lay.raw / "participants.tsv") == \
-        lay.state / "orig/rawbids/participants.tsv"
-    assert lay.derivative("fs").original(
-        lay.derivative("fs").root / "sub-01/sub-01_scans.tsv"
-    ) == lay.state / "orig/derivatives/fs/sub-01/sub-01_scans.tsv"
+    assert (
+        lay.original(lay.raw / "participants.tsv")
+        == lay.state / "orig/rawbids/participants.tsv"
+    )
+    assert (
+        lay.derivative("fs").original(
+            lay.derivative("fs").root / "sub-01/sub-01_scans.tsv"
+        )
+        == lay.state / "orig/derivatives/fs/sub-01/sub-01_scans.tsv"
+    )
     flat = make_layout("flat", "/data/DS")
-    assert flat.original(flat.raw / "participants.tsv") == \
-        flat.state / "orig/participants.tsv"
+    assert (
+        flat.original(flat.raw / "participants.tsv")
+        == flat.state / "orig/participants.tsv"
+    )
 
 
 # ----------------------------------------------------------------------
 #   Sites
 # ----------------------------------------------------------------------
 
+
 def test_sites(tmp_path):
-    lay = make_layout("sites", tmp_path / "FCON", children={
-        "ICBM": "flat", "Atlanta": "flat",
-    })
+    lay = make_layout(
+        "sites",
+        tmp_path / "FCON",
+        children={
+            "ICBM": "flat",
+            "Atlanta": "flat",
+        },
+    )
     assert isinstance(lay, SitesLayout)
-    assert lay.child_kind == "flat"           # that of existing sites
+    assert lay.child_kind == "flat"  # that of existing sites
     icbm = lay.child("ICBM")
     assert isinstance(icbm, FlatLayout)
     assert icbm.root == tmp_path / "FCON/ICBM"
@@ -234,13 +276,17 @@ def test_sites(tmp_path):
     assert lay.raw == lay.root
     assert lay.state == tmp_path / "FCON/.brainspresso"
     assert lay.resolve("participants.tsv") == lay.root / "participants.tsv"
-    assert lay.resolve("sourcedata/phenotype/a.csv") == \
-        lay.source / "phenotype/a.csv"
+    assert (
+        lay.resolve("sourcedata/phenotype/a.csv")
+        == lay.source / "phenotype/a.csv"
+    )
     assert lay.datasets() == [lay.children["ICBM"], lay.children["Atlanta"]]
     # paths map to the dataset of their site
     path = icbm.root / "derivatives/fcon1000/sub-1/x.nii.gz"
-    assert lay.relative(path) == (icbm.root / "derivatives/fcon1000",
-                                  "sub-1/x.nii.gz")
+    assert lay.relative(path) == (
+        icbm.root / "derivatives/fcon1000",
+        "sub-1/x.nii.gz",
+    )
     assert lay.relative(icbm.root / "sub-1/x") == (icbm.root, "sub-1/x")
     assert lay.relative(lay.root / "README") == (lay.root, "README")
     # new sites
@@ -248,9 +294,14 @@ def test_sites(tmp_path):
     mixed = SitesLayout(tmp_path / "X", {"A": "flat", "B": "study"})
     assert mixed.child_kind == DEFAULT_LAYOUT
     assert mixed.child("C", kind="flat").kind == "flat"
-    assert lay.to_manifest() == {"layout": "sites", "children": {
-        "Atlanta": "flat", "ICBM": "flat", "NewYork": "flat",
-    }}
+    assert lay.to_manifest() == {
+        "layout": "sites",
+        "children": {
+            "Atlanta": "flat",
+            "ICBM": "flat",
+            "NewYork": "flat",
+        },
+    }
 
 
 def test_sites_study_children(tmp_path):
@@ -266,6 +317,7 @@ def test_sites_study_children(tmp_path):
 #   Detection
 # ----------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("kind", ["study", "flat"])
 def test_detect_from_manifest(tmp_path, kind):
     lay = make_layout(kind, tmp_path / "DS")
@@ -279,7 +331,7 @@ def test_detect_from_tree(tmp_path):
     assert Layout.detect(tmp_path / "missing") is None
     assert Layout.detect(tmp_path) is None
     (tmp_path / "sourcedata").mkdir()
-    assert Layout.detect(tmp_path) is None      # harvested, not roasted
+    assert Layout.detect(tmp_path) is None  # harvested, not roasted
 
     study = tmp_path / "study"
     (study / "rawbids").mkdir(parents=True)
@@ -305,7 +357,8 @@ def test_detect_from_tree(tmp_path):
     found = Layout.detect(sites)
     assert isinstance(found, SitesLayout)
     assert {k: v.kind for k, v in found.children.items()} == {
-        "A": "flat", "B": "study",
+        "A": "flat",
+        "B": "study",
     }
 
 
@@ -346,7 +399,7 @@ def test_resolve_layout_conflict(tmp_path, recorded):
     assert resolve_layout(lay.root) == lay
     with pytest.raises(LayoutError, match="conflicts with --layout flat"):
         resolve_layout(lay.root, "flat")
-    assert issubclass(LayoutError, ValueError)     # user-facing error
+    assert issubclass(LayoutError, ValueError)  # user-facing error
 
 
 def test_resolve_layout_sites_conflict(tmp_path):
@@ -365,8 +418,12 @@ def test_resolve_layout_sites_conflict(tmp_path):
 # ----------------------------------------------------------------------
 
 RAW_DESCRIPTION = {
-    "Name": "IXI", "BIDSVersion": "1.8.0", "DatasetType": "raw",
-    "License": "CC BY-SA 3.0", "Authors": ["A", "B"], "Funding": ["F"],
+    "Name": "IXI",
+    "BIDSVersion": "1.8.0",
+    "DatasetType": "raw",
+    "License": "CC BY-SA 3.0",
+    "Authors": ["A", "B"],
+    "Funding": ["F"],
     "GeneratedBy": [{"Name": "x"}],
 }
 
@@ -375,7 +432,8 @@ def test_dataset_description():
     lay = make_layout("study", "/data/DS")
     assert lay.dataset_description()["DatasetType"] == "study"
     assert lay.dataset_description("raw") == {
-        "Name": "DS", "BIDSVersion": layout_mod.BIDS_VERSION,
+        "Name": "DS",
+        "BIDSVersion": layout_mod.BIDS_VERSION,
         "DatasetType": "raw",
     }
     flat = make_layout("flat", "/data/DS")
@@ -390,21 +448,33 @@ def test_write_descriptions_study(tmp_path):
     lay = make_layout("study", tmp_path / "IXI")
     write(lay.description, RAW_DESCRIPTION)
     fs = lay.derivative("fs")
-    write(fs.description, {
-        "Name": "FS", "BIDSVersion": "1.8.0",
-        "SourceDatasets": [{"URL": "../../"}, {"DOI": "doi:10.1/x"},
-                           {"URL": "https://example.org/ds"}],
-    })
+    write(
+        fs.description,
+        {
+            "Name": "FS",
+            "BIDSVersion": "1.8.0",
+            "SourceDatasets": [
+                {"URL": "../../"},
+                {"DOI": "doi:10.1/x"},
+                {"URL": "https://example.org/ds"},
+            ],
+        },
+    )
     (lay.derivative("empty").root).mkdir(parents=True)
 
     written = lay.write_descriptions()
-    assert set(written) == {lay.root / "dataset_description.json",
-                            fs.description}
+    assert set(written) == {
+        lay.root / "dataset_description.json",
+        fs.description,
+    }
     study = read_json(lay.root / "dataset_description.json")
     assert study == {
-        "Name": "IXI", "BIDSVersion": layout_mod.BIDS_VERSION,
-        "DatasetType": "study", "License": "CC BY-SA 3.0",
-        "Authors": ["A", "B"], "Funding": ["F"],
+        "Name": "IXI",
+        "BIDSVersion": layout_mod.BIDS_VERSION,
+        "DatasetType": "study",
+        "License": "CC BY-SA 3.0",
+        "Authors": ["A", "B"],
+        "Funding": ["F"],
     }
     # the raw description is left as is
     assert read_json(lay.description) == RAW_DESCRIPTION
@@ -412,7 +482,8 @@ def test_write_descriptions_study(tmp_path):
     assert derived["DatasetType"] == "derivative"
     # "../../" pointed at the raw dataset of a flat layout: replaced
     assert derived["SourceDatasets"] == [
-        {"URL": "../../rawbids/"}, {"DOI": "doi:10.1/x"},
+        {"URL": "../../rawbids/"},
+        {"DOI": "doi:10.1/x"},
         {"URL": "https://example.org/ds"},
     ]
     assert not (lay.derivative("empty").description).exists()
@@ -461,8 +532,14 @@ def test_write_descriptions_flat(tmp_path):
     lay = make_layout("flat", tmp_path / "IXI")
     write(lay.description, RAW_DESCRIPTION)
     fs = lay.derivative("fs")
-    write(fs.description, {"Name": "FS", "DatasetType": "derivative",
-                           "SourceDatasets": [{"URL": "../../"}]})
+    write(
+        fs.description,
+        {
+            "Name": "FS",
+            "DatasetType": "derivative",
+            "SourceDatasets": [{"URL": "../../"}],
+        },
+    )
     assert lay.write_descriptions() == []
     assert read_json(lay.description) == RAW_DESCRIPTION
     assert read_json(fs.description)["SourceDatasets"] == [{"URL": "../../"}]
@@ -481,19 +558,26 @@ def test_write_descriptions_sites(tmp_path):
 #   State
 # ----------------------------------------------------------------------
 
+
 def test_record_run(tmp_path):
     lay = make_layout("study", tmp_path)
     assert record_run(lay, "compost", create=False) is None
     assert not lay.manifest.exists()
-    record_run(lay, "harvest", {"source": "x"},
-               files={"rawbids/a": {"origin": "direct"}})
+    record_run(
+        lay,
+        "harvest",
+        {"source": "x"},
+        files={"rawbids/a": {"origin": "direct"}},
+    )
     record_run(lay, "roast", {"keys": ["meta"]})
     record_run(lay, "compost", deleted=["rawbids/a"], create=False)
     manifest = read_manifest(lay.state)
     assert manifest["schema"] == 1
     assert manifest["layout"] == "study"
     assert [r["stage"] for r in manifest["runs"]] == [
-        "harvest", "roast", "compost",
+        "harvest",
+        "roast",
+        "compost",
     ]
     assert manifest["runs"][0]["source"] == "x"
     assert "date" in manifest["runs"][0]
@@ -508,8 +592,12 @@ def test_record_run_concurrent_writes(tmp_path):
 
     def write(name):
         for i in range(25):
-            record_run(lay, "harvest", {"who": name},
-                       files={f"rawbids/{name}{i}": {"origin": "direct"}})
+            record_run(
+                lay,
+                "harvest",
+                {"who": name},
+                files={f"rawbids/{name}{i}": {"origin": "direct"}},
+            )
 
     threads = [threading.Thread(target=write, args=(n,)) for n in "ab"]
     for t in threads:
@@ -523,27 +611,40 @@ def test_record_run_concurrent_writes(tmp_path):
 
 def test_generated_files_of_a_malformed_manifest(tmp_path):
     lay = make_layout("study", tmp_path)
-    record_run(lay, "harvest", files={
-        "rawbids/a.json": {"origin": "generated", "sha256": 123},
-        "rawbids/b.json": {"origin": "generated", "sha256": "ab"},
-        "rawbids/c.json": {"origin": "direct", "sha256": "cd"},
-        "rawbids/d.json": "garbage",
-    })
-    assert generated_files(lay) == {"rawbids/a.json": None,
-                                    "rawbids/b.json": "ab"}
+    record_run(
+        lay,
+        "harvest",
+        files={
+            "rawbids/a.json": {"origin": "generated", "sha256": 123},
+            "rawbids/b.json": {"origin": "generated", "sha256": "ab"},
+            "rawbids/c.json": {"origin": "direct", "sha256": "cd"},
+            "rawbids/d.json": "garbage",
+        },
+    )
+    assert generated_files(lay) == {
+        "rawbids/a.json": None,
+        "rawbids/b.json": "ab",
+    }
     lay.manifest.write_text('{"files": ["x"], "runs": {}}')
     assert generated_files(lay) == {}
     record_run(lay, "harvest", files={"rawbids/e": {"origin": "direct"}})
     assert read_manifest(lay.state)["files"] == {
-        "rawbids/e": {"origin": "direct"}}
+        "rawbids/e": {"origin": "direct"}
+    }
 
 
 def test_task_state(tmp_path):
     lay = make_layout("study", tmp_path)
     assert read_task_states(lay.state) == {}
-    path = write_task_state(lay.state, "grind/fs/sub-01/ses-1", {
-        "stage": "grind", "status": "done", "unit": {"sub": "01"},
-    })
+    path = write_task_state(
+        lay.state,
+        "grind/fs/sub-01/ses-1",
+        {
+            "stage": "grind",
+            "status": "done",
+            "unit": {"sub": "01"},
+        },
+    )
     assert path == task_path(lay.state, "grind/fs/sub-01/ses-1")
     assert path.parent == lay.tasks
     assert "/" not in path.name and path.suffix == ".json"
@@ -559,19 +660,30 @@ def test_task_state(tmp_path):
 def test_harvest_places_files(tmp_path, kind):
     """A hosted BIDS listing goes into `layout.raw` (and next to it)"""
     entries = [
-        InlineEntry("dataset_description.json", json.dumps(
-            {"Name": "ds", "BIDSVersion": "1.9.0", "DatasetType": "raw"})),
-        InlineEntry("participants.tsv",
-                    "participant_id\tage\nsub-01\t30\nsub-02\t40\n"),
+        InlineEntry(
+            "dataset_description.json",
+            json.dumps(
+                {"Name": "ds", "BIDSVersion": "1.9.0", "DatasetType": "raw"}
+            ),
+        ),
+        InlineEntry(
+            "participants.tsv", "participant_id\tage\nsub-01\t30\nsub-02\t40\n"
+        ),
         InlineEntry("sub-01/anat/sub-01_T1w.json", "{}"),
         InlineEntry("sourcedata/notes.txt", "x"),
-        InlineEntry("derivatives/fs/dataset_description.json", json.dumps(
-            {"Name": "fs", "SourceDatasets": [{"URL": "../../"}]})),
+        InlineEntry(
+            "derivatives/fs/dataset_description.json",
+            json.dumps({"Name": "fs", "SourceDatasets": [{"URL": "../../"}]}),
+        ),
         InlineEntry("derivatives/fs/sub-01/anat/sub-01_dseg.json", "{}"),
     ]
     root = tmp_path / "ds"
-    harvest(entries, root, Selection(folders=["sourcedata", "derivatives"]),
-            layout=kind)
+    harvest(
+        entries,
+        root,
+        Selection(folders=["sourcedata", "derivatives"]),
+        layout=kind,
+    )
     lay = Layout.detect(root)
     assert lay.kind == kind
     assert (lay.raw / "sub-01/anat/sub-01_T1w.json").exists()
@@ -580,22 +692,27 @@ def test_harvest_places_files(tmp_path, kind):
     assert (fs.root / "sub-01/anat/sub-01_dseg.json").exists()
     # trimmed (sub-02 was not downloaded), original kept in the state
     assert (lay.raw / "participants.tsv").read_text().splitlines() == [
-        "participant_id\tage", "sub-01\t30",
+        "participant_id\tage",
+        "sub-01\t30",
     ]
     assert "sub-02" in lay.original(lay.raw / "participants.tsv").read_text()
     # descriptions for the layout
-    assert read_json(fs.description)["SourceDatasets"][0] == \
-        {"URL": fs.source_url}
+    assert read_json(fs.description)["SourceDatasets"][0] == {
+        "URL": fs.source_url
+    }
     if kind == "study":
-        assert read_json(root / "dataset_description.json")["DatasetType"] \
+        assert (
+            read_json(root / "dataset_description.json")["DatasetType"]
             == "study"
+        )
     # manifest: layout, paths relative to the dataset folder, origin
     manifest = read_manifest(lay.state)
     assert manifest["layout"] == kind
     raw = "" if kind == "flat" else "rawbids/"
     # generated files: hash of the file as written (refreshed if unedited)
     assert manifest["files"][f"{raw}sub-01/anat/sub-01_T1w.json"] == {
-        "origin": "generated", "size": 2,
+        "origin": "generated",
+        "size": 2,
         "sha256": hashlib.sha256(b"{}").hexdigest(),
     }
     assert "sourcedata/notes.txt" in manifest["files"]
@@ -613,6 +730,6 @@ def test_no_rawdata_anywhere():
     offenders = []
     for path in package.rglob("*.py"):
         for line in path.read_text().splitlines():
-            if ("'rawdata'" in line or '"rawdata"' in line):
+            if "'rawdata'" in line or '"rawdata"' in line:
                 offenders.append(f"{path.relative_to(package)}: {line}")
     assert offenders == []

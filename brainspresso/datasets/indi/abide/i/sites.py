@@ -14,6 +14,7 @@ folders (`CMU`, `Leuven-1`, `UCLA1`) and phenotypic site IDs (`MAX_MUN`,
 sample (`templates/<Site>_<sample>/`), the others one per site
 (`templates/<Site>/`).
 """
+
 from __future__ import annotations
 
 import os
@@ -40,24 +41,38 @@ TEMPLATES = Path(__file__).parent / "templates"
 
 #: Sites (names of `--site`)
 SITES: tuple[str, ...] = (
-    'Caltech', 'CMU', 'KKI', 'Leuven', 'MaxMun', 'NYU', 'OHSU', 'Olin',
-    'Pitt', 'SBL', 'SDSU', 'Stanford', 'Trinity', 'UCLA', 'UM', 'USM',
-    'Yale',
+    "Caltech",
+    "CMU",
+    "KKI",
+    "Leuven",
+    "MaxMun",
+    "NYU",
+    "OHSU",
+    "Olin",
+    "Pitt",
+    "SBL",
+    "SDSU",
+    "Stanford",
+    "Trinity",
+    "UCLA",
+    "UM",
+    "USM",
+    "Yale",
 )
 
 #: Sites whose sidecars are per sample (`templates/<Site>_<sample>/`)
 SAMPLES: dict[str, tuple[str, ...]] = {
-    'CMU': ('a', 'b'),
-    'Leuven': ('1', '2'),
-    'MaxMun': ('a', 'b', 'c', 'd'),
-    'UCLA': ('1', '2'),
-    'UM': ('1', '2'),
+    "CMU": ("a", "b"),
+    "Leuven": ("1", "2"),
+    "MaxMun": ("a", "b", "c", "d"),
+    "UCLA": ("1", "2"),
+    "UM": ("1", "2"),
 }
 
 #: Parts of the NITRC tarballs of sites without samples (`NYU_a.tgz`;
 #: the CMU and MaxMun parts of `sources.PARTS` are samples here)
 PARTS: dict[str, tuple[str, ...]] = {
-    'NYU': ('a', 'b', 'c', 'd', 'e'),
+    "NYU": ("a", "b", "c", "d", "e"),
 }
 
 
@@ -84,23 +99,25 @@ def parse_site(site: str) -> tuple[str, str | None]:
     TemplateError
         For an unknown site, sample or suffix
     """
-    flat = ''.join(c for c in site if c.isalnum()).lower()
+    flat = "".join(c for c in site if c.isalnum()).lower()
     for name in sorted(SITES, key=len, reverse=True):
         if flat.startswith(name.lower()):
             break
     else:
-        raise TemplateError(f'ABIDE-I: unknown site {site!r}')
-    suffix = flat[len(name):] or None
+        raise TemplateError(f"ABIDE-I: unknown site {site!r}")
+    suffix = flat[len(name) :] or None
     if name not in SAMPLES:
         if suffix is not None and suffix not in PARTS.get(name, ()):
             raise TemplateError(
-                f'ABIDE-I: unknown suffix {suffix!r} of site {name} '
-                f'(from {site!r}); known parts: {PARTS.get(name, ())}')
+                f"ABIDE-I: unknown suffix {suffix!r} of site {name} "
+                f"(from {site!r}); known parts: {PARTS.get(name, ())}"
+            )
         return name, None
     if suffix is not None and suffix not in SAMPLES[name]:
         raise TemplateError(
-            f'ABIDE-I: unknown sample {suffix!r} of site {name} '
-            f'(from {site!r}); known samples: {SAMPLES[name]}')
+            f"ABIDE-I: unknown sample {suffix!r} of site {name} "
+            f"(from {site!r}); known samples: {SAMPLES[name]}"
+        )
     return name, suffix
 
 
@@ -153,23 +170,30 @@ def site_template(
     """
     resource = resource or _packaged
     site_name, sample = parse_site(site)
-    common = f'{site_name}/{name}'
+    common = f"{site_name}/{name}"
     if site_name in SAMPLES and sample is None:
-        candidates = [common, f'{site_name}_{SAMPLES[site_name][0]}/{name}']
+        candidates = [common, f"{site_name}_{SAMPLES[site_name][0]}/{name}"]
     elif site_name in SAMPLES:
-        candidates = [f'{site_name}_{sample}/{name}', common]
+        candidates = [f"{site_name}_{sample}/{name}", common]
     else:
         candidates = [common]
     for candidate in candidates:
         path = resource(candidate)
         if path is None:
             continue
-        if (sample is None and site_name in SAMPLES
-                and candidate == common and (site, name) not in _warned):
+        if (
+            sample is None
+            and site_name in SAMPLES
+            and candidate == common
+            and (site, name) not in _warned
+        ):
             _warned.add((site, name))
-            lg.warning(f'ABIDE-I: site {site!r} names no sample of '
-                       f'{site_name}: using the site template {candidate}')
+            lg.warning(
+                f"ABIDE-I: site {site!r} names no sample of "
+                f"{site_name}: using the site template {candidate}"
+            )
         return Path(path)
     raise TemplateError(
-        f'ABIDE-I: no template {name!r} for site {site!r} '
-        f'(tried {", ".join(candidates)})')
+        f"ABIDE-I: no template {name!r} for site {site!r} "
+        f"(tried {', '.join(candidates)})"
+    )

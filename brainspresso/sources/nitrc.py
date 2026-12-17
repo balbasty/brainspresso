@@ -13,6 +13,7 @@ source = NITRC({"raw": [url1, url2], "meta": [url3]}).with_options(
 source.harvest(layout, keys=["meta"])
 ```
 """
+
 from __future__ import annotations
 
 from brainspresso.sources.base import StaticURLs
@@ -63,7 +64,11 @@ class NITRC(StaticURLs):
             return None
         auth = self.__dict__.get("_auth")
         if auth is None or (self.user and auth.user != self.user):
-            auth = NitrcAuth(self.user, self.password, url=self.login_url,
-                             insecure=self.insecure)
+            auth = NitrcAuth(
+                self.user,
+                self.password,
+                url=self.login_url,
+                insecure=self.insecure,
+            )
             self._auth = auth
         return auth

@@ -10,6 +10,7 @@ on a dataset: a stage (or, later, several) with a name, a version and a
 declarations; a stage overrides them only for what declarations cannot
 say.
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -137,8 +138,11 @@ class Stage:
                         f"output {name} is derived from {decl.like}, "
                         "which is a list"
                     )
-                values[name] = None if src is None else \
-                    src.derive(derivative, **decl.derive)
+                values[name] = (
+                    None
+                    if src is None
+                    else src.derive(derivative, **decl.derive)
+                )
             else:
                 values[name] = derivative / decl.path.format(
                     **unit.entities, prefix=unit.prefix
@@ -161,7 +165,8 @@ class Stage:
         whose tool names its outputs itself overrides it.
         """
         return {
-            name: value for name in _slots(self.Outputs)
+            name: value
+            for name in _slots(self.Outputs)
             if (value := getattr(outputs, name)) is not None
         }
 
@@ -196,7 +201,9 @@ class Grinder(Stage):
             cls.description = cls.__doc__.strip().splitlines()[0]
 
     def __init__(
-        self, config: Config | None = None, **options: Any,  # noqa: ANN401
+        self,
+        config: Config | None = None,
+        **options: Any,  # noqa: ANN401
     ) -> None:
         if self.Config is None:
             if config is not None or options:
@@ -208,8 +215,10 @@ class Grinder(Stage):
 
     def __repr__(self) -> str:
         """Show the grinder and its options."""
-        return f"<{type(self).__name__} {self.name} {self.version}: " \
+        return (
+            f"<{type(self).__name__} {self.name} {self.version}: "
             f"{self.config!r}>"
+        )
 
     def folder(self) -> str:
         """

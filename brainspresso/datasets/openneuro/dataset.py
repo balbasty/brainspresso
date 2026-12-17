@@ -1,4 +1,5 @@
 """`bx openneuro <accession>`: any OpenNeuro dataset (BIDS)."""
+
 import asyncio
 from pathlib import Path
 from typing import Annotated, Literal
@@ -32,23 +33,31 @@ Any OpenNeuro dataset (BIDS)
 class OpenNeuroOptions(OptionGroup):
     """`--tag`, `--source` (listing route)."""
 
-    tag: Annotated[str | None, Parameter(
-        help="Snapshot tag (default: the latest snapshot)"
-    )] = None
-    route: Annotated[Literal["auto", "graphql", "s3"], Parameter(
-        name="--source",
-        help="Listing route: the GraphQL API, the S3 bucket, or the API "
-        "with the bucket as a fallback (auto)",
-    )] = "auto"
+    tag: Annotated[
+        str | None,
+        Parameter(help="Snapshot tag (default: the latest snapshot)"),
+    ] = None
+    route: Annotated[
+        Literal["auto", "graphql", "s3"],
+        Parameter(
+            name="--source",
+            help="Listing route: the GraphQL API, the S3 bucket, or the API "
+            "with the bucket as a fallback (auto)",
+        ),
+    ] = "auto"
 
 
 @option_group("OpenNeuro", Panel.OWN)
 class RouteOptions(OptionGroup):
     """`--source` (listing route) of `info`."""
 
-    route: Annotated[Literal["auto", "graphql", "s3"], Parameter(
-        name="--source", help="Listing route (auto, graphql or s3)",
-    )] = "auto"
+    route: Annotated[
+        Literal["auto", "graphql", "s3"],
+        Parameter(
+            name="--source",
+            help="Listing route (auto, graphql or s3)",
+        ),
+    ] = "auto"
 
 
 class OpenNeuroDataset(Dataset):
@@ -58,8 +67,7 @@ class OpenNeuroDataset(Dataset):
     folder = "OpenNeuro/{dataset}"
     title = "an OpenNeuro dataset"
     help = HELP
-    arguments = (Argument("dataset", str,
-                          "Accession number (e.g. ds000224)"),)
+    arguments = (Argument("dataset", str, "Accession number (e.g. ds000224)"),)
     has_sessions = True
     hosted = True
     credentials = "token"
@@ -109,27 +117,38 @@ class OpenNeuroDataset(Dataset):
     def harvest(self, layout, args):
         """List the snapshot and download the selection."""
         on, f = args.extra("openneuro"), args.filters
-        remote = OpenNeuro(self.bound["dataset"], on.tag, on.route,
-                           token=args.token.token)
-        sessions = {s[4:] if s.startswith("ses-") else s
-                    for s in args.sessions.ses}
+        remote = OpenNeuro(
+            self.bound["dataset"], on.tag, on.route, token=args.token.token
+        )
+        sessions = {
+            s[4:] if s.startswith("ses-") else s for s in args.sessions.ses
+        }
         selection = Selection(
             sub=self.labels(args.subjects.sub),
             exclude_sub=self.labels(args.subjects.exclude_sub),
-            ses=sessions, folders=list(args.hosted.folders),
+            ses=sessions,
+            folders=list(args.hosted.folders),
             **f.filters(),
         )
         # (listed once, pruned to the selection: `harvest` reuses it)
         snapshot = remote.snapshot(selection, f.where)
-        print(f"{self.bound['dataset']} snapshot "
-              f"{snapshot.tag or '(unknown tag)'} "
-              f"[listed from {snapshot.source}]")
+        print(
+            f"{self.bound['dataset']} snapshot "
+            f"{snapshot.tag or '(unknown tag)'} "
+            f"[listed from {snapshot.source}]"
+        )
         options = args.harvest.runtime()
-        remote.harvest(layout, selection, options=options, where=f.where,
-                       trim=args.hosted.trim, listing=args.hosted.list,
-                       sidecars=args.hosted.sidecars,
-                       repair=args.hosted.repair,
-                       fill=self.fill_templates())
+        remote.harvest(
+            layout,
+            selection,
+            options=options,
+            where=f.where,
+            trim=args.hosted.trim,
+            listing=args.hosted.list,
+            sidecars=args.hosted.sidecars,
+            repair=args.hosted.repair,
+            fill=self.fill_templates(),
+        )
         if not options.dry_run:
             print(f"BIDS root: {Path(layout.raw)}")
 
@@ -148,14 +167,23 @@ class OpenNeuroDataset(Dataset):
                 if route == "graphql":
                     raise
                 print(f"Snapshots: unavailable ({e})")
-        snapshot = asyncio.run(list_snapshot(
-            dataset, None, route, token=args.token.token if args else None))
+        snapshot = asyncio.run(
+            list_snapshot(
+                dataset, None, route, token=args.token.token if args else None
+            )
+        )
         summary = summarize(snapshot.files)
-        print(f"Latest snapshot {snapshot.tag or '(unknown tag)'} "
-              f"[listed from {snapshot.source}]:")
+        print(
+            f"Latest snapshot {snapshot.tag or '(unknown tag)'} "
+            f"[listed from {snapshot.source}]:"
+        )
         print(f"  {format_summary(summary)}")
-        tops = sorted({f.path.split('/')[0] + ('/' if '/' in f.path else '')
-                       for f in snapshot.files
-                       if not f.path.startswith('sub-')})
+        tops = sorted(
+            {
+                f.path.split("/")[0] + ("/" if "/" in f.path else "")
+                for f in snapshot.files
+                if not f.path.startswith("sub-")
+            }
+        )
         print(f"  top level: {', '.join(tops)}")
         print(f"  total: {naturalsize(snapshot.size)}")

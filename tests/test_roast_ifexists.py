@@ -6,6 +6,7 @@ sidecar, a `README` and a `participants.json` (tracked files), an image
 (data), a pristine participants table (trimmed after the roast) and the
 description of a derivative dataset (rewritten by `finish_roast`).
 """
+
 import hashlib
 import json
 import os
@@ -55,11 +56,16 @@ def toy(ctx):
     for rel in (*TRACKED.values(), IMAGE):
         yield copy(template(root, rel), ctx.layout.raw / rel)
     rows = [["participant_id"]] + [
-        [f"sub-{s}"] for s in ctx.options.get("subjects", ["01"])]
-    yield WriteText("\n".join("\t".join(r) for r in rows) + "\n",
-                    ctx.layout.original(ctx.layout.raw / "participants.tsv"))
-    yield WriteJSON({"Name": "toy", "BIDSVersion": "1.8.0"},
-                    ctx.layout.derivatives / "toy" / DESCRIPTION_NAME)
+        [f"sub-{s}"] for s in ctx.options.get("subjects", ["01"])
+    ]
+    yield WriteText(
+        "\n".join("\t".join(r) for r in rows) + "\n",
+        ctx.layout.original(ctx.layout.raw / "participants.tsv"),
+    )
+    yield WriteJSON(
+        {"Name": "toy", "BIDSVersion": "1.8.0"},
+        ctx.layout.derivatives / "toy" / DESCRIPTION_NAME,
+    )
     yield from ctx.options.get("extra", lambda ctx: ())(ctx)
 
 
@@ -89,8 +95,13 @@ def set_template(root: Path, rel: str, text: str, later: int = 0) -> None:
 
 
 def roast(root, ifexists="skip", jobs=1, roaster=toy, **options):
-    ctx = make_context(root, KEYS, ifexists=ifexists, options=options,
-                       json=options.pop("json", "yes"))
+    ctx = make_context(
+        root,
+        KEYS,
+        ifexists=ifexists,
+        options=options,
+        json=options.pop("json", "yes"),
+    )
     return run_roast(roaster, ctx, jobs=jobs, display=False)
 
 
@@ -106,8 +117,11 @@ def digest(path: Path) -> str:
 
 def warned(caplog, text: str) -> bool:
     """Whether a warning mentions a text (info lines may be captured)."""
-    return any(text in r.getMessage() for r in caplog.records
-               if r.levelname == "WARNING")
+    return any(
+        text in r.getMessage()
+        for r in caplog.records
+        if r.levelname == "WARNING"
+    )
 
 
 def raw(root, rel) -> Path:
@@ -123,6 +137,7 @@ def forget_hash(root, rel) -> None:
 # ----------------------------------------------------------------------
 #   IfExists and the action core
 # ----------------------------------------------------------------------
+
 
 def test_ifexists_update_value():
     for value in ("update", "u", "UPDATE", 6, IfExists.UPDATE):
@@ -178,23 +193,40 @@ def test_backup_only_when_the_action_writes(tmp_path, caplog):
 #   Tracked files, cell by cell
 # ----------------------------------------------------------------------
 
+
 def _expected(mode: str, state: str) -> tuple[str, str | None, str]:
     """(content, recorded hash of, warning) after the second roast."""
     if mode == "error":
-        return ("new" if state == "absent" else
-                {"ours": "old", "edited": "edit", "unknown": "old"}[state],
-                {"absent": "new", "ours": "old", "edited": "old",
-                 "unknown": None}[state], "")
+        return (
+            "new"
+            if state == "absent"
+            else {"ours": "old", "edited": "edit", "unknown": "old"}[state],
+            {"absent": "new", "ours": "old", "edited": "old", "unknown": None}[
+                state
+            ],
+            "",
+        )
     if mode == "skip":
-        return ({"absent": "new", "ours": "old", "edited": "edit",
-                 "unknown": "old"}[state],
-                {"absent": "new", "ours": "old", "edited": "old",
-                 "unknown": None}[state], "")
+        return (
+            {
+                "absent": "new",
+                "ours": "old",
+                "edited": "edit",
+                "unknown": "old",
+            }[state],
+            {"absent": "new", "ours": "old", "edited": "old", "unknown": None}[
+                state
+            ],
+            "",
+        )
     if mode == "update":
         if state == "edited":
             return "edit", "old", "was edited"
-        return "new", "new", "replaced, the old file is in" \
-            if state == "unknown" else ""
+        return (
+            "new",
+            "new",
+            "replaced, the old file is in" if state == "unknown" else "",
+        )
     return "new", "new", ""
 
 
@@ -209,12 +241,11 @@ def test_tracked_file(tmp_path, caplog, which, mode, state, copy):
     roast(root, copy=copy)
     path = raw(root, rel)
     assert path.read_text() == f"old {rel}\n"
-    assert entry(root, rel) == {"origin": "converted",
-                                "sha256": digest(path)}
-    texts = {"old": f"old {rel}\n", "new": f"new {rel}\n",
-             "edit": "my edit\n"}
-    hashes = {k: hashlib.sha256(v.encode()).hexdigest()
-              for k, v in texts.items()}
+    assert entry(root, rel) == {"origin": "converted", "sha256": digest(path)}
+    texts = {"old": f"old {rel}\n", "new": f"new {rel}\n", "edit": "my edit\n"}
+    hashes = {
+        k: hashlib.sha256(v.encode()).hexdigest() for k, v in texts.items()
+    }
     set_template(root, rel, texts["new"], later=10)
     if state == "absent":
         path.unlink()
@@ -226,10 +257,14 @@ def test_tracked_file(tmp_path, caplog, which, mode, state, copy):
     report = roast(root, ifexists=mode, copy=copy)
     content, recorded, warning = _expected(mode, state)
     assert path.read_text() == texts[content]
-    assert entry(root, rel).get("sha256") == \
-        (hashes[recorded] if recorded else None)
-    warnings = [r for r in caplog.records if r.levelname == "WARNING"
-                and path.name in r.getMessage()]
+    assert entry(root, rel).get("sha256") == (
+        hashes[recorded] if recorded else None
+    )
+    warnings = [
+        r
+        for r in caplog.records
+        if r.levelname == "WARNING" and path.name in r.getMessage()
+    ]
     if warning:
         assert len(warnings) == 1 and warning in warnings[0].getMessage()
     else:
@@ -273,14 +308,16 @@ def test_update_rewrites_only_what_changed(tmp_path):
     set_template(root, "README", "new\n", later=10)
     roast(root, ifexists="update")
     assert raw(root, "README").read_text() == "new\n"
-    assert [p.stat().st_mtime_ns for p in paths if p.name != "README"] \
-        == [t for p, t in zip(paths, first) if p.name != "README"]
+    assert [p.stat().st_mtime_ns for p in paths if p.name != "README"] == [
+        t for p, t in zip(paths, first) if p.name != "README"
+    ]
     assert raw(root, "README").read_text() == "new\n"
 
 
 # ----------------------------------------------------------------------
 #   Other outputs
 # ----------------------------------------------------------------------
+
 
 def test_pristine_tables_follow_under_skip(tmp_path):
     root = make_root(tmp_path)
@@ -291,11 +328,14 @@ def test_pristine_tables_follow_under_skip(tmp_path):
     (raw(root, "sub-02")).mkdir()
     roast(root, subjects=["01", "02", "03"])
     original = layout_of(root).original(tsv)
-    assert original.read_text().splitlines()[1:] == \
-        ["sub-01", "sub-02", "sub-03"]
+    assert original.read_text().splitlines()[1:] == [
+        "sub-01",
+        "sub-02",
+        "sub-03",
+    ]
     # ... and the visible table re-trimmed to the subjects on disk
     assert tsv.read_text().splitlines()[1:] == ["sub-01", "sub-02"]
-    assert not entry(root, "participants.tsv")      # (not tracked)
+    assert not entry(root, "participants.tsv")  # (not tracked)
 
 
 def test_data_under_update(tmp_path):
@@ -318,8 +358,10 @@ def test_linked_data_follows_its_source(tmp_path, monkeypatch, links):
     `skip`, existing data is left alone"""
     monkeypatch.setattr(writers, "_LINKS", {})
     if not links:
+
         def fail(src, dst, *args, **kwargs):
             raise OSError(18, "Invalid cross-device link")
+
         monkeypatch.setattr(os, "link", fail)
     copy = LinkOrCopy
     root = make_root(tmp_path)
@@ -329,8 +371,10 @@ def test_linked_data_follows_its_source(tmp_path, monkeypatch, links):
     set_template(root, IMAGE, "new image\n", later=10)
     roast(root, ifexists="skip", copy=copy)
     assert image.read_text() == f"old {IMAGE}\n"
-    for mode, text in (("update", "new image\n"),
-                       ("different", "newer image\n")):
+    for mode, text in (
+        ("update", "new image\n"),
+        ("different", "newer image\n"),
+    ):
         set_template(root, IMAGE, text, later=20)
         roast(root, ifexists=mode, copy=copy)
         assert image.read_text() == text
@@ -362,13 +406,18 @@ def test_derivative_description_is_not_an_edit(tmp_path, caplog):
 
 def _opt_outs(ctx):
     raw = ctx.layout.raw
-    yield WriteText("new\n", raw / "sub-01/anat/sub-01_compare.json",
-                    compare=False)
-    yield WriteText("new\n", raw / "sub-01/anat/sub-01_given.json",
-                    ifexists="overwrite")
-    yield Action([], [raw / "sub-01/anat/sub-01_a.json",
-                      raw / "sub-01/anat/sub-01_b.json"],
-                 _write_two, kind="sidecar")
+    yield WriteText(
+        "new\n", raw / "sub-01/anat/sub-01_compare.json", compare=False
+    )
+    yield WriteText(
+        "new\n", raw / "sub-01/anat/sub-01_given.json", ifexists="overwrite"
+    )
+    yield Action(
+        [],
+        [raw / "sub-01/anat/sub-01_a.json", raw / "sub-01/anat/sub-01_b.json"],
+        _write_two,
+        kind="sidecar",
+    )
 
 
 def _write_two(a, b):
@@ -387,9 +436,10 @@ def test_untracked_actions(tmp_path, mode):
         path.write_text("old\n")
     roast(root, ifexists=mode, extra=_opt_outs)
     assert {p.name: p.read_text() for p in paths} == {
-        paths[0].name: "old\n",              # left alone when it exists
-        paths[1].name: "new\n",              # the roaster's overwrite
-        paths[2].name: "old\n", paths[3].name: "old\n",
+        paths[0].name: "old\n",  # left alone when it exists
+        paths[1].name: "new\n",  # the roaster's overwrite
+        paths[2].name: "old\n",
+        paths[3].name: "old\n",
     }
     # (`compare=False` is tracked, `ifexists` given and two outputs not)
     assert not entry(root, "sub-01/anat/sub-01_given.json")
@@ -405,15 +455,21 @@ def test_sidecars_no(tmp_path):
 
 
 def _in_a_shard(ctx):
-    yield Shard(_shard, tag="shard", id="roast/toy/shard",
-                inputs=[template(ctx.layout.root, SIDECAR)])
+    yield Shard(
+        _shard,
+        tag="shard",
+        id="roast/toy/shard",
+        inputs=[template(ctx.layout.root, SIDECAR)],
+    )
 
 
 def _shard(ctx):
-    yield CopyBytes(template(ctx.layout.root, SIDECAR),
-                    ctx.layout.raw / SIDECAR)
-    yield CopyBytes(template(ctx.layout.root, "README"),
-                    ctx.layout.raw / "README")
+    yield CopyBytes(
+        template(ctx.layout.root, SIDECAR), ctx.layout.raw / SIDECAR
+    )
+    yield CopyBytes(
+        template(ctx.layout.root, "README"), ctx.layout.raw / "README"
+    )
 
 
 def test_digests_come_back_from_workers(tmp_path):
@@ -444,6 +500,7 @@ def test_partial_roast_records_hashes(tmp_path):
 # ----------------------------------------------------------------------
 #   Older datasets (no recorded hash)
 # ----------------------------------------------------------------------
+
 
 def _forget_all(root):
     lay = layout_of(root)
@@ -481,8 +538,12 @@ def test_compost_drops_entries_then_roast_writes_again(tmp_path):
     root = make_root(tmp_path)
     roast(root)
     assert entry(root, SIDECAR)
-    compost(root, selection=Selection(exclude_sub={"01"}),
-            sourcedata=False, yes=True)
+    compost(
+        root,
+        selection=Selection(exclude_sub={"01"}),
+        sourcedata=False,
+        yes=True,
+    )
     assert not raw(root, SIDECAR).exists() and not entry(root, SIDECAR)
     assert entry(root, "README")
     roast(root)
@@ -492,6 +553,7 @@ def test_compost_drops_entries_then_roast_writes_again(tmp_path):
 # ----------------------------------------------------------------------
 #   Review round 1
 # ----------------------------------------------------------------------
+
 
 def test_edited_derivative_description_survives_updates(tmp_path, caplog):
     """An edited description is left exactly as it is (no
@@ -514,8 +576,7 @@ def test_edited_derivative_description_survives_updates(tmp_path, caplog):
             assert path.read_bytes() == edit
             assert warned(caplog, "was edited") == (mode == "update")
             # (still an edit: the hash of what roast wrote is kept)
-            assert read_manifest(lay.state)["files"][key]["sha256"] == \
-                recorded
+            assert read_manifest(lay.state)["files"][key]["sha256"] == recorded
     assert not lay.replaced(path).exists()
     roast(root, ifexists="different")
     desc = json.loads(path.read_text())
@@ -542,8 +603,10 @@ def test_existing_description_is_never_completed(tmp_path, mode):
         # (no mtime to compare: rewritten, so completed)
         assert "SourceDatasets" in json.loads(path.read_text())
     else:
-        assert path.relative_to(lay.root).as_posix() not in \
-            read_manifest(lay.state)["files"]
+        assert (
+            path.relative_to(lay.root).as_posix()
+            not in read_manifest(lay.state)["files"]
+        )
 
 
 def test_unrecorded_derivative_description_under_update(tmp_path):
@@ -570,7 +633,7 @@ def test_stale_hash_is_no_edit(tmp_path, caplog):
     roast(root)
     sidecar = raw(root, SIDECAR)
     set_template(root, SIDECAR, "v2\n", later=10)
-    sidecar.write_bytes(b"v2\n")            # (written; hash not recorded)
+    sidecar.write_bytes(b"v2\n")  # (written; hash not recorded)
     caplog.clear()
     roast(root, ifexists="update")
     assert not warned(caplog, sidecar.name)
@@ -618,15 +681,20 @@ def test_hashes_are_read_once_per_manifest_version(tmp_path, monkeypatch):
     lay = layout_of(root)
     first = context_mod._recorded_hashes(lay)
     assert context_mod._recorded_hashes(lay) is first and len(reads) == 1
-    forget_hash(root, "README")                 # (a new manifest)
+    forget_hash(root, "README")  # (a new manifest)
     assert "rawbids/README" not in context_mod._recorded_hashes(lay)
     assert len(reads) == 2
 
 
 def _shards(ctx):
     for rel in TRACKED.values():
-        yield Shard(_copy_one, rel, tag="shard", id=f"roast/toy/{rel}",
-                    inputs=[template(ctx.layout.root, rel)])
+        yield Shard(
+            _copy_one,
+            rel,
+            tag="shard",
+            id=f"roast/toy/{rel}",
+            inputs=[template(ctx.layout.root, rel)],
+        )
 
 
 def _copy_one(ctx, rel):

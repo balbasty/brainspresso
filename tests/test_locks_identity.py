@@ -2,6 +2,7 @@
 Lock-file identity (registry, layer A) and OS primitives (layer B) of
 `actions.locks`: the tests of the design note, on every platform.
 """
+
 import errno
 import multiprocessing
 import os
@@ -33,7 +34,7 @@ from brainspresso.actions.locks import (
 
 try:
     import fcntl
-except ImportError:                     # (Windows)
+except ImportError:  # (Windows)
     fcntl = None
 
 SPAWN = multiprocessing.get_context("spawn")
@@ -95,8 +96,9 @@ def entry_of(lock: FileLock):
 #   Cross-process helpers (spawn)
 # ----------------------------------------------------------------------
 
+
 def try_lock(path, exclusive, timeout, result, real=False):
-    if real:                            # (the parent patched `_real`)
+    if real:  # (the parent patched `_real`)
         locks._real = lambda p: Path(os.path.abspath(p))
     try:
         with FileLock(path, exclusive=exclusive, timeout=timeout):
@@ -107,8 +109,9 @@ def try_lock(path, exclusive, timeout, result, real=False):
 
 def other_process_gets(path, exclusive=True, timeout=0.3, real=False):
     result = SPAWN.Queue()
-    proc = SPAWN.Process(target=try_lock,
-                         args=(path, exclusive, timeout, result, real))
+    proc = SPAWN.Process(
+        target=try_lock, args=(path, exclusive, timeout, result, real)
+    )
     proc.start()
     out = result.get(timeout=SOON)
     proc.join(SOON)
@@ -120,8 +123,8 @@ def other_process_gets(path, exclusive=True, timeout=0.3, real=False):
 #   Threads
 # ----------------------------------------------------------------------
 
-def test_threads_creating_one_lock_file_share_one_entry(tmp_path,
-                                                         monkeypatch):
+
+def test_threads_creating_one_lock_file_share_one_entry(tmp_path, monkeypatch):
     ds = dataset(tmp_path / "DS")
     path = ds / "sub-01" / "x.nii"
     opened, closed = [], []
@@ -160,7 +163,7 @@ def test_threads_creating_one_lock_file_share_one_entry(tmp_path,
 
 def test_close_and_reopen_race_keeps_exclusion(tmp_path, monkeypatch):
     """I2: an entry that closes and a new one never both hold a lock."""
-    if not WINDOWS:                     # (classic fcntl: per process)
+    if not WINDOWS:  # (classic fcntl: per process)
         monkeypatch.setattr(locks, "_MECHANISMS", (locks._ClassicLock(),))
     path = dataset(tmp_path / "DS") / "counter"
     path.write_text("0")
@@ -197,11 +200,11 @@ def test_waiter_on_a_retired_entry_restarts(tmp_path, monkeypatch):
 
     monkeypatch.setattr(os, "close", slow_close)
     releaser, _ = in_thread(lock.release)
-    assert closing.wait(SOON)           # retired, its descriptor closing
+    assert closing.wait(SOON)  # retired, its descriptor closing
     assert old.retired and not old.gone.is_set()
     waiter, out = in_thread(lambda: FileLock(path, timeout=SOON).acquire())
     time.sleep(0.3)
-    assert waiter.is_alive()            # it waits for `gone`
+    assert waiter.is_alive()  # it waits for `gone`
     proceed.set()
     releaser.join(SOON)
     waiter.join(SOON)
@@ -217,12 +220,13 @@ def test_waiter_on_a_retired_entry_restarts(tmp_path, monkeypatch):
 #   Aliases
 # ----------------------------------------------------------------------
 
+
 def test_two_spellings_one_entry_and_one_spare(spellings):
     ds, other = spellings
     a = FileLock(ds / "x.nii").acquire()
     b = FileLock(other / "x.nii").acquire()
     try:
-        assert a.lockfile != b.lockfile                 # two path keys
+        assert a.lockfile != b.lockfile  # two path keys
         assert entry_of(a) is entry_of(b)
         assert len(entry_of(a).spares) == 1
         assert len(locks._entries()) == 1
@@ -237,19 +241,18 @@ def test_two_spellings_one_entry_and_one_spare(spellings):
 def test_case_alias_merges(tmp_path, monkeypatch):
     """Two spellings that differ only by case (caseless filesystem)."""
     ds = dataset(tmp_path / "DS")
-    if MACOS or WINDOWS:                # (their default filesystems)
+    if MACOS or WINDOWS:  # (their default filesystems)
         other = tmp_path / "ds"
         assert other.is_dir()
-        monkeypatch.setattr(locks, "_real",
-                            lambda p: Path(os.path.abspath(p)))
-    else:                               # simulated: a link, case only
+        monkeypatch.setattr(locks, "_real", lambda p: Path(os.path.abspath(p)))
+    else:  # simulated: a link, case only
         other = tmp_path / "ds"
         other.symlink_to(ds, target_is_directory=True)
-        monkeypatch.setattr(locks, "_real",
-                            lambda p: Path(os.path.abspath(p)))
+        monkeypatch.setattr(locks, "_real", lambda p: Path(os.path.abspath(p)))
         # (realpath of a caseless filesystem keeps the case given)
-        monkeypatch.setattr(locks, "_alias_key", lambda p: os.path.abspath(
-            p).casefold())
+        monkeypatch.setattr(
+            locks, "_alias_key", lambda p: os.path.abspath(p).casefold()
+        )
     a = FileLock(ds / "x.nii").acquire()
     b = FileLock(other / "x.nii").acquire()
     try:
@@ -267,12 +270,14 @@ def test_without_identity_two_entries_still_exclude(spellings, monkeypatch):
     a = FileLock(ds / "x.nii", exclusive=True).acquire()
     try:
         thread, out = in_thread(
-            lambda: FileLock(other / "x.nii", exclusive=True,
-                             timeout=0.3).acquire())
+            lambda: FileLock(
+                other / "x.nii", exclusive=True, timeout=0.3
+            ).acquire()
+        )
         thread.join(SOON)
         if PER_DESCRIPTOR:
             assert isinstance(out.get("error"), LockTimeout)
-        else:       # (macOS: classic locks belong to the process; the
+        else:  # (macOS: classic locks belong to the process; the
             # documented double failure, no exclusion in the process)
             assert out["value"].locked
             out["value"].release()
@@ -281,9 +286,10 @@ def test_without_identity_two_entries_still_exclude(spellings, monkeypatch):
 
 
 @pytest.mark.parametrize("fake", [False, True])
-def test_same_relative_path_in_two_datasets_two_entries(tmp_path,
-                                                        monkeypatch, fake):
-    if fake:                            # equal (st_dev, st_ino)
+def test_same_relative_path_in_two_datasets_two_entries(
+    tmp_path, monkeypatch, fake
+):
+    if fake:  # equal (st_dev, st_ino)
         monkeypatch.setattr(locks, "_file_id", lambda fd: (1, 42))
         monkeypatch.setattr(locks, "_path_id", lambda path: (1, 42))
     a, b = dataset(tmp_path / "A"), dataset(tmp_path / "B")
@@ -302,7 +308,8 @@ def test_same_relative_path_in_two_datasets_two_entries(tmp_path,
 
 
 def test_limitation_case_distinct_folders_with_equal_inodes_merge(
-    tmp_path, monkeypatch,
+    tmp_path,
+    monkeypatch,
 ):
     """
     The documented limitation (module docstring, "Limitations"; design
@@ -314,14 +321,19 @@ def test_limitation_case_distinct_folders_with_equal_inodes_merge(
     This test asserts that they DO merge, as documented.
     """
     upper = dataset(tmp_path / "DS")
-    if (tmp_path / "ds").exists():      # (caseless: macOS, Windows)
+    if (tmp_path / "ds").exists():  # (caseless: macOS, Windows)
         # simulated: another folder whose path differs only by case,
         # once the alias key has folded it
         lower = dataset(tmp_path / "dt")
         alias_key = locks._alias_key
-        monkeypatch.setattr(locks, "_alias_key", lambda p: alias_key(
-            p).replace(os.sep + "dt" + os.sep, os.sep + "ds" + os.sep))
-    else:                               # case-sensitive: two real folders
+        monkeypatch.setattr(
+            locks,
+            "_alias_key",
+            lambda p: alias_key(p).replace(
+                os.sep + "dt" + os.sep, os.sep + "ds" + os.sep
+            ),
+        )
+    else:  # case-sensitive: two real folders
         lower = dataset(tmp_path / "ds")
     # inodes that are not unique
     monkeypatch.setattr(locks, "_file_id", lambda fd: (1, 42))
@@ -329,18 +341,21 @@ def test_limitation_case_distinct_folders_with_equal_inodes_merge(
     a = FileLock(upper / "x.nii").acquire()
     b = FileLock(lower / "x.nii").acquire()
     try:
-        assert a.lockfile != b.lockfile             # two files
-        assert entry_of(a) is entry_of(b)           # one entry: merged
+        assert a.lockfile != b.lockfile  # two files
+        assert entry_of(a) is entry_of(b)  # one entry: merged
         assert len(entry_of(a).spares) == 1
     finally:
         b.release()
         a.release()
 
 
-@pytest.mark.skipif(WINDOWS, reason=(
-    "Windows cannot delete a lock file that a handle keeps open"))
+@pytest.mark.skipif(
+    WINDOWS,
+    reason=("Windows cannot delete a lock file that a handle keeps open"),
+)
 def test_live_entry_by_identity_wins_over_a_retired_one_by_path(
-    spellings, monkeypatch,
+    spellings,
+    monkeypatch,
 ):
     """
     Amendment B. A joiner through path p finds `by_path[p]` retired (its
@@ -362,8 +377,12 @@ def test_live_entry_by_identity_wins_over_a_retired_one_by_path(
         return open_lockfile(p)
 
     monkeypatch.setattr(locks, "_open_lockfile", hooked_open)
-    t3 = threading.Thread(name="T3", target=lambda: results.update(
-        t3=FileLock(p_path, timeout=SOON).acquire()))
+    t3 = threading.Thread(
+        name="T3",
+        target=lambda: results.update(
+            t3=FileLock(p_path, timeout=SOON).acquire()
+        ),
+    )
     results = {}
     t3.start()
     assert paused.wait(SOON)
@@ -412,6 +431,7 @@ def test_live_entry_by_identity_wins_over_a_retired_one_by_path(
 #   Staleness
 # ----------------------------------------------------------------------
 
+
 def test_lock_file_deleted_between_holds_is_recreated(tmp_path):
     path = dataset(tmp_path / "DS") / "x.nii"
     with FileLock(path, exclusive=True) as lock:
@@ -426,9 +446,10 @@ def test_lock_file_deleted_while_a_thread_waits(tmp_path):
     path = dataset(tmp_path / "DS") / "x.nii"
     holder = FileLock(path, exclusive=True).acquire()
     waiter, out = in_thread(
-        lambda: FileLock(path, exclusive=True, timeout=SOON).acquire())
+        lambda: FileLock(path, exclusive=True, timeout=SOON).acquire()
+    )
     time.sleep(0.2)
-    if WINDOWS:     # (a lock file kept open by a handle is not deleted)
+    if WINDOWS:  # (a lock file kept open by a handle is not deleted)
         with pytest.raises(PermissionError):
             os.unlink(holder.lockfile)
         holder.release()
@@ -453,7 +474,7 @@ def test_state_folder_replaced_while_held(tmp_path):
     ds = dataset(tmp_path / "DS")
     path = ds / "x.nii"
     holder = FileLock(path).acquire()
-    if WINDOWS:     # (a folder with an open file cannot be renamed)
+    if WINDOWS:  # (a folder with an open file cannot be renamed)
         with pytest.raises(PermissionError):
             (ds / STATE_DIR).rename(ds / ".old")
         holder.release()
@@ -480,9 +501,9 @@ def test_stat_error_keeps_the_lock(tmp_path, monkeypatch):
         assert lock.locked and not entry_of(lock).retired
 
 
-def test_replaced_lock_file_is_locked_again_then_accepted(tmp_path,
-                                                          monkeypatch,
-                                                          caplog):
+def test_replaced_lock_file_is_locked_again_then_accepted(
+    tmp_path, monkeypatch, caplog
+):
     path = dataset(tmp_path / "DS") / "x.nii"
     joins = []
     join = FileLock._join
@@ -492,7 +513,7 @@ def test_replaced_lock_file_is_locked_again_then_accepted(tmp_path,
         return join(self, *args)
 
     monkeypatch.setattr(FileLock, "_join", spy)
-    if WINDOWS:     # (no verification: Windows keeps open files)
+    if WINDOWS:  # (no verification: Windows keeps open files)
         with FileLock(path, exclusive=True):
             pass
         assert len(joins) == 1
@@ -500,12 +521,15 @@ def test_replaced_lock_file_is_locked_again_then_accepted(tmp_path,
     # once replaced: locked again (two rounds)
     replaced = iter([True])
     path_id = locks._path_id
-    monkeypatch.setattr(locks, "_path_id", lambda p: (
-        (0, 0) if next(replaced, False) else path_id(p)))
+    monkeypatch.setattr(
+        locks,
+        "_path_id",
+        lambda p: (0, 0) if next(replaced, False) else path_id(p),
+    )
     with FileLock(path, exclusive=True) as lock:
         assert lock.locked
     assert len(joins) == 2
-    assert "replaced" not in caplog.text        # (one round: debug)
+    assert "replaced" not in caplog.text  # (one round: debug)
     # always replaced: accepted after `_ROUNDS` rounds, with a warning
     joins.clear()
     monkeypatch.setattr(locks, "_path_id", lambda p: (0, 0))
@@ -518,6 +542,7 @@ def test_replaced_lock_file_is_locked_again_then_accepted(tmp_path,
 # ----------------------------------------------------------------------
 #   Mechanisms
 # ----------------------------------------------------------------------
+
 
 def test_probe_second_descriptor(tmp_path):
     assert second_descriptor_conflicts(tmp_path) is PER_DESCRIPTOR
@@ -539,7 +564,7 @@ def test_ofd_struct_flock_layout(tmp_path):
     got = ofd_getlk(tmp_path)
     assert got["l_type"] == got["F_WRLCK"]
     assert (got["l_whence"], got["l_start"], got["l_len"]) == (0, 0, 0)
-    assert got["l_pid"] == -1               # (an OFD lock)
+    assert got["l_pid"] == -1  # (an OFD lock)
 
 
 @pytest.mark.skipif(not LINUX, reason="OFD locks: Linux only")
@@ -566,13 +591,13 @@ def test_refused_primitive_falls_back_to_the_next(tmp_path, monkeypatch):
         raise OSError(errno.EINVAL, "Invalid argument")
 
     monkeypatch.setattr(first, "try_lock", refused)
-    if WINDOWS:                         # (no other primitive)
+    if WINDOWS:  # (no other primitive)
         with pytest.raises(LockError, match="does the filesystem"):
             FileLock(path, exclusive=True).acquire()
         return
     with FileLock(path, exclusive=True) as lock:
         assert entry_of(lock).mech == 1
-        if not MACOS:   # (macOS: flock vs fcntl across processes is
+        if not MACOS:  # (macOS: flock vs fcntl across processes is
             # what test_flock_and_lockf_of_two_processes reports)
             assert not other_process_gets(path)
 
@@ -587,7 +612,7 @@ def test_downgrade_failure_keeps_it_exclusive(tmp_path, monkeypatch):
     monkeypatch.setattr(mechanism, "downgrade", fails)
     writer = FileLock(path, exclusive=True).acquire()
     reader = FileLock(path).acquire()
-    writer.release()                    # (does not raise)
+    writer.release()  # (does not raise)
     try:
         assert entry_of(reader).mode == "exclusive"
         assert not other_process_gets(path, exclusive=False)
@@ -605,12 +630,14 @@ def test_no_filesystem_call_under_the_registry_lock(spellings, monkeypatch):
             calls.append(name)
             assert not locks._registry_lock.locked(), name
             return fn(*args, **kwargs)
+
         return wrapper
 
     for name in ("open", "close", "stat", "fstat", "utime", "mkdir"):
         monkeypatch.setattr(os, name, guard(name, getattr(os, name)))
-    monkeypatch.setattr(os.path, "realpath",
-                        guard("realpath", os.path.realpath))
+    monkeypatch.setattr(
+        os.path, "realpath", guard("realpath", os.path.realpath)
+    )
     for spelling in (ds, other, ds):
         with FileLock(spelling / "x.nii"):
             with FileLock(other / "x.nii"):
@@ -651,10 +678,12 @@ if mode == "hold":
 
 
 def old_client(lockfile, mode):
-    return subprocess.Popen([sys.executable, "-c", OLD_CLIENT,
-                             str(lockfile), mode],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            text=True)
+    return subprocess.Popen(
+        [sys.executable, "-c", OLD_CLIENT, str(lockfile), mode],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
 
 
 def test_earlier_versions_exclude_and_are_excluded(tmp_path):
@@ -695,7 +724,7 @@ def test_forked_child(tmp_path):
 
     def fork(parent_holds):
         pid = os.fork()
-        if pid == 0:                    # pragma: no cover (child)
+        if pid == 0:  # pragma: no cover (child)
             os._exit(forked_child(path, parent_holds))
         return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
 
@@ -719,9 +748,13 @@ sys.stdin.read()
 
 def test_crashed_holder_frees_the_lock(tmp_path):
     path = dataset(tmp_path / "DS") / "x.nii"
-    proc = subprocess.Popen([sys.executable, "-c", CRASH, str(path)],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            text=True, cwd=REPO)
+    proc = subprocess.Popen(
+        [sys.executable, "-c", CRASH, str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd=REPO,
+    )
     assert proc.stdout.readline().strip() == "locked"
     with pytest.raises(LockTimeout):
         FileLock(path, timeout=0.2).acquire()
@@ -735,20 +768,25 @@ def test_crashed_holder_frees_the_lock(tmp_path):
 #   Platforms
 # ----------------------------------------------------------------------
 
+
 def test_signature_after_byte_0(tmp_path):
     path = dataset(tmp_path / "DS") / "x.nii"
-    proc = subprocess.Popen([sys.executable, "-c", CRASH, str(path)],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            text=True, cwd=REPO)
+    proc = subprocess.Popen(
+        [sys.executable, "-c", CRASH, str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd=REPO,
+    )
     try:
         assert proc.stdout.readline().strip() == "locked"
         lockfile = lock_file(path)[0]
         with open(lockfile, "rb") as f:
-            f.seek(1)                   # (byte 0 is locked on Windows)
+            f.seek(1)  # (byte 0 is locked on Windows)
             assert f.read().decode().strip().startswith(f"pid {proc.pid}")
         with pytest.raises(LockTimeout, match=f"pid {proc.pid}"):
             FileLock(path, timeout=0.2).acquire()
-        if WINDOWS:     # (a held lock file cannot be deleted)
+        if WINDOWS:  # (a held lock file cannot be deleted)
             with pytest.raises(PermissionError):
                 os.unlink(lockfile)
     finally:
@@ -761,8 +799,10 @@ def test_flock_and_lockf_of_two_processes(tmp_path):
     """Informative (printed): they conflict on macOS, not on Linux."""
     a = conflicts_with_child(tmp_path, "flock", locks._ClassicLock())
     b = conflicts_with_child(tmp_path, "lockf", locks._FlockLock())
-    print(f"{sys.platform}: child flock excludes lockf: {a}; "
-          f"child lockf excludes flock: {b}")
+    print(
+        f"{sys.platform}: child flock excludes lockf: {a}; "
+        f"child lockf excludes flock: {b}"
+    )
 
 
 def stress_worker(root, spellings, files, rounds, seed, errors):
@@ -784,8 +824,11 @@ def stress_worker(root, spellings, files, rounds, seed, errors):
                             f.flush()
                             time.sleep(0.001)
                             f.write(f"{n}\n")
-                        with FileLock(base / f"{name}.count",
-                                      exclusive=True, timeout=SOON):
+                        with FileLock(
+                            base / f"{name}.count",
+                            exclusive=True,
+                            timeout=SOON,
+                        ):
                             c = base / f"{name}.count"
                             c.write_text(str(int(c.read_text()) + 1))
                 else:
@@ -810,9 +853,13 @@ def test_stress_processes_threads_spellings(spellings):
         (ds / name).write_text("0\n0\n")
         (ds / f"{name}.count").write_text("0")
     errors = SPAWN.Queue()
-    procs = [SPAWN.Process(target=stress_worker, args=(
-        str(ds), [str(ds), str(other)], files, 30, seed, errors))
-        for seed in range(4)]
+    procs = [
+        SPAWN.Process(
+            target=stress_worker,
+            args=(str(ds), [str(ds), str(other)], files, 30, seed, errors),
+        )
+        for seed in range(4)
+    ]
     for proc in procs:
         proc.start()
     for proc in procs:
@@ -831,18 +878,19 @@ def test_stress_processes_threads_spellings(spellings):
 #   Review round 5
 # ----------------------------------------------------------------------
 
+
 def child_release_of_a_parent_lock(lock, path) -> int:
     """In a forked child: a parent's lock must not touch a reused fd."""
     if not (lock._entry.forked and lock._entry.fd == -1):
         return 1
-    fd = os.open(path, os.O_RDWR | os.O_CREAT)      # (may reuse the fd)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT)  # (may reuse the fd)
     os.write(fd, b"kept")
-    lock.release()                                  # (a no-op here)
+    lock.release()  # (a no-op here)
     try:
         os.lseek(fd, 0, os.SEEK_SET)
         return 0 if os.read(fd, 4) == b"kept" else 2
     except OSError:
-        return 3                                    # (it was closed)
+        return 3  # (it was closed)
 
 
 def wait_child(pid, seconds=SOON):
@@ -865,7 +913,7 @@ def test_fork_child_never_touches_inherited_descriptor_numbers(tmp_path):
     lock = FileLock(path, exclusive=True).acquire()
     try:
         pid = os.fork()
-        if pid == 0:                    # pragma: no cover (child)
+        if pid == 0:  # pragma: no cover (child)
             os._exit(child_release_of_a_parent_lock(lock, other))
         assert wait_child(pid) == 0
         # the parent's lock is intact
@@ -890,22 +938,23 @@ def test_fork_while_another_thread_holds_the_dataset_lock(tmp_path):
     try:
         assert held.wait(SOON)
         pid = os.fork()
-        if pid == 0:                    # pragma: no cover (child)
+        if pid == 0:  # pragma: no cover (child)
             try:
                 ok = locks.find_dataset(ds / "x.nii") == ds
                 with FileLock(ds / "x.nii", exclusive=True, timeout=5):
                     pass
                 os._exit(0 if ok else 1)
-            except BaseException:       # noqa
+            except BaseException:  # noqa
                 os._exit(2)
-        assert wait_child(pid, 20) == 0     # (not "hung")
+        assert wait_child(pid, 20) == 0  # (not "hung")
     finally:
         release.set()
         thread.join(SOON)
 
 
-def test_retirements_by_other_threads_are_not_counted(tmp_path,
-                                                      monkeypatch, caplog):
+def test_retirements_by_other_threads_are_not_counted(
+    tmp_path, monkeypatch, caplog
+):
     """`acquire` never ends in AssertionError, nor warns for others."""
     path = dataset(tmp_path / "DS") / "x.nii"
     take, calls = FileLock._take, []
@@ -924,7 +973,7 @@ def test_retirements_by_other_threads_are_not_counted(tmp_path,
 
 
 def test_failed_unlock_after_a_stale_verification(tmp_path, monkeypatch):
-    if WINDOWS:     # (no verification on Windows)
+    if WINDOWS:  # (no verification on Windows)
         return
     path = dataset(tmp_path / "DS") / "x.nii"
     mechanism = type(locks._MECHANISMS[0])
@@ -936,11 +985,12 @@ def test_failed_unlock_after_a_stale_verification(tmp_path, monkeypatch):
     monkeypatch.setattr(mechanism, "unlock", fails)
     with pytest.raises(LockError, match="Cannot unlock"):
         FileLock(path, exclusive=True).acquire()
-    assert not locks._entries()         # retired, and closed
+    assert not locks._entries()  # retired, and closed
 
 
 def test_open_falls_back_to_read_only_only_without_permission(
-    tmp_path, monkeypatch,
+    tmp_path,
+    monkeypatch,
 ):
     path = dataset(tmp_path / "DS") / "x.nii"
     real_open = os.open
@@ -950,6 +1000,7 @@ def test_open_falls_back_to_read_only_only_without_permission(
             if flags & os.O_RDWR and str(p).endswith(".lock"):
                 raise OSError(error, os.strerror(error))
             return real_open(p, flags, *args)
+
         return fake
 
     # an I/O error: no read-only fallback (a writer raises)
@@ -964,8 +1015,7 @@ def test_open_falls_back_to_read_only_only_without_permission(
         assert lock.locked and not entry_of(lock).writable
 
 
-def test_writer_switches_a_read_only_entry_to_writable(tmp_path,
-                                                       monkeypatch):
+def test_writer_switches_a_read_only_entry_to_writable(tmp_path, monkeypatch):
     path = dataset(tmp_path / "DS") / "x.nii"
     open_lockfile = locks._open_lockfile
     first = []
@@ -975,8 +1025,7 @@ def test_writer_switches_a_read_only_entry_to_writable(tmp_path,
         if not first:
             first.append(fd)
             os.close(fd)
-            return os.open(p, os.O_RDONLY | getattr(os, "O_BINARY", 0)), \
-                False
+            return os.open(p, os.O_RDONLY | getattr(os, "O_BINARY", 0)), False
         return fd, writable
 
     monkeypatch.setattr(locks, "_open_lockfile", read_only_once)
@@ -984,15 +1033,16 @@ def test_writer_switches_a_read_only_entry_to_writable(tmp_path,
     shared = entry_of(reader)
     assert not shared.writable
     writer, out = in_thread(
-        lambda: FileLock(path, exclusive=True, timeout=SOON).acquire())
+        lambda: FileLock(path, exclusive=True, timeout=SOON).acquire()
+    )
     time.sleep(0.2)
-    reader.release()                    # (the writer waited in-process)
+    reader.release()  # (the writer waited in-process)
     writer.join(SOON)
     lock = out["value"]
     try:
         assert entry_of(lock) is shared
         assert entry_of(lock).writable
-        assert len(entry_of(lock).spares) == 1      # (read-only, parked)
+        assert len(entry_of(lock).spares) == 1  # (read-only, parked)
         assert not other_process_gets(path, exclusive=False)
     finally:
         lock.release()
@@ -1029,24 +1079,31 @@ def test_explicit_lock_file_excludes_plain_lockf_clients(tmp_path):
     def client(mode):
         return subprocess.Popen(
             [sys.executable, "-c", HOLD_LOCK_FILE, str(lockname), mode],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
 
     proc = client("hold")
     try:
         assert proc.stdout.readline().strip() == "locked"
         with pytest.raises(LockTimeout):
-            FileLock(name, exclusive=True, timeout=0.3, lockfile=lockname,
-                     sign=False).acquire()
+            FileLock(
+                name,
+                exclusive=True,
+                timeout=0.3,
+                lockfile=lockname,
+                sign=False,
+            ).acquire()
     finally:
         proc.stdin.close()
         proc.wait(SOON)
-    with FileLock(name, exclusive=True, lockfile=lockname,
-                  sign=False) as lock:
+    with FileLock(name, exclusive=True, lockfile=lockname, sign=False) as lock:
         assert lock.lockfile == lockname
         proc = client("try")
         assert proc.stdout.readline().strip() == "busy"
         proc.wait(SOON)
-    assert lockname.read_bytes() == b""             # (not signed)
+    assert lockname.read_bytes() == b""  # (not signed)
 
 
 def child_sleeps(seconds) -> int:
@@ -1056,8 +1113,9 @@ def child_sleeps(seconds) -> int:
 
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork on Windows")
 @pytest.mark.filterwarnings("ignore::DeprecationWarning")
-def test_fork_closes_retired_entries_that_still_have_users(tmp_path,
-                                                          monkeypatch):
+def test_fork_closes_retired_entries_that_still_have_users(
+    tmp_path, monkeypatch
+):
     """
     An entry retired while held (as by a failed unlock after a stale
     verification; simulated) still has its descriptors: the child closes
@@ -1067,9 +1125,9 @@ def test_fork_closes_retired_entries_that_still_have_users(tmp_path,
     path = dataset(tmp_path / "DS") / "x.nii"
     lock = FileLock(path, exclusive=True).acquire()
     with locks._registry_lock:
-        entry_of(lock).retired = True       # (retired, users 1)
+        entry_of(lock).retired = True  # (retired, users 1)
     pid = os.fork()
-    if pid == 0:                            # pragma: no cover (child)
+    if pid == 0:  # pragma: no cover (child)
         os._exit(child_sleeps(3))
     try:
         # the parent's unlock fails: only closing its descriptor (the
@@ -1081,6 +1139,6 @@ def test_fork_closes_retired_entries_that_still_have_users(tmp_path,
         with pytest.raises(OSError):
             lock.release()
         monkeypatch.undo()
-        assert other_process_gets(path)     # (while the child lives)
+        assert other_process_gets(path)  # (while the child lives)
     finally:
         assert wait_child(pid) == 0

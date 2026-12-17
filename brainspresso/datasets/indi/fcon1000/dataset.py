@@ -25,6 +25,7 @@ Output:
     derivatives/fcon1000/sub-<site><id>/anat/*_desc-brain_T1w.nii.gz
     sourcedata/<site>/...   (site notes and extra tables)
 """
+
 from __future__ import annotations
 
 import re
@@ -94,11 +95,16 @@ def repetition_times() -> tuple[dict[str, float], dict[str, float]]:
     whose scans differ from their site (`_repetition_times.tsv`).
     """
     out = []
-    for name, key in (("_sites.tsv", "site"),
-                      ("_repetition_times.tsv", "participant_id")):
+    for name, key in (
+        ("_sites.tsv", "site"),
+        ("_repetition_times.tsv", "participant_id"),
+    ):
         path = TEMPLATES / name
-        rows = (read_table(path.read_text(encoding="utf-8"))
-                if path.exists() else [])
+        rows = (
+            read_table(path.read_text(encoding="utf-8"))
+            if path.exists()
+            else []
+        )
         out.append({r[key]: float(r["repetition_time"]) for r in rows})
     return tuple(out)
 
@@ -150,30 +156,44 @@ class FCON1000(Project):
         # `func_2`... gets `run-<n>` entities (`func` is run 1)
         folders = defaultdict(set)
         for it in items:
-            m = re.match(r"sourcedata/(sub-[^/]+)/(?:ses-[^/]+/)?"
-                         r"(func(?:_\d+)?)/", it.rel)
+            m = re.match(
+                r"sourcedata/(sub-[^/]+)/(?:ses-[^/]+/)?"
+                r"(func(?:_\d+)?)/",
+                it.rel,
+            )
             if m:
                 folders[(it.site, m.group(1))].add(m.group(2))
 
         brains = []
         for it in items:
-            if it.obj.size == 0:            # `no_T1w` and other markers
+            if it.obj.size == 0:  # `no_T1w` and other markers
                 continue
             parts = it.rel.split("/")
             site = it.site
             if len(parts) == 1:
-                if parts[0] not in ("participants.tsv", "task-rest_bold.json",
-                                    "dataset_description.json"):
-                    folder = f"sourcedata/{site.name}" if self.multisite \
+                if parts[0] not in (
+                    "participants.tsv",
+                    "task-rest_bold.json",
+                    "dataset_description.json",
+                ):
+                    folder = (
+                        f"sourcedata/{site.name}"
+                        if self.multisite
                         else "sourcedata"
+                    )
                     yield f"{folder}/{parts[0]}", it
                 continue
             if parts[0] == "derivatives":
                 m = re.match(r"sub-([A-Za-z0-9]+)", parts[-1])
                 ses = re.search(r"_(ses-[0-9]+)_", parts[-1])
                 if m:
-                    brains.append((site.label(m.group(1)),
-                                   ses.group(1) if ses else None, it))
+                    brains.append(
+                        (
+                            site.label(m.group(1)),
+                            ses.group(1) if ses else None,
+                            it,
+                        )
+                    )
                 continue
             if parts[0] != "sourcedata" or not parts[1].startswith("sub-"):
                 lg.debug(f"fcon1000: unexpected file {site.name}/{it.rel}")
@@ -217,17 +237,22 @@ class FCON1000(Project):
         site_trs, subject_trs = repetition_times()
         subjects = {}
         for it in items:
-            m = re.match(r"sourcedata/sub-([A-Za-z0-9]+)/(?:ses-[^/]+/)?func",
-                         it.rel)
+            m = re.match(
+                r"sourcedata/sub-([A-Za-z0-9]+)/(?:ses-[^/]+/)?func", it.rel
+            )
             if m and it.obj.size > 0:
                 subjects[it.site.label(m.group(1))] = (it.site, m.group(1))
         sites = {site.name for site, _ in subjects.values()}
         if not self.multisite and len(sites) == 1:
-            name, = sites
-            yield InlineEntry("task-rest_bold.json", json_bytes(
-                {"TaskName": "rest", "RepetitionTime": site_trs[name]}
-                if name in site_trs else {"TaskName": "rest"}
-            ))
+            (name,) = sites
+            yield InlineEntry(
+                "task-rest_bold.json",
+                json_bytes(
+                    {"TaskName": "rest", "RepetitionTime": site_trs[name]}
+                    if name in site_trs
+                    else {"TaskName": "rest"}
+                ),
+            )
         for label, (site, original) in sorted(subjects.items()):
             merged = f"sub-{CODES.get(site.name, '')}{original}"
             if not self.multisite and len(sites) == 1:

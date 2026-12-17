@@ -5,6 +5,7 @@ Interfaces only (see `brainspresso.grind`). The description of
 `derivatives/<pipeline>/` is written when a run is planned and
 completed by its `finalize` task.
 """
+
 from __future__ import annotations
 
 from typing import Any, Sequence
@@ -17,8 +18,9 @@ from brainspresso.grind.model import Pipeline
 __all__ = ["describe_derivative", "generated_by", "source_datasets"]
 
 
-def generated_by(pipeline: Pipeline,
-                 container: Container | None = None) -> list[dict[str, Any]]:
+def generated_by(
+    pipeline: Pipeline, container: Container | None = None
+) -> list[dict[str, Any]]:
     """
     Build the `GeneratedBy` field of a derivative.
 

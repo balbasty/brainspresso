@@ -43,6 +43,7 @@ Paths of the listing are those of a flat BIDS dataset (`sub-*/...`,
 `sourcedata/...`, `derivatives/<name>/...`); `Layout.resolve` places
 them.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -76,7 +77,7 @@ from brainspresso.utils.path import sorted_paths
 
 lg = getLogger(__name__)
 
-CONCURRENCY = 32                    # concurrent listing requests
+CONCURRENCY = 32  # concurrent listing requests
 # Order of entities in BIDS file names (`bids.repair.ENTITY_ORDER`)
 ENTITIES = ENTITY_ORDER
 # Fill-in templates of `<project>/templates/` (sidecars converted from the
@@ -101,6 +102,7 @@ NA = "n/a"
 #   Description of a project
 # ----------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class Site:
     """
@@ -122,6 +124,7 @@ class Site:
     derivative : bool
         Only list this site if derivatives are requested.
     """
+
     name: str
     prefix: str
     code: str = ""
@@ -144,6 +147,7 @@ class Site:
 @dataclass(frozen=True)
 class Item:
     """An object of the bucket, relative to its site"""
+
     site: Site
     rel: str
     obj: S3Object
@@ -159,14 +163,14 @@ class Project:
     merged, and top-level files that are not BIDS go to `sourcedata/`.
     """
 
-    name: str = ""                  # command name
-    folder: str = ""                # local folder
+    name: str = ""  # command name
+    folder: str = ""  # local folder
     # INDI sharing category ("retro", "pro" or "enhanced": the folder of
     # the project's page under fcon_1000.projects.nitrc.org/indi/; "fcp"
     # for the original 1000 Functional Connectomes Project)
     category: str | None = None
     title: str = ""
-    help: str = ""                  # CLI help (markdown)
+    help: str = ""  # CLI help (markdown)
     sites: tuple[Site, ...] = ()
     # site sub-folders that are never listed
     ignore: tuple[str, ...] = ()
@@ -196,9 +200,13 @@ class Project:
         names = {str(n).lower() for n in names or ()}
         if not names:
             return list(self.sites)
-        out = [s for s in self.sites
-               if s.derivative or s.name.lower() in names
-               or (s.code and s.code.lower() in names)]
+        out = [
+            s
+            for s in self.sites
+            if s.derivative
+            or s.name.lower() in names
+            or (s.code and s.code.lower() in names)
+        ]
         known = {s.name.lower() for s in self.sites} | {
             s.code.lower() for s in self.sites if s.code
         }
@@ -297,27 +305,47 @@ class Project:
                 keep = set(getattr(self, "columns", None) or ()) - {
                     "participant_id"
                 }
-                columns = {k: v for k, v in json.loads(e.content).items()
-                           if k in keep}
+                columns = {
+                    k: v for k, v in json.loads(e.content).items() if k in keep
+                }
                 e = InlineEntry(e.path, json_bytes(columns))
             out.append(e)
         paths = {e.path for e in out}
         if "dataset_description.json" not in paths:
-            out.append(InlineEntry("dataset_description.json", json_bytes({
-                "Name": f"{self.title}: {site.name}",
-                "BIDSVersion": "1.9.0",
-                "DatasetType": "raw",
-                **({"License": self.license} if self.license else {}),
-            })))
+            out.append(
+                InlineEntry(
+                    "dataset_description.json",
+                    json_bytes(
+                        {
+                            "Name": f"{self.title}: {site.name}",
+                            "BIDSVersion": "1.9.0",
+                            "DatasetType": "raw",
+                            **(
+                                {"License": self.license}
+                                if self.license
+                                else {}
+                            ),
+                        }
+                    ),
+                )
+            )
         parent = getattr(self, "parent_dir", "..").rstrip("/")
-        out.append(InlineEntry("README", (
-            f"{self.title}: site {site.name}\n\n"
-            f"One site of a multi-site dataset, downloaded by brainspresso "
-            f"with `--layout sites`.\nSee {parent}/README for the "
-            f"description of the dataset, how to cite it, and how the files "
-            f"of the bucket were curated. {parent}/participants.tsv lists "
-            f"the participants of all sites.\n"
-        )))
+        out.append(
+            InlineEntry(
+                "README",
+                (
+                    f"{self.title}: site {site.name}\n\n"
+                    "One site of a multi-site dataset, downloaded by "
+                    "brainspresso "
+                    f"with `--layout sites`.\nSee {parent}/README for the "
+                    "description of the dataset, how to cite it, and how the "
+                    "files "
+                    f"of the bucket were curated. {parent}/participants.tsv "
+                    "lists "
+                    f"the participants of all sites.\n"
+                ),
+            )
+        )
         return out
 
     @property
@@ -341,18 +369,20 @@ class Project:
         def keep(p):
             if not p.is_file() or p.relative_to(root).as_posix() in fill:
                 return False
-            return p.name == ".bidsignore" or \
-                not p.name.startswith((".", "_"))
+            return p.name == ".bidsignore" or not p.name.startswith((".", "_"))
 
         out = []
         for p in sorted_paths(root.rglob("*")):
             if not keep(p):
                 continue
             rel = p.relative_to(root).as_posix()
-            out.append(InlineEntry(
-                rel, p.read_bytes(),
-                previous=PREVIOUS_TEMPLATES.get(f"{self.name}/{rel}", ()),
-            ))
+            out.append(
+                InlineEntry(
+                    rel,
+                    p.read_bytes(),
+                    previous=PREVIOUS_TEMPLATES.get(f"{self.name}/{rel}", ()),
+                )
+            )
         return out
 
     def fill_templates(self) -> list[FillTemplate]:
@@ -371,13 +401,18 @@ class Project:
         """
         parent = getattr(self, "parent", None)
         sites = (parent or self).sites
-        default = [DescriptionDefault({"License": self.license})] \
-            if self.license else []
+        default = (
+            [DescriptionDefault({"License": self.license})]
+            if self.license
+            else []
+        )
         return [
-            dataclasses.replace(t, previous=PREVIOUS_TEMPLATES.get(
-                f"{self.name}/{t.id}", ()))
-            for t in read_fill_templates(self.template_dir,
-                                         [s.name for s in sites if s.name])
+            dataclasses.replace(
+                t, previous=PREVIOUS_TEMPLATES.get(f"{self.name}/{t.id}", ())
+            )
+            for t in read_fill_templates(
+                self.template_dir, [s.name for s in sites if s.name]
+            )
         ] + default
 
     # ------------------------------------------------------------------
@@ -402,18 +437,25 @@ class Project:
         merged = self.participants(tables)
         local = None if merged is None else split_participants(merged, site)
         view.participants = lambda tables: local
-        view.columns = None if local is None else \
-            local.split("\n", 1)[0].split("\t")
+        view.columns = (
+            None if local is None else local.split("\n", 1)[0].split("\t")
+        )
         return view
 
     def site_items(self, items: list[Item], site: Site) -> list[Item]:
         """Items of a site, as seen from its site view"""
         local = dataclasses.replace(site, code="")
-        return [dataclasses.replace(it, site=local)
-                for it in items if it.site == site]
+        return [
+            dataclasses.replace(it, site=local)
+            for it in items
+            if it.site == site
+        ]
 
     def site_entries(
-        self, items: list[Item], tables: dict[str, str], site: Site,
+        self,
+        items: list[Item],
+        tables: dict[str, str],
+        site: Site,
         parent: str = "..",
     ) -> list:
         """Local listing of the BIDS dataset of one site"""
@@ -422,8 +464,11 @@ class Project:
 
     def parent_files(self) -> list[InlineEntry]:
         """Files of the parent folder (layout "sites")"""
-        return [e for e in self._templates()
-                if e.path in ("README", "participants.json")]
+        return [
+            e
+            for e in self._templates()
+            if e.path in ("README", "participants.json")
+        ]
 
     def entries(self, items: list[Item], tables: dict[str, str]) -> list:
         """Local listing: remote files, generated files and templates"""
@@ -440,22 +485,30 @@ class Project:
                 continue
             path = reorder_entities(path)
             out[path] = remote_entry(
-                it.obj, path, it.site.name, it.site.prefix.strip("/"),
-                pristine=join(it.site.name, it.site.target, it.rel))
+                it.obj,
+                path,
+                it.site.name,
+                it.site.prefix.strip("/"),
+                pristine=join(it.site.name, it.site.target, it.rel),
+            )
         inline = list(self.generated(items, tables))
         participants = self.participants(tables)
         if participants is not None:
-            subjects = {p.split("/")[0] for p in out if p.startswith("sub-")
-                        and "/" in p}
+            subjects = {
+                p.split("/")[0]
+                for p in out
+                if p.startswith("sub-") and "/" in p
+            }
             participants = complete_participants(
-                participants, subjects,
+                participants,
+                subjects,
                 site_of if self.multisite else None,
             )
             inline.append(InlineEntry("participants.tsv", participants))
         # (fill-in templates are not among the templates: the metadata
         # roast merges them key by key into what the dataset has)
         inline += self.templates()
-        for entry in inline:        # generated files override the bucket's
+        for entry in inline:  # generated files override the bucket's
             out[entry.path] = entry
         return [out[k] for k in sorted(out)]
 
@@ -478,14 +531,17 @@ def split_participants(text: str, site: Site) -> str:
         if not pid:
             pid = row["participant_id"]
             if site.code and pid.startswith(f"sub-{site.code}"):
-                pid = "sub-" + pid[len(f"sub-{site.code}"):]
+                pid = "sub-" + pid[len(f"sub-{site.code}") :]
         row["participant_id"] = pid
         out.append(row)
     header = [
-        h for h in header
+        h
+        for h in header
         if h not in ("site", "site_participant_id")
-        and (h == "participant_id"
-             or any(r.get(h, "n/a") not in ("", "n/a") for r in out))
+        and (
+            h == "participant_id"
+            or any(r.get(h, "n/a") not in ("", "n/a") for r in out)
+        )
     ]
     out = [{h: r.get(h) for h in header} for r in out]
     return format_tsv(out, header)
@@ -496,7 +552,7 @@ def site_label(label: str, site: Site) -> str | None:
     if not site.code:
         return label
     if label.startswith(site.code):
-        return label[len(site.code):]
+        return label[len(site.code) :]
     return None
 
 
@@ -521,8 +577,13 @@ def complete_participants(
     return format_tsv(rows, header)
 
 
-def remote_entry(obj: S3Object, path: str, site: str = "",
-                 root: str = "", pristine: str = "") -> RemoteEntry:
+def remote_entry(
+    obj: S3Object,
+    path: str,
+    site: str = "",
+    root: str = "",
+    pristine: str = "",
+) -> RemoteEntry:
     """
     Entry of a bucket object placed at `path` (flat BIDS view).
 
@@ -556,8 +617,9 @@ def remote_entry(obj: S3Object, path: str, site: str = "",
     entry = obj.entry(fcp.get_bucket().url(obj.key), path)
     key = obj.key
     prefix = f"{fcp.PROJECTS}/"
-    entry.meta["remote"] = key[len(prefix):] if key.startswith(prefix) \
-        else key
+    entry.meta["remote"] = (
+        key[len(prefix) :] if key.startswith(prefix) else key
+    )
     if site:
         entry.meta["site"] = site
     if root:
@@ -577,7 +639,8 @@ def relabel(path: str, site: Site) -> str:
         return path
     return re.sub(
         r"(?<![A-Za-z0-9])sub-([A-Za-z0-9]+)",
-        lambda m: f"sub-{site.label(m.group(1))}", path,
+        lambda m: f"sub-{site.label(m.group(1))}",
+        path,
     )
 
 
@@ -585,13 +648,17 @@ def _is_sidecar(name: str) -> bool:
     """Top-level sidecar (`T1w.json`, `task-rest_bold.json`...)"""
     from brainfilter import PureBidsPath  # noqa: PLC0415 (startup time of bx --help)
 
-    return name.endswith(".json") and bool(PureBidsPath(name).suffix) \
+    return (
+        name.endswith(".json")
+        and bool(PureBidsPath(name).suffix)
         and name not in TOP_LEVEL_FILES
+    )
 
 
 # ----------------------------------------------------------------------
 #   Listing
 # ----------------------------------------------------------------------
+
 
 async def list_sites(
     project: Project,
@@ -607,11 +674,14 @@ async def list_sites(
     folders (unless `derivatives`).
     """
     if selection is not None:
+
         def keeps(site, label):
             return site.labels.keeps(selection, label)
     else:
+
         def keeps(site, label):
             return keep_subject(site.label(label))
+
     sem = asyncio.Semaphore(CONCURRENCY)
     async with new_session() as session:
         bucket = fcp.get_bucket()
@@ -627,18 +697,25 @@ async def list_sites(
 
         async def visit(site: Site, rel: str) -> list[Item]:
             objects, dirs = await ls(site.key + rel)
-            out = [Item(site, o.key[len(site.key):], o) for o in objects
-                   if not o.key.endswith("/")]
+            out = [
+                Item(site, o.key[len(site.key) :], o)
+                for o in objects
+                if not o.key.endswith("/")
+            ]
             tasks = []
             for d in dirs:
-                name = d[len(site.key) + len(rel):].rstrip("/")
+                name = d[len(site.key) + len(rel) :].rstrip("/")
                 sub = rel + name + "/"
                 if name.startswith("."):
                     continue
                 if not rel and name in project.ignore:
                     continue
-                if not rel and name in project.derivative_folders \
-                        and not derivatives and not site.derivative:
+                if (
+                    not rel
+                    and name in project.derivative_folders
+                    and not derivatives
+                    and not site.derivative
+                ):
                     continue
                 if name.startswith("sub-") and not keeps(site, name[4:]):
                     continue
@@ -651,7 +728,7 @@ async def list_sites(
                     if isinstance(o, Item):
                         out.append(o)
                     elif not o.key.endswith("/"):
-                        out.append(Item(site, o.key[len(site.key):], o))
+                        out.append(Item(site, o.key[len(site.key) :], o))
             return out
 
         sites = [s for s in sites if derivatives or not s.derivative]
@@ -689,10 +766,9 @@ async def fetch_tables(keys: dict[str, str]) -> dict[str, str]:
         return {}
     bucket = fcp.get_bucket()
     async with new_session() as session:
+
         async def get(name, key):
-            async with session.get(
-                bucket.url(f"{fcp.PROJECTS}/{key}")
-            ) as r:
+            async with session.get(bucket.url(f"{fcp.PROJECTS}/{key}")) as r:
                 if r.status == 404:
                     lg.warning(f"{key} not found in the bucket")
                     return name, None
@@ -703,6 +779,7 @@ async def fetch_tables(keys: dict[str, str]) -> dict[str, str]:
                     return name, raw.decode(encoding)
                 except UnicodeDecodeError:
                     continue
+
         results = await asyncio.gather(*(get(*kv) for kv in keys.items()))
     return {k: v for k, v in results if v is not None}
 
@@ -710,6 +787,7 @@ async def fetch_tables(keys: dict[str, str]) -> dict[str, str]:
 # ----------------------------------------------------------------------
 #   Tables
 # ----------------------------------------------------------------------
+
 
 def read_table(text: str, delimiter: str | None = None) -> list[dict]:
     """Read a CSV/TSV table (delimiter guessed from the header)"""
@@ -720,10 +798,13 @@ def read_table(text: str, delimiter: str | None = None) -> list[dict]:
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
     rows = []
     for row in reader:
-        rows.append({
-            (k or "").strip(): (v or "").strip() for k, v in row.items()
-            if k is not None
-        })
+        rows.append(
+            {
+                (k or "").strip(): (v or "").strip()
+                for k, v in row.items()
+                if k is not None
+            }
+        )
     return rows
 
 
@@ -736,9 +817,7 @@ def format_tsv(rows: list[dict], first: Iterable[str] = ()) -> str:
     writer = csv.writer(out, delimiter="\t", lineterminator="\n")
     writer.writerow(header)
     for row in rows:
-        writer.writerow([
-            _cell(row.get(k)) for k in header
-        ])
+        writer.writerow([_cell(row.get(k)) for k in header])
     return out.getvalue()
 
 

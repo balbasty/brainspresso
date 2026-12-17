@@ -37,6 +37,7 @@ from the member names. The participants and sessions tables are
 written complete to `.brainspresso/orig/` (all subjects, all sessions
 found in `sourcedata/`) and trimmed to what is on disk.
 """  # noqa: E501
+
 import math
 import re
 from collections import Counter
@@ -78,54 +79,73 @@ lg = getLogger(__name__)
 
 TEMPLATES = Path(__file__).parent / "templates"
 FS_NAME = "oasis-freesurfer"
-FS_VERSION = (5, 3)             # FreeSurfer of the OASIS-3 outputs
+FS_VERSION = (5, 3)  # FreeSurfer of the OASIS-3 outputs
 #: Path of a member of a FreeSurfer tarball in its tree
 #: (`<6 folders>/mri/...`)
 FS_RELPATH = fixed_root(6)
 DATA_FILES = "OASIS3_data_files"
-WIDTH = 4               # subject labels: `sub-0001`
+WIDTH = 4  # subject labels: `sub-0001`
 
 
 def _anat(*suffixes, **entities):
-    return {"datatype": ["anat"], "suffix": list(suffixes),
-            **({"entities": entities} if entities else {})}
+    return {
+        "datatype": ["anat"],
+        "suffix": list(suffixes),
+        **({"entities": entities} if entities else {}),
+    }
 
 
 def _pet(tracer):
-    return {"datatype": ["pet"], "suffix": ["pet"],
-            "entities": {"acq": [tracer]}}
+    return {
+        "datatype": ["pet"],
+        "suffix": ["pet"],
+        "entities": {"acq": [tracer]},
+    }
 
 
 # Keys are matched against the output names (after `fix_name`), in
 # this order (first match: `TSE` before `T2w`). "meta" (README,
 # participants, sessions) is a category, and the group of all metadata
 # ("pheno" included); "all" is the group of every key (`--keys all`).
-KEYS = KeyAliases({"all": {**allkeys, "meta": {"meta", "pheno"}}}, bids={
-    "T1w": _anat("T1w"),
-    "TSE": _anat("T2w", acq=["TSE"]),
-    "T2w": _anat("T2w"),
-    "FLAIR": _anat("FLAIR"),
-    "T2star": _anat("t2starw", "T2starw", "T2star"),
-    "angio": _anat("angio"),
-    # (with the other images of the SWI series)
-    "swi": _anat("swi", "minIP", "GRE"),
-    "bold": {"datatype": ["func"], "suffix": ["bold"]},
-    "pasl": {"datatype": ["perf"], "suffix": ["pasl"]},
-    "asl": {"datatype": ["perf"], "suffix": ["asl"]},
-    "fmap": {"datatype": ["fmap"]},
-    "dwi": {"datatype": ["dwi"]},
-    "FDG": _pet("FDG"),
-    "PIB": _pet("PIB"),
-    "AV45": _pet("AV45"),
-    "AV1451": _pet("AV1451"),
-    "CT": {"datatype": ["ct"], "suffix": ["CT"]},
-}, folders={"fs": [f"derivatives/{FS_NAME}"],
-            "fs-all": [f"derivatives/{FS_NAME}"],
-            "pheno": ["phenotype"]})
+KEYS = KeyAliases(
+    {"all": {**allkeys, "meta": {"meta", "pheno"}}},
+    bids={
+        "T1w": _anat("T1w"),
+        "TSE": _anat("T2w", acq=["TSE"]),
+        "T2w": _anat("T2w"),
+        "FLAIR": _anat("FLAIR"),
+        "T2star": _anat("t2starw", "T2starw", "T2star"),
+        "angio": _anat("angio"),
+        # (with the other images of the SWI series)
+        "swi": _anat("swi", "minIP", "GRE"),
+        "bold": {"datatype": ["func"], "suffix": ["bold"]},
+        "pasl": {"datatype": ["perf"], "suffix": ["pasl"]},
+        "asl": {"datatype": ["perf"], "suffix": ["asl"]},
+        "fmap": {"datatype": ["fmap"]},
+        "dwi": {"datatype": ["dwi"]},
+        "FDG": _pet("FDG"),
+        "PIB": _pet("PIB"),
+        "AV45": _pet("AV45"),
+        "AV1451": _pet("AV1451"),
+        "CT": {"datatype": ["ct"], "suffix": ["CT"]},
+    },
+    folders={
+        "fs": [f"derivatives/{FS_NAME}"],
+        "fs-all": [f"derivatives/{FS_NAME}"],
+        "pheno": ["phenotype"],
+    },
+)
 
 # Tarball name prefix -> datatype of its members (None: func or perf)
-TARBALLS = {"anat": "anat", "swi": "anat", "func": None, "fmap": "fmap",
-            "dwi": "dwi", "pet": "pet", "CT": "ct"}
+TARBALLS = {
+    "anat": "anat",
+    "swi": "anat",
+    "func": None,
+    "fmap": "fmap",
+    "dwi": "dwi",
+    "pet": "pet",
+    "CT": "ct",
+}
 PERF_SUFFIXES = ("asl", "pasl", "m0scan", "aslcontext")
 EXTENSIONS = (".nii.gz", ".json", ".bval", ".bvec")
 #: Keys that a subject shard can write (`roast.scope`): all but the
@@ -141,9 +161,13 @@ def roast_oasis3(ctx: RoastContext) -> Iterator:
         yield from roast_phenotypes(ctx)
     if ctx.wants_any(("fs", "fs-all")):
         yield Shard(roast_freesurfer_tables, tag="fs")
-    yield from subject_shards(ctx, sorted(sessions), roast_subject,
-                              inputs=partial(subject_tarballs, ctx),
-                              scope_keys=SCOPE_KEYS)
+    yield from subject_shards(
+        ctx,
+        sorted(sessions),
+        roast_subject,
+        inputs=partial(subject_tarballs, ctx),
+        scope_keys=SCOPE_KEYS,
+    )
 
 
 def source_sessions(ctx: RoastContext) -> dict[str, dict[str, Path]]:
@@ -172,8 +196,18 @@ def fix_name(name: str, sub: str) -> str:
 
 
 #: Order of the BIDS entities (those that OASIS-III names use)
-ENTITIES = ("sub", "ses", "task", "acq", "ce", "rec", "dir", "run", "echo",
-            "part")
+ENTITIES = (
+    "sub",
+    "ses",
+    "task",
+    "acq",
+    "ce",
+    "rec",
+    "dir",
+    "run",
+    "echo",
+    "part",
+)
 
 
 def bids_order(name: str) -> str:
@@ -216,7 +250,7 @@ def bids_order(name: str) -> str:
         elif "-" in part and part.split("-")[0] in ENTITIES:
             entities.append(part)
         elif part and not re.fullmatch(r"e\d+", part):
-            return name                 # (unknown: left as it is)
+            return name  # (unknown: left as it is)
     keys = [e.split("-")[0] for e in entities]
     if len(set(keys)) != len(keys):
         return name
@@ -228,16 +262,21 @@ def bids_order(name: str) -> str:
 #   Images
 # ----------------------------------------------------------------------
 
+
 def subject_folders(ctx: RoastContext, sub: str) -> list[Path]:
     """Folders `OAS3<sub>_<category>_<session>/` of a subject"""
-    return sorted_paths(f for f in ctx.source.glob(f"OAS3{sub}_*_d*")
-                        if f.is_dir())
+    return sorted_paths(
+        f for f in ctx.source.glob(f"OAS3{sub}_*_d*") if f.is_dir()
+    )
 
 
 def subject_tarballs(ctx: RoastContext, sub: str) -> list[Path]:
     """Tarballs of a subject (inputs of its shard)"""
-    return [tarball for folder in subject_folders(ctx, sub)
-            for tarball in sorted_paths(folder.glob("*.tar.gz"))]
+    return [
+        tarball
+        for folder in subject_folders(ctx, sub)
+        for tarball in sorted_paths(folder.glob("*.tar.gz"))
+    ]
 
 
 def roast_subject(ctx: RoastContext, sub: str):
@@ -256,14 +295,17 @@ def roast_subject(ctx: RoastContext, sub: str):
             ses = folder.name.split("_")[-1]
             claim = ctx.layout.raw / f"sub-{sub}" / f"ses-{ses}"
             yield ExtractMembers(
-                tarball, Claim(claim / datatype if datatype else claim),
+                tarball,
+                Claim(claim / datatype if datatype else claim),
                 partial(raw_path, ctx.layout.raw, sub, ses, datatype),
-                root=ctx.layout.root, tag=datatype or "func",
+                root=ctx.layout.root,
+                tag=datatype or "func",
             )
 
 
-def raw_path(raw: Path, sub: str, ses: str, datatype: str | None,
-             member: str) -> Path | None:
+def raw_path(
+    raw: Path, sub: str, ses: str, datatype: str | None, member: str
+) -> Path | None:
     """Output path of a member of an image tarball (None: ignored)"""
     name = PurePosixPath(member).name
     if not name.endswith(EXTENSIONS):
@@ -280,8 +322,9 @@ def raw_path(raw: Path, sub: str, ses: str, datatype: str | None,
 def roast_freesurfer_tables(ctx: RoastContext) -> Iterator[Action]:
     """Description and lookup tables of the FreeSurfer derivative"""
     drv = ctx.layout.derivative(FS_NAME)
-    yield WriteJSON(freesurfer_description(drv), drv.description,
-                    tag="derivatives")
+    yield WriteJSON(
+        freesurfer_description(drv), drv.description, tag="derivatives"
+    )
     yield from fs.bidsify_toplevel(drv.root, FS_VERSION)
 
 
@@ -290,20 +333,24 @@ def freesurfer_description(drv) -> dict:
     desc = drv.dataset_description()
     desc["Name"] = "OASIS-3 - FreeSurfer"
     desc["License"] = "OASIS Data Use Agreement (non-commercial)"
-    desc["GeneratedBy"] = [{
-        "Name": "FreeSurfer",
-        "Version": ".".join(map(str, FS_VERSION)),
-        "Description": "FreeSurfer outputs distributed with the dataset.",
-    }, {
-        "Name": "brainspresso",
-        "Description": "Conversion of the OASIS-3 tarballs to BIDS.",
-        "CodeURL": "https://github.com/brainspresso/brainspresso",
-    }]
+    desc["GeneratedBy"] = [
+        {
+            "Name": "FreeSurfer",
+            "Version": ".".join(map(str, FS_VERSION)),
+            "Description": "FreeSurfer outputs distributed with the dataset.",
+        },
+        {
+            "Name": "brainspresso",
+            "Description": "Conversion of the OASIS-3 tarballs to BIDS.",
+            "CodeURL": "https://github.com/brainspresso/brainspresso",
+        },
+    ]
     return desc
 
 
-def roast_freesurfer(ctx: RoastContext, sub: str,
-                     tarball: Path) -> Iterator[Shard]:
+def roast_freesurfer(
+    ctx: RoastContext, sub: str, tarball: Path
+) -> Iterator[Shard]:
     """
     Unpack a FreeSurfer tree, then convert it (in a shard).
 
@@ -334,10 +381,17 @@ def roast_freesurfer(ctx: RoastContext, sub: str,
     t1 = f"bids:raw:sub-{sub}/ses-{ses}/anat/sub-{sub}_ses-{ses}_T1w.nii.gz"
     session = PurePosixPath(f"sub-{sub}", f"ses-{ses}")
     # (a shard of its own, in the progress group `fs`)
-    yield Shard(tree_actions, tarball, drv.source / session,
-                drv.root / session, [t1],
-                relpath=FS_RELPATH, everything=everything,
-                list_only=ctx.json == "only" and not everything, tag="fs")
+    yield Shard(
+        tree_actions,
+        tarball,
+        drv.source / session,
+        drv.root / session,
+        [t1],
+        relpath=FS_RELPATH,
+        everything=everything,
+        list_only=ctx.json == "only" and not everything,
+        tag="fs",
+    )
 
 
 # ----------------------------------------------------------------------
@@ -345,53 +399,53 @@ def roast_freesurfer(ctx: RoastContext, sub: str,
 # ----------------------------------------------------------------------
 
 PARTICIPANTS_HEADER_MAP = {
-    'participant_id': 'OASISID',
-    'sex': 'GENDER',
-    'handedness': 'HAND',
-    'age': 'AgeatEntry',
-    'age_at_death': 'AgeatDeath',
-    'educ': 'EDUC',
-    'ses': 'SES',
-    'race': 'racecode',
-    'race_aian': 'AIAN',
-    'race_nhpi': 'NHPI',
-    'race_asian': 'ASIAN',
-    'race_black': 'AA',
-    'race_white': 'WHITE',
-    'daddem': 'daddem',
-    'momdem': 'momdem',
-    'apoe': 'APOE',
+    "participant_id": "OASISID",
+    "sex": "GENDER",
+    "handedness": "HAND",
+    "age": "AgeatEntry",
+    "age_at_death": "AgeatDeath",
+    "educ": "EDUC",
+    "ses": "SES",
+    "race": "racecode",
+    "race_aian": "AIAN",
+    "race_nhpi": "NHPI",
+    "race_asian": "ASIAN",
+    "race_black": "AA",
+    "race_white": "WHITE",
+    "daddem": "daddem",
+    "momdem": "momdem",
+    "apoe": "APOE",
 }
 
 RACE_MAP = {
-    '0': 'U',   # Unknown
-    '1': 'N',   # Native American (or Alaska)
-    '2': 'A',   # Asian
-    '3': 'H',   # Hawaiian or Pacific islanders
-    '4': 'B',   # Black
-    '5': 'W',   # White
-    '6': 'M'    # More than one
+    "0": "U",  # Unknown
+    "1": "N",  # Native American (or Alaska)
+    "2": "A",  # Asian
+    "3": "H",  # Hawaiian or Pacific islanders
+    "4": "B",  # Black
+    "5": "W",  # White
+    "6": "M",  # More than one
 }
-YES_NO = {'0': 'N', '1': 'Y'}.get
-YES_NO_UNKNOWN = {'0': 'N', '1': 'Y', '5': 'U'}.get
+YES_NO = {"0": "N", "1": "Y"}.get
+YES_NO_UNKNOWN = {"0": "N", "1": "Y", "5": "U"}.get
 
 PARTICIPANTS_ROW_MAP = {
-    'participant_id': lambda x: f"sub-{int(x[4:]):04d}",
-    'sex': lambda x: {'1': 'M', '2': 'F'}.get(x, 'n/a'),
-    'handedness': lambda x: x or 'n/a',
-    'age': lambda x: x or 'n/a',
-    'age_at_death': lambda x: x or 'n/a',
-    'educ': lambda x: x or 'n/a',
-    'ses': lambda x: x or 'n/a',
-    'race': lambda x: RACE_MAP.get(x, 'n/a'),
-    'race_aian': lambda x: YES_NO(x, 'n/a'),
-    'race_nhpi': lambda x: YES_NO(x, 'n/a'),
-    'race_asian': lambda x: YES_NO(x, 'n/a'),
-    'race_black': lambda x: YES_NO(x, 'n/a'),
-    'race_white': lambda x: YES_NO(x, 'n/a'),
-    'daddem': lambda x: YES_NO_UNKNOWN(x, 'n/a'),
-    'momdem': lambda x: YES_NO_UNKNOWN(x, 'n/a'),
-    'apoe': lambda x: 'n/a' if x in ('', '#N/A') else x,
+    "participant_id": lambda x: f"sub-{int(x[4:]):04d}",
+    "sex": lambda x: {"1": "M", "2": "F"}.get(x, "n/a"),
+    "handedness": lambda x: x or "n/a",
+    "age": lambda x: x or "n/a",
+    "age_at_death": lambda x: x or "n/a",
+    "educ": lambda x: x or "n/a",
+    "ses": lambda x: x or "n/a",
+    "race": lambda x: RACE_MAP.get(x, "n/a"),
+    "race_aian": lambda x: YES_NO(x, "n/a"),
+    "race_nhpi": lambda x: YES_NO(x, "n/a"),
+    "race_asian": lambda x: YES_NO(x, "n/a"),
+    "race_black": lambda x: YES_NO(x, "n/a"),
+    "race_white": lambda x: YES_NO(x, "n/a"),
+    "daddem": lambda x: YES_NO_UNKNOWN(x, "n/a"),
+    "momdem": lambda x: YES_NO_UNKNOWN(x, "n/a"),
+    "apoe": lambda x: "n/a" if x in ("", "#N/A") else x,
 }
 
 
@@ -441,31 +495,52 @@ def roast_meta(ctx: RoastContext, sessions: dict) -> Iterator[Action]:
     (an error of the sessions tables if they cannot be).
     """
     raw = ctx.layout.raw
-    yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                    "participants.json", "sessions.json"])
+    yield from copy_templates(
+        ctx,
+        [
+            "README",
+            "dataset_description.json",
+            "participants.json",
+            "sessions.json",
+        ],
+    )
 
     demo = ctx.source / DATA_FILES / "demo.tar.gz"
     cdr = ctx.source / DATA_FILES / "UDSb4.tar.gz"
     demo = demo if demo.exists() else None
     cdr = cdr if cdr.exists() else None
     if demo:
-        yield table_action(ctx, raw / "participants.tsv",
-                           partial(participants, demo), demo)
+        yield table_action(
+            ctx, raw / "participants.tsv", partial(participants, demo), demo
+        )
     else:
-        yield Fail(f"sourcedata/{DATA_FILES}/demo.tar.gz not found",
-                   name="participants.tsv", tag="meta")
+        yield Fail(
+            f"sourcedata/{DATA_FILES}/demo.tar.gz not found",
+            name="participants.tsv",
+            tag="meta",
+        )
     ages = visits = {}
     if demo:
-        ages, error = attempt(entry_ages, demo, fail_name="sessions.tsv",
-                              fail_tag="meta", fail_what=demo.name,
-                              fail_errors=READ_ERRORS)
+        ages, error = attempt(
+            entry_ages,
+            demo,
+            fail_name="sessions.tsv",
+            fail_tag="meta",
+            fail_what=demo.name,
+            fail_errors=READ_ERRORS,
+        )
         if error:
             yield error
             return
     if cdr:
-        visits, error = attempt(diagnoses, cdr, fail_name="sessions.tsv",
-                                fail_tag="meta", fail_what=cdr.name,
-                                fail_errors=READ_ERRORS)
+        visits, error = attempt(
+            diagnoses,
+            cdr,
+            fail_name="sessions.tsv",
+            fail_tag="meta",
+            fail_what=cdr.name,
+            fail_errors=READ_ERRORS,
+        )
         if error:
             yield error
             return
@@ -473,9 +548,11 @@ def roast_meta(ctx: RoastContext, sessions: dict) -> Iterator[Action]:
         labels = sorted(labels, key=lambda ses: int(ses[1:]))
         table = raw / f"sub-{sub}" / f"sub-{sub}_sessions.tsv"
         yield table_action(
-            ctx, table,
+            ctx,
+            table,
             session_rows(labels, ages.get(sub), visits.get(sub, [])),
-            [p for p in (demo, cdr) if p])
+            [p for p in (demo, cdr) if p],
+        )
 
 
 def participants(demo: Path) -> list[list[str]]:
@@ -490,16 +567,22 @@ def participants(demo: Path) -> list[list[str]]:
         If the CSV file cannot be read or lacks a column
     """
     sheet = read_csv(demo)
-    index = {col: sheet.require(name)
-             for col, name in PARTICIPANTS_HEADER_MAP.items()}
+    index = {
+        col: sheet.require(name)
+        for col, name in PARTICIPANTS_HEADER_MAP.items()
+    }
     out = [list(PARTICIPANTS_HEADER_MAP)]
     for line, row in sheet.rows:
         sid = str(sheet.cell(row, index["participant_id"])).strip()
         if not re.fullmatch(r"OAS3\d+", sid):
             row_warning(sheet, line, f"row skipped (subject {sid!r})")
             continue
-        out.append([fix(str(sheet.cell(row, index[col])).strip())
-                    for col, fix in PARTICIPANTS_ROW_MAP.items()])
+        out.append(
+            [
+                fix(str(sheet.cell(row, index[col])).strip())
+                for col, fix in PARTICIPANTS_ROW_MAP.items()
+            ]
+        )
     return out
 
 
@@ -510,8 +593,9 @@ def entry_ages(demo: Path) -> dict[str, float]:
     out = {}
     for _, row in sheet.rows:
         if str(sheet.cell(row, age)).strip():
-            out[str(sheet.cell(row, sid)).strip()[4:]] = \
-                float(sheet.cell(row, age))
+            out[str(sheet.cell(row, sid)).strip()[4:]] = float(
+                sheet.cell(row, age)
+            )
     return out
 
 
@@ -524,9 +608,10 @@ def diagnoses(cdr: Path) -> dict[str, list[tuple[int, str]]]:
     for _, row in sheet.rows:
         sub, day = sheet.cell(row, sid), sheet.cell(row, days)
         if not sub or not day:
-            continue                    # (truncated row)
+            continue  # (truncated row)
         out.setdefault(sub[4:], []).append(
-            (int(day), sheet.cell(row, code) or "n/a"))
+            (int(day), sheet.cell(row, code) or "n/a")
+        )
     return out
 
 
@@ -535,13 +620,13 @@ def session_rows(labels, age_at_entry, visits) -> list[list]:
     one if two are as close), age at the session"""
     rows = [["session_id", "pathology", "age"]]
     for ses in labels:
-        delay = int(ses[1:])         # time after entry, in days
+        delay = int(ses[1:])  # time after entry, in days
         diag = "n/a"
         if visits:
             diag = min(visits, key=lambda v: (abs(v[0] - delay), v[0]))[1]
         age = "n/a"
         if age_at_entry is not None:
-            age = round((age_at_entry + delay / 365.25) * 1E4) / 1E4
+            age = round((age_at_entry + delay / 365.25) * 1e4) / 1e4
         rows.append([f"ses-{ses}", diag, age])
     return rows
 
@@ -551,31 +636,31 @@ def session_rows(labels, age_at_entry, visits) -> list[list]:
 # ----------------------------------------------------------------------
 
 PHENOFILES = {
-    'a1': 'a1_demographics',
-    'a2': 'a2_informant',
-    'a3': 'a3_family_history',
-    'a4d': 'a4d_medications',
-    'a4g': 'a4g_medications',
-    'a5': 'a5_health_history',
-    'b1': 'b1_physical',
-    'b2': 'b2_hiscvd',
-    'b3': 'b3_updrs',
-    'b4': 'b4_cdr',
-    'b5': 'b5_npiq',
-    'b6': 'b6_gds',
-    'b7': 'b7_fas',
-    'b8': 'b8_neurofind',
-    'b9': 'b9_symptoms',
-    'c1': 'c1_neuropsy',
-    'd1': 'd1_diagnosis',
-    'd2': 'd2_medical_conditions',
+    "a1": "a1_demographics",
+    "a2": "a2_informant",
+    "a3": "a3_family_history",
+    "a4d": "a4d_medications",
+    "a4g": "a4g_medications",
+    "a5": "a5_health_history",
+    "b1": "b1_physical",
+    "b2": "b2_hiscvd",
+    "b3": "b3_updrs",
+    "b4": "b4_cdr",
+    "b5": "b5_npiq",
+    "b6": "b6_gds",
+    "b7": "b7_fas",
+    "b8": "b8_neurofind",
+    "b9": "b9_symptoms",
+    "c1": "c1_neuropsy",
+    "d1": "d1_diagnosis",
+    "d2": "d2_medical_conditions",
 }
 # Columns that BIDS names differently
 PHENOCOLMAP = {
-    'OASISID': 'participant_id',
-    'OASIS_session_label': 'session_id',
-    'days_to_visit': 'delay',
-    'age at visit': 'age',
+    "OASISID": "participant_id",
+    "OASIS_session_label": "session_id",
+    "days_to_visit": "delay",
+    "age at visit": "age",
 }
 
 
@@ -604,23 +689,44 @@ def roast_phenotypes(ctx: RoastContext) -> Iterator[Action]:
         out = ctx.layout.phenotype / f"UDS_{base}"
         medications = form.startswith("a4")
         table = f"UDS_{base}.tsv"
-        sheet, error = attempt(read_csv, tarball, fail_name=table,
-                               fail_tag="pheno", fail_what=tarball.name,
-                               fail_errors=READ_ERRORS)
+        sheet, error = attempt(
+            read_csv,
+            tarball,
+            fail_name=table,
+            fail_tag="pheno",
+            fail_what=tarball.name,
+            fail_errors=READ_ERRORS,
+        )
         if error is None:
-            header, error = attempt(phenotype_header, sheet, medications,
-                                    fail_name=table, fail_tag="pheno")
+            header, error = attempt(
+                phenotype_header,
+                sheet,
+                medications,
+                fail_name=table,
+                fail_tag="pheno",
+            )
         if error is None:
-            sidecar, error = attempt(phenotype_json, ctx, form, header,
-                                     fail_name=f"UDS_{base}.json",
-                                     fail_tag="pheno")
+            sidecar, error = attempt(
+                phenotype_json,
+                ctx,
+                form,
+                header,
+                fail_name=f"UDS_{base}.json",
+                fail_tag="pheno",
+            )
         if error:
             yield error
             continue
         name = f"phenotype/{table}"
-        yield table_action(ctx, Path(f"{out}.tsv"),
-                           partial(phenotype_rows, sheet, header, name),
-                           tarball, tag="pheno", name=name, sidecar=sidecar)
+        yield table_action(
+            ctx,
+            Path(f"{out}.tsv"),
+            partial(phenotype_rows, sheet, header, name),
+            tarball,
+            tag="pheno",
+            name=name,
+            sidecar=sidecar,
+        )
         yield WriteJSON(sidecar, f"{out}.json", src=tarball, tag="pheno")
 
 
@@ -638,11 +744,13 @@ def phenotype_header(sheet: Sheet, medications: bool = False) -> list[str]:
     header = []
     for column in sheet.header:
         try:
-            header.append(clean(fix_pheno_column(column, medications),
-                                nans=()))
+            header.append(
+                clean(fix_pheno_column(column, medications), nans=())
+            )
         except ValueError as e:
-            raise TableError(f"{sheet.name}: column {column!r} cannot be "
-                             f"read ({e})") from e
+            raise TableError(
+                f"{sheet.name}: column {column!r} cannot be read ({e})"
+            ) from e
     if "participant_id" not in header:
         raise TableError(f"{sheet.name}: no column 'OASISID'")
     return header
@@ -663,9 +771,11 @@ def phenotype_rows(sheet: Sheet, header: list[str], name: str) -> list:
         if row is not None:
             rows.append(row)
     for column, count in sorted(bad.items()):
-        what = ("row(s) skipped (subject not an OASIS-III ID)"
-                if column == "participant_id" else
-                f"cell(s) of {column} not a number (n/a)")
+        what = (
+            "row(s) skipped (subject not an OASIS-III ID)"
+            if column == "participant_id"
+            else f"cell(s) of {column} not a number (n/a)"
+        )
         lg.warning(f"{name}: {count} {what}")
     return rows
 
@@ -676,35 +786,42 @@ def complete_rows(rows, header: list[str], name: str):
     them); the others (truncated rows) are skipped, warned once with a
     count when the rows are consumed.
     """
-    ids = [header.index(c) for c in ("participant_id", "session_id")
-           if c in header]
+    ids = [
+        header.index(c)
+        for c in ("participant_id", "session_id")
+        if c in header
+    ]
     skipped = 0
     for row in rows:
-        if ids and (len(row) <= max(ids) or
-                    not all(row[i].strip() for i in ids)):
+        if ids and (
+            len(row) <= max(ids) or not all(row[i].strip() for i in ids)
+        ):
             skipped += 1
             continue
         yield row + [""] * (len(header) - len(row))
     if skipped:
-        lg.warning(f"{name}: {skipped} row(s) skipped (truncated: no "
-                   f"participant or visit)")
+        lg.warning(
+            f"{name}: {skipped} row(s) skipped (truncated: no "
+            f"participant or visit)"
+        )
 
 
 def fix_pheno_column(name: str, medications: bool = False) -> str:
     if name in PHENOCOLMAP:
         return PHENOCOLMAP[name]
     if medications:
-        if name == 'INRASEC':
-            return 'INRACESC'
-        if name.startswith('meds_'):
-            return f'MEDNAME{int(name.split("_")[-1]):02d}'
-        if name.startswith('drug'):
-            return f'DRUGID{int(name.split("drug")[-1]):02d}'
+        if name == "INRASEC":
+            return "INRACESC"
+        if name.startswith("meds_"):
+            return f"MEDNAME{int(name.split('_')[-1]):02d}"
+        if name.startswith("drug"):
+            return f"DRUGID{int(name.split('drug')[-1]):02d}"
     return name.upper()
 
 
-def fix_pheno_row(row: list[str], header: list[str],
-                  bad: Counter | None = None) -> list | None:
+def fix_pheno_row(
+    row: list[str], header: list[str], bad: Counter | None = None
+) -> list | None:
     """
     Convert a row of a phenotype table.
 
@@ -727,27 +844,28 @@ def fix_pheno_row(row: list[str], header: list[str],
     out = []
     for value, column in zip(row, header):
         value = value.strip()
-        if column == 'participant_id':
+        if column == "participant_id":
             match = re.fullmatch(r"OAS3(\d+)", value)
             if not match:
                 bad[column] += 1
                 return None
             value = f"sub-{int(match[1]):04d}"
-        elif column == 'session_id':
-            value = "ses-" + value.split('_')[-1]
-        elif not value or (column in ('delay', 'age') and value in NANS):
-            value = 'n/a'
-        elif column in ('delay', 'age'):
-            number = integer(value) if column == 'delay' else \
-                _float(value)
+        elif column == "session_id":
+            value = "ses-" + value.split("_")[-1]
+        elif not value or (column in ("delay", "age") and value in NANS):
+            value = "n/a"
+        elif column in ("delay", "age"):
+            number = integer(value) if column == "delay" else _float(value)
             if number is None:
                 bad[column] += 1
-            value = 'n/a' if number is None else number
-        elif column in ('DX1', 'DX2', 'DX3', 'DX4', 'DX5') and \
-                value in ('A', '.'):
-            value = 'n/a'
-        elif column.startswith('DRUGID'):
-            value = value.lower()   # (its dictionary: d00426, not D00426)
+            value = "n/a" if number is None else number
+        elif column in ("DX1", "DX2", "DX3", "DX4", "DX5") and value in (
+            "A",
+            ".",
+        ):
+            value = "n/a"
+        elif column.startswith("DRUGID"):
+            value = value.lower()  # (its dictionary: d00426, not D00426)
         out.append(value)
     return out
 
@@ -764,8 +882,8 @@ def _float(value: str) -> float | None:
 #: Data dictionary of `session_id` in the phenotype tables
 SESSION_ID = {
     "Description": "Session of the subject on the day of the visit "
-                   "(n/a: none that day; the day of the visit is in "
-                   "`delay`)",
+    "(n/a: none that day; the day of the visit is in "
+    "`delay`)",
 }
 
 
@@ -776,36 +894,41 @@ def phenotype_json(ctx: RoastContext, form: str, header: list[str]) -> dict:
     column taken from the first template that describes it.
     """
     base = PHENOFILES[form]
-    if form.startswith('a4'):
-        names = ['UDSv2/UDSv2_a4_medications.json',
-                 'UDSv3/UDSv3_a4_medications.json']
+    if form.startswith("a4"):
+        names = [
+            "UDSv2/UDSv2_a4_medications.json",
+            "UDSv3/UDSv3_a4_medications.json",
+        ]
     else:
-        v3 = 'c2_neuropsy' if form == 'c1' else base
-        names = [f'UDSvOAS3/UDS_{v3}.json', f'UDSv3/UDSv3_{v3}.json',
-                 f'UDSv2/UDSv2_{base}.json']
+        v3 = "c2_neuropsy" if form == "c1" else base
+        names = [
+            f"UDSvOAS3/UDS_{v3}.json",
+            f"UDSv3/UDSv3_{v3}.json",
+            f"UDSv2/UDSv2_{base}.json",
+        ]
     templates = []
     for name in names:
-        path = ctx.resource(f'phenotype/{name}')
-        version = name.split('/')[0][3:]           # vOAS3, v3, v2
+        path = ctx.resource(f"phenotype/{name}")
+        version = name.split("/")[0][3:]  # vOAS3, v3, v2
         if path is not None:
-            templates.append((version, expand_template(form,
-                                                       read_json(path))))
+            templates.append((version, expand_template(form, read_json(path))))
     if not templates:
-        raise RuntimeError(f'No template json for {form}')
+        raise RuntimeError(f"No template json for {form}")
 
     def lookup(key):
         for version, template in templates:
             if key in template:
                 return version, template[key]
-        if key.startswith('DRUGID'):
-            return None, lookup('DRUGID')[1]
-        if key.startswith('MEDNAME'):
-            return None, {"Description": "What is the name of the "
-                                         "medication?"}
+        if key.startswith("DRUGID"):
+            return None, lookup("DRUGID")[1]
+        if key.startswith("MEDNAME"):
+            return None, {"Description": "What is the name of the medication?"}
         return None, {"Description": "[WARNING] Unknown phenotype"}
 
-    out = {key: lookup(key)[1]
-           for key in ("MeasurementToolMetadata", "delay", "age")}
+    out = {
+        key: lookup(key)[1]
+        for key in ("MeasurementToolMetadata", "delay", "age")
+    }
     if "session_id" in header:
         out["session_id"] = SESSION_ID
     versions = set()
@@ -818,20 +941,19 @@ def phenotype_json(ctx: RoastContext, form: str, header: list[str]) -> dict:
     other = {"v3": "v2", "v2": "v3"}.get(first)
     if other in versions:
         meta = dict(out["MeasurementToolMetadata"])
-        meta["Description"] = meta["Description"].replace(
-            first, "v2+v3")
+        meta["Description"] = meta["Description"].replace(first, "v2+v3")
         out["MeasurementToolMetadata"] = meta
     return out
 
 
 def expand_template(form: str, obj: dict) -> dict:
     """Repeat the `{d}` entries of a template (parents/siblings, DX)"""
-    if form not in ('a3', 'b4'):
+    if form not in ("a3", "b4"):
         return obj
     for key, val in dict(obj).items():
         if "{d}" not in key:
             continue
-        if form == 'a3':
+        if form == "a3":
             assert key.startswith(("SIB", "KID", "REL"))
             nb = 20 if key.startswith("SIB") else 15
         else:
@@ -840,7 +962,7 @@ def expand_template(form: str, obj: dict) -> dict:
         del obj[key]
         desc = val.pop("Description")
         for d in range(nb):
-            obj[key.format(d=d)] = {'Description': desc.format(d=d), **val}
+            obj[key.format(d=d)] = {"Description": desc.format(d=d), **val}
     return obj
 
 
@@ -849,5 +971,4 @@ def expand_template(form: str, obj: dict) -> dict:
 # ----------------------------------------------------------------------
 
 #: Roast `<root>` (the `OASIS-3` folder): `roast(root, keys=..., sub=...)`
-roast = python_api(roast_oasis3, KEYS, folder="OASIS-3",
-                   width=WIDTH)
+roast = python_api(roast_oasis3, KEYS, folder="OASIS-3", width=WIDTH)

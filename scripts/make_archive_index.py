@@ -41,6 +41,7 @@ checkout: `Dataset.index_folder`), in the format of
 Exit status: 0, or 1 if an archive could not be indexed (`--check`:
 see above).
 """
+
 import argparse
 import asyncio
 import datetime
@@ -56,7 +57,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))   # (this checkout, not an installed copy)
+sys.path.insert(0, str(ROOT))  # (this checkout, not an installed copy)
 
 import aiohttp  # noqa: E402
 
@@ -101,13 +102,15 @@ class NoRanges(RuntimeError):
 #   HTTP, from synchronous readers
 # ----------------------------------------------------------------------
 
+
 class Loop:
     """An event loop in a thread of its own: `run(coro)` from any thread."""
 
     def __init__(self):
         self.loop = asyncio.new_event_loop()
-        self.thread = threading.Thread(target=self.loop.run_forever,
-                                       daemon=True)
+        self.thread = threading.Thread(
+            target=self.loop.run_forever, daemon=True
+        )
         self.thread.start()
 
     def run(self, coro):
@@ -238,22 +241,27 @@ class RangeFile(io.RawIOBase):
 
     def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
         """Move the position."""
-        base = {io.SEEK_SET: 0, io.SEEK_CUR: self.pos,
-                io.SEEK_END: self.size}[whence]
+        base = {io.SEEK_SET: 0, io.SEEK_CUR: self.pos, io.SEEK_END: self.size}[
+            whence
+        ]
         self.pos = max(0, base + offset)
         return self.pos
 
     async def _get(self, start: int, stop: int) -> bytes:
         opts = dict(self.opts)
         get_opt = dict(opts.pop("get_opt", None) or {})
-        get_opt["headers"] = {**get_opt.get("headers", {}),
-                              "Range": f"bytes={start}-{stop - 1}"}
+        get_opt["headers"] = {
+            **get_opt.get("headers", {}),
+            "Range": f"bytes={start}-{stop - 1}",
+        }
         f = await _open(RemoteFile(self.url, get_opt=get_opt, **opts))
         try:
             if f.response.status != 206:
-                raise NoRanges(f"{self.url}: no range requests (status "
-                               f"{f.response.status}): a zip cannot be "
-                               f"indexed without downloading it")
+                raise NoRanges(
+                    f"{self.url}: no range requests (status "
+                    f"{f.response.status}): a zip cannot be "
+                    f"indexed without downloading it"
+                )
             data = b"".join([chunk async for chunk in f])
         except BaseException as e:
             await f.__aexit__(type(e), e, None)
@@ -273,7 +281,7 @@ class RangeFile(io.RawIOBase):
     def readinto(self, buffer) -> int:
         """Read bytes at the position (one range request)."""
         data = self._read(len(buffer))
-        buffer[:len(data)] = data
+        buffer[: len(data)] = data
         return len(data)
 
     def readall(self) -> bytes:
@@ -321,14 +329,22 @@ def retryable(error: BaseException) -> bool:
     """Whether an error is a cut stream or a transient failure."""
     if isinstance(error, aiohttp.ClientResponseError):
         return error.status in RETRY_STATUSES
-    return isinstance(error, (CutStream, aiohttp.ClientPayloadError,
-                              aiohttp.ClientConnectionError,
-                              asyncio.TimeoutError, ConnectionError))
+    return isinstance(
+        error,
+        (
+            CutStream,
+            aiohttp.ClientPayloadError,
+            aiohttp.ClientConnectionError,
+            asyncio.TimeoutError,
+            ConnectionError,
+        ),
+    )
 
 
 # ----------------------------------------------------------------------
 #   Archives
 # ----------------------------------------------------------------------
+
 
 @dataclass
 class Target:
@@ -347,8 +363,11 @@ def built() -> dict:
         version = importlib.metadata.version("brainspresso")
     except importlib.metadata.PackageNotFoundError:
         version = "unknown"
-    return {"date": datetime.date.today().isoformat(),
-            "brainspresso": version, "by": BY}
+    return {
+        "date": datetime.date.today().isoformat(),
+        "brainspresso": version,
+        "by": BY,
+    }
 
 
 def leaf_sources(source: Source) -> list[Source]:
@@ -358,8 +377,9 @@ def leaf_sources(source: Source) -> list[Source]:
     return [source]
 
 
-def dataset_targets(dataset, names=(), sources=(), **credentials
-                    ) -> list[Target]:
+def dataset_targets(
+    dataset, names=(), sources=(), **credentials
+) -> list[Target]:
     """
     The archives of a dataset's sources (`Source.archives`).
 
@@ -380,8 +400,7 @@ def dataset_targets(dataset, names=(), sources=(), **credentials
     available = dataset.sources()
     unknown = [s for s in sources if s not in available]
     if unknown:
-        raise SystemExit(f"Unknown sources {unknown}: "
-                         f"{', '.join(available)}")
+        raise SystemExit(f"Unknown sources {unknown}: {', '.join(available)}")
     credentials = {k: v for k, v in credentials.items() if v is not None}
     out: dict[str, Target] = {}
     for name, source in available.items():
@@ -394,8 +413,10 @@ def dataset_targets(dataset, names=(), sources=(), **credentials
                     continue
                 if entry.name in out:
                     if out[entry.name].url != entry.url:
-                        lg.warning(f"{entry.name}: also at {entry.url} "
-                                   f"(indexed from {out[entry.name].url})")
+                        lg.warning(
+                            f"{entry.name}: also at {entry.url} "
+                            f"(indexed from {out[entry.name].url})"
+                        )
                     continue
                 out[entry.name] = Target(entry.name, entry.url, leaf)
     missing = [n for n in names if n not in out]
@@ -410,8 +431,9 @@ def index_remote(target: Target, loop: Loop) -> ArchiveIndex:
         info = loop.run(_stat(target.url, target.opts, strict=True))
         if info["size"] is None:
             raise NoRanges(f"{target.url}: no size (HEAD)")
-        with io.BufferedReader(RangeFile(loop, target.url, info["size"],
-                                         **target.opts)) as f:
+        with io.BufferedReader(
+            RangeFile(loop, target.url, info["size"], **target.opts)
+        ) as f:
             members = zip_members(f)
         size = info["size"]
     else:
@@ -425,24 +447,28 @@ def index_remote(target: Target, loop: Loop) -> ArchiveIndex:
                 members = tar_members(reader)
             except Exception as e:
                 # a cut stream, or an archive that cannot be read?
-                stream.drain()          # (raises if the stream is cut)
-                if info["size"] is not None and \
-                        stream.total != info["size"]:
-                    raise CutStream(f"{stream.total} of {info['size']} "
-                                    f"bytes") from e
+                stream.drain()  # (raises if the stream is cut)
+                if info["size"] is not None and stream.total != info["size"]:
+                    raise CutStream(
+                        f"{stream.total} of {info['size']} bytes"
+                    ) from e
                 raise
             stream.drain()
-            size = info["size"] if info["size"] is not None \
-                else stream.total
+            size = info["size"] if info["size"] is not None else stream.total
             if stream.total != size:
                 raise CutStream(f"{stream.total} of {size} bytes")
         finally:
             reader.detach()
             stream.close()
-    return ArchiveIndex(target.name, size, members, url=target.url,
-                        etag=info["etag"],
-                        last_modified=info["last_modified"],
-                        built=built())
+    return ArchiveIndex(
+        target.name,
+        size,
+        members,
+        url=target.url,
+        etag=info["etag"],
+        last_modified=info["last_modified"],
+        built=built(),
+    )
 
 
 def index_local(path: Path) -> ArchiveIndex:
@@ -452,8 +478,7 @@ def index_local(path: Path) -> ArchiveIndex:
             members = zip_members(f)
         else:
             members = tar_members(f)
-    return ArchiveIndex(path.name, path.stat().st_size, members,
-                        built=built())
+    return ArchiveIndex(path.name, path.stat().st_size, members, built=built())
 
 
 def read_index(folder: Path, name: str) -> ArchiveIndex | None:
@@ -468,8 +493,14 @@ def read_index(folder: Path, name: str) -> ArchiveIndex | None:
         return None
 
 
-def build(target: Target, folder: Path, loop: Loop, *, retries: int = 3,
-          force: bool = False) -> str:
+def build(
+    target: Target,
+    folder: Path,
+    loop: Loop,
+    *,
+    retries: int = 3,
+    force: bool = False,
+) -> str:
     """
     Index one archive, unless its index is up to date.
 
@@ -493,8 +524,7 @@ def build(target: Target, folder: Path, loop: Loop, *, retries: int = 3,
     """
     old = None if force else read_index(folder, target.name)
     if target.path is not None:
-        if old is not None and old.match_file(target.path) in (MATCH,
-                                                               ASSUMED):
+        if old is not None and old.match_file(target.path) in (MATCH, ASSUMED):
             return f"up to date  {target.name}"
         index = index_local(target.path)
     else:
@@ -509,19 +539,30 @@ def build(target: Target, folder: Path, loop: Loop, *, retries: int = 3,
             except Exception as e:
                 if attempt == retries or not retryable(e):
                     raise
-                lg.warning(f"{target.name}: {type(e).__name__}: {e}; "
-                           f"restarting it ({attempt + 1}/{retries})")
+                lg.warning(
+                    f"{target.name}: {type(e).__name__}: {e}; "
+                    f"restarting it ({attempt + 1}/{retries})"
+                )
     index.dump(folder)
     unsafe = len(index.unsafe)
-    return (f"indexed     {target.name}: {len(index.members)} members, "
-            f"{index.uncompressed} bytes uncompressed"
-            + (f" ({unsafe} of unsafe names, which a roast skips)"
-               if unsafe else ""))
+    return (
+        f"indexed     {target.name}: {len(index.members)} members, "
+        f"{index.uncompressed} bytes uncompressed"
+        + (
+            f" ({unsafe} of unsafe names, which a roast skips)"
+            if unsafe
+            else ""
+        )
+    )
 
 
-def check(targets: list[Target], folder: Path, loop: Loop,
-          orphans: bool = True, strict: bool = False
-          ) -> tuple[list[str], int]:
+def check(
+    targets: list[Target],
+    folder: Path,
+    loop: Loop,
+    orphans: bool = True,
+    strict: bool = False,
+) -> tuple[list[str], int]:
     """
     Compare the indexes with the host copies (HEAD requests only).
 
@@ -562,22 +603,26 @@ def check(targets: list[Target], folder: Path, loop: Loop,
             try:
                 info = loop.run(_stat(target.url, target.opts, strict=True))
             except Exception as e:
-                lines.append(f"error       {target.name} "
-                             f"({type(e).__name__}: {e})")
+                lines.append(
+                    f"error       {target.name} ({type(e).__name__}: {e})"
+                )
                 errors = True
                 continue
             status, why = index.compare(**info)
-        word = {MATCH: "ok", ASSUMED: "ok", STALE: "stale",
-                UNKNOWN: "unknown"}[status]
+        word = {
+            MATCH: "ok",
+            ASSUMED: "ok",
+            STALE: "stale",
+            UNKNOWN: "unknown",
+        }[status]
         failed |= status == STALE
         lines.append(f"{word:<11} {target.name} ({why})")
     if orphans and folder.is_dir():
         names = {t.name for t in targets}
         for path in sorted(folder.glob(f"*{SUFFIX}")):
-            name = path.name[:-len(SUFFIX)]
+            name = path.name[: -len(SUFFIX)]
             if name not in names:
-                lines.append(f"orphan      {name} (no archive of that "
-                             f"name)")
+                lines.append(f"orphan      {name} (no archive of that name)")
                 failed = True
     return lines, 2 if errors else int(failed)
 
@@ -586,9 +631,11 @@ def check(targets: list[Target], folder: Path, loop: Loop,
 #   Command line
 # ----------------------------------------------------------------------
 
+
 def load_dataset(name: str):
     """The dataset of a catalog name (a function: tests patch it)."""
     from brainspresso.datasets.catalog import load  # noqa: PLC0415
+
     try:
         return load(name)
     except KeyError:
@@ -607,53 +654,105 @@ def parser() -> argparse.ArgumentParser:
     """The command line."""
     p = argparse.ArgumentParser(
         description=__doc__.strip().splitlines()[0],
-        formatter_class=argparse.RawDescriptionHelpFormatter)
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     p.add_argument("--dataset", help="catalog name (`bx <name>`)")
-    p.add_argument("--archive", nargs="+", default=[], metavar="NAME",
-                   help="only these archives (file names)")
-    p.add_argument("--source", nargs="+", default=[], metavar="NAME",
-                   help="only the archives of these sources")
-    p.add_argument("--local", nargs="+", default=[], type=Path,
-                   metavar="PATH", help="index archives on disk")
-    p.add_argument("--url", nargs="+", default=[], metavar="URL",
-                   help="index these URLs (no dataset needed)")
-    p.add_argument("--out", type=Path,
-                   help="index folder (default: the dataset's "
-                   "`index/<name>/`)")
-    p.add_argument("--check", action="store_true",
-                   help="compare the indexes with the hosts (HEAD only)")
-    p.add_argument("--strict", action="store_true",
-                   help="--check: a missing index is a failure")
-    p.add_argument("--force", action="store_true",
-                   help="rebuild indexes that are up to date")
-    p.add_argument("--jobs", type=int, default=1,
-                   help="archives indexed at once (default: 1)")
-    p.add_argument("--retries", type=int, default=3,
-                   help="restarts of a cut stream (default: 3)")
+    p.add_argument(
+        "--archive",
+        nargs="+",
+        default=[],
+        metavar="NAME",
+        help="only these archives (file names)",
+    )
+    p.add_argument(
+        "--source",
+        nargs="+",
+        default=[],
+        metavar="NAME",
+        help="only the archives of these sources",
+    )
+    p.add_argument(
+        "--local",
+        nargs="+",
+        default=[],
+        type=Path,
+        metavar="PATH",
+        help="index archives on disk",
+    )
+    p.add_argument(
+        "--url",
+        nargs="+",
+        default=[],
+        metavar="URL",
+        help="index these URLs (no dataset needed)",
+    )
+    p.add_argument(
+        "--out",
+        type=Path,
+        help="index folder (default: the dataset's `index/<name>/`)",
+    )
+    p.add_argument(
+        "--check",
+        action="store_true",
+        help="compare the indexes with the hosts (HEAD only)",
+    )
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="--check: a missing index is a failure",
+    )
+    p.add_argument(
+        "--force",
+        action="store_true",
+        help="rebuild indexes that are up to date",
+    )
+    p.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="archives indexed at once (default: 1)",
+    )
+    p.add_argument(
+        "--retries",
+        type=int,
+        default=3,
+        help="restarts of a cut stream (default: 3)",
+    )
     p.add_argument("--user", help="NITRC user (else NITRC_USER)")
     p.add_argument("--password", help="NITRC password (else NITRC_PASS)")
     p.add_argument("--token", help="API token (else DATAVERSE_TOKEN)")
-    p.add_argument("--insecure", action="store_true", default=None,
-                   help="do not verify TLS certificates")
+    p.add_argument(
+        "--insecure",
+        action="store_true",
+        default=None,
+        help="do not verify TLS certificates",
+    )
     return p
 
 
 def main(argv=None) -> int:
     """Run the command line; return the exit status."""
     args = parser().parse_args(argv)
-    logging.basicConfig(format="%(levelname)s | %(message)s",
-                        level=logging.INFO)
+    logging.basicConfig(
+        format="%(levelname)s | %(message)s", level=logging.INFO
+    )
     dataset = load_dataset(args.dataset) if args.dataset else None
     if dataset is None and args.out is None:
         raise SystemExit("--dataset or --out is needed")
     folder = args.out or dataset_folder(dataset)
     targets = []
     local_only = bool(args.local or args.url) and not (
-        args.archive or args.source)
+        args.archive or args.source
+    )
     if dataset is not None and not local_only:
-        targets += dataset_targets(dataset, args.archive, args.source,
-                                   user=args.user, password=args.password,
-                                   token=args.token)
+        targets += dataset_targets(
+            dataset,
+            args.archive,
+            args.source,
+            user=args.user,
+            password=args.password,
+            token=args.token,
+        )
     for url in args.url:
         targets.append(Target(PurePosixPath(urlparse(url).path).name, url))
     known = None
@@ -664,10 +763,12 @@ def main(argv=None) -> int:
             if known is None:
                 known = {t.name for t in dataset_targets(dataset)}
             if path.name not in known:
-                lg.warning(f"{path.name}: not an archive of the sources "
-                           f"of {dataset.name}")
+                lg.warning(
+                    f"{path.name}: not an archive of the sources "
+                    f"of {dataset.name}"
+                )
         targets.append(Target(path.name, path=path))
-    per_source = {}                 # (one login per source)
+    per_source = {}  # (one login per source)
     for target in targets:
         if target.url is not None:
             key = id(target.source)
@@ -679,21 +780,31 @@ def main(argv=None) -> int:
     loop = Loop()
     try:
         if args.check:
-            lines, status = check(targets, folder, loop,
-                                  orphans=dataset is not None and
-                                  not (args.archive or local_only),
-                                  strict=args.strict)
+            lines, status = check(
+                targets,
+                folder,
+                loop,
+                orphans=dataset is not None
+                and not (args.archive or local_only),
+                strict=args.strict,
+            )
             for line in lines:
                 print(line)
             return status
 
         def one(target):
             try:
-                return build(target, folder, loop, retries=args.retries,
-                             force=args.force), True
+                return build(
+                    target,
+                    folder,
+                    loop,
+                    retries=args.retries,
+                    force=args.force,
+                ), True
             except Exception as e:
-                return (f"FAILED      {target.name}: "
-                        f"{type(e).__name__}: {e}"), False
+                return (
+                    f"FAILED      {target.name}: {type(e).__name__}: {e}"
+                ), False
 
         ok = True
         with ThreadPoolExecutor(max(1, args.jobs)) as pool:

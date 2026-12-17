@@ -35,6 +35,7 @@ tokens only to the options that the command line did not give.
 This module imports no dataset and no option group: it runs for every
 command, and `bx --help` imports it.
 """
+
 import dataclasses
 import difflib
 import functools
@@ -59,7 +60,7 @@ from brainspresso.utils.path import get_tree_path
 
 if sys.version_info >= (3, 11):
     import tomllib
-else:                                           # pragma: no cover
+else:  # pragma: no cover
     import tomli as tomllib
 
 lg = logging.getLogger(__name__)
@@ -102,14 +103,16 @@ class ConfigError(UsageError):
 
 def _did_you_mean(word: str, candidates: Iterable[str]) -> str:
     """` (did you mean 'x'?)`, or nothing."""
-    close = difflib.get_close_matches(word, sorted(set(candidates)), n=1,
-                                      cutoff=0.6)
+    close = difflib.get_close_matches(
+        word, sorted(set(candidates)), n=1, cutoff=0.6
+    )
     return f" (did you mean {close[0]!r}?)" if close else ""
 
 
 # ----------------------------------------------------------------------
 #   Names of the dataset sections
 # ----------------------------------------------------------------------
+
 
 def dataset_names(name: str) -> tuple[str, tuple[str, ...]]:
     """
@@ -185,17 +188,18 @@ def tree() -> tuple[Node, dict[str, Node]]:
 
     def add(name, node):
         if index.setdefault(name.lower(), node) is not node:
-            raise ValueError(f"Config section {name!r} names "
-                             f"{index[name.lower()].section} and "
-                             f"{node.section}")
+            raise ValueError(
+                f"Config section {name!r} names "
+                f"{index[name.lower()].section} and "
+                f"{node.section}"
+            )
 
     for name in CATALOG:
         section, aliases = dataset_names(name)
         parts = section.split(".")
         node = root
         for part in (p for p in parts if not p.startswith("{")):
-            node = node.children.setdefault(
-                part, Node((*node.parts, part)))
+            node = node.children.setdefault(part, Node((*node.parts, part)))
         node.dataset = name
         node.arguments = tuple(p[1:-1] for p in parts if p.startswith("{"))
         add(parts[0], root.children[parts[0]])
@@ -238,6 +242,7 @@ def dataset_parts(dataset) -> tuple[tuple[str, ...], int]:
 # ----------------------------------------------------------------------
 #   Options of a command
 # ----------------------------------------------------------------------
+
 
 @dataclasses.dataclass(frozen=True)
 class OptionInfo:
@@ -301,8 +306,11 @@ class OptionInfo:
         values = value if isinstance(value, list) else [value]
         if self.choices is None:
             return list(values), []
-        kept = [v for v in values if (isinstance(v, bool) and self.is_bool)
-                or str(v) in self.choices]
+        kept = [
+            v
+            for v in values
+            if (isinstance(v, bool) and self.is_bool) or str(v) in self.choices
+        ]
         return kept, [v for v in values if v not in kept]
 
 
@@ -343,6 +351,7 @@ class Origin:
 #   Files and layers
 # ----------------------------------------------------------------------
 
+
 @dataclasses.dataclass
 class Entry:
     """
@@ -376,8 +385,9 @@ class Entry:
 
     def applies(self, parts: tuple, command: str) -> bool:
         """Whether the section applies to a dataset and a command."""
-        return tuple(parts[:len(self.parts)]) == self.parts and \
-            self.command in (None, command)
+        return tuple(
+            parts[: len(self.parts)]
+        ) == self.parts and self.command in (None, command)
 
 
 @dataclasses.dataclass
@@ -416,9 +426,15 @@ def _all_keys() -> set:
     return set().union(*KEYS.values()) if KEYS else set()
 
 
-def _entry(table: Mapping, parts: tuple, command: str | None,
-           section: str, source: str, kind: str,
-           dataset: bool) -> Entry:
+def _entry(
+    table: Mapping,
+    parts: tuple,
+    command: str | None,
+    section: str,
+    source: str,
+    kind: str,
+    dataset: bool,
+) -> Entry:
     """Check the keys of a section (any dataset: `catalog.KEYS`)."""
     if command is None:
         known = _all_keys()
@@ -428,48 +444,75 @@ def _entry(table: Mapping, parts: tuple, command: str | None,
     values = {}
     for raw, value in table.items():
         if isinstance(value, Mapping):
-            raise _fail(source, section,
-                        f"unknown section [{section}.{raw}]"
-                        + _did_you_mean(raw, COMMANDS))
+            raise _fail(
+                source,
+                section,
+                f"unknown section [{section}.{raw}]"
+                + _did_you_mean(raw, COMMANDS),
+            )
         key, negated = str(raw).replace("_", "-"), False
-        if key not in known and key.startswith("no-") and (
-                key[3:] in known or key[3:] in DEPRECATED):
+        if (
+            key not in known
+            and key.startswith("no-")
+            and (key[3:] in known or key[3:] in DEPRECATED)
+        ):
             key, negated = key[3:], True
         if key in FORBIDDEN:
-            raise _fail(source, section,
-                        f"{raw!r} cannot be set in a config file "
-                        f"({FORBIDDEN[key]}): give it on the command line")
+            raise _fail(
+                source,
+                section,
+                f"{raw!r} cannot be set in a config file "
+                f"({FORBIDDEN[key]}): give it on the command line",
+            )
         if key in DEPRECATED:
-            raise _fail(source, section,
-                        f"{raw!r} is a deprecated alias, not read from "
-                        f"config files: use {DEPRECATED[key][0]} "
-                        f"({DEPRECATED[key][1]})")
+            raise _fail(
+                source,
+                section,
+                f"{raw!r} is a deprecated alias, not read from "
+                f"config files: use {DEPRECATED[key][0]} "
+                f"({DEPRECATED[key][1]})",
+            )
         if key not in known:
-            raise _fail(source, section, f"unknown key {raw!r}"
-                        + _did_you_mean(key, known))
+            raise _fail(
+                source,
+                section,
+                f"unknown key {raw!r}" + _did_you_mean(key, known),
+            )
         if key in LOCATION and kind in LOCATED:
-            raise _fail(source, section,
-                        f"{raw!r} cannot be set in a {kind} file (it "
-                        f"locates that file)")
+            raise _fail(
+                source,
+                section,
+                f"{raw!r} cannot be set in a {kind} file (it "
+                f"locates that file)",
+            )
         if key == "out" and not dataset:
-            raise _fail(source, section,
-                        "'out' (a dataset folder) only goes in the section "
-                        "of a dataset")
+            raise _fail(
+                source,
+                section,
+                "'out' (a dataset folder) only goes in the section "
+                "of a dataset",
+            )
         if negated and not isinstance(value, (bool, EnvValue)):
             raise _fail(source, section, f"{raw!r} takes true or false")
         items = value if isinstance(value, list) else [value]
         for item in items:
             if item is None or isinstance(item, (list, Mapping)):
-                raise _fail(source, section,
-                            f"{raw!r}: unsupported value {value!r}")
+                raise _fail(
+                    source, section, f"{raw!r}: unsupported value {value!r}"
+                )
         if key in values:
             raise _fail(source, section, f"{raw!r} is set twice")
-        bad = _fits_none(command, key, value) \
-            if not parts and kind != "dataset" else []
+        bad = (
+            _fits_none(command, key, value)
+            if not parts and kind != "dataset"
+            else []
+        )
         if bad:
-            lg.warning(f"Config {source} [{section}]: {raw} = {value!r}: "
-                       f"{', '.join(map(repr, bad))} not a choice of any "
-                       f"dataset: ignored")
+            lg.warning(
+                f"Config {source} [{section}]: {raw} = {value!r}: "
+                f"{', '.join(map(repr, bad))} not a choice of any "
+                f"dataset: ignored"
+            )
         values[key] = (value, raw, negated)
     return Entry(parts, command, section, source, values)
 
@@ -479,15 +522,16 @@ def _fits_none(command: str | None, key: str, value) -> list:
     commands = [command] if command else list(COMMANDS)
     found = [f"{c}:{key}" for c in commands if key in KEYS.get(c, ())]
     if not found or any(name not in CHOICES for name in found):
-        return []           # (free text for some dataset)
+        return []  # (free text for some dataset)
     if isinstance(value, EnvValue):
         try:
             value = split_env(value)
         except ValueError:
-            return []       # (an error later, for the datasets)
+            return []  # (an error later, for the datasets)
     values = value if isinstance(value, list) else [value]
-    return [v for v in values
-            if not any(str(v) in CHOICES[name] for name in found)]
+    return [
+        v for v in values if not any(str(v) in CHOICES[name] for name in found)
+    ]
 
 
 def split_env(value: str) -> list[str]:
@@ -557,42 +601,82 @@ def parse(data: Mapping, source: str, kind: str = "file") -> list[Entry]:
             if not isinstance(value, Mapping):
                 options[key] = value
             elif key in RESERVED_COMMANDS:
-                continue        # TODO(§7): [<Dataset>.grind.<pipeline>]
+                continue  # TODO(§7): [<Dataset>.grind.<pipeline>]
             elif key in COMMANDS:
-                entries.append(_entry(
-                    value, (*node.parts, *bound), key,
-                    f"{section}.{key}", source, kind, one))
+                entries.append(
+                    _entry(
+                        value,
+                        (*node.parts, *bound),
+                        key,
+                        f"{section}.{key}",
+                        source,
+                        kind,
+                        one,
+                    )
+                )
             elif key in node.children and not bound:
                 walk(node.children[key], value, (*written, key), ())
             elif len(bound) < len(node.arguments):
                 # (arguments compare case-insensitively, as names do)
                 walk(node, value, (*written, key), (*bound, str(key).lower()))
             else:
-                choices = [*COMMANDS] if bound or node.arguments else [
-                    *COMMANDS, *node.children]
-                raise _fail(source, None,
-                            f"unknown section [{section}.{key}]"
-                            + _did_you_mean(key, choices))
+                choices = (
+                    [*COMMANDS]
+                    if bound or node.arguments
+                    else [*COMMANDS, *node.children]
+                )
+                raise _fail(
+                    source,
+                    None,
+                    f"unknown section [{section}.{key}]"
+                    + _did_you_mean(key, choices),
+                )
         if options:
-            entries.append(_entry(options, (*node.parts, *bound), None,
-                                  section, source, kind, one))
+            entries.append(
+                _entry(
+                    options,
+                    (*node.parts, *bound),
+                    None,
+                    section,
+                    source,
+                    kind,
+                    one,
+                )
+            )
 
     for key, value in data.items():
         if key in RESERVED or key in RESERVED_COMMANDS:
-            continue            # TODO(§7): execution profiles, grind
+            continue  # TODO(§7): execution profiles, grind
         if key == "defaults" or key in COMMANDS:
             if not isinstance(value, Mapping):
                 raise _fail(source, None, f"[{key}] is not a table")
-            entries.append(_entry(value, (), None if key == "defaults"
-                                  else key, key, source, kind, False))
+            entries.append(
+                _entry(
+                    value,
+                    (),
+                    None if key == "defaults" else key,
+                    key,
+                    source,
+                    kind,
+                    False,
+                )
+            )
         elif str(key).lower() in index:
             walk(index[str(key).lower()], value, (key,), ())
         elif not isinstance(value, Mapping):
-            raise _fail(source, None,
-                        f"{key!r} is outside a section (use [defaults])")
+            raise _fail(
+                source, None, f"{key!r} is outside a section (use [defaults])"
+            )
         else:
-            hint = _did_you_mean(key, ["defaults", *COMMANDS, *index, *(
-                n.section for n in tree()[0].children.values())])
+            hint = _did_you_mean(
+                key,
+                [
+                    "defaults",
+                    *COMMANDS,
+                    *index,
+                    *(n.section for n in tree()[0].children.values()),
+                ],
+            )
             raise _fail(source, None, f"unknown section [{key}]{hint}")
     return entries
 
@@ -621,8 +705,10 @@ def read_file(path: Path) -> dict:
             try:
                 import yaml  # noqa: PLC0415 (lazy: optional dependency)
             except ImportError as e:
-                raise ConfigError(f"Config {path}: YAML files need PyYAML "
-                                  f"(pip install pyyaml)") from e
+                raise ConfigError(
+                    f"Config {path}: YAML files need PyYAML "
+                    f"(pip install pyyaml)"
+                ) from e
             data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         elif suffix == ".toml":
             with path.open("rb") as f:
@@ -677,18 +763,20 @@ def env_data(environ: Mapping[str, str]) -> list[tuple[str, dict]]:
     for var in sorted(environ):
         if not var.startswith(ENV_PREFIX):
             continue
-        parts = var[len(ENV_PREFIX):].split(ENV_SEP)
+        parts = var[len(ENV_PREFIX) :].split(ENV_SEP)
         key, sections = parts[-1].lower(), parts[:-1]
         if not key or not all(sections):
-            raise ConfigError(f"${var}: not BRAINSPRESSO_OPT_[<SECTION>"
-                              f"__...]<KEY>")
+            raise ConfigError(
+                f"${var}: not BRAINSPRESSO_OPT_[<SECTION>__...]<KEY>"
+            )
         names: list[str] = []
         node = None
         for i, part in enumerate(sections):
             low = part.lower()
             if i == 0:
-                if len(sections) == 1 and (low == "defaults"
-                                           or low in COMMANDS):
+                if len(sections) == 1 and (
+                    low == "defaults" or low in COMMANDS
+                ):
                     names = [low]
                 elif low in index or low.replace("_", "-") in index:
                     node = index.get(low) or index[low.replace("_", "-")]
@@ -698,8 +786,9 @@ def env_data(environ: Mapping[str, str]) -> list[tuple[str, dict]]:
             elif low in COMMANDS:
                 names.append(low)
             else:
-                child = {k.lower().replace("-", "_"): k
-                         for k in node.children}.get(low)
+                child = {
+                    k.lower().replace("-", "_"): k for k in node.children
+                }.get(low)
                 if child is not None:
                     node = node.children[child]
                 names.append(child or low)  # (else an argument)
@@ -738,8 +827,9 @@ def plain_value(entry: Entry, key: str):
         return value
     if isinstance(value, EnvValue):
         if value.lower() not in (*_TRUE, *_FALSE):
-            raise _fail(entry.source, entry.section,
-                        f"{raw!r} takes true or false")
+            raise _fail(
+                entry.source, entry.section, f"{raw!r} takes true or false"
+            )
         value = value.lower() in _TRUE
     return not value
 
@@ -749,8 +839,11 @@ def _value(option: OptionInfo, entry: Entry, key: str):
     value, raw, negated = entry.values[key]
     if negated:
         if not option.is_bool:
-            raise _fail(entry.source, entry.section,
-                        f"{raw!r}: --{option.key} has no negative flag")
+            raise _fail(
+                entry.source,
+                entry.section,
+                f"{raw!r}: --{option.key} has no negative flag",
+            )
         return plain_value(entry, key)
     if isinstance(value, EnvValue) and option.is_list:
         try:
@@ -758,8 +851,9 @@ def _value(option: OptionInfo, entry: Entry, key: str):
         except ValueError as e:
             raise _fail(entry.source, entry.section, f"{raw!r}: {e}") from e
     if isinstance(value, list) and not option.is_list:
-        raise _fail(entry.source, entry.section,
-                    f"{raw!r} takes one value, not a list")
+        raise _fail(
+            entry.source, entry.section, f"{raw!r} takes one value, not a list"
+        )
     return value
 
 
@@ -783,23 +877,33 @@ def _fitting(option: OptionInfo, entry: Entry, key: str, value, parts):
     nowhere = _fits_none(entry.command, key, dropped)
     dropped_here = [v for v in dropped if v not in nowhere]
     if not isinstance(value, list):
-        lg.debug(f"{where}: {key} = {value!r} is not a choice of {name}: "
-                 f"ignored there")
+        lg.debug(
+            f"{where}: {key} = {value!r} is not a choice of {name}: "
+            f"ignored there"
+        )
         return _SKIP
     if not dropped_here:
-        lg.debug(f"{where}: {key} {dropped!r} are not choices of {name}: "
-                 f"ignored there")
+        lg.debug(
+            f"{where}: {key} {dropped!r} are not choices of {name}: "
+            f"ignored there"
+        )
         return kept if kept else _SKIP
-    lg.warning(f"{where}: {key} {dropped_here!r} are not choices of {name}: "
-               f"ignored there" + (f", {kept!r} kept" if kept else
-                                   f" ({key} is not set from it)"))
+    lg.warning(
+        f"{where}: {key} {dropped_here!r} are not choices of {name}: "
+        f"ignored there"
+        + (f", {kept!r} kept" if kept else f" ({key} is not set from it)")
+    )
     return kept if kept else _SKIP
 
 
-def resolve(layers: Iterable[Layer], parts: tuple, command: str,
-            options: Mapping[str, OptionInfo], own: int | None = None,
-            everywhere: Callable[[], set] | None = None
-            ) -> dict[str, tuple[Any, Origin]]:
+def resolve(
+    layers: Iterable[Layer],
+    parts: tuple,
+    command: str,
+    options: Mapping[str, OptionInfo],
+    own: int | None = None,
+    everywhere: Callable[[], set] | None = None,
+) -> dict[str, tuple[Any, Origin]]:
     """
     Effective config values of the options of a command.
 
@@ -841,21 +945,33 @@ def resolve(layers: Iterable[Layer], parts: tuple, command: str,
                     if not strict:
                         continue
                     if entry.command is not None:
-                        raise _fail(entry.source, entry.section,
-                                    f"{entry.values[key][1]!r} is not an "
-                                    f"option of {command}"
-                                    + _did_you_mean(key, options))
+                        raise _fail(
+                            entry.source,
+                            entry.section,
+                            f"{entry.values[key][1]!r} is not an "
+                            f"option of {command}"
+                            + _did_you_mean(key, options),
+                        )
                     if everywhere is not None and key not in everywhere():
-                        raise _fail(entry.source, entry.section,
-                                    f"{entry.values[key][1]!r} is not an "
-                                    f"option of this dataset")
+                        raise _fail(
+                            entry.source,
+                            entry.section,
+                            f"{entry.values[key][1]!r} is not an "
+                            f"option of this dataset",
+                        )
                     continue
                 previous = ranks.get(key)
-                if previous is not None and previous[0] == entry.rank and \
-                        previous[1] != entry.section:
-                    raise _fail(entry.source, entry.section,
-                                f"{entry.values[key][1]!r} is also set in "
-                                f"[{previous[1]}]")
+                if (
+                    previous is not None
+                    and previous[0] == entry.rank
+                    and previous[1] != entry.section
+                ):
+                    raise _fail(
+                        entry.source,
+                        entry.section,
+                        f"{entry.values[key][1]!r} is also set in "
+                        f"[{previous[1]}]",
+                    )
                 value = _value(option, entry, key)
                 if layer.kind != "dataset" and not entry.parts:
                     # a section shared by every dataset (not in the file
@@ -864,8 +980,10 @@ def resolve(layers: Iterable[Layer], parts: tuple, command: str,
                     if value is _SKIP:
                         continue
                 ranks[key] = (entry.rank, entry.section)
-                out[key] = (value,
-                            Origin(layer.kind, entry.source, entry.section))
+                out[key] = (
+                    value,
+                    Origin(layer.kind, entry.source, entry.section),
+                )
     return out
 
 
@@ -890,15 +1008,23 @@ def tokens(key: str, value, origin: Origin) -> list[Token]:
     if isinstance(value, list) and not value:
         return [Token(keyword=keyword, implicit_value=(), source=source)]
     values = value if isinstance(value, list) else [value]
-    return [Token(keyword=keyword, source=source, index=i,
-                  value=("true" if v else "false") if isinstance(v, bool)
-                  else str(v))
-            for i, v in enumerate(values)]
+    return [
+        Token(
+            keyword=keyword,
+            source=source,
+            index=i,
+            value=("true" if v else "false")
+            if isinstance(v, bool)
+            else str(v),
+        )
+        for i, v in enumerate(values)
+    ]
 
 
 # ----------------------------------------------------------------------
 #   The cyclopts config callable
 # ----------------------------------------------------------------------
+
 
 def _resolved(path) -> Path:
     """Absolute path, symbolic links resolved (where it exists)."""
@@ -965,8 +1091,7 @@ class Loader:
             exists = path.is_file()
             if not exists and kind == "file":
                 raise ConfigError(f"Config file not found: {path}")
-            entries = parse(read_file(path), str(path), kind) \
-                if exists else []
+            entries = parse(read_file(path), str(path), kind) if exists else []
             self._cache[key] = Layer(kind, path, exists, entries)
         return self._cache[key]
 
@@ -989,8 +1114,9 @@ class Loader:
                 for key in entry.values:
                     where = (entry.parts, entry.command, key)
                     if where in seen:
-                        raise ConfigError(f"${seen[where]} and ${var} set "
-                                          f"the same option")
+                        raise ConfigError(
+                            f"${seen[where]} and ${var} set the same option"
+                        )
                     seen[where] = var
                 entries.append(entry)
         return Layer("env", None, bool(entries), entries)
@@ -1016,16 +1142,24 @@ class Loader:
         # file is read once, as that: running from `~`)
         named = {_resolved(f) for f in (user, *self.files)}
         for kind, folder in (("root", root), ("dataset", folder)):
-            if folder is not None and \
-                    _resolved(located_file(folder)) not in named:
+            if (
+                folder is not None
+                and _resolved(located_file(folder)) not in named
+            ):
                 out.append(self.layer(kind, located_file(folder)))
                 named.add(_resolved(located_file(folder)))
         out += [self.layer("file", f) for f in self.files]
         out.append(self.env_layer())
         return out
 
-    def locate(self, parts: tuple, command: str, path=None, out=None,
-               folder: str | None = None) -> tuple[Path, Path | None]:
+    def locate(
+        self,
+        parts: tuple,
+        command: str,
+        path=None,
+        out=None,
+        folder: str | None = None,
+    ) -> tuple[Path, Path | None]:
         """
         Root of all datasets and dataset folder.
 
@@ -1047,8 +1181,7 @@ class Loader:
         """
         if not (path or out):
             early = self.layers()
-            found = resolve(early, parts, command,
-                            {"path": PATH, "out": OUT})
+            found = resolve(early, parts, command, {"path": PATH, "out": OUT})
             path = found.get("path", (None,))[0]
             out = found.get("out", (None,))[0]
         root = get_tree_path(path)
@@ -1070,8 +1203,11 @@ class Loader:
             Parsed arguments (with the tokens of the command line)
         """
         commands = tuple(commands)
-        if len(commands) < 2 or commands[0] not in self.datasets or \
-                self.describe is None:
+        if (
+            len(commands) < 2
+            or commands[0] not in self.datasets
+            or self.describe is None
+        ):
             return
         dataset, command = self.datasets[commands[0]], commands[1]
         options = self.describe(dataset, command)
@@ -1092,20 +1228,28 @@ class Loader:
         folder = None
         if len(bound) == len(dataset.arguments):
             folder = dataset.folder_name
-        path, out = (cli[k][0].value if k in cli else None
-                     for k in ("path", "out"))
-        root, folder = self.locate(parts, command, path=path, out=out,
-                                   folder=folder)
+        path, out = (
+            cli[k][0].value if k in cli else None for k in ("path", "out")
+        )
+        root, folder = self.locate(
+            parts, command, path=path, out=out, folder=folder
+        )
         layers = self.layers(root, folder)
-        found = resolve(layers, parts, command, options, own=own,
-                        everywhere=lambda: self.everywhere(dataset))
+        found = resolve(
+            layers,
+            parts,
+            command,
+            options,
+            own=own,
+            everywhere=lambda: self.everywhere(dataset),
+        )
         origins = {}
         for key, option in options.items():
             if key in cli or any(a in cli for a in option.aliases):
                 # (a deprecated alias and its option are one option)
                 origins[key] = Origin("CLI" if key in cli else "built-in")
             elif key in LOCATION and (path or out):
-                origins[key] = Origin("built-in")   # (one location)
+                origins[key] = Origin("built-in")  # (one location)
             elif key in found:
                 argument, _ = _given(arguments, key)
                 if argument is None:
@@ -1116,9 +1260,13 @@ class Loader:
                 origins[key] = origin
             else:
                 origins[key] = Origin("built-in")
-        self.report = {"dataset": dataset, "command": command,
-                       "layers": layers, "origins": origins,
-                       "parts": parts}
+        self.report = {
+            "dataset": dataset,
+            "command": command,
+            "layers": layers,
+            "origins": origins,
+            "parts": parts,
+        }
 
     def everywhere(self, dataset) -> set:
         """Keys of every command of a dataset."""

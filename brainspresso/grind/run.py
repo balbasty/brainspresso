@@ -32,6 +32,7 @@ it in every dataset, and a task in every dataset it reads
 BIDS data or derivatives. A running task also holds an exclusive lock
 on `<state>/tasks/<id>.run`, so a unit never runs twice at once.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -48,8 +49,15 @@ from brainspresso.percolate.options import ExecutionOptions, Profile
 from brainspresso.percolate.plan import Plan, PlanTask
 from brainspresso.percolate.run import PlanStatus
 
-__all__ = ["GRIND_LOCK", "GrindPlanner", "GrindReport",
-           "grind_collection", "grind_dataset", "grind_status", "planner"]
+__all__ = [
+    "GRIND_LOCK",
+    "GrindPlanner",
+    "GrindReport",
+    "grind_collection",
+    "grind_dataset",
+    "grind_status",
+    "planner",
+]
 
 #: Name of the grind lock file, in the state folder of a dataset
 GRIND_LOCK = "grind"

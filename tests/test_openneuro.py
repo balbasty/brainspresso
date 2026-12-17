@@ -2,6 +2,7 @@
 Tests for the S3 lister and the OpenNeuro client, against local mock
 servers (no network access needed).
 """
+
 import asyncio
 import json
 import os
@@ -39,6 +40,7 @@ RECORDED = Path(__file__).parent / "data" / "openneuro"
 # ----------------------------------------------------------------------
 #   Mock servers
 # ----------------------------------------------------------------------
+
 
 def serve(app):
     """Run an aiohttp app in a thread; return (base_url, stop)"""
@@ -91,7 +93,7 @@ def s3():
         prefix = request.query.get("prefix", "")
         keys = sorted(k for k in KEYS if k.startswith(prefix))
         start = int(request.query.get("continuation-token", 0))
-        page = keys[start:start + 2]
+        page = keys[start : start + 2]
         truncated = start + 2 < len(keys)
         contents = "".join(
             f"<Contents><Key>{escape(k)}</Key>"
@@ -102,7 +104,8 @@ def s3():
         )
         token = (
             f"<NextContinuationToken>{start + 2}</NextContinuationToken>"
-            if truncated else ""
+            if truncated
+            else ""
         )
         xml = (
             '<?xml version="1.0" encoding="UTF-8"?>'
@@ -137,10 +140,17 @@ def subtree(tree: str) -> dict:
     root = recorded("root")["data"]["snapshot"]["files"]
     folder = next(f["filename"] for f in root if f["id"] == tree)
     files = recorded("recursive")["data"]["snapshot"]["files"]
-    return {"data": {"snapshot": {"files": [
-        {**f, "filename": f["filename"][len(folder) + 1:]}
-        for f in files if f["filename"].startswith(folder + "/")
-    ]}}}
+    return {
+        "data": {
+            "snapshot": {
+                "files": [
+                    {**f, "filename": f["filename"][len(folder) + 1 :]}
+                    for f in files
+                    if f["filename"].startswith(folder + "/")
+                ]
+            }
+        }
+    }
 
 
 @pytest.fixture(scope="module")
@@ -154,8 +164,13 @@ def graphql_server():
     next `state["fail"]`
     requests.
     """
-    state = {"queries": [], "auth": [], "requests": {}, "fail": 0,
-             "status": 503}
+    state = {
+        "queries": [],
+        "auth": [],
+        "requests": {},
+        "fail": 0,
+        "status": 503,
+    }
 
     async def handler(request):
         query = (await request.json())["query"]
@@ -167,8 +182,12 @@ def graphql_server():
         if "snapshots" in query:
             kind, body = "snapshots", recorded("snapshots")
         elif "latestSnapshot" in query:
-            kind, body = "latest", recorded(
-                "unknown-dataset" if "ds999999" in query else "latest")
+            kind, body = (
+                "latest",
+                recorded(
+                    "unknown-dataset" if "ds999999" in query else "latest"
+                ),
+            )
         elif '"1.0.0"' not in query:
             kind, body = "find", recorded("unknown")
         elif "tree:" in query:
@@ -195,10 +214,12 @@ def graphql(graphql_server, monkeypatch):
     state.update(queries=[], auth=[], requests={}, fail=0, status=503)
     monkeypatch.setattr(openneuro_mod, "BACKOFF", 0)
     monkeypatch.delenv("OPENNEURO_API_KEY", raising=False)
-    monkeypatch.setattr("openneurofs._auth.resolve_token",
-                        lambda token=None: token)
-    monkeypatch.setattr("openneurofs._fs.resolve_token",
-                        lambda token=None: token)
+    monkeypatch.setattr(
+        "openneurofs._auth.resolve_token", lambda token=None: token
+    )
+    monkeypatch.setattr(
+        "openneurofs._fs.resolve_token", lambda token=None: token
+    )
     return url, state
 
 
@@ -206,12 +227,15 @@ def graphql(graphql_server, monkeypatch):
 #   S3
 # ----------------------------------------------------------------------
 
+
 def test_parse_s3_url():
     assert parse_s3_url("s3://fcp-indi/data/Projects/ABIDE/") == (
-        "fcp-indi", "data/Projects/ABIDE/"
+        "fcp-indi",
+        "data/Projects/ABIDE/",
     )
     assert parse_s3_url("https://s3.amazonaws.com/openneuro.org/ds1/x") == (
-        "openneuro.org", "ds1/x"
+        "openneuro.org",
+        "ds1/x",
     )
     with pytest.raises(ValueError):
         parse_s3_url("ftp://x/y")
@@ -229,7 +253,7 @@ def test_s3_list_paginates(s3):
     bucket = S3Bucket("openneuro.org", endpoint=url)
     objs = bucket.list_all("ds000001/")
     assert [o.key for o in objs] == sorted(KEYS)
-    assert state["requests"] == 3       # 5 keys, 2 per page
+    assert state["requests"] == 3  # 5 keys, 2 per page
     assert objs[0].size == len(KEYS[objs[0].key])
     assert objs[0].mtime.year == 2024
     assert bucket.url("ds000001/a b.nii") == (
@@ -266,6 +290,7 @@ def test_s3_private_bucket(s3):
 #   OpenNeuro
 # ----------------------------------------------------------------------
 
+
 def test_digests_from_annex_key():
     sha = "c" * 64
     assert digests_from_annex_key(f"SHA256E-s100--{sha}.nii.gz") == {
@@ -280,9 +305,11 @@ def test_digests_from_annex_key():
 
 
 def listed(name: str = "recursive") -> dict:
-    return {f["filename"]: f for f in
-            recorded(name)["data"]["snapshot"]["files"]
-            if not f["directory"]}
+    return {
+        f["filename"]: f
+        for f in recorded(name)["data"]["snapshot"]["files"]
+        if not f["directory"]
+    }
 
 
 def test_recorded_subtree():
@@ -296,7 +323,7 @@ def test_graphql_snapshot_files(graphql):
     url, state = graphql
     snap = asyncio.run(list_snapshot("ds000001", "1.0.0", url=url))
     assert snap.source == "graphql" and snap.tag == "1.0.0"
-    assert state["requests"] == {"find": 1}     # one recursive listing
+    assert state["requests"] == {"find": 1}  # one recursive listing
     files = {f.path: f for f in snap.files}
     assert set(files) == set(listed())
     # sizes, URLs and checksums from the listing
@@ -305,8 +332,8 @@ def test_graphql_snapshot_files(graphql):
         assert entry.size == int(record["size"])
         assert entry.url == record["urls"][0]
         assert entry.digests == (
-            digests_from_annex_key(record["id"]) if record["annexed"]
-            else {})
+            digests_from_annex_key(record["id"]) if record["annexed"] else {}
+        )
     t1 = files["sub-01/anat/sub-01_T1w.nii.gz"]
     assert t1.size == 5663237
     assert t1.digests == {"md5": "4608ffbd6b78ce3a325eb338fa556589"}
@@ -315,9 +342,14 @@ def test_graphql_snapshot_files(graphql):
 
 def test_graphql_url_of_a_file_without_one():
     # no URL: the snapshot file endpoint (the draft's has no snapshot)
-    info = {"name": "ds000001@1.0.1/sub-01/anat/sub-01_T1w.json",
-            "size": "5", "type": "file", "annexed": True, "urls": [],
-            "id": "MD5E-s5--" + "d" * 32 + ".json"}
+    info = {
+        "name": "ds000001@1.0.1/sub-01/anat/sub-01_T1w.json",
+        "size": "5",
+        "type": "file",
+        "annexed": True,
+        "urls": [],
+        "id": "MD5E-s5--" + "d" * 32 + ".json",
+    }
     url = "https://openneuro.org/crn/graphql"
     entry = _entry("ds000001", "1.0.1", url, "ds000001@1.0.1", info)
     assert entry.url == (
@@ -327,19 +359,24 @@ def test_graphql_url_of_a_file_without_one():
     assert entry.size == 5 and entry.digests == {"md5": "d" * 32}
     info["name"] = "ds000001@draft/sub-01/anat/sub-01_T1w.json"
     entry = _entry("ds000001", "draft", url, "ds000001@draft", info)
-    assert entry.url == ("https://openneuro.org/crn/datasets/ds000001/"
-                         "files/sub-01%3Aanat%3Asub-01_T1w.json")
+    assert entry.url == (
+        "https://openneuro.org/crn/datasets/ds000001/"
+        "files/sub-01%3Aanat%3Asub-01_T1w.json"
+    )
 
 
 def test_graphql_latest_tag(graphql):
     url, state = graphql
     snap = asyncio.run(list_snapshot("ds000001", url=url))
-    assert snap.tag == "1.0.0"      # resolved, then files listed
+    assert snap.tag == "1.0.0"  # resolved, then files listed
     assert state["requests"] == {"latest": 1, "find": 1}
-    tags = [s["tag"] for s in asyncio.run(
-        OpenNeuroAPI(url=url).snapshots("ds000001"))]
-    assert tags == [s["tag"] for s in recorded("snapshots")["data"][
-        "dataset"]["snapshots"]]
+    tags = [
+        s["tag"]
+        for s in asyncio.run(OpenNeuroAPI(url=url).snapshots("ds000001"))
+    ]
+    assert tags == [
+        s["tag"] for s in recorded("snapshots")["data"]["dataset"]["snapshots"]
+    ]
     assert "1.0.0" in tags
 
 
@@ -349,16 +386,17 @@ def test_pruned_listing(graphql):
     for sub, trees in ((["01"], 1), (["01", "02"], 2), (["0[12]"], 2)):
         state["requests"] = {}
         selection = Selection(sub=sub)
-        snap = asyncio.run(list_snapshot("ds000001", url=url,
-                                         selection=selection))
+        snap = asyncio.run(
+            list_snapshot("ds000001", url=url, selection=selection)
+        )
         # the tag, the top level, one per subject kept
         assert state["requests"] == {"latest": 1, "ls": 1, "tree": trees}
         paths = [f.path for f in snap.files]
-        assert not any(p.startswith(("sub-03/", ".datalad/"))
-                       for p in paths)
+        assert not any(p.startswith(("sub-03/", ".datalad/")) for p in paths)
         # the same files as from the whole snapshot, with their details
-        assert selection.select(paths) == \
-            selection.select([f.path for f in full])
+        assert selection.select(paths) == selection.select(
+            [f.path for f in full]
+        )
         details = {f.path: f for f in full}
         assert all(f == details[f.path] for f in snap.files)
 
@@ -366,38 +404,50 @@ def test_pruned_listing(graphql):
 def test_pruned_listing_without_pruning(graphql):
     url, state = graphql
     # no subject filter: one recursive listing
-    asyncio.run(list_snapshot("ds000001", url=url, selection=Selection(
-        datatype=["anat"])))
+    asyncio.run(
+        list_snapshot(
+            "ds000001", url=url, selection=Selection(datatype=["anat"])
+        )
+    )
     assert state["requests"] == {"latest": 1, "find": 1}
     # `--ses` alone rules no subject folder out: the same
     state["requests"] = {}
-    asyncio.run(list_snapshot("ds000001", url=url, selection=Selection(
-        ses=["1"])))
+    asyncio.run(
+        list_snapshot("ds000001", url=url, selection=Selection(ses=["1"]))
+    )
     assert state["requests"] == {"latest": 1, "find": 1}
 
 
-@pytest.mark.parametrize("kwargs, requests", [
-    # few subjects kept: one request each
-    ({"sub": ["01"]}, {"latest": 1, "ls": 1, "tree": 1}),
-    ({"sub": ["0[1-4]"]}, {"latest": 1, "ls": 1, "tree": 4}),
-    ({"sub": [f"{i:02d}" for i in range(1, 9)]},
-     {"latest": 1, "ls": 1, "tree": 8}),
-    # more than 8 and more than a quarter of the 16: one recursive listing
-    ({"sub": ["0*"]}, {"latest": 1, "ls": 1, "find": 1}),
-    ({"exclude_sub": ["01"]}, {"latest": 1, "ls": 1, "find": 1}),
-    # none ruled out
-    ({"exclude_sub": ["99"]}, {"latest": 1, "ls": 1, "find": 1}),
-])
+@pytest.mark.parametrize(
+    "kwargs, requests",
+    [
+        # few subjects kept: one request each
+        ({"sub": ["01"]}, {"latest": 1, "ls": 1, "tree": 1}),
+        ({"sub": ["0[1-4]"]}, {"latest": 1, "ls": 1, "tree": 4}),
+        (
+            {"sub": [f"{i:02d}" for i in range(1, 9)]},
+            {"latest": 1, "ls": 1, "tree": 8},
+        ),
+        # more than 8 and more than a quarter of the 16: one recursive listing
+        ({"sub": ["0*"]}, {"latest": 1, "ls": 1, "find": 1}),
+        ({"exclude_sub": ["01"]}, {"latest": 1, "ls": 1, "find": 1}),
+        # none ruled out
+        ({"exclude_sub": ["99"]}, {"latest": 1, "ls": 1, "find": 1}),
+    ],
+)
 def test_pruned_listing_threshold(graphql, kwargs, requests):
     url, state = graphql
     selection = Selection(**kwargs)
-    snap = asyncio.run(list_snapshot("ds000001", url=url,
-                                     selection=selection))
+    snap = asyncio.run(list_snapshot("ds000001", url=url, selection=selection))
     assert state["requests"] == requests
-    full = [f["filename"] for f in recorded("recursive")["data"][
-        "snapshot"]["files"] if not f["directory"]]
-    assert selection.select([f.path for f in snap.files]) == \
-        selection.select(full)
+    full = [
+        f["filename"]
+        for f in recorded("recursive")["data"]["snapshot"]["files"]
+        if not f["directory"]
+    ]
+    assert selection.select([f.path for f in snap.files]) == selection.select(
+        full
+    )
 
 
 def test_session_timeouts():
@@ -424,14 +474,17 @@ def test_pruned_listing_by_participants(graphql, monkeypatch):
 
     monkeypatch.setattr(openneuro_mod, "resolve_participants", resolve)
     selection = Selection(exclude_sub=["01"])
-    snap = asyncio.run(list_snapshot("ds000001", url=url,
-                                     selection=selection,
-                                     where=["age>20"]))
+    snap = asyncio.run(
+        list_snapshot(
+            "ds000001", url=url, selection=selection, where=["age>20"]
+        )
+    )
     assert seen == [(["participants.tsv"], ["age>20"])]
     assert state["requests"] == {"latest": 1, "ls": 1, "tree": 1}
-    assert {f.path.split("/")[0] for f in snap.files if "/" in f.path} == \
-        {"sub-02"}
-    assert selection.sub == set()       # (not changed)
+    assert {f.path.split("/")[0] for f in snap.files if "/" in f.path} == {
+        "sub-02"
+    }
+    assert selection.sub == set()  # (not changed)
 
 
 def test_graphql_errors(graphql):
@@ -446,7 +499,7 @@ def test_graphql_errors(graphql):
 
 def test_graphql_retries(graphql):
     url, state = graphql
-    state["fail"] = 2       # two 503, then the answers
+    state["fail"] = 2  # two 503, then the answers
     snap = asyncio.run(list_snapshot("ds000001", "1.0.0", url=url))
     assert snap.tag == "1.0.0" and len(state["queries"]) == 3
     state["fail"] = openneuro_mod.MAX_ATTEMPTS
@@ -460,8 +513,14 @@ def test_graphql_retries(graphql):
 
 def test_graphql_token(graphql, monkeypatch):
     url, state = graphql
-    asyncio.run(list_snapshot("ds000001", url=url, token="secret",
-                              selection=Selection(sub=["01"])))
+    asyncio.run(
+        list_snapshot(
+            "ds000001",
+            url=url,
+            token="secret",
+            selection=Selection(sub=["01"]),
+        )
+    )
     assert state["auth"] == ["Bearer secret"] * 3
     # without --token: OPENNEURO_API_KEY (openneurofs), then the keyring
     monkeypatch.undo()
@@ -486,18 +545,28 @@ def test_source_lists_once_per_selection(graphql):
     selection = Selection(sub=["01"])
     first = remote.list(selection)
     assert remote.list(selection) == first
-    assert remote.provenance() == {"source": "openneuro",
-                                   "dataset": "ds000001", "tag": "1.0.0",
-                                   "listing": "graphql"}
+    assert remote.provenance() == {
+        "source": "openneuro",
+        "dataset": "ds000001",
+        "tag": "1.0.0",
+        "listing": "graphql",
+    }
     assert state["requests"] == {"latest": 1, "ls": 1, "tree": 1}
 
 
-def test_harvest_lists_the_subjects_it_selects(graphql, tmp_path,
-                                               monkeypatch):
+def test_harvest_lists_the_subjects_it_selects(graphql, tmp_path, monkeypatch):
     url, state = graphql
     monkeypatch.setattr(openneuro_mod, "GRAPHQL_URL", url)
-    bx("openneuro", "harvest", "ds000001", tmp_path, "--sub", "01", "02",
-       "--dry-run")
+    bx(
+        "openneuro",
+        "harvest",
+        "ds000001",
+        tmp_path,
+        "--sub",
+        "01",
+        "02",
+        "--dry-run",
+    )
     assert state["requests"] == {"latest": 1, "ls": 1, "tree": 2}
 
 
@@ -505,11 +574,25 @@ def test_harvest_glob_subjects(graphql, tmp_path, monkeypatch):
     # `--sub "0*"`: the subjects it matches are in the dataset
     url, state = graphql
     monkeypatch.setattr(openneuro_mod, "GRAPHQL_URL", url)
-    bx("openneuro", "harvest", "ds000001", tmp_path, "--sub", "0[12]",
-       "--dry-run")
+    bx(
+        "openneuro",
+        "harvest",
+        "ds000001",
+        tmp_path,
+        "--sub",
+        "0[12]",
+        "--dry-run",
+    )
     assert state["requests"] == {"latest": 1, "ls": 1, "tree": 2}
-    bx("openneuro", "harvest", "ds000001", tmp_path / "all", "--sub", "0*",
-       "--dry-run")
+    bx(
+        "openneuro",
+        "harvest",
+        "ds000001",
+        tmp_path / "all",
+        "--sub",
+        "0*",
+        "--dry-run",
+    )
 
 
 def test_check_selected_subjects_with_globs(caplog):
@@ -526,7 +609,7 @@ def unreachable_url():
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
-    sock.close()        # nothing listens on this port
+    sock.close()  # nothing listens on this port
     return f"http://127.0.0.1:{port}/crn/graphql"
 
 
@@ -538,58 +621,67 @@ def no_wait(monkeypatch):
 def test_fallback_to_s3(s3, no_wait):
     url, _ = s3
     bucket = S3Bucket("openneuro.org", endpoint=url)
-    snap = asyncio.run(list_snapshot(
-        "ds000001", url=unreachable_url(), bucket=bucket
-    ))
+    snap = asyncio.run(
+        list_snapshot("ds000001", url=unreachable_url(), bucket=bucket)
+    )
     assert snap.source == "s3"
-    assert snap.tag == "1.0.2"          # read from CHANGES
+    assert snap.tag == "1.0.2"  # read from CHANGES
     assert {f.path for f in snap.files} == {
-        k[len("ds000001/"):] for k in KEYS
+        k[len("ds000001/") :] for k in KEYS
     }
     md5s = [f.digests for f in snap.files]
-    assert {"md5": "a" * 32} in md5s and {} in md5s     # multipart: none
+    assert {"md5": "a" * 32} in md5s and {} in md5s  # multipart: none
 
 
 def test_no_fallback_for_specific_tag(s3, no_wait):
     url, _ = s3
     bucket = S3Bucket("openneuro.org", endpoint=url)
     with pytest.raises(OpenNeuroError, match="only be listed"):
-        asyncio.run(list_snapshot(
-            "ds000001", "1.0.1", url=unreachable_url(), bucket=bucket
-        ))
+        asyncio.run(
+            list_snapshot(
+                "ds000001", "1.0.1", url=unreachable_url(), bucket=bucket
+            )
+        )
     with pytest.raises(OpenNeuroError, match="only be listed"):
-        asyncio.run(list_snapshot(
-            "ds000001", "draft", url=unreachable_url(), bucket=bucket
-        ))
+        asyncio.run(
+            list_snapshot(
+                "ds000001", "draft", url=unreachable_url(), bucket=bucket
+            )
+        )
     with pytest.raises(APIUnavailable):
-        asyncio.run(list_snapshot(
-            "ds000001", source="graphql", url=unreachable_url()
-        ))
+        asyncio.run(
+            list_snapshot("ds000001", source="graphql", url=unreachable_url())
+        )
     # S3 explicitly, with the tag it holds: fine; with another: error
-    snap = asyncio.run(list_snapshot(
-        "ds000001", "1.0.2", source="s3", bucket=bucket
-    ))
+    snap = asyncio.run(
+        list_snapshot("ds000001", "1.0.2", source="s3", bucket=bucket)
+    )
     assert snap.tag == "1.0.2"
     with pytest.raises(OpenNeuroError, match="holds snapshot 1.0.2"):
-        asyncio.run(list_snapshot(
-            "ds000001", "1.0.1", source="s3", bucket=bucket
-        ))
+        asyncio.run(
+            list_snapshot("ds000001", "1.0.1", source="s3", bucket=bucket)
+        )
 
 
-@pytest.mark.skipif(not os.environ.get("BRAINSPRESSO_LIVE"),
-                    reason="live OpenNeuro test (BRAINSPRESSO_LIVE=1)")
+@pytest.mark.skipif(
+    not os.environ.get("BRAINSPRESSO_LIVE"),
+    reason="live OpenNeuro test (BRAINSPRESSO_LIVE=1)",
+)
 def test_live_openneuro():
     # the live API (openneuro.org): the pruned listing of ds000001
-    full = asyncio.run(list_snapshot("ds000001", "1.0.0",
-                                     source="graphql"))
+    full = asyncio.run(list_snapshot("ds000001", "1.0.0", source="graphql"))
     assert full.source == "graphql" and len(full.files) > 100
     selection = Selection(sub=["01"])
-    pruned = asyncio.run(list_snapshot("ds000001", "1.0.0",
-                                       source="graphql",
-                                       selection=selection))
-    assert selection.select([f.path for f in pruned.files]) == \
-        selection.select([f.path for f in full.files])
-    t1 = next(f for f in pruned.files
-              if f.path == "sub-01/anat/sub-01_T1w.nii.gz")
+    pruned = asyncio.run(
+        list_snapshot(
+            "ds000001", "1.0.0", source="graphql", selection=selection
+        )
+    )
+    assert selection.select(
+        [f.path for f in pruned.files]
+    ) == selection.select([f.path for f in full.files])
+    t1 = next(
+        f for f in pruned.files if f.path == "sub-01/anat/sub-01_T1w.nii.gz"
+    )
     assert t1.size == 5663237 and "versionId=" in t1.url
     assert t1.digests == {"md5": "4608ffbd6b78ce3a325eb338fa556589"}

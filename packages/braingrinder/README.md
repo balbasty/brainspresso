@@ -13,7 +13,15 @@ knows its name), or a script shipped with the grinder
 kitchen and run with an interpreter of the tool's environment.
 
 ```python
-from braingrinder import SESSION, BidsPath, Grinder, Input, Output, Tool, command
+from braingrinder import (
+    SESSION,
+    BidsPath,
+    Grinder,
+    Input,
+    Output,
+    Tool,
+    command,
+)
 
 
 class Upper(Tool):

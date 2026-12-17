@@ -7,6 +7,7 @@ can be rebuilt from them. Task ids are free-form (e.g.
 "grind/fs/sub-01/ses-1") and URL-quoted into file names. The format is
 described in `docs/design/architecture.md` (§7) and `bids.harvest`.
 """
+
 from __future__ import annotations
 
 import datetime
@@ -23,8 +24,13 @@ from brainspresso.utils.path import sorted_paths
 lg = getLogger(__name__)
 
 __all__ = [
-    "TASKS_DIR", "TASK_SCHEMA", "now", "read_task", "read_task_states",
-    "task_path", "write_task_state",
+    "TASKS_DIR",
+    "TASK_SCHEMA",
+    "now",
+    "read_task",
+    "read_task_states",
+    "task_path",
+    "write_task_state",
 ]
 
 #: Folder of the task state files, in the state folder
@@ -106,8 +112,11 @@ def write_task_state(
     # long task id plus a suffix could exceed the limit of file names
     tmp = path.with_name(f".{os.getpid()}-{secrets.token_hex(4)}.tmp")
     try:
-        tmp.write_text(json.dumps(record, indent=2, default=str),
-                       encoding="utf-8", newline="\n")
+        tmp.write_text(
+            json.dumps(record, indent=2, default=str),
+            encoding="utf-8",
+            newline="\n",
+        )
         _replace(tmp, path)
     except BaseException:
         tmp.unlink(missing_ok=True)
@@ -164,7 +173,7 @@ def _sweep(folder: Path) -> None:
     mine = f".{os.getpid()}-"
     try:
         for path in folder.glob("*.tmp"):
-            if path.name.startswith(mine):        # never our own
+            if path.name.startswith(mine):  # never our own
                 continue
             try:
                 if path.is_file() and path.stat().st_mtime < limit:

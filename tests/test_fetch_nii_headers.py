@@ -1,4 +1,5 @@
 """Tests for `scripts/fetch_nii_headers.py` (S3 listing, no network)."""
+
 import importlib.util
 import io
 import urllib.parse
@@ -6,7 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
-    "fetch_nii_headers", ROOT / "scripts" / "fetch_nii_headers.py")
+    "fetch_nii_headers", ROOT / "scripts" / "fetch_nii_headers.py"
+)
 fnh = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fnh)
 
@@ -32,13 +34,17 @@ def _pages(monkeypatch, pages):
 
 
 def test_list_grep_while_paging(monkeypatch):
-    pages = [[f"A/x{i}.txt" for i in range(3)],
-             ["A/rest.nii.gz", "A/y.txt"],
-             ["A/rest2.nii.gz"]]
+    pages = [
+        [f"A/x{i}.txt" for i in range(3)],
+        ["A/rest.nii.gz", "A/y.txt"],
+        ["A/rest2.nii.gz"],
+    ]
     markers = _pages(monkeypatch, pages)
     # matches beyond the first `limit` keys are found
     assert fnh.list_keys("A/", grep=r"rest", limit=2) == [
-        "A/rest.nii.gz", "A/rest2.nii.gz"]
+        "A/rest.nii.gz",
+        "A/rest2.nii.gz",
+    ]
     assert len(markers) == 3
     # the limit counts matches only
     markers.clear()

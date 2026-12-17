@@ -3,8 +3,7 @@ from pathlib import Path
 
 
 def setup_filelog(
-    filename: str | Path | None,
-    level: int | str | None = None
+    filename: str | Path | None, level: int | str | None = None
 ) -> None:
     """
     Set file log
@@ -16,9 +15,11 @@ def setup_filelog(
 
     if filename:
         handler = logging.FileHandler(str(filename))
-        handler.setFormatter(logging.Formatter(
-            "(%(asctime)s)\t[%(levelname)-5.5s]\t%(message)s\t{%(name)s}"
-        ))
+        handler.setFormatter(
+            logging.Formatter(
+                "(%(asctime)s)\t[%(levelname)-5.5s]\t%(message)s\t{%(name)s}"
+            )
+        )
         logging.getLogger().addHandler(handler)
 
 

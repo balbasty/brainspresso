@@ -5,27 +5,35 @@ nibabel reads AFNI datasets but does not write them: `afni_dataset`
 writes the attributes that AFNI writes (and nibabel reads), in AFNI's
 text format, and the data of each sub-brick in turn (x fastest).
 """
+
 import gzip
 
 import numpy as np
 
 #: AFNI `BRICK_TYPES` of the data types
-BRICK_TYPES = {np.dtype("uint8"): 0, np.dtype("int16"): 1,
-               np.dtype("float32"): 3}
+BRICK_TYPES = {
+    np.dtype("uint8"): 0,
+    np.dtype("int16"): 1,
+    np.dtype("float32"): 3,
+}
 
 
 def attribute(name: str, value) -> str:
     """An attribute of a HEAD file (str, list of int or of float)."""
     if isinstance(value, str):
-        return (f"type = string-attribute\nname = {name}\n"
-                f"count = {len(value) + 1}\n'{value}~\n")
+        return (
+            f"type = string-attribute\nname = {name}\n"
+            f"count = {len(value) + 1}\n'{value}~\n"
+        )
     values = list(value)
     if all(isinstance(v, (int, np.integer)) for v in values):
         kind, text = "integer", " ".join(str(int(v)) for v in values)
     else:
         kind, text = "float", " ".join(repr(float(v)) for v in values)
-    return (f"type = {kind}-attribute\nname = {name}\n"
-            f"count = {len(values)}\n {text}\n")
+    return (
+        f"type = {kind}-attribute\nname = {name}\n"
+        f"count = {len(values)}\n {text}\n"
+    )
 
 
 def label_table_niml(table: dict) -> str:
@@ -33,15 +41,29 @@ def label_table_niml(table: dict) -> str:
     points = "".join(
         f'\n<ATLAS_POINT\n data_type="atlas_point"\n STRUCT="{name}"\n'
         f' VAL="{value}"\n OKEY="{value}"\n GYoAR="0"\n'
-        f' COG="0 0 0"\n/>\n' for value, name in table.items())
-    return f'<atlas_point_list\n ni_form="ni_group">\n{points}\n' \
-           f'</atlas_point_list>'
+        f' COG="0 0 0"\n/>\n'
+        for value, name in table.items()
+    )
+    return (
+        f'<atlas_point_list\n ni_form="ni_group">\n{points}\n'
+        f"</atlas_point_list>"
+    )
 
 
-def afni_dataset(prefix: str, data, *, delta=(2.0, 2.0, 2.0),
-                 origin=(-1.0, -1.0, -1.0), orient=(1, 2, 4),
-                 labels=None, stataux=None, table=None, gz=False,
-                 matrix=True, extra=None) -> dict[str, bytes]:
+def afni_dataset(
+    prefix: str,
+    data,
+    *,
+    delta=(2.0, 2.0, 2.0),
+    origin=(-1.0, -1.0, -1.0),
+    orient=(1, 2, 4),
+    labels=None,
+    stataux=None,
+    table=None,
+    gz=False,
+    matrix=True,
+    extra=None,
+) -> dict[str, bytes]:
     """
     The HEAD and BRIK of an AFNI dataset (`<prefix>+orig.*`).
 
@@ -102,13 +124,17 @@ def afni_dataset(prefix: str, data, *, delta=(2.0, 2.0, 2.0),
         attrs["ATLAS_LABEL_TABLE"] = label_table_niml(table)
     attrs.update(extra or {})
     head = "\n".join(attribute(k, v) for k, v in attrs.items())
-    brik = b"".join(data[..., i].astype(data.dtype.newbyteorder("<"))
-                    .tobytes(order="F") for i in range(n))
+    brik = b"".join(
+        data[..., i].astype(data.dtype.newbyteorder("<")).tobytes(order="F")
+        for i in range(n)
+    )
     if gz:
         brik = gzip.compress(brik, mtime=0)
     ext = ".BRIK.gz" if gz else ".BRIK"
-    return {f"{prefix}+orig.HEAD": ("\n" + head).encode("latin-1"),
-            f"{prefix}+orig{ext}": brik}
+    return {
+        f"{prefix}+orig.HEAD": ("\n" + head).encode("latin-1"),
+        f"{prefix}+orig{ext}": brik,
+    }
 
 
 def write_dataset(folder, prefix: str, data, **options):

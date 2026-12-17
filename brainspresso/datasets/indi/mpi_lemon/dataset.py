@@ -4,6 +4,7 @@ MPI-Leipzig Mind-Brain-Body: LEMON (MRI): `bx mpi-lemon`.
 Curated files and fill-in sidecar templates, if any: `templates/` next
 to this module (`Project.template_dir`).
 """
+
 from __future__ import annotations
 
 import re
@@ -48,11 +49,13 @@ MPI-Leipzig Mind-Brain-Body dataset: LEMON (MRI)
         rows = []
         for row in read_table(text, ","):
             values = list(row.values())
-            rows.append({
-                "participant_id": subject_id(values[0]),
-                "sex": {"1": "F", "2": "M"}.get(values[1], "n/a"),
-                "age_group": values[2] or "n/a",
-            })
+            rows.append(
+                {
+                    "participant_id": subject_id(values[0]),
+                    "sex": {"1": "F", "2": "M"}.get(values[1], "n/a"),
+                    "age_group": values[2] or "n/a",
+                }
+            )
         return format_tsv(rows, ["participant_id", "sex", "age_group"])
 
     def remap(self, items):
@@ -60,8 +63,9 @@ MPI-Leipzig Mind-Brain-Body dataset: LEMON (MRI)
         # BIDS suffix: use `part-{mag,phase}_T2starw`. The suffix of the
         # MP2RAGE inversions is `MP2RAGE`, not `mp2rage`.
         for path, it in super().remap(items):
-            path = re.sub(r"_acq-(mag|phase)_GRE\.", r"_part-\1_T2starw.",
-                          path)
+            path = re.sub(
+                r"_acq-(mag|phase)_GRE\.", r"_part-\1_T2starw.", path
+            )
             path = re.sub(r"_mp2rage\.", "_MP2RAGE.", path)
             yield path, it
 

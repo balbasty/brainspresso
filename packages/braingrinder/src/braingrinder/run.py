@@ -9,6 +9,7 @@ For each unit: select its inputs and derive its outputs (blocked if they
 do not fit), skip it if every output exists (unless `redo`), then run
 it in a kitchen: stock, process (prep and cook), pickup, serve, clean.
 """
+
 from __future__ import annotations
 
 import copy
@@ -78,25 +79,32 @@ class Report:
     def __str__(self) -> str:
         """Summarise the run, and list what did not run."""
         counts = ", ".join(
-            f"{self.count(s)} {s}" for s in
-            ("done", "present", "blocked", "failed") if self.count(s)
+            f"{self.count(s)} {s}"
+            for s in ("done", "present", "blocked", "failed")
+            if self.count(s)
         )
         lines = [f"{self.grinder}: {counts or 'nothing to do'}"]
         lines += [
-            f"  {r.status} {r.unit}: {r.reason}" for r in self.results
+            f"  {r.status} {r.unit}: {r.reason}"
+            for r in self.results
             if r.status in ("blocked", "failed")
         ]
         return "\n".join(lines)
 
 
 def grind(
-    grinder: Grinder, dataset: str | os.PathLike | Any, *,  # noqa: ANN401
+    grinder: Grinder,
+    dataset: str | os.PathLike | Any,
+    *,  # noqa: ANN401
     derivative: str | os.PathLike | None = None,
     sub: str | Sequence[str] | None = None,
     ses: str | Sequence[str] | None = None,
-    stage: str = "shared", scratch: str | os.PathLike | None = None,
-    keep_failed: bool = False, redo: bool = False,
-    brew: Sequence[str] = BREW, runtime: str | None = None,
+    stage: str = "shared",
+    scratch: str | os.PathLike | None = None,
+    keep_failed: bool = False,
+    redo: bool = False,
+    brew: Sequence[str] = BREW,
+    runtime: str | None = None,
     installation: Installation | None = None,
 ) -> Report:
     """
@@ -148,21 +156,35 @@ def grind(
     ]
     found = None
     if grinder.tool is not None:
-        found = install(grinder.tool, brew, runtime=runtime,
-                        given=installation)
+        found = install(
+            grinder.tool, brew, runtime=runtime, given=installation
+        )
     _describe(grinder, raw, out)
     report = Report(grinder.name)
     for unit in units:
-        report.results.append(_one(
-            grinder, unit, raw, out, found, local=stage == "local",
-            scratch=scratch, keep_failed=keep_failed, redo=redo,
-        ))
+        report.results.append(
+            _one(
+                grinder,
+                unit,
+                raw,
+                out,
+                found,
+                local=stage == "local",
+                scratch=scratch,
+                keep_failed=keep_failed,
+                redo=redo,
+            )
+        )
     return report
 
 
 def _one(
-    grinder: Grinder, unit: Unit, raw: Any, out: Any,  # noqa: ANN401
-    installation: Installation | None, **options: Any,  # noqa: ANN401
+    grinder: Grinder,
+    unit: Unit,
+    raw: Any,
+    out: Any,  # noqa: ANN401
+    installation: Installation | None,
+    **options: Any,  # noqa: ANN401
 ) -> TaskResult:
     """Plan and run one unit."""
     try:
@@ -172,19 +194,38 @@ def _one(
     except Blocked as e:
         return TaskResult(unit.label, "blocked", str(e))
     wanted = [v for v in _values(outputs) if v is not None]
-    if not options.pop("redo") and wanted and \
-            all(Path(os.fspath(v)).exists() for v in wanted):
-        return TaskResult(unit.label, "present",
-                          outputs=[os.fspath(v) for v in wanted])
-    return run_task(grinder, unit, inputs, outputs, raw=raw, derivative=out,
-                    installation=installation, **options)
+    if (
+        not options.pop("redo")
+        and wanted
+        and all(Path(os.fspath(v)).exists() for v in wanted)
+    ):
+        return TaskResult(
+            unit.label, "present", outputs=[os.fspath(v) for v in wanted]
+        )
+    return run_task(
+        grinder,
+        unit,
+        inputs,
+        outputs,
+        raw=raw,
+        derivative=out,
+        installation=installation,
+        **options,
+    )
 
 
 def run_task(
-    stage: Stage, unit: Unit, inputs: Any, outputs: Any, *,  # noqa: ANN401
-    raw: Any, derivative: Any,  # noqa: ANN401
-    installation: Installation | None, local: bool = False,
-    scratch: str | os.PathLike | None = None, keep_failed: bool = False,
+    stage: Stage,
+    unit: Unit,
+    inputs: Any,
+    outputs: Any,
+    *,  # noqa: ANN401
+    raw: Any,
+    derivative: Any,  # noqa: ANN401
+    installation: Installation | None,
+    local: bool = False,
+    scratch: str | os.PathLike | None = None,
+    keep_failed: bool = False,
 ) -> TaskResult:
     """
     Run one task in a kitchen: stock, process, pickup, serve, clean.
@@ -207,8 +248,7 @@ def run_task(
             kitchen.environment = installation.environment
         cook.process(kitchen, k_inputs, k_outputs)
         made = cook.pickup(k_inputs, k_outputs)
-        served = _serve(kitchen, stage, made, inputs, outputs, raw,
-                        derivative)
+        served = _serve(kitchen, stage, made, inputs, outputs, raw, derivative)
     except Exception as e:  # noqa: BLE001 (a failed task is reported)
         (kitchen.logs / "error.txt").write_text(traceback.format_exc())
         kept = None
@@ -216,13 +256,15 @@ def run_task(
             kept = os.fspath(kitchen.root)
         else:
             kitchen.clean()
-        return TaskResult(unit.label, "failed", f"{type(e).__name__}: {e}",
-                          kitchen=kept)
+        return TaskResult(
+            unit.label, "failed", f"{type(e).__name__}: {e}", kitchen=kept
+        )
     kitchen.clean()
     return TaskResult(unit.label, "done", outputs=served)
 
 
 # --- stock ------------------------------------------------------------
+
 
 def _relative(path: Any, root: Any) -> PurePosixPath:  # noqa: ANN401
     """Return the path of a file in its dataset."""
@@ -232,7 +274,11 @@ def _relative(path: Any, root: Any) -> PurePosixPath:  # noqa: ANN401
 
 
 def _stock_inputs(
-    kitchen: Kitchen, stage: Stage, inputs: Any, raw: Any, tool: Any,  # noqa: ANN401
+    kitchen: Kitchen,
+    stage: Stage,
+    inputs: Any,
+    raw: Any,
+    tool: Any,  # noqa: ANN401
 ) -> Any:  # noqa: ANN401
     """Stage the inputs at their paths in the dataset, under `in/`."""
     reads = tool.reads if tool is not None else None
@@ -240,20 +286,36 @@ def _stock_inputs(
     values = {}
     for name, slot in _slots(stage.Inputs).items():
         value = getattr(inputs, name)
-        files = value if isinstance(value, list) else \
-            [] if value is None else [value]
+        files = (
+            value
+            if isinstance(value, list)
+            else []
+            if value is None
+            else [value]
+        )
         staged = [
-            kitchen.stock(f, _relative(f, raw), reads=reads,
-                          copy=slot.decl.copy, root=root)
+            kitchen.stock(
+                f,
+                _relative(f, raw),
+                reads=reads,
+                copy=slot.decl.copy,
+                root=root,
+            )
             for f in files
         ]
-        values[name] = staged if isinstance(value, list) else \
-            (staged[0] if staged else None)
+        values[name] = (
+            staged
+            if isinstance(value, list)
+            else (staged[0] if staged else None)
+        )
     return type(inputs)(**values)
 
 
 def _place_outputs(
-    kitchen: Kitchen, stage: Stage, outputs: Any, derivative: Any,  # noqa: ANN401
+    kitchen: Kitchen,
+    stage: Stage,
+    outputs: Any,
+    derivative: Any,  # noqa: ANN401
     tool: Any,  # noqa: ANN401
 ) -> Any:  # noqa: ANN401
     """Point the outputs at their paths in the derivative, under `out/`."""
@@ -261,17 +323,27 @@ def _place_outputs(
     values = {}
     for name, slot in _slots(stage.Outputs).items():
         dest = getattr(outputs, name)
-        values[name] = None if dest is None else kitchen.place(
-            _relative(dest, derivative), writes=writes, claim=slot.claim
+        values[name] = (
+            None
+            if dest is None
+            else kitchen.place(
+                _relative(dest, derivative), writes=writes, claim=slot.claim
+            )
         )
     return type(outputs)(**values)
 
 
 # --- serve ------------------------------------------------------------
 
+
 def _serve(
-    kitchen: Kitchen, stage: Stage, made: Any, inputs: Any, outputs: Any,  # noqa: ANN401
-    raw: Any, derivative: Any,  # noqa: ANN401
+    kitchen: Kitchen,
+    stage: Stage,
+    made: Any,
+    inputs: Any,
+    outputs: Any,  # noqa: ANN401
+    raw: Any,
+    derivative: Any,  # noqa: ANN401
 ) -> list[str]:
     """Commit each output, with a sidecar naming its source."""
     served = []
@@ -294,13 +366,17 @@ def _serve(
             source = getattr(inputs, like)
             sidecar = Path(os.fspath(dest.with_extension(".json")))
             if not sidecar.exists():
-                write_json(sidecar, {
-                    "Sources": [f"bids:raw:{_relative(source, raw)}"],
-                })
+                write_json(
+                    sidecar,
+                    {
+                        "Sources": [f"bids:raw:{_relative(source, raw)}"],
+                    },
+                )
     return served
 
 
 # --- provenance -------------------------------------------------------
+
 
 def _describe(grinder: Grinder, raw: Any, derivative: Any) -> None:  # noqa: ANN401
     """Write the description of the derivative dataset, if it has none."""
@@ -314,40 +390,56 @@ def _describe(grinder: Grinder, raw: Any, derivative: Any) -> None:  # noqa: ANN
     if grinder.code_url:
         generated["CodeURL"] = grinder.code_url
     link = os.path.relpath(os.fspath(raw), os.fspath(derivative))
-    write_json(path, {
-        "Name": grinder.name,
-        "BIDSVersion": BIDS_VERSION,
-        "DatasetType": "derivative",
-        "GeneratedBy": [generated],
-        "DatasetLinks": {"raw": Path(link).as_posix()},
-    })
+    write_json(
+        path,
+        {
+            "Name": grinder.name,
+            "BIDSVersion": BIDS_VERSION,
+            "DatasetType": "derivative",
+            "GeneratedBy": [generated],
+            "DatasetLinks": {"raw": Path(link).as_posix()},
+        },
+    )
 
 
 def _write_task(
-    kitchen: Kitchen, stage: Stage, unit: Unit, inputs: Any, outputs: Any,  # noqa: ANN401
+    kitchen: Kitchen,
+    stage: Stage,
+    unit: Unit,
+    inputs: Any,
+    outputs: Any,  # noqa: ANN401
     installation: Installation | None,
 ) -> None:
     """Write `task.json`: what the task is, to read or run again."""
     cls = type(stage)
     config = stage.config.to_dict() if stage.config is not None else None
-    write_json(kitchen.root / "task.json", {
-        "grinder": f"{cls.__module__}:{cls.__qualname__}",
-        "version": getattr(stage, "version", None),
-        "config": config,
-        "unit": {"level": list(unit.level), "labels": list(unit.labels),
-                 "dataset": unit.dataset},
-        "inputs": {k: _jsonable(v) for k, v in _items(inputs)},
-        "outputs": {k: _jsonable(v) for k, v in _items(outputs)},
-        "installation": None if installation is None else {
-            "method": installation.method,
-            "environment": repr(installation.environment),
+    write_json(
+        kitchen.root / "task.json",
+        {
+            "grinder": f"{cls.__module__}:{cls.__qualname__}",
+            "version": getattr(stage, "version", None),
+            "config": config,
+            "unit": {
+                "level": list(unit.level),
+                "labels": list(unit.labels),
+                "dataset": unit.dataset,
+            },
+            "inputs": {k: _jsonable(v) for k, v in _items(inputs)},
+            "outputs": {k: _jsonable(v) for k, v in _items(outputs)},
+            "installation": None
+            if installation is None
+            else {
+                "method": installation.method,
+                "environment": repr(installation.environment),
+            },
         },
-    })
+    )
 
 
 def _items(values: Any) -> list[tuple[str, Any]]:  # noqa: ANN401
-    return [(f.name, getattr(values, f.name))
-            for f in dataclasses.fields(values)]
+    return [
+        (f.name, getattr(values, f.name)) for f in dataclasses.fields(values)
+    ]
 
 
 def _values(values: Any) -> list[Any]:  # noqa: ANN401
@@ -373,4 +465,3 @@ def _check_under(outputs: Any, derivative: Any) -> None:  # noqa: ANN401
                 f"output {name} ({os.fspath(value)}) is not in the "
                 f"derivative dataset {root}"
             ) from None
-

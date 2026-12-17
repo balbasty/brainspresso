@@ -27,6 +27,7 @@ stopped), with the hashes of the tracked files that hold what the roast
 wrote (`Report.digests`, origin "converted": the edit test of
 `--if-exists update`).
 """
+
 from __future__ import annotations
 
 import functools
@@ -55,8 +56,13 @@ from brainspresso.sources.base import subject_labels
 
 lg = getLogger(__name__)
 
-__all__ = ["RoastReport", "Roaster", "python_api", "roast_dataset",
-           "run_roast"]
+__all__ = [
+    "RoastReport",
+    "Roaster",
+    "python_api",
+    "roast_dataset",
+    "run_roast",
+]
 
 #: A roaster: a producer of the engine (`actions.engine.Producer`)
 Roaster = Producer
@@ -107,7 +113,7 @@ def run_roast(
     """
     report = RoastReport(status="failed")
     if isinstance(ctx, RoastContext):
-        ctx.forget()                # (hashes recorded by an earlier run)
+        ctx.forget()  # (hashes recorded by an earlier run)
     descriptions = None
     try:
         # the state folder holds the lock files of the dataset
@@ -116,8 +122,15 @@ def run_roast(
         # (descriptions that exist: completed only if the roast writes
         # them, `finish_roast`)
         descriptions = description_hashes(ctx.layout)
-        run(roaster, ctx, policy=policy or RoastPolicy(), jobs=jobs,
-            display=display, executor=executor, report=report)
+        run(
+            roaster,
+            ctx,
+            policy=policy or RoastPolicy(),
+            jobs=jobs,
+            display=display,
+            executor=executor,
+            report=report,
+        )
     finally:
         status = report.status
         try:
@@ -125,8 +138,9 @@ def run_roast(
                 trim_originals(ctx.layout)
         except Exception as e:
             lg.error(f"Could not trim tables: {e}\n{traceback.format_exc()}")
-            report.status = status = "failed" if status == "failed" \
-                else "partial"
+            report.status = status = (
+                "failed" if status == "failed" else "partial"
+            )
         keys = ctx.selection.keys
         files = {}
         for path, digest in report.digests.items():
@@ -135,13 +149,18 @@ def run_roast(
             except ValueError:
                 continue
             files[key] = {"origin": "converted", "sha256": digest}
-        finish_roast(ctx.layout, files=files, descriptions=descriptions, **{
-            **({"keys": sorted(keys)} if keys is not None else {}),
-            "json": ctx.json,
-            "status": status,
-            "counts": report.summary(),
-            **(info or {}),
-        })
+        finish_roast(
+            ctx.layout,
+            files=files,
+            descriptions=descriptions,
+            **{
+                **({"keys": sorted(keys)} if keys is not None else {}),
+                "json": ctx.json,
+                "status": status,
+                "counts": report.summary(),
+                **(info or {}),
+            },
+        )
     return report
 
 
@@ -159,6 +178,7 @@ def with_study_readme(roaster: Roaster) -> Roaster:
     (the name of the study) exists by then. The attributes of the
     roaster are kept (`functools.update_wrapper`, `tag`, `source`).
     """
+
     def producer(ctx):
         yield from roaster(ctx)
 
@@ -167,12 +187,13 @@ def with_study_readme(roaster: Roaster) -> Roaster:
         if inner is not None:
             yield from inner(ctx)
         layout = ctx.layout
-        if layout.kind != "study" or \
-                layout.readme_of_user(ctx.recorded) is not None:
+        if (
+            layout.kind != "study"
+            or layout.readme_of_user(ctx.recorded) is not None
+        ):
             return
         name = layout.dataset_description("study")["Name"]
-        yield WriteText(study_readme(name), layout.root / README,
-                        tag="study")
+        yield WriteText(study_readme(name), layout.root / README, tag="study")
 
     functools.update_wrapper(producer, roaster)
     for attr in ("tag", "source"):
@@ -223,11 +244,17 @@ def roast_dataset(
     RoastReport
         See `run_roast`
     """
-    ctx = make_context(root, aliases, select_keys=as_list(keys),
-                       exclude_keys=as_list(exclude_keys),
-                       templates=templates, **options)
-    return run_roast(with_study_readme(roaster), ctx, jobs=jobs,
-                     display=display, info=info)
+    ctx = make_context(
+        root,
+        aliases,
+        select_keys=as_list(keys),
+        exclude_keys=as_list(exclude_keys),
+        templates=templates,
+        **options,
+    )
+    return run_roast(
+        with_study_readme(roaster), ctx, jobs=jobs, display=display, info=info
+    )
 
 
 #: The BIDS filters of every `roast()` (`python_api`), named after the
@@ -235,7 +262,7 @@ def roast_dataset(
 #: their help in the docstrings
 FILTERS = {
     "ses": "Only these sessions (labels, with or without `ses-`; as "
-           "`--ses`, for a dataset with sessions)",
+    "`--ses`, for a dataset with sessions)",
     "datatype": "Only these datatypes (`anat`, `func`, `dwi`...)",
     "suffix": "Only these suffixes (`T1w`, `bold`, `dwi`...)",
     "task": "Only these tasks (labels, with or without `task-`)",
@@ -244,10 +271,11 @@ FILTERS = {
 #: Options of `roast_dataset` (and `make_context`) that every `roast()`
 #: takes, in the docstrings that `python_api` writes
 COMMON_OPTIONS = (
-    "Those of the command line: `json` (`--sidecars`: \"yes\", \"no\", "
-    "\"only\"), `ifexists` (`--if-exists`), `layout` (`--layout`); "
+    'Those of the command line: `json` (`--sidecars`: "yes", "no", '
+    '"only"), `ifexists` (`--if-exists`), `layout` (`--layout`); '
     "`jobs` (processes for the shards), `display` (the progress table) and "
-    "`info` (extra fields of the run, in the manifest)")
+    "`info` (extra fields of the run, in the manifest)"
+)
 
 
 def doc_entry(name: str, text: str) -> str:
@@ -266,9 +294,16 @@ def doc_entry(name: str, text: str) -> str:
     str
         The entry, without a final line break
     """
-    return name + "\n" + textwrap.fill(
-        " ".join(text.split()), 72, initial_indent="    ",
-        subsequent_indent="    ")
+    return (
+        name
+        + "\n"
+        + textwrap.fill(
+            " ".join(text.split()),
+            72,
+            initial_indent="    ",
+            subsequent_indent="    ",
+        )
+    )
 
 
 def python_api(
@@ -355,23 +390,29 @@ def python_api(
     sources = roasters if isinstance(roasters, Mapping) else None
     extra = {}
     if options is not None:
-        extra = {name: param for name, param in
-                 list(inspect.signature(options).parameters.items())[1:]}
+        extra = {
+            name: param
+            for name, param in list(
+                inspect.signature(options).parameters.items()
+            )[1:]
+        }
 
     def roast(root, **kwargs) -> RoastReport:
         # (keyword-only: see `__signature__`)
         check_former_names("roast", kwargs)
         keys, exclude_keys, sub, exclude_sub = (
-            as_list(kwargs.pop(name, ())) for name in
-            ("keys", "exclude_keys", "sub", "exclude_sub"))
+            as_list(kwargs.pop(name, ()))
+            for name in ("keys", "exclude_keys", "sub", "exclude_sub")
+        )
         for name in FILTERS:
             if name in kwargs:
                 kwargs[name] = as_list(kwargs[name])
         if sources is not None:
             source = kwargs.pop("source", default_source)
             if source not in sources:
-                raise ValueError(f"Unknown source {source!r}: "
-                                 f"{', '.join(sources)}")
+                raise ValueError(
+                    f"Unknown source {source!r}: {', '.join(sources)}"
+                )
             roaster = sources[source]
         else:
             roaster = roasters
@@ -385,34 +426,44 @@ def python_api(
                 raise TypeError(
                     "roast() got an unexpected keyword argument 'options': "
                     "the options of this dataset are its own arguments ("
-                    + ", ".join(f"`{name}`" for name in extra) + ")")
+                    + ", ".join(f"`{name}`" for name in extra)
+                    + ")"
+                )
             kwargs["options"] = options(keys, **given)
         return roast_dataset(
-            roaster, root, aliases,
-            templates=templates if templates is not None else getattr(
-                sys.modules.get(module), "TEMPLATES", None),
-            keys=select, exclude_keys=exclude,
+            roaster,
+            root,
+            aliases,
+            templates=templates
+            if templates is not None
+            else getattr(sys.modules.get(module), "TEMPLATES", None),
+            keys=select,
+            exclude_keys=exclude,
             sub=sorted(subject_labels(sub, width)),
             exclude_sub=sorted(subject_labels(exclude_sub, width)),
             **kwargs,
         )
 
     keyword = inspect.Parameter.KEYWORD_ONLY
-    params = [inspect.Parameter("root",
-                                inspect.Parameter.POSITIONAL_OR_KEYWORD)]
+    params = [
+        inspect.Parameter("root", inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
     if sources is not None:
-        params.append(inspect.Parameter("source", keyword,
-                                        default=default_source))
-    params += [inspect.Parameter(name, keyword, default=())
-               for name in ("keys", "exclude_keys", "sub", "exclude_sub",
-                            *FILTERS)]
+        params.append(
+            inspect.Parameter("source", keyword, default=default_source)
+        )
+    params += [
+        inspect.Parameter(name, keyword, default=())
+        for name in ("keys", "exclude_keys", "sub", "exclude_sub", *FILTERS)
+    ]
     params += [param.replace(kind=keyword) for param in extra.values()]
-    params.append(inspect.Parameter("options",
-                                    inspect.Parameter.VAR_KEYWORD))
-    roast.__signature__ = inspect.Signature(params,
-                                            return_annotation=RoastReport)
-    roast.__doc__ = _roast_doc(folder, width, example, sources,
-                               keys_doc, options_doc)
+    params.append(inspect.Parameter("options", inspect.Parameter.VAR_KEYWORD))
+    roast.__signature__ = inspect.Signature(
+        params, return_annotation=RoastReport
+    )
+    roast.__doc__ = _roast_doc(
+        folder, width, example, sources, keys_doc, options_doc
+    )
     if module is None:
         module = sys._getframe(1).f_globals.get("__name__")
     roast.__module__ = module
@@ -420,39 +471,64 @@ def python_api(
     return roast
 
 
-def _roast_doc(folder: str, width: int | None, example: int,
-               sources: dict | None, keys_doc: str, options_doc: str) -> str:
+def _roast_doc(
+    folder: str,
+    width: int | None,
+    example: int,
+    sources: dict | None,
+    keys_doc: str,
+    options_doc: str,
+) -> str:
     """Return the docstring of a `roast()` (`python_api`)."""
     if width is None:
-        subjects = ("Subjects: labels with or without `sub-`, files that "
-                    "list one per line (as `--sub`)")
+        subjects = (
+            "Subjects: labels with or without `sub-`, files that "
+            "list one per line (as `--sub`)"
+        )
     else:
-        subjects = (f"Subjects: numbers (`{example}` is "
-                    f"`sub-{example:0{width}d}`), labels with or without "
-                    f"`sub-`, ranges `start:stop[:step]`, files (as "
-                    f"`--sub`)")
+        subjects = (
+            f"Subjects: numbers (`{example}` is "
+            f"`sub-{example:0{width}d}`), labels with or without "
+            f"`sub-`, ranges `start:stop[:step]`, files (as "
+            f"`--sub`)"
+        )
     entries = [doc_entry("root : path", "Dataset folder")]
     if sources is not None:
         choices = ", ".join(f'"{s}"' for s in sources)
-        entries.append(doc_entry(f"source : {{{choices}}}",
-                                 "Source whose files are roasted (as "
-                                 "`--source`)"))
+        entries.append(
+            doc_entry(
+                f"source : {{{choices}}}",
+                "Source whose files are roasted (as `--source`)",
+            )
+        )
     entries += [
-        doc_entry("keys, exclude_keys : str | list[str]",
-                  "`--keys`, `--exclude-keys` (a name or a list)"
-                  + (f"; {keys_doc}" if keys_doc else "")),
-        doc_entry("sub, exclude_sub : int | str | list[int | str]",
-                  subjects),
-        *(doc_entry(f"{name} : str | list[str]", text)
-          for name, text in FILTERS.items()),
+        doc_entry(
+            "keys, exclude_keys : str | list[str]",
+            "`--keys`, `--exclude-keys` (a name or a list)"
+            + (f"; {keys_doc}" if keys_doc else ""),
+        ),
+        doc_entry("sub, exclude_sub : int | str | list[int | str]", subjects),
+        *(
+            doc_entry(f"{name} : str | list[str]", text)
+            for name, text in FILTERS.items()
+        ),
     ]
     if options_doc:
         entries.append(options_doc.strip("\n"))
     entries.append(doc_entry("**options", COMMON_OPTIONS))
-    return "\n".join([
-        f"Roast `<root>` (the `{folder}` folder).", "",
-        "Parameters", "----------", *entries, "",
-        "Returns", "-------",
-        doc_entry("RoastReport", "Counts per tag, errors, outputs and "
-                                 "`status` (`run_roast`)"),
-    ])
+    return "\n".join(
+        [
+            f"Roast `<root>` (the `{folder}` folder).",
+            "",
+            "Parameters",
+            "----------",
+            *entries,
+            "",
+            "Returns",
+            "-------",
+            doc_entry(
+                "RoastReport",
+                "Counts per tag, errors, outputs and `status` (`run_roast`)",
+            ),
+        ]
+    )

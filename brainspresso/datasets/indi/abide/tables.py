@@ -18,6 +18,7 @@ table = Table({"participant_id": "SUB_ID", "sex": "SEX"},
 rows = table.rows(["phenotypic_CALTECH.csv"], "participants.tsv")
 ```
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -32,10 +33,10 @@ __all__ = [
     "participant_label",
 ]
 
-WIDTH = 5               # subject labels: `sub-51456`
+WIDTH = 5  # subject labels: `sub-51456`
 
 #: Values that mean "missing" (written `n/a`)
-NANS = tables.NANS | {'-9999', '-9999.0', '-9999.00'}
+NANS = tables.NANS | {"-9999", "-9999.0", "-9999.00"}
 
 
 def participant_label(value: str) -> str:

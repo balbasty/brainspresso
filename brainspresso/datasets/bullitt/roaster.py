@@ -38,6 +38,7 @@ complete to `.brainspresso/orig/` and trimmed to the subjects on disk;
 without the package (a note), it lists the subjects on disk only. DTI
 is not converted (no gradient table).
 """  # noqa: E501
+
 import csv
 import re
 from logging import getLogger
@@ -70,14 +71,18 @@ from brainspresso.utils.path import sorted_paths
 lg = getLogger(__name__)
 
 TEMPLATES = Path(__file__).parent / "templates"
-WIDTH = 3                   # subject labels: `sub-001`
-DERIV_NAME = "bullitt"      # derivatives/bullitt/
+WIDTH = 3  # subject labels: `sub-001`
+DERIV_NAME = "bullitt"  # derivatives/bullitt/
 
 #: Subject sub-folder (source) -> key
 FOLDER_KEYS = {
-    "T1-Flash": "flash", "T!-Flash": "flash",
-    "T1-MPRage": "mprage", "MPRage": "mprage",
-    "T2": "T2w", "MRA": "angio", "DTI": "dwi",
+    "T1-Flash": "flash",
+    "T!-Flash": "flash",
+    "T1-MPRage": "mprage",
+    "MPRage": "mprage",
+    "T2": "T2w",
+    "MRA": "angio",
+    "DTI": "dwi",
 }
 #: AuxillaryData file name prefix -> key
 AUX_KEYS = {"SkullStripped": "skullstripped", "VascularNetwork": "vessels"}
@@ -90,8 +95,10 @@ RAW = {
 }
 #: Derivative key -> (AuxillaryData file, output entities and suffix)
 DERIVATIVES = {
-    "skullstripped": ("SkullStripped-T1-Flash.mha",
-                      "acq-flash_desc-brain_T1w.nii.gz"),
+    "skullstripped": (
+        "SkullStripped-T1-Flash.mha",
+        "acq-flash_desc-brain_T1w.nii.gz",
+    ),
     "vessels": ("VascularNetwork.tre", "desc-vessels_tubes.tre"),
 }
 
@@ -102,8 +109,15 @@ TREE = {
     "derivatives": {"skullstripped": {}, "vessels": {}},
 }
 #: Leaves, the default of `--keys` (all)
-ROAST_KEYS = ("meta", "flash", "mprage", "T2w", "angio", "skullstripped",
-              "vessels")
+ROAST_KEYS = (
+    "meta",
+    "flash",
+    "mprage",
+    "T2w",
+    "angio",
+    "skullstripped",
+    "vessels",
+)
 KEYS = KeyAliases(
     TREE,
     bids={
@@ -115,9 +129,23 @@ KEYS = KeyAliases(
     folders={key: [f"derivatives/{DERIV_NAME}"] for key in DERIVATIVES},
 )
 #: Values of `--keys`: groups and leaves
-ROAST_SPEC = KeySpec(KEYS, ("meta", "raw", "anat", "T1w", "flash", "mprage",
-                            "T2w", "angio", "derivatives", "skullstripped",
-                            "vessels"), ROAST_KEYS)
+ROAST_SPEC = KeySpec(
+    KEYS,
+    (
+        "meta",
+        "raw",
+        "anat",
+        "T1w",
+        "flash",
+        "mprage",
+        "T2w",
+        "angio",
+        "derivatives",
+        "skullstripped",
+        "vessels",
+    ),
+    ROAST_KEYS,
+)
 
 PARTICIPANTS = "participants.tsv"
 PARTICIPANT_ID = re.compile(r"(?:sub-)?(\d{3})")
@@ -161,7 +189,7 @@ def subject_label(folder: str) -> str | None:
     """
     if not folder.startswith("Normal-"):
         return None
-    return folder[len("Normal-"):]
+    return folder[len("Normal-") :]
 
 
 def subject_folders(ctx: RoastContext) -> dict[str, Path]:
@@ -187,8 +215,9 @@ def subject_folders(ctx: RoastContext) -> dict[str, Path]:
         if label is None or not path.is_dir():
             continue
         if not re.fullmatch(r"\d{3}", label):
-            lg.warning(f"{path.name}: not a subject folder "
-                       f"(Normal-<NNN>; skipped)")
+            lg.warning(
+                f"{path.name}: not a subject folder (Normal-<NNN>; skipped)"
+            )
             continue
         out[label] = path
     return out
@@ -213,17 +242,24 @@ def roast_bullitt(ctx: RoastContext) -> Iterator:
         yield from roast_meta(ctx)
     if ctx.wants_any(DERIVATIVES):
         drv = ctx.layout.derivative(DERIV_NAME)
-        yield from copy_templates(ctx, {
-            "derivatives_description.json": drv.description,
-            "derivatives_README": drv.root / "README",
-            "derivatives_bidsignore": drv.bidsignore,
-        }, tag="derivatives")
+        yield from copy_templates(
+            ctx,
+            {
+                "derivatives_description.json": drv.description,
+                "derivatives_README": drv.root / "README",
+                "derivatives_bidsignore": drv.bidsignore,
+            },
+            tag="derivatives",
+        )
     if not ctx.wants_any((*RAW, *DERIVATIVES)):
         return
     folders = subject_folders(ctx)
     if not folders:
-        yield Fail("no subject folder (Normal-<NNN>) in sourcedata/: "
-                   "harvest first", name="sourcedata", tag="subjects")
+        yield Fail(
+            "no subject folder (Normal-<NNN>) in sourcedata/: harvest first",
+            name="sourcedata",
+            tag="subjects",
+        )
         return
     # (`named` decides which missing scans are errors: a later run that
     # names more keys must not skip the shards; a changed template
@@ -238,12 +274,14 @@ def roast_bullitt(ctx: RoastContext) -> Iterator:
         return found[label]
 
     yield from subject_shards(
-        ctx, folders, roast_subject,
-        inputs=lambda label: shard_inputs(ctx, folders[label],
-                                          images(label)),
+        ctx,
+        folders,
+        roast_subject,
+        inputs=lambda label: shard_inputs(ctx, folders[label], images(label)),
         config=lambda label: {
-            "named": named, "templates": sidecar_templates(ctx,
-                                                           images(label))},
+            "named": named,
+            "templates": sidecar_templates(ctx, images(label)),
+        },
         scope_keys=(*RAW, *DERIVATIVES),
     )
 
@@ -266,11 +304,17 @@ def raw_image(folder: Path, key: str) -> Path | None:
         there are several), or None
     """
     images = sorted_paths(
-        image for name, k in FOLDER_KEYS.items() if k == key
-        for image in (folder / name).glob("*.mha") if image.is_file())
+        image
+        for name, k in FOLDER_KEYS.items()
+        if k == key
+        for image in (folder / name).glob("*.mha")
+        if image.is_file()
+    )
     if len(images) > 1:
-        lg.warning(f"{folder.name}: {len(images)} {key} images, "
-                   f"{images[0].name} is converted")
+        lg.warning(
+            f"{folder.name}: {len(images)} {key} images, "
+            f"{images[0].name} is converted"
+        )
     return images[0] if images else None
 
 
@@ -320,12 +364,14 @@ def sidecar_templates(ctx: RoastContext, images: dict[str, Path]) -> dict:
     """
     if not ctx.accepts("sidecar"):
         return {}
-    return template_config(ctx.resource,
-                           [f"{RAW[key]}.json" for key in images])
+    return template_config(
+        ctx.resource, [f"{RAW[key]}.json" for key in images]
+    )
 
 
-def shard_inputs(ctx: RoastContext, folder: Path,
-                 images: dict[str, Path] | None = None) -> list[Path]:
+def shard_inputs(
+    ctx: RoastContext, folder: Path, images: dict[str, Path] | None = None
+) -> list[Path]:
     """
     Return the inputs of a subject shard (its input signature).
 
@@ -358,6 +404,7 @@ def shard_inputs(ctx: RoastContext, folder: Path,
 #   Metadata
 # ----------------------------------------------------------------------
 
+
 def roast_meta(ctx: RoastContext) -> Iterator[Action]:
     """
     Write the dataset files and the participants table.
@@ -374,26 +421,36 @@ def roast_meta(ctx: RoastContext) -> Iterator[Action]:
         `.brainspresso/orig/`)
     """
     raw = ctx.layout.raw
-    yield from copy_templates(ctx, ["README", "dataset_description.json",
-                                    "participants.json"])
+    yield from copy_templates(
+        ctx, ["README", "dataset_description.json", "participants.json"]
+    )
     src = ctx.resource(PARTICIPANTS)
     if src is None and template_missing(ctx.templates, PARTICIPANTS):
         # (the table is in brainspresso-data-nc: without it, the
         # subjects on disk)
-        yield Note(f"{missing_note('nc', 'participants table')}: "
-                   f"{PARTICIPANTS} lists the subjects on disk only",
-                   name=PARTICIPANTS, tag="meta")
-        rows = [["participant_id"],
-                *([f"sub-{label}"] for label in subject_folders(ctx))]
+        yield Note(
+            f"{missing_note('nc', 'participants table')}: "
+            f"{PARTICIPANTS} lists the subjects on disk only",
+            name=PARTICIPANTS,
+            tag="meta",
+        )
+        rows = [
+            ["participant_id"],
+            *([f"sub-{label}"] for label in subject_folders(ctx)),
+        ]
         yield table_action(ctx, raw / PARTICIPANTS, rows, [])
         return
     if src is None:
-        yield Fail(f"{PARTICIPANTS} not found (in {ctx.source} or in the "
-                   f"templates of the dataset)", name=PARTICIPANTS,
-                   tag="meta")
+        yield Fail(
+            f"{PARTICIPANTS} not found (in {ctx.source} or in the "
+            f"templates of the dataset)",
+            name=PARTICIPANTS,
+            tag="meta",
+        )
         return
-    rows, error = attempt(participants, src, fail_name=PARTICIPANTS,
-                          fail_tag="meta")
+    rows, error = attempt(
+        participants, src, fail_name=PARTICIPANTS, fail_tag="meta"
+    )
     if error:
         yield error
         return
@@ -423,8 +480,9 @@ def participants(path: Path) -> list[list[str]]:
         If it cannot be read, is not UTF-8, or has no header
         (`participant_id` first)
     """
-    sheet = read_csv(path, delimiter="\t", encodings=("utf-8-sig",),
-                     quoting=csv.QUOTE_NONE)
+    sheet = read_csv(
+        path, delimiter="\t", encodings=("utf-8-sig",), quoting=csv.QUOTE_NONE
+    )
     header = [cell.strip() for cell in sheet.header]
     if not header or header[0] != "participant_id":
         raise TableError(f"{sheet.name}: no header (participant_id, ...)")
@@ -433,8 +491,10 @@ def participants(path: Path) -> list[list[str]]:
         row = [cell.strip() or "n/a" for cell in row]
         match = PARTICIPANT_ID.fullmatch(row[0])
         if not match or len(row) != len(header):
-            lg.warning(f"{path.name}, row {nrow}: {row[0]!r} with "
-                       f"{len(row)} cells (skipped)")
+            lg.warning(
+                f"{path.name}, row {nrow}: {row[0]!r} with "
+                f"{len(row)} cells (skipped)"
+            )
             continue
         rows.append([f"sub-{match[1]}", *row[1:]])
     return [header, *rows]
@@ -443,6 +503,7 @@ def participants(path: Path) -> list[list[str]]:
 # ----------------------------------------------------------------------
 #   Images (MetaImage -> NIfTI)
 # ----------------------------------------------------------------------
+
 
 def roast_subject(ctx: RoastContext, sub: str) -> Iterator[Action]:
     """
@@ -471,13 +532,17 @@ def roast_subject(ctx: RoastContext, sub: str) -> Iterator[Action]:
         if image is None:
             yield from missing_input(
                 f"Normal-{sub}: no {key} image (*.mha)",
-                name=f"{dst.name}.nii.gz", tag="subjects", logger=lg,
+                name=f"{dst.name}.nii.gz",
+                tag="subjects",
+                logger=lg,
                 required=key in named and ctx.accepts("data"),
-                info=f"Normal-{sub}: no {key} image")
+                info=f"Normal-{sub}: no {key} image",
+            )
             continue
-        yield Convert(image, f"{dst}.nii.gz", tag="subjects")   # (.mha)
-        yield from copy_sidecar(ctx, f"{suffix}.json", f"{dst}.json",
-                                tag="subjects")
+        yield Convert(image, f"{dst}.nii.gz", tag="subjects")  # (.mha)
+        yield from copy_sidecar(
+            ctx, f"{suffix}.json", f"{dst}.json", tag="subjects"
+        )
 
     out = ctx.layout.derivative(DERIV_NAME).root / f"sub-{sub}" / "anat"
     for key, (name, suffix) in DERIVATIVES.items():
@@ -488,17 +553,21 @@ def roast_subject(ctx: RoastContext, sub: str) -> Iterator[Action]:
         if not src.is_file():
             yield from missing_input(
                 f"Normal-{sub}: AuxillaryData/{name} not found",
-                name=dst.name, tag="subjects", logger=lg,
+                name=dst.name,
+                tag="subjects",
+                logger=lg,
                 required=key in named and ctx.accepts("data"),
-                info=f"Normal-{sub}: no AuxillaryData/{name}")
+                info=f"Normal-{sub}: no AuxillaryData/{name}",
+            )
             continue
         if key == "vessels":
             yield CopyBytes(src, dst, tag="subjects")
             continue
         yield Convert(src, dst, tag="subjects")
         sidecar = dst.parent / dst.name.replace(".nii.gz", ".json")
-        yield WriteJSON({"SkullStripped": True}, sidecar, src=src,
-                        tag="subjects")
+        yield WriteJSON(
+            {"SkullStripped": True}, sidecar, src=src, tag="subjects"
+        )
 
 
 # ----------------------------------------------------------------------
@@ -507,7 +576,11 @@ def roast_subject(ctx: RoastContext, sub: str) -> Iterator[Action]:
 
 #: Roast `<root>` (the `Bullitt` folder): `roast(root, keys=..., sub=...)`
 roast = python_api(
-    roast_bullitt, KEYS, folder="Bullitt", width=WIDTH,
-    spec=ROAST_SPEC, options=roast_options,
+    roast_bullitt,
+    KEYS,
+    folder="Bullitt",
+    width=WIDTH,
+    spec=ROAST_SPEC,
+    options=roast_options,
     keys_doc="a missing scan is an error only for the keys named here",
 )

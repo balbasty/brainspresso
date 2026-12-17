@@ -1,4 +1,5 @@
 """`python -m brainspresso`: the command line."""
+
 import sys
 
 from brainspresso.cli import main

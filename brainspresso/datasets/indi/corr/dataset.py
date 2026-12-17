@@ -1,4 +1,5 @@
 """`bx corr`: Consortium for Reliability and Reproducibility."""
+
 from pathlib import Path
 
 from brainspresso.datasets.base import Dataset, KeySpec
@@ -21,8 +22,25 @@ CoRR dataset (controls)
 
 KEYS = ("raw", "meta")
 SITES = (
-    'BMB', 'BNU', 'DC', 'HNU', 'IACAS', 'IBA', 'IPCAS', 'JHNU', 'LMU', 'MPG',
-    'MRN', 'NKI', 'NYU', 'SWU', 'UM', 'UPSM', 'Utah', 'UWM', 'XHCUMS',
+    "BMB",
+    "BNU",
+    "DC",
+    "HNU",
+    "IACAS",
+    "IBA",
+    "IPCAS",
+    "JHNU",
+    "LMU",
+    "MPG",
+    "MRN",
+    "NKI",
+    "NYU",
+    "SWU",
+    "UM",
+    "UPSM",
+    "Utah",
+    "UWM",
+    "XHCUMS",
 )
 
 
@@ -35,7 +53,7 @@ class CoRR(Dataset):
     title = "CoRR"
     help = HELP
     keys = KeySpec(None, KEYS, KEYS)
-    subject_width = 0           # host `0003001` <-> BIDS `3001`
+    subject_width = 0  # host `0003001` <-> BIDS `3001`
     site_names = SITES
     credentials = "login"
     template_dir = Path(__file__).parent / "templates"
@@ -63,7 +81,7 @@ class CoRR(Dataset):
         `session_6/rest_10/rest.nii`, of `0026017`; not a range
         `BMB_1_0003001_0003042`).
         """
-        for part in parts[:2][:len(parts) - 1]:
+        for part in parts[:2][: len(parts) - 1]:
             label = LABELS.to_bids(part)
             if label is not None:
                 return label

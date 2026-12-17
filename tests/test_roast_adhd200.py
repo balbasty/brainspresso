@@ -1,4 +1,5 @@
 """ADHD-200 roast: metadata of the images that harvest named."""
+
 import json
 
 import nibabel as nib
@@ -17,16 +18,35 @@ from roast_utils import (
 from brainspresso.datasets.indi.adhd200 import roaster
 from brainspresso.datasets.indi.adhd200.roaster import roast
 
-SITES = {"0026001": "Brown", "0010001": "NYU", "0016041": "Pittsburgh",
-         "0016002": "Pittsburgh"}
-T1W = {"Manufacturer": "Siemens", "MagneticFieldStrength": "3T",
-       "EchoTime": "0.00325", "InversionTime": 0.11, "RepetitionTime": 2.53,
-       "NumberofSlices": 6, "SliceThickness": 1.3, "FlipAngle": 7,
-       "PhaseEncodingDirection": "j-", "PixelSpacing": "1.0x1.3"}
-BOLD = {"Manufacturer": "Siemens", "MagneticFieldStrength": "3T",
-        "RepetitionTime": 1.5, "NumberOfSlices": 4, "EchoTime": 0.03,
-        "SliceTiming": [0.0, 0.75, 0.375, 1.125], "SliceThickness": 4.0,
-        "ParallelReductionFactorIn-plane": 2.0, "TaskName": "rest"}
+SITES = {
+    "0026001": "Brown",
+    "0010001": "NYU",
+    "0016041": "Pittsburgh",
+    "0016002": "Pittsburgh",
+}
+T1W = {
+    "Manufacturer": "Siemens",
+    "MagneticFieldStrength": "3T",
+    "EchoTime": "0.00325",
+    "InversionTime": 0.11,
+    "RepetitionTime": 2.53,
+    "NumberofSlices": 6,
+    "SliceThickness": 1.3,
+    "FlipAngle": 7,
+    "PhaseEncodingDirection": "j-",
+    "PixelSpacing": "1.0x1.3",
+}
+BOLD = {
+    "Manufacturer": "Siemens",
+    "MagneticFieldStrength": "3T",
+    "RepetitionTime": 1.5,
+    "NumberOfSlices": 4,
+    "EchoTime": 0.03,
+    "SliceTiming": [0.0, 0.75, 0.375, 1.125],
+    "SliceThickness": 4.0,
+    "ParallelReductionFactorIn-plane": 2.0,
+    "TaskName": "rest",
+}
 NAME = "sub-{0}/ses-1/{1}/sub-{0}_ses-1_{2}"
 
 
@@ -50,8 +70,12 @@ def make_source(root, bids=True):
             "T1w.json": {**T1W, "EchoTime": "Shortest"},
             "task-rest_acq-1_bold.json": BOLD,
             "task-rest_acq-2_bold.json": {
-                **BOLD, "RepetitionTime": 3.0, "NumberOfSlices": 8,
-                "EchoTime": 0.029}},
+                **BOLD,
+                "RepetitionTime": 3.0,
+                "NumberOfSlices": 8,
+                "EchoTime": 0.029,
+            },
+        },
     }.items():
         folder = src / "RawDataBIDS" / site
         folder.mkdir(parents=True)
@@ -62,24 +86,31 @@ def make_source(root, bids=True):
         "Brown": "26001\tMale\t16.92\tRight\tN/A\tMedication Na´ve",
         "NYU": "10001\tFemale\t7.29\t1\tADHD-Combined\tN/A",
         "Pittsburgh": "16041\tMale\t17\tLeft\tTypically Developing "
-                      "Children\tNot Medication Naive\n16002\tMale\t-999\t"
-                      "Left\tADHD-Inattentive\tN/A"}.items():
+        "Children\tNot Medication Naive\n16002\tMale\t-999\t"
+        "Left\tADHD-Inattentive\tN/A",
+    }.items():
         (src / "RawDataBIDS" / site / "participants.tsv").write_text(
-            f"{head}\n{row}\n", encoding="latin-1")
+            f"{head}\n{row}\n", encoding="latin-1"
+        )
     (src / "NYU").mkdir()
     (src / "NYU" / "NYU_phenotypic.csv").write_text(
         '"ScanDir ID","Site","Gender","Age","Handedness","DX","ADHD Index",'
         '"IQ Measure","Full4 IQ","QC_Rest_1"\n'
-        '10001,5,0,99,0.83,0,40,2,109,0\n')
+        "10001,5,0,99,0.83,0,40,2,109,0\n"
+    )
     raw = layout_of(root).raw if bids else src
     for sub in SITES:
         anat = (6, 5, 5) if sub != "0016002" else (7, 5, 5)
         tr = 3.0 if sub.startswith("0016") else 1.5
         slices = {"0016002": 8, "0010001": 5}.get(sub, 4)
         for kind, suffix, img in (
-                ("anat", "T1w", image(anat, (1.33, 1, 1))),
-                ("func", "task-rest_run-1_bold",
-                 image((3, 3, slices, 2), (3, 3, 4, tr)))):
+            ("anat", "T1w", image(anat, (1.33, 1, 1))),
+            (
+                "func",
+                "task-rest_run-1_bold",
+                image((3, 3, slices, 2), (3, 3, 4, tr)),
+            ),
+        ):
             path = raw / (NAME.format(sub, kind, suffix) + ".nii.gz")
             path.parent.mkdir(parents=True, exist_ok=True)
             nib.save(img, path)
@@ -96,24 +127,31 @@ def root(tmp_path, request):
 
 def sidecar(root, sub, kind, suffix):
     """Read a sidecar."""
-    return json.loads(raw_file(
-        root, NAME.format(sub, kind, suffix) + ".json").read_text())
+    return json.loads(
+        raw_file(root, NAME.format(sub, kind, suffix) + ".json").read_text()
+    )
 
 
 def expected():
     """Images and sidecars of every subject."""
-    return {NAME.format(sub, kind, suffix) + ext for sub in SITES
-            for kind, suffix in (("anat", "T1w"),
-                                 ("func", "task-rest_run-1_bold"))
-            for ext in (".nii.gz", ".json")}
+    return {
+        NAME.format(sub, kind, suffix) + ext
+        for sub in SITES
+        for kind, suffix in (("anat", "T1w"), ("func", "task-rest_run-1_bold"))
+        for ext in (".nii.gz", ".json")
+    }
 
 
 def test_cli(root):
     """Every image gets a sidecar; the dataset files are written"""
     bx("adhd200", "roast", root.parent)
     assert {p for p in raw_tree(root) if p.startswith("sub-")} == expected()
-    assert {"README", "dataset_description.json", "participants.json",
-            "participants.tsv"} <= raw_tree(root)
+    assert {
+        "README",
+        "dataset_description.json",
+        "participants.json",
+        "participants.tsv",
+    } <= raw_tree(root)
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
@@ -135,14 +173,25 @@ def test_participants(root):
     rows = {r[0]: dict(zip(header, r)) for r in rows}
     assert set(rows) == {f"sub-{sub}" for sub in SITES}
     nyu = rows["sub-0010001"]
-    assert (nyu["site"], nyu["sex"], nyu["age"], nyu["group"]) == \
-        ("NYU", "F", "7.29", "ADHD-C")
+    assert (nyu["site"], nyu["sex"], nyu["age"], nyu["group"]) == (
+        "NYU",
+        "F",
+        "7.29",
+        "ADHD-C",
+    )
     assert (nyu["handedness"], nyu["handedness_score"]) == ("n/a", "1")
-    assert (nyu["adhd_index"], nyu["iq_measure"], nyu["fiq4"],
-            nyu["qc_rest_1"]) == ("40", "WASI", "109", "questionable")
+    assert (
+        nyu["adhd_index"],
+        nyu["iq_measure"],
+        nyu["fiq4"],
+        nyu["qc_rest_1"],
+    ) == ("40", "WASI", "109", "questionable")
     brown = rows["sub-0026001"]
-    assert (brown["handedness"], brown["group"],
-            brown["medication_naive"]) == ("R", "n/a", "Y")
+    assert (
+        brown["handedness"],
+        brown["group"],
+        brown["medication_naive"],
+    ) == ("R", "n/a", "Y")
     assert rows["sub-0016041"]["medication_naive"] == "N"
     assert rows["sub-0016002"]["age"] == "n/a"
     described = json.loads(raw_file(root, "participants.json").read_text())
@@ -154,10 +203,15 @@ def test_sidecars(root):
     roast(root, display=False)
     t1 = sidecar(root, "0026001", "anat", "T1w")
     assert t1 == {
-        "Manufacturer": "Siemens", "MagneticFieldStrength": 3.0,
-        "SliceThickness": 1.3, "FlipAngle": 7.0, "EchoTime": 0.00325,
-        "InversionTime": 0.11, "PhaseEncodingAxis": "j",
-        "RepetitionTimePreparation": 2.53}
+        "Manufacturer": "Siemens",
+        "MagneticFieldStrength": 3.0,
+        "SliceThickness": 1.3,
+        "FlipAngle": 7.0,
+        "EchoTime": 0.00325,
+        "InversionTime": 0.11,
+        "PhaseEncodingAxis": "j",
+        "RepetitionTimePreparation": 2.53,
+    }
     assert "InversionTime" not in sidecar(root, "0010001", "anat", "T1w")
     assert "EchoTime" not in sidecar(root, "0016041", "anat", "T1w")
     bold = sidecar(root, "0026001", "func", "task-rest_run-1_bold")
@@ -180,7 +234,9 @@ def test_protocol_of_the_image(root):
     assert sidecar(root, "0010001", "func", name)["EchoTime"] == 0.03
     # an anatomical image of another protocol: the scanner only
     assert sidecar(root, "0016002", "anat", "T1w") == {
-        "Manufacturer": "Siemens", "MagneticFieldStrength": 3.0}
+        "Manufacturer": "Siemens",
+        "MagneticFieldStrength": 3.0,
+    }
 
 
 def test_wrong_header_tr(root):
@@ -196,7 +252,8 @@ def test_selection(root):
     report = roast(root, keys=["T1w"], sub=[26001], display=False)
     assert not report.errors
     assert raw_tree(root) - before == {
-        NAME.format("0026001", "anat", "T1w") + ".json"}
+        NAME.format("0026001", "anat", "T1w") + ".json"
+    }
 
 
 def test_missing_inputs(root):
@@ -211,9 +268,18 @@ def test_missing_inputs(root):
     assert [e[1] for e in report.errors] == ["sub2site.json"]
 
 
-@pytest.mark.parametrize("value, out", [
-    ("3T", 3.0), ("1.5T", 1.5), ("0.00325", 0.00325), (2, 2.0),
-    ("Shortest", None), ("64x64", None), (None, None)])
+@pytest.mark.parametrize(
+    "value, out",
+    [
+        ("3T", 3.0),
+        ("1.5T", 1.5),
+        ("0.00325", 0.00325),
+        (2, 2.0),
+        ("Shortest", None),
+        ("64x64", None),
+        (None, None),
+    ],
+)
 def test_number(value, out):
     """Numbers written as text"""
     assert roaster.number(value) == out
@@ -229,8 +295,9 @@ def test_freesurfer(root):
     report = roast(root, keys=["fs"], display=False)
     assert not report.errors, report.errors
     drv = root / "derivatives" / "adhd200-freesurfer"
-    out = {p.relative_to(drv).as_posix() for p in drv.rglob("*")
-           if p.is_file()}
+    out = {
+        p.relative_to(drv).as_posix() for p in drv.rglob("*") if p.is_file()
+    }
     assert "dataset_description.json" in out
     norm = "sub-0026001/anat/sub-0026001_desc-norm_T1w"
     assert {f"{norm}.nii.gz", f"{norm}.json"} <= out

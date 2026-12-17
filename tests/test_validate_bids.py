@@ -1,4 +1,5 @@
 """`validate_bids.py` (the BIDS-validator check), with a fake validator."""
+
 import json
 import shlex
 import sys
@@ -55,11 +56,16 @@ def test_run_twice_in_the_same_folder(tmp_path, fake):
 def test_targets(tmp_path, fake, monkeypatch):
     """Raw, study and derivative datasets are validated"""
     validator, _ = fake
-    monkeypatch.setenv("FAKE_ISSUES", json.dumps(
-        [issue("X", "/dataset_description.json", "warning")]))
+    monkeypatch.setenv(
+        "FAKE_ISSUES",
+        json.dumps([issue("X", "/dataset_description.json", "warning")]),
+    )
     found, _ = vb.run(["bullitt"], ["study"], validator, tmp_path)
     assert {f["target"] for f in found} == {
-        "raw", "study", "derivatives/bullitt"}
+        "raw",
+        "study",
+        "derivatives/bullitt",
+    }
 
 
 @pytest.mark.parametrize("known", [False, True])
@@ -67,19 +73,35 @@ def test_new_errors_fail(tmp_path, fake, monkeypatch, capsys, known):
     validator, schema = fake
     found = issue("SIDECAR_KEY_REQUIRED", "/sub-0040000/func/x.nii.gz")
     monkeypatch.setenv("FAKE_ISSUES", json.dumps([found]))
-    monkeypatch.setenv("FAKE_TARGET", "COBRE")      # (the flat raw only)
-    entry = {"dataset": "cobre", "layout": "flat", "target": "raw",
-             "code": found["code"], "subCode": "",
-             "location": found["location"]}
+    monkeypatch.setenv("FAKE_TARGET", "COBRE")  # (the flat raw only)
+    entry = {
+        "dataset": "cobre",
+        "layout": "flat",
+        "target": "raw",
+        "code": found["code"],
+        "subCode": "",
+        "location": found["location"],
+    }
     known_file = tmp_path / "known.json"
-    known_file.write_text(json.dumps(
-        {"findings": [entry] if known else []}))
+    known_file.write_text(json.dumps({"findings": [entry] if known else []}))
     monkeypatch.setattr(vb, "KNOWN", known_file)
     summary = tmp_path / "summary.md"
-    status = vb.main(["--datasets", "cobre", "--layouts", "flat",
-                      "--validator", shlex.join(validator),
-                      "--schema", str(schema), "--work",
-                      str(tmp_path / "work"), "--summary", str(summary)])
+    status = vb.main(
+        [
+            "--datasets",
+            "cobre",
+            "--layouts",
+            "flat",
+            "--validator",
+            shlex.join(validator),
+            "--schema",
+            str(schema),
+            "--work",
+            str(tmp_path / "work"),
+            "--summary",
+            str(summary),
+        ]
+    )
     assert status == (0 if known else 1)
     text = summary.read_text()
     assert "bids-validator 9.9.9, schema 0.0.1 (BIDS 1.2.3)" in text
@@ -87,15 +109,28 @@ def test_new_errors_fail(tmp_path, fake, monkeypatch, capsys, known):
 
 
 def test_ignore_rules_are_scoped():
-    rules = [{"code": "REPETITION_TIME_MISMATCH", "datasets": ["abide2"],
-              "location": "*_bold.nii.gz"}]
+    rules = [
+        {
+            "code": "REPETITION_TIME_MISMATCH",
+            "datasets": ["abide2"],
+            "location": "*_bold.nii.gz",
+        }
+    ]
     bold = "/sub-1/ses-1/func/sub-1_ses-1_task-rest_bold.nii.gz"
 
     def finding(dataset, location=bold):
-        return {"dataset": dataset, "severity": "error",
-                "code": "REPETITION_TIME_MISMATCH", "location": location}
-    found = [finding("abide2"), finding("cobre"),
-             finding("abide2", "/sub-1/anat/sub-1_T1w.nii.gz")]
+        return {
+            "dataset": dataset,
+            "severity": "error",
+            "code": "REPETITION_TIME_MISMATCH",
+            "location": location,
+        }
+
+    found = [
+        finding("abide2"),
+        finding("cobre"),
+        finding("abide2", "/sub-1/anat/sub-1_T1w.nii.gz"),
+    ]
     assert vb.ignore(found, rules) == [1]
     assert [f["severity"] for f in found] == ["ignore", "error", "error"]
 
@@ -117,13 +152,17 @@ def test_schema_cache_named_by_url(tmp_path, monkeypatch):
         def read(self):
             return self.data
 
-    monkeypatch.setattr(vb.urllib.request, "urlopen",
-                        lambda request, timeout: Response(request.full_url))
+    monkeypatch.setattr(
+        vb.urllib.request,
+        "urlopen",
+        lambda request, timeout: Response(request.full_url),
+    )
     a, b = "https://a.org/v/schema.json", "https://b.org/v/schema.json"
     served.update({a: b'{"bids_version": "1"}', b: b'{"bids_version": "2"}'})
     assert vb.local_schema(a, tmp_path) != vb.local_schema(b, tmp_path)
     assert json.loads(vb.local_schema(b, tmp_path).read_text()) == {
-        "bids_version": "2"}
+        "bids_version": "2"
+    }
 
 
 def test_validator_timeout(monkeypatch):
@@ -132,8 +171,9 @@ def test_validator_timeout(monkeypatch):
         vb.call([sys.executable, "-c", "import time; time.sleep(5)"])
 
 
-def test_downloaded_schema_without_a_cache(tmp_path, fake, monkeypatch,
-                                           capsys):
+def test_downloaded_schema_without_a_cache(
+    tmp_path, fake, monkeypatch, capsys
+):
     """Without `--schema-cache`, the schema is downloaded to a temporary
     folder: it is read before the folder is deleted"""
     validator, _ = fake
@@ -150,14 +190,26 @@ def test_downloaded_schema_without_a_cache(tmp_path, fake, monkeypatch,
             return b'{"bids_version": "4.5.6"}'
 
     monkeypatch.delenv("BIDS_SCHEMA_CACHE", raising=False)
-    monkeypatch.setattr(vb.urllib.request, "urlopen",
-                        lambda request, timeout: Response())
+    monkeypatch.setattr(
+        vb.urllib.request, "urlopen", lambda request, timeout: Response()
+    )
     known_file = tmp_path / "known.json"
     known_file.write_text(json.dumps({"findings": []}))
     monkeypatch.setattr(vb, "KNOWN", known_file)
     summary = tmp_path / "summary.md"
-    status = vb.main(["--datasets", "cobre", "--layouts", "flat",
-                      "--validator", shlex.join(validator),
-                      "--schema", url, "--summary", str(summary)])
+    status = vb.main(
+        [
+            "--datasets",
+            "cobre",
+            "--layouts",
+            "flat",
+            "--validator",
+            shlex.join(validator),
+            "--schema",
+            url,
+            "--summary",
+            str(summary),
+        ]
+    )
     assert status == 0
     assert "(BIDS 4.5.6)" in summary.read_text()

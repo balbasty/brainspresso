@@ -69,6 +69,7 @@ Rules (`docs/design/architecture.md`, §4):
   subject on disk, `.bidsignore` and `Shard.config` (per-file options,
   `RENDER_VERSION`), skipped under "skip" when unchanged.
 """
+
 from __future__ import annotations
 
 import functools
@@ -128,9 +129,14 @@ from brainspresso.sources.base import write_content
 
 lg = getLogger(__name__)
 
-__all__ = ["RENDER_VERSION", "RoastMetadata",
-           "harvest_hosted", "hosted_files", "roast_hosted",
-           "roast_metadata"]
+__all__ = [
+    "RENDER_VERSION",
+    "RoastMetadata",
+    "harvest_hosted",
+    "hosted_files",
+    "roast_hosted",
+    "roast_metadata",
+]
 
 #: Origins of the files that a metadata roast writes
 PLACED = ("roasted", "generated")
@@ -144,6 +150,7 @@ RENDER_VERSION = 1
 # ----------------------------------------------------------------------
 #   Harvest
 # ----------------------------------------------------------------------
+
 
 def _rel(layout: Layout, path: Path) -> str:
     return Path(path).relative_to(layout.root).as_posix()
@@ -166,7 +173,7 @@ def _remote_fields(entry, rel: str) -> dict:
     if remote is None or not root:
         return {"remote_root": None, "remote": None}
     if remote.startswith(root + "/"):
-        remote = remote[len(root) + 1:]
+        remote = remote[len(root) + 1 :]
     return {"remote_root": root, "remote": remote if remote != rel else None}
 
 
@@ -252,7 +259,10 @@ def harvest_hosted(
     """
     sidecars = str(sidecars or "yes")
     chosen, selection = select_entries(
-        entries, selection, where=where, listing=False,
+        entries,
+        selection,
+        where=where,
+        listing=False,
         check_subjects=check_subjects,
     )
 
@@ -263,21 +273,28 @@ def harvest_hosted(
 
     selected = [e for e in chosen if fetched(e)]
     if len(selected) < len(chosen):
-        print(f"Not fetched (--sidecars {sidecars}): "
-              f"{len(chosen) - len(selected)} files")
+        print(
+            f"Not fetched (--sidecars {sidecars}): "
+            f"{len(chosen) - len(selected)} files"
+        )
     if listing or dry_run:
         for e in selected:
             size = naturalsize(e.size) if e.size is not None else "?"
-            where_to = "sourcedata" if placement(e.path) == "roasted" \
-                and not isinstance(e, InlineEntry) else "direct"
+            where_to = (
+                "sourcedata"
+                if placement(e.path) == "roasted"
+                and not isinstance(e, InlineEntry)
+                else "direct"
+            )
             print(f"{size:>10}  {e.path}  [{where_to}]")
     if dry_run or not selected:
         return selected
 
     layout = resolve_layout(root, layout)
     if isinstance(layout, SitesLayout):
-        raise ValueError(f"{layout.root} holds one dataset per site: "
-                         f"harvest each site")
+        raise ValueError(
+            f"{layout.root} holds one dataset per site: harvest each site"
+        )
     layout.ensure_state()
     # entries are merged into the manifest (None clears a field); only
     # the roast writes the hashes of roasted files (`_record`)
@@ -287,20 +304,26 @@ def harvest_hosted(
     raw = Path(layout.raw)
     present: list[str] = []
     nb_generated = 0
-    flags = {"repair": True if repair else None,
-             "trim": None if trim else False}
+    flags = {
+        "repair": True if repair else None,
+        "trim": None if trim else False,
+    }
 
     def download(e, dst, ifexists):
         if dst not in downloads:
             downloads[dst] = Downloader(
-                e.url, dst, size=e.size, mtime=e.mtime,
-                digests=e.digests or None, ifexists=ifexists,
+                e.url,
+                dst,
+                size=e.size,
+                mtime=e.mtime,
+                digests=e.digests or None,
+                ifexists=ifexists,
                 insecure=insecure,
                 **({"chunk_size": chunk_size} if chunk_size else {}),
             )
 
     unchanged: dict[Path, tuple] = {}
-    legacies: set[str] = set()      # (older paths of pristine copies)
+    legacies: set[str] = set()  # (older paths of pristine copies)
     touched: set[str] = set()
     fetched_paths = {e.path for e in selected}
     remotes: dict[str, dict] = {}
@@ -316,12 +339,16 @@ def harvest_hosted(
         if e.path not in fetched_paths and is_data(e.path):
             # selected, not fetched (`--sidecars only`): it counts as
             # present when tables and `IntendedFor` are trimmed
-            if not local.exists():          # (fetched by an earlier run)
+            if not local.exists():  # (fetched by an earlier run)
                 meta = getattr(e, "meta", None) or {}
-                files[key] = {"url": e.url, "size": e.size,
-                              "origin": "direct", "fetched": False,
-                              "site": meta.get("site"),
-                              **remotes.get(key, {})}
+                files[key] = {
+                    "url": e.url,
+                    "size": e.size,
+                    "origin": "direct",
+                    "fetched": False,
+                    "site": meta.get("site"),
+                    **remotes.get(key, {}),
+                }
     for e in selected:
         local = layout.resolve(e.path)
         key = _rel(layout, local)
@@ -332,58 +359,76 @@ def harvest_hosted(
             if roasted:
                 base = layout.generated(local)
                 nb_generated += write_content(base, e.content, "overwrite")
-                files[key] = {"origin": "generated",
-                              "source": _rel(layout, base),
-                              "trim": flags["trim"], "repair": None,
-                              # (earlier versions of its template: an
-                              # unedited copy of one is ours, `_state`)
-                              "previous": sorted(getattr(e, "previous", ())
-                                                 or ()) or None,
-                              **extra}
+                files[key] = {
+                    "origin": "generated",
+                    "source": _rel(layout, base),
+                    "trim": flags["trim"],
+                    "repair": None,
+                    # (earlier versions of its template: an
+                    # unedited copy of one is ours, `_state`)
+                    "previous": sorted(getattr(e, "previous", ()) or ())
+                    or None,
+                    **extra,
+                }
                 placed.add(key)
             else:
                 # placed directly: left alone under `skip` once it exists
                 nb_generated += write_inline(e, local, if_exists)
-                files[key] = {"origin": "generated", "size": e.size,
-                              **extra}
+                files[key] = {"origin": "generated", "size": e.size, **extra}
                 if local.is_file() and local.read_bytes() == e.content:
                     files[key]["sha256"] = sha256(e.content)
             continue
-        remote = {"url": e.url, "size": e.size,
-                  "digests": e.digests or None}
+        remote = {"url": e.url, "size": e.size, "digests": e.digests or None}
         if roasted:
-            path = PurePosixPath(str(meta.get("pristine")
-                                     or meta.get("remote") or e.path))
+            path = PurePosixPath(
+                str(meta.get("pristine") or meta.get("remote") or e.path)
+            )
             if path.is_absolute() or ".." in path.parts:
                 raise ValueError(f"Invalid remote path: {path}")
             pristine = layout.source.joinpath(folder, *path.parts)
             if meta.get("pristine") and meta.get("remote"):
-                legacy = _move_legacy(layout.source / folder,
-                                      meta["remote"], pristine)
+                legacy = _move_legacy(
+                    layout.source / folder, meta["remote"], pristine
+                )
                 if legacy != pristine:
                     legacies.add(_rel(layout, legacy))
             # pristine copies follow the listing whatever `--if-exists`
             # says (it governs the visible files): by digest, else by
             # size and mtime, else downloaded again (`unchanged` keeps
             # the mtime of an identical copy: shard signatures)
-            policy = "different" if e.digests else \
-                "refresh" if e.mtime is not None and e.size is not None \
+            policy = (
+                "different"
+                if e.digests
+                else "refresh"
+                if e.mtime is not None and e.size is not None
                 else "different"
+            )
             if pristine.is_file() and pristine not in unchanged:
-                unchanged[pristine] = (sha256(pristine.read_bytes()),
-                                       pristine.stat().st_mtime_ns)
+                unchanged[pristine] = (
+                    sha256(pristine.read_bytes()),
+                    pristine.stat().st_mtime_ns,
+                )
             download(e, pristine, policy)
             files[_rel(layout, pristine)] = {**remote, "origin": "direct"}
             # (a None clears what an older, direct entry had)
-            files[key] = {"origin": "roasted",
-                          "source": _rel(layout, pristine),
-                          "url": e.url, "size": None, "digests": None,
-                          **flags, **extra}
+            files[key] = {
+                "origin": "roasted",
+                "source": _rel(layout, pristine),
+                "url": e.url,
+                "size": None,
+                "digests": None,
+                **flags,
+                **extra,
+            }
             placed.add(key)
         else:
             download(e, local, if_exists)
-            files[key] = {**remote, "origin": "direct", "fetched": None,
-                          **extra}
+            files[key] = {
+                **remote,
+                "origin": "direct",
+                "fetched": None,
+                **extra,
+            }
     if nb_generated:
         lg.info(f"Wrote {nb_generated} generated files")
     # (one manager per `IfExists`: a manager imposes its own)
@@ -391,38 +436,56 @@ def harvest_hosted(
     for downloader in downloads.values():
         groups.setdefault(downloader.ifexists, []).append(downloader)
     for policy, group in groups.items():
-        DownloadManager(group, ifexists=policy, jobs=jobs,
-                        path="short").run()
+        DownloadManager(group, ifexists=policy, jobs=jobs, path="short").run()
     for path, (digest, mtime) in unchanged.items():
         # downloaded again, identical: its old mtime back
         try:
-            if path.stat().st_mtime_ns != mtime and \
-                    sha256(path.read_bytes()) == digest:
+            if (
+                path.stat().st_mtime_ns != mtime
+                and sha256(path.read_bytes()) == digest
+            ):
                 os.utime(path, ns=(path.stat().st_atime_ns, mtime))
         except OSError:
             pass
-    record_run(layout, "harvest", {
-        **(provenance or {}),
-        "filters": _filters(selection),
-        "where": list(where or []),
-        "sidecars": sidecars,
-        "nb_files": len(selected),
-    }, files=files, merge=True,
-        deleted=sorted(legacies - set(files)))
+    record_run(
+        layout,
+        "harvest",
+        {
+            **(provenance or {}),
+            "filters": _filters(selection),
+            "where": list(where or []),
+            "sidecars": sidecars,
+            "nb_files": len(selected),
+        },
+        files=files,
+        merge=True,
+        deleted=sorted(legacies - set(files)),
+    )
     report = roast_hosted(
-        layout, fill=fill, site=site, paths=placed, subjects=touched,
-        present=present, json=sidecars, repair=repair, ifexists=if_exists,
-        display=display, info={"trigger": "harvest"},
+        layout,
+        fill=fill,
+        site=site,
+        paths=placed,
+        subjects=touched,
+        present=present,
+        json=sidecars,
+        repair=repair,
+        ifexists=if_exists,
+        display=display,
+        info={"trigger": "harvest"},
     )
     if report.status != "complete":
-        lg.warning(f"Metadata roast of {layout.root}: {report.status} "
-                   f"({report.summary()})")
+        lg.warning(
+            f"Metadata roast of {layout.root}: {report.status} "
+            f"({report.summary()})"
+        )
     return selected
 
 
 # ----------------------------------------------------------------------
 #   Metadata roast
 # ----------------------------------------------------------------------
+
 
 def hosted_files(layout: Layout) -> dict[str, dict]:
     """
@@ -439,7 +502,8 @@ def hosted_files(layout: Layout) -> dict[str, dict]:
         `layout.root`
     """
     return {
-        key: entry for key, entry in manifest_files(layout).items()
+        key: entry
+        for key, entry in manifest_files(layout).items()
         if entry.get("origin") in PLACED and entry.get("source")
     }
 
@@ -474,17 +538,18 @@ def _move_legacy(folder: Path, remote: str, pristine: Path) -> Path:
 
 def _sibling_reader(folder: Path, sources: dict[str, Path]):
     """Siblings of a roasted sidecar: their pristine copy, else on disk."""
+
     def read(name: str) -> dict | None:
         path = sources.get(name, folder / name)
         meta = read_sibling(path) if Path(path).exists() else None
         return repair_sidecar(meta, name) if meta is not None else None
+
     return read
 
 
 def _read_json(path: Path) -> dict | None:
     try:
-        meta = loads(Path(path).read_text(encoding="utf-8",
-                                          errors="replace"))
+        meta = loads(Path(path).read_text(encoding="utf-8", errors="replace"))
     except (OSError, ValueError):
         return None
     return meta if isinstance(meta, dict) else None
@@ -575,13 +640,25 @@ def _plan(
         return _read_json(root / key)
 
     fill = list(fill)
-    defaults = {k: v for t in fill if isinstance(t, DescriptionDefault)
-                for k, v in t.content.items()}
+    defaults = {
+        k: v
+        for t in fill
+        if isinstance(t, DescriptionDefault)
+        for k, v in t.content.items()
+    }
     fill = [t for t in fill if not isinstance(t, DescriptionDefault)]
-    plans = plan_fill(
-        fill, present=present, placements=raw_placed, read=read,
-        site=site, subject_sites=subject_sites if site is None else None,
-    ) if fill else {}
+    plans = (
+        plan_fill(
+            fill,
+            present=present,
+            placements=raw_placed,
+            read=read,
+            site=site,
+            subject_sites=subject_sites if site is None else None,
+        )
+        if fill
+        else {}
+    )
 
     context = {"files": files, "unfetched": unfetched, "remapped": remapped}
     items = []
@@ -589,8 +666,9 @@ def _plan(
         entry = files[key]
         dataset, rel = located[key]
         plan = plans.pop(rel, None) if dataset == raw else None
-        items.append(_item(layout, key, root / key, dataset, rel, entry,
-                           plan, context))
+        items.append(
+            _item(layout, key, root / key, dataset, rel, entry, plan, context)
+        )
         if defaults and dataset == raw and rel == DESCRIPTION:
             items[-1]["defaults"] = defaults
     for rel, plan in sorted(plans.items()):
@@ -599,21 +677,29 @@ def _plan(
         key = _rel(layout, target)
         entry = {**every.get(key, {}), "origin": "generated"}
         entry.pop("source", None)
-        items.append(_item(layout, key, target, raw, rel, entry, plan,
-                           context))
+        items.append(
+            _item(layout, key, target, raw, rel, entry, plan, context)
+        )
     if repair is not None:
         for item in items:
             if item["origin"] == "roasted":
                 item["repair"] = bool(repair)
-                item["intended"] = item["fmap"] and (item["repair"]
-                                                     or item["trim"])
+                item["intended"] = item["fmap"] and (
+                    item["repair"] or item["trim"]
+                )
     planned = {i["key"] for i in items}
     orphans = [
-        {"key": key, "dst": str(root / key), "sha256": entry.get("sha256"),
-         "subject": _subject(where(key)[1])}
+        {
+            "key": key,
+            "dst": str(root / key),
+            "sha256": entry.get("sha256"),
+            "subject": _subject(where(key)[1]),
+        }
         for key, entry in sorted(every.items())
-        if entry.get("origin") == "generated" and not entry.get("source")
-        and entry.get("fill") and key not in planned
+        if entry.get("origin") == "generated"
+        and not entry.get("source")
+        and entry.get("fill")
+        and key not in planned
     ]
 
     if paths is not None:
@@ -622,23 +708,35 @@ def _plan(
         paths = set(paths)
         touched = {_subject(located[k][1]) for k in paths if k in located}
         touched |= set(subjects or ())
-        items = [i for i in items if i["key"] in paths or (
-            i["subject"] in touched) or (
-            i["source"] is None and i["subject"] is None)]
-        orphans = [o for o in orphans
-                   if o["subject"] is None or o["subject"] in touched]
+        items = [
+            i
+            for i in items
+            if i["key"] in paths
+            or (i["subject"] in touched)
+            or (i["source"] is None and i["subject"] is None)
+        ]
+        orphans = [
+            o
+            for o in orphans
+            if o["subject"] is None or o["subject"] in touched
+        ]
     if selection is not None and _filtering(selection):
         # metadata that describes no selected data is left alone: the
         # selection of the listing judges it (with what comes along with
         # the selected data: a sidecar its images inherit, the blood of a
         # PET image, the sidecar of an sbref), as harvest does; dataset
         # files are always roasted
-        listed = sorted(present | {i["rel"] for i in items
-                                   if i["dataset"] == str(raw)})
+        listed = sorted(
+            present | {i["rel"] for i in items if i["dataset"] == str(raw)}
+        )
         kept = set(Selection(**_roast_filters(selection)).select(listed))
-        items = [i for i in items if i["dataset"] != str(raw)
-                 or i["rel"] in kept or (i["subject"] is None
-                                         and _place(i["rel"]) != _BIDS)]
+        items = [
+            i
+            for i in items
+            if i["dataset"] != str(raw)
+            or i["rel"] in kept
+            or (i["subject"] is None and _place(i["rel"]) != _BIDS)
+        ]
     if existing_only:
         items = [i for i in items if Path(i["target"]).exists()]
     return items, orphans
@@ -666,28 +764,36 @@ def _item(layout, key, target, dataset, rel, entry, plan, context) -> dict:
     repair = bool(entry.get("repair", False))
     trimmable = is_trimmable(rel) and dataset == Path(layout.raw)
     sibling = None
-    if name.endswith("_phasediff.json"):        # (used if repaired)
+    if name.endswith("_phasediff.json"):  # (used if repaired)
         magnitude = name.replace("_phasediff.json", "_magnitude1.json")
         other = PurePosixPath(key).with_name(magnitude).as_posix()
-        sibling = str(root / files[other]["source"]) if other in files \
+        sibling = (
+            str(root / files[other]["source"])
+            if other in files
             else str(target.with_name(magnitude))
+        )
     source = entry.get("source")
     fmap = name.endswith(".json") and target.parent.name == "fmap"
     intended = fmap and (repair or trim)
-    previous = sorted({*(plan.previous if plan else ()),
-                       *(entry.get("previous") or ())})
+    previous = sorted(
+        {*(plan.previous if plan else ()), *(entry.get("previous") or ())}
+    )
     # paths of the file in the remote layout (remapped labels, runs...)
     relabel = None
     if (fmap or name.endswith("_scans.tsv")) and entry.get("remote_root"):
         remote = str(entry.get("remote") or rel)
         mapping = context["remapped"].get(
-            (entry["remote_root"], remote.split("/")[0]), {})
+            (entry["remote_root"], remote.split("/")[0]), {}
+        )
         if any(k != v for k, v in mapping.items()):
             if fmap:
                 relabel = [mapping, remote.split("/")[0], rel.split("/")[0]]
             else:
-                relabel = [mapping, PurePosixPath(remote).parent.as_posix(),
-                           PurePosixPath(rel).parent.as_posix()]
+                relabel = [
+                    mapping,
+                    PurePosixPath(remote).parent.as_posix(),
+                    PurePosixPath(rel).parent.as_posix(),
+                ]
     # the description of a derivative dataset: completed in the render
     # (`SourceDatasets`), so that the file equals it (edits by hash)
     source_url = _derivative_url(layout, target)
@@ -738,8 +844,11 @@ def _derivative_url(layout: Layout, target: Path) -> str | None:
         parts = target.parent.relative_to(layout.derivatives).parts
     except ValueError:
         return None
-    if not parts or len(parts) % 2 == 0 or any(
-            p != DERIVATIVES_DIR for p in parts[1::2]):
+    if (
+        not parts
+        or len(parts) % 2 == 0
+        or any(p != DERIVATIVES_DIR for p in parts[1::2])
+    ):
         return None
     owner = layout
     for name in parts[::2]:
@@ -754,14 +863,19 @@ def _here(folder: Path, dataset: Path, present: Iterable[str]):
     except ValueError:
         prefix = "."
     prefix = "" if prefix == "." else prefix + "/"
-    files = {p[len(prefix):] for p in present if p.startswith(prefix)}
-    dirs = {"/".join(p.split("/")[:i]) for p in files
-            for i in range(1, p.count("/") + 1)}
+    files = {p[len(prefix) :] for p in present if p.startswith(prefix)}
+    dirs = {
+        "/".join(p.split("/")[:i])
+        for p in files
+        for i in range(1, p.count("/") + 1)
+    }
 
     def here(path: str, is_folder: bool) -> bool:
-        found = (folder / path).is_dir() if is_folder \
-            else (folder / path).exists()
+        found = (
+            (folder / path).is_dir() if is_folder else (folder / path).exists()
+        )
         return found or path in (dirs if is_folder else files)
+
     return here
 
 
@@ -790,17 +904,29 @@ class RoastMetadata(Action):
         writes
     """
 
-    def __init__(self, item: dict, *, ifexists=None, tag=None,
-                 keep: bool = False, backup=None):
+    def __init__(
+        self,
+        item: dict,
+        *,
+        ifexists=None,
+        tag=None,
+        keep: bool = False,
+        backup=None,
+    ):
         self.item = item
         self.keep = keep
         fill: FillPlan | None = item.get("fill")
         src = [p for p in (item["source"], item["sibling"]) if p]
         src += fill.paths if fill else []
         super().__init__(
-            src=[p for p in src if Path(p).exists()], dst=item["target"],
-            action=self.write, mode="wb", input="file", ifexists=ifexists,
-            tag=tag, compare=True,
+            src=[p for p in src if Path(p).exists()],
+            dst=item["target"],
+            action=self.write,
+            mode="wb",
+            input="file",
+            ifexists=ifexists,
+            tag=tag,
+            compare=True,
         )
         # (copied by the action core before it replaces the file)
         self.backup = Path(backup) if backup is not None else None
@@ -816,16 +942,30 @@ class RoastMetadata(Action):
             # by the local name of the sibling (its pristine copy may
             # have another name: remapped labels)
             name = target.name.replace("_phasediff.json", "_magnitude1.json")
-            sibling = _sibling_reader(target.parent, {
-                name: Path(item["sibling"])})
-        intended = (item["dataset"], item["rel"], item["trim"],
-                    item["present"]) if item["intended"] else None
-        rows = _here(target.parent, Path(item["dataset"]), item["present"]) \
-            if item["rows"] else None
-        out = render(content, target.name, repair=item["repair"],
-                     fill=item["fill"], intended=intended, sibling=sibling,
-                     relabel=item.get("relabel"), rows=rows,
-                     defaults=item.get("defaults"))
+            sibling = _sibling_reader(
+                target.parent, {name: Path(item["sibling"])}
+            )
+        intended = (
+            (item["dataset"], item["rel"], item["trim"], item["present"])
+            if item["intended"]
+            else None
+        )
+        rows = (
+            _here(target.parent, Path(item["dataset"]), item["present"])
+            if item["rows"]
+            else None
+        )
+        out = render(
+            content,
+            target.name,
+            repair=item["repair"],
+            fill=item["fill"],
+            intended=intended,
+            sibling=sibling,
+            relabel=item.get("relabel"),
+            rows=rows,
+            defaults=item.get("defaults"),
+        )
         if item.get("source_url") is not None:
             # (as `write_descriptions` completes it: equal if complete)
             desc = _read_json_bytes(out)
@@ -840,8 +980,11 @@ class RoastMetadata(Action):
             kept = {k: v for k, v in mine.items() if k != "IntendedFor"}
             if "IntendedFor" in ours:
                 kept["IntendedFor"] = ours["IntendedFor"]
-            return dumps(kept).encode("utf-8") \
-                if kept != mine else target.read_bytes()
+            return (
+                dumps(kept).encode("utf-8")
+                if kept != mine
+                else target.read_bytes()
+            )
         return out
 
     def write(self, file) -> None:
@@ -897,14 +1040,18 @@ def _actions(ctx: RoastContext, item: dict) -> Iterator[Action]:
         if dst.exists():
             lg.info(f"{item['key']}: no base ({source}): left as it is")
             return
-        yield Fail(f"{item['key']}: its base {source} is missing "
-                   f"(harvest again)", name=dst.name, tag=ctx.tag)
+        yield Fail(
+            f"{item['key']}: its base {source} is missing (harvest again)",
+            name=dst.name,
+            tag=ctx.tag,
+        )
         return
     state = item["state"] if update else "ours"
     if state == "edited":
         if item["fmap"] and item["intended"]:
-            action = RoastMetadata(item, ifexists=ifexists, tag=ctx.tag,
-                                   keep=True)
+            action = RoastMetadata(
+                item, ifexists=ifexists, tag=ctx.tag, keep=True
+            )
             try:
                 same = action.render() == dst.read_bytes()
             except (OSError, ValueError):
@@ -912,11 +1059,13 @@ def _actions(ctx: RoastContext, item: dict) -> Iterator[Action]:
             if not same:
                 # (compared first: one that holds the merge is no edit
                 # to warn about, e.g. a stale hash)
-                lg.warning(f"{dst} was edited since brainspresso wrote it: "
-                           f"kept, but its IntendedFor is taken from the "
-                           f"pristine copy (yours is replaced; --if-exists "
-                           f"different or overwrite replaces the whole "
-                           f"file)")
+                lg.warning(
+                    f"{dst} was edited since brainspresso wrote it: "
+                    f"kept, but its IntendedFor is taken from the "
+                    f"pristine copy (yours is replaced; --if-exists "
+                    f"different or overwrite replaces the whole "
+                    f"file)"
+                )
             yield action
             return
         # compared first: a file that holds the render is adopted (a
@@ -924,7 +1073,8 @@ def _actions(ctx: RoastContext, item: dict) -> Iterator[Action]:
         action = RoastMetadata(item, ifexists=ifexists, tag=ctx.tag)
         action.keep_edit = (
             f"{dst} was edited since brainspresso wrote it: kept "
-            f"(--if-exists different or overwrite replaces it)")
+            f"(--if-exists different or overwrite replaces it)"
+        )
         yield action
         return
     backup = None
@@ -946,8 +1096,10 @@ def _orphan_actions(ctx: RoastContext, orphan: dict) -> Iterator[Action]:
     if orphan["sha256"] and sha256(dst.read_bytes()) == orphan["sha256"]:
         yield Unlink(dst, tag=ctx.tag)
     else:
-        lg.warning(f"{dst}: its fill-in template no longer applies, but "
-                   f"it was edited: kept")
+        lg.warning(
+            f"{dst}: its fill-in template no longer applies, but "
+            f"it was edited: kept"
+        )
 
 
 def roast_subject(ctx: RoastContext, label: str, items: list[dict]):
@@ -1003,23 +1155,37 @@ def _config(items: list[dict]) -> dict:
     its paths (inputs and outputs are signed as such), nor the hashes the
     roast records.
     """
-    skipped = ("sha256", "fill", "state", "source", "target", "dataset",
-               "sibling", "left", "table")
+    skipped = (
+        "sha256",
+        "fill",
+        "state",
+        "source",
+        "target",
+        "dataset",
+        "sibling",
+        "left",
+        "table",
+    )
     out = []
     for item in items:
         fill = item["fill"]
-        out.append({
-            **{k: v for k, v in item.items() if k not in skipped},
-            "fill": None if fill is None else {
-                "layers": [[t.id, t.content] for t in fill.layers],
-                "exclude": sorted(fill.exclude),
-            },
-        })
+        out.append(
+            {
+                **{k: v for k, v in item.items() if k not in skipped},
+                "fill": None
+                if fill is None
+                else {
+                    "layers": [[t.id, t.content] for t in fill.layers],
+                    "exclude": sorted(fill.exclude),
+                },
+            }
+        )
     return {"render": RENDER_VERSION, "items": out}
 
 
-def roast_metadata(ctx: RoastContext, items: Iterable[dict] = (),
-                   orphans: Iterable[dict] = ()):
+def roast_metadata(
+    ctx: RoastContext, items: Iterable[dict] = (), orphans: Iterable[dict] = ()
+):
     """
     Roaster of the metadata of a hosted dataset.
 
@@ -1048,14 +1214,25 @@ def roast_metadata(ctx: RoastContext, items: Iterable[dict] = (),
             yield from _actions(ctx, item)
         else:
             subjects.setdefault(label, []).append(item)
-    labels = [label for label in sorted(subjects)
-              if ctx.selection.keeps_subject(label)]
+    labels = [
+        label
+        for label in sorted(subjects)
+        if ctx.selection.keeps_subject(label)
+    ]
     ctx.progress(total=len(labels), tag=TAG)
     for label in labels:
         group = subjects[label]
-        yield Shard(roast_subject, label, group, tag=TAG, advance=TAG,
-                    id=f"roast/{TAG}/sub-{label}", unit={"sub": label},
-                    inputs=_inputs(group, label), config=_config(group))
+        yield Shard(
+            roast_subject,
+            label,
+            group,
+            tag=TAG,
+            advance=TAG,
+            id=f"roast/{TAG}/sub-{label}",
+            unit={"sub": label},
+            inputs=_inputs(group, label),
+            config=_config(group),
+        )
 
 
 def roast_hosted(
@@ -1127,54 +1304,86 @@ def roast_hosted(
     """
     layout = resolve_layout(layout)
     every = manifest_files(layout)
-    files = {k: v for k, v in every.items()
-             if v.get("origin") in PLACED and v.get("source")}
+    files = {
+        k: v
+        for k, v in every.items()
+        if v.get("origin") in PLACED and v.get("source")
+    }
     items, orphans = _plan(
-        layout, files, fill=fill, site=site, paths=paths,
-        subjects=subjects, present=present, existing_only=existing_only,
-        every=every, repair=repair, selection=selection)
+        layout,
+        files,
+        fill=fill,
+        site=site,
+        paths=paths,
+        subjects=subjects,
+        present=present,
+        existing_only=existing_only,
+        every=every,
+        repair=repair,
+        selection=selection,
+    )
     if not tables:
         items = [i for i in items if not is_trimmable(i["rel"])]
     skip = IfExists.from_any(ifexists) is IfExists.SKIP
     for item in items:
         exists = Path(item["target"]).exists()
-        frozen = item["source"] is not None and \
-            not Path(item["source"]).exists()
+        frozen = (
+            item["source"] is not None and not Path(item["source"]).exists()
+        )
         if skip and not _trimmed(item):
             # pure skip: an existing file is left alone (not even hashed)
             item["state"], item["kept"], item["left"] = None, None, exists
             continue
-        item["state"] = _state(item)        # (before anything changes)
+        item["state"] = _state(item)  # (before anything changes)
         # a file the shard leaves as it is (an edit, a file without a
         # hash, a frozen one) is no recorded output: whether it exists
         # is in the shard config, so that deleting it runs the shard
-        item["kept"] = exists \
-            if frozen or item["state"] in ("edited", "unknown") else None
+        item["kept"] = (
+            exists
+            if frozen or item["state"] in ("edited", "unknown")
+            else None
+        )
     base = selection or Selection()
     # (the subjects and sessions only: which metadata `--datatype`,
     # `--suffix` and `--task` keep, the plan tells from the listing)
     ctx = RoastContext(
         layout=layout,
-        selection=KeySelection(base=Selection(
-            sub=base.sub, exclude_sub=base.exclude_sub,
-            ses=base.ses, folders=OPTIONAL_FOLDERS,
-        )),
-        json=json, ifexists=ifexists, tag=TAG,
+        selection=KeySelection(
+            base=Selection(
+                sub=base.sub,
+                exclude_sub=base.exclude_sub,
+                ses=base.ses,
+                folders=OPTIONAL_FOLDERS,
+            )
+        ),
+        json=json,
+        ifexists=ifexists,
+        tag=TAG,
     )
     for orphan in orphans:
         # what this roast handles: in the selection, under the policy
         # (not under `skip`: a removal touches an existing file)
-        orphan["handled"] = not skip and ctx.accepts("sidecar") and (
-            orphan["subject"] is None
-            or ctx.selection.keeps_subject(orphan["subject"]))
-    roaster = functools.partial(roast_metadata, items=items,
-                                orphans=orphans)
+        orphan["handled"] = (
+            not skip
+            and ctx.accepts("sidecar")
+            and (
+                orphan["subject"] is None
+                or ctx.selection.keeps_subject(orphan["subject"])
+            )
+        )
+    roaster = functools.partial(roast_metadata, items=items, orphans=orphans)
     roaster.__name__ = "roast_metadata"
     # (tables are trimmed as they are rendered: no `trim_originals`;
     # `_record` writes the hashes: no "converted" entries)
-    report = run_roast(roaster, ctx, jobs=jobs, display=display,
-                       info={"hosted": True, **(info or {})}, trim=False,
-                       policy=RoastPolicy(track=False))
+    report = run_roast(
+        roaster,
+        ctx,
+        jobs=jobs,
+        display=display,
+        info={"hosted": True, **(info or {})},
+        trim=False,
+        policy=RoastPolicy(track=False),
+    )
     _record(layout, items, orphans, report, ctx, repair)
     return report
 
@@ -1191,9 +1400,12 @@ def _record(layout, items, orphans, report, ctx, repair) -> None:
     recorded = {}
     for item in items:
         dst = Path(item["target"])
-        if item.get("left") or not dst.is_file() or \
-                os.path.normcase(os.path.abspath(dst)) not in written:
-            continue                # (left alone under `skip`: no hash)
+        if (
+            item.get("left")
+            or not dst.is_file()
+            or os.path.normcase(os.path.abspath(dst)) not in written
+        ):
+            continue  # (left alone under `skip`: no hash)
         data = dst.read_bytes()
         # whatever its state was: ours iff it holds the render (an edit
         # replaced by `--if-exists overwrite` is ours; an edited field
@@ -1211,15 +1423,17 @@ def _record(layout, items, orphans, report, ctx, repair) -> None:
     if repair is not None and report.status != "failed":
         for item in items:
             if item["origin"] == "roasted" and (
-                    item["subject"] is None
-                    or ctx.selection.keeps_subject(item["subject"])):
-                recorded.setdefault(item["key"], {})["repair"] = \
+                item["subject"] is None
+                or ctx.selection.keeps_subject(item["subject"])
+            ):
+                recorded.setdefault(item["key"], {})["repair"] = (
                     True if repair else None
+                )
     deleted = []
     for orphan in orphans:
         if not Path(orphan["dst"]).exists():
             deleted.append(orphan["key"])
         elif orphan.get("handled"):
-            recorded[orphan["key"]] = {"fill": None}    # (a kept edit)
+            recorded[orphan["key"]] = {"fill": None}  # (a kept edit)
     if recorded or deleted:
         update_files(layout, recorded, deleted=deleted)

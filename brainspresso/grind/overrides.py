@@ -8,6 +8,7 @@ file (separate PR), in `[<name>.grind]` and, per pipeline,
 `[<name>.grind.<pipeline>]` sections (`[abide1.grind.fs]`),
 which win over the declaration.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

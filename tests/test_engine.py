@@ -1,4 +1,5 @@
 """Stage-agnostic engine (`actions.engine`): context, policy, shards."""
+
 import ast
 import hashlib
 import json
@@ -58,9 +59,17 @@ def _imports(path: Path) -> set[str]:
 def test_actions_core_knows_nothing_of_bids_or_roast():
     offenders = {}
     for path in sorted(ACTIONS.glob("*.py")):
-        bad = {m for m in _imports(path)
-               if m.startswith(("brainspresso.bids", "brainspresso.roast",
-                                "brainspresso.datasets"))}
+        bad = {
+            m
+            for m in _imports(path)
+            if m.startswith(
+                (
+                    "brainspresso.bids",
+                    "brainspresso.roast",
+                    "brainspresso.datasets",
+                )
+            )
+        }
         if bad:
             offenders[path.name] = sorted(bad)
     assert offenders == {}
@@ -69,8 +78,13 @@ def test_actions_core_knows_nothing_of_bids_or_roast():
 def test_actions_core_has_no_bids_constants():
     for path in sorted(ACTIONS.glob("*.py")):
         source, name = path.read_text(), path.name
-        for word in ("participants", "dataset_description", "phenotype",
-                     "'sidecar'", '"sidecar"'):
+        for word in (
+            "participants",
+            "dataset_description",
+            "phenotype",
+            "'sidecar'",
+            '"sidecar"',
+        ):
             assert word not in source, (name, word)
 
 
@@ -78,9 +92,11 @@ def test_actions_core_has_no_bids_constants():
 #   A generic run (no BIDS, no roast)
 # ----------------------------------------------------------------------
 
+
 def unit(ctx, i):
-    yield WriteText(f"unit {i}", ctx.root / "out" / f"unit-{i}.txt",
-                    tag="units")
+    yield WriteText(
+        f"unit {i}", ctx.root / "out" / f"unit-{i}.txt", tag="units"
+    )
     ctx.progress(advance=1, tag="units")
 
 
@@ -88,20 +104,24 @@ def produce(ctx):
     ctx.progress(total=3, tag="units")
     yield WriteText("top", ctx.root / "out" / "top.txt", kind="text")
     for i in range(3):
-        yield Shard(unit, i, id=f"demo/unit-{i}", unit={"unit": str(i)},
-                    tag="units")
+        yield Shard(
+            unit, i, id=f"demo/unit-{i}", unit={"unit": str(i)}, tag="units"
+        )
 
 
 @pytest.mark.parametrize("jobs", [1, 2])
 def test_generic_run(tmp_path, jobs):
-    ctx = Context(tmp_path, state=tmp_path / "state", stage="demo",
-                  tag="top")
+    ctx = Context(tmp_path, state=tmp_path / "state", stage="demo", tag="top")
     report = run(produce, ctx, jobs=jobs, display=False)
     assert report.status == "complete" and not report.errors
     assert report.summary() == {"top": {"done": 1}, "units": {"done": 3}}
     assert report.progress["units"] == (3, 3)
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == [
-        "top.txt", "unit-0.txt", "unit-1.txt", "unit-2.txt"]
+        "top.txt",
+        "unit-0.txt",
+        "unit-1.txt",
+        "unit-2.txt",
+    ]
     states = read_task_states(tmp_path / "state")
     assert set(states) == {f"demo/unit-{i}" for i in range(3)}
     record = states["demo/unit-1"]
@@ -147,12 +167,13 @@ def test_policy_decides(tmp_path):
         yield WriteText("c", out / "c.bad")
         yield Fail("missing input", name="d")
 
-    report = run(producer, Context(tmp_path), policy=OnlyTxt(),
-                 display=False)
+    report = run(producer, Context(tmp_path), policy=OnlyTxt(), display=False)
     assert sorted(p.name for p in out.iterdir()) == ["a.txt"]
     assert report.counts["run"] == {"done": 1, "error": 2}
     assert sorted(e[2] for e in report.errors) == [
-        "bad outputs", "missing input"]
+        "bad outputs",
+        "missing input",
+    ]
     assert seen == ["a.txt", None]
 
 
@@ -163,12 +184,12 @@ def test_default_policy_uses_ifexists_of_context(tmp_path):
     def producer(ctx):
         yield WriteText("new", dst)
 
-    report = run(producer, Context(tmp_path, ifexists="skip"),
-                 display=False)
+    report = run(producer, Context(tmp_path, ifexists="skip"), display=False)
     assert report.counts["run"] == {"skipped": 1}
     assert dst.read_text() == "old"
-    report = run(producer, Context(tmp_path, ifexists="overwrite"),
-                 display=False)
+    report = run(
+        producer, Context(tmp_path, ifexists="overwrite"), display=False
+    )
     assert report.counts["run"] == {"done": 1}
     assert dst.read_text() == "new"
 
@@ -183,9 +204,9 @@ def test_compare_is_opt_in(tmp_path):
 
     action = make(ifexists="different")
     action()
-    assert dst.read_text() == "old"         # exists, no size: skipped
+    assert dst.read_text() == "old"  # exists, no size: skipped
     make(ifexists="different", compare=True)()
-    assert dst.read_text() == "new"         # regenerated: different
+    assert dst.read_text() == "new"  # regenerated: different
     action = make(ifexists="different", compare=True)
     statuses = list(action)
     assert {"status": "skipped", "message": "identical"} in statuses
@@ -196,22 +217,24 @@ def test_table_writers_compare_by_default(tmp_path):
     dst = tmp_path / "t.tsv"
 
     def write(value, **kw):
-        return list(WriteTSV([["a"], [value]], dst, ifexists="different",
-                             **kw))
+        return list(
+            WriteTSV([["a"], [value]], dst, ifexists="different", **kw)
+        )
 
     write("1")
     first = dst.stat()
     assert {"status": "skipped", "message": "identical"} in write("1")
-    assert dst.stat().st_ino == first.st_ino            # untouched
+    assert dst.stat().st_ino == first.st_ino  # untouched
     write("2")
-    assert dst.read_text().split() == ["a", "2"]        # regenerated
+    assert dst.read_text().split() == ["a", "2"]  # regenerated
     assert write("3", compare=False)[-1]["status"] == "skipped"
     assert dst.read_text().split() == ["a", "2"]
     json = WriteJSON({}, tmp_path / "x.json")
     assert not json.compare and not json.compare_given
     assert WriteJSON({}, tmp_path / "x.json", compare=True).compare
-    assert CopyJSON(tmp_path / "x.json", tmp_path / "y.json",
-                    compare=True).compare
+    assert CopyJSON(
+        tmp_path / "x.json", tmp_path / "y.json", compare=True
+    ).compare
 
 
 def test_shard_signature_includes_policy_fingerprint(tmp_path):
@@ -226,13 +249,15 @@ def test_shard_signature_includes_policy_fingerprint(tmp_path):
 
     ctx = Context(tmp_path, state=tmp_path / "state")
     run(producer, ctx, display=False)
-    first = json.loads(next((tmp_path / "state").rglob("*.json"))
-                       .read_text())["config_hash"]
-    report = run(producer, ctx, display=False)          # unchanged: skip
+    first = json.loads(next((tmp_path / "state").rglob("*.json")).read_text())[
+        "config_hash"
+    ]
+    report = run(producer, ctx, display=False)  # unchanged: skip
     assert report.counts["run"] == {"skipped": 1}
     report = run(producer, ctx, policy=OnlyTxt(), display=False)
-    second = json.loads(next((tmp_path / "state").rglob("*.json"))
-                        .read_text())["config_hash"]
+    second = json.loads(
+        next((tmp_path / "state").rglob("*.json")).read_text()
+    )["config_hash"]
     assert first != second
 
 
@@ -240,24 +265,27 @@ def test_shard_signature_includes_policy_fingerprint(tmp_path):
 #   Pool failures, finalize, children, task state writes
 # ----------------------------------------------------------------------
 
+
 def crash_in_worker(ctx, i, main_pid):
     if os.getpid() != main_pid:
         if i == 1:
-            os._exit(1)         # a worker dies (segfault, OOM killer...)
+            os._exit(1)  # a worker dies (segfault, OOM killer...)
         # held until the broken pool kills its worker
         time.sleep(60)
     elif i == 1:
         # run again in the main process, it would crash it as well
         (ctx.root / "rerun").touch()
         return
-    yield WriteText(str(os.getpid()), ctx.root / "out" / f"{i}.txt",
-                    tag="units")
+    yield WriteText(
+        str(os.getpid()), ctx.root / "out" / f"{i}.txt", tag="units"
+    )
 
 
 @pytest.mark.parametrize("state", ["none", "unwritable"])
 @pytest.mark.parametrize("pause", [0, 0.4])
-def test_crashed_shard_without_state_is_an_error(tmp_path, monkeypatch,
-                                                 pause, state):
+def test_crashed_shard_without_state_is_an_error(
+    tmp_path, monkeypatch, pause, state
+):
     markers = tmp_path / "tmp"
     markers.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(markers))
@@ -342,8 +370,7 @@ def test_children_of_a_shard_are_counted_once(tmp_path, jobs):
     ctx = Context(tmp_path, state=tmp_path / "state")
     report = run(producer, ctx, jobs=jobs, display=False)
     assert report.status == "complete"
-    assert read_task_states(tmp_path / "state")["demo/parent"][
-        "children"] == 2
+    assert read_task_states(tmp_path / "state")["demo/parent"]["children"] == 2
 
 
 def test_concurrent_writes_of_a_task_state(tmp_path):
@@ -363,12 +390,12 @@ def test_concurrent_writes_of_a_task_state(tmp_path):
         thread.join(60)
     assert errors == []
     assert set(read_task_states(tmp_path)) == {"demo/x"}
-    assert [p.name for p in (tmp_path / "tasks").iterdir()] == \
-        ["demo%2Fx.json"]
+    assert [p.name for p in (tmp_path / "tasks").iterdir()] == [
+        "demo%2Fx.json"
+    ]
 
 
-def test_worker_death_with_an_unwritable_state(tmp_path, monkeypatch,
-                                               caplog):
+def test_worker_death_with_an_unwritable_state(tmp_path, monkeypatch, caplog):
     ctx = Context(tmp_path, state=tmp_path / "state")
     reporter = engine_module._MainReporter(root=tmp_path)
     engine = engine_module.Engine(ctx, reporter, run="r1")
@@ -378,14 +405,14 @@ def test_worker_death_with_an_unwritable_state(tmp_path, monkeypatch,
         raise OSError("read-only state folder")
 
     monkeypatch.setattr(engine_module, "write_task_state", fail)
-    pending = engine_module._Pending(Shard(leaf, "a"), "run", "demo/a",
-                                     False)
+    pending = engine_module._Pending(Shard(leaf, "a"), "run", "demo/a", False)
     engine.broken(pending)
     assert [e[2] for e in reporter.report.errors] == [
         "the worker process died while this shard ran (it, or a shard "
-        "running at the same time, crashed it)"]
+        "running at the same time, crashed it)"
+    ]
     assert "Could not write the state of demo/a" in caplog.text
-    assert not (tmp_path / "out").exists()          # not run again
+    assert not (tmp_path / "out").exists()  # not run again
 
 
 def test_handed_back_children_are_counted_on_their_parent(tmp_path):
@@ -437,8 +464,7 @@ def test_other_executors_get_no_start_markers(tmp_path, caplog):
         for name in ("a", "b"):
             yield Shard(leaf, name)
 
-    report = run(producer, Context(tmp_path), executor=executor,
-                 display=False)
+    report = run(producer, Context(tmp_path), executor=executor, display=False)
     assert report.summary() == {"run": {"done": 2}}
     assert [task.started for task in executor.tasks] == [None, None]
     assert "Could not mark" not in caplog.text
@@ -446,15 +472,18 @@ def test_other_executors_get_no_start_markers(tmp_path, caplog):
 
 def test_stale_start_markers_are_removed(tmp_path, monkeypatch):
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    proc = subprocess.run([sys.executable, "-c",
-                           "import os; print(os.getpid())"],
-                          capture_output=True, text=True, check=True)
+    proc = subprocess.run(
+        [sys.executable, "-c", "import os; print(os.getpid())"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     dead = int(proc.stdout)
     host = engine_module._host()
     stale = tmp_path / f"bx-shards-{host}-{dead}-abc"
     alive = tmp_path / f"bx-shards-{host}-{os.getppid()}-def"
     other = tmp_path / f"bx-shards-another_host-{dead}-abc"
-    old = tmp_path / f"bx-shards-{dead}-abc"       # (older format)
+    old = tmp_path / f"bx-shards-{dead}-abc"  # (older format)
     for folder in (stale, alive, other, old):
         folder.mkdir()
         (folder / "1.started").touch()
@@ -466,8 +495,9 @@ def test_stale_start_markers_are_removed(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("state", [None, "state"])
-def test_marker_failures_warn_only_without_state(tmp_path, monkeypatch,
-                                                 caplog, state):
+def test_marker_failures_warn_only_without_state(
+    tmp_path, monkeypatch, caplog, state
+):
     (tmp_path / "file").write_text("")
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "file"))
     if state is not None:
@@ -479,13 +509,12 @@ def test_marker_failures_warn_only_without_state(tmp_path, monkeypatch,
     assert record.levelname == ("WARNING" if state is None else "DEBUG")
 
 
-def test_stale_task_state_temporary_files_are_removed(tmp_path,
-                                                      monkeypatch):
+def test_stale_task_state_temporary_files_are_removed(tmp_path, monkeypatch):
     monkeypatch.setattr(state_module, "_swept", set())
     tasks = tmp_path / "tasks"
     tasks.mkdir()
     stale, fresh = tasks / ".1-dead.tmp", tasks / ".2-live.tmp"
-    old = tasks / "demo%2Fx.json.tmp"      # (name of an older version)
+    old = tasks / "demo%2Fx.json.tmp"  # (name of an older version)
     mine = tasks / f".{os.getpid()}-mine.tmp"
     for path in (stale, fresh, old, mine):
         path.write_text("{")
@@ -493,13 +522,14 @@ def test_stale_task_state_temporary_files_are_removed(tmp_path,
     for path in (stale, old, mine):
         os.utime(path, (past, past))
     write_task_state(tmp_path, "demo/x", {})
-    assert sorted(p.name for p in tasks.iterdir()) == sorted([
-        mine.name, ".2-live.tmp", "demo%2Fx.json"])
+    assert sorted(p.name for p in tasks.iterdir()) == sorted(
+        [mine.name, ".2-live.tmp", "demo%2Fx.json"]
+    )
     assert state_module.STALE_TMP_AGE >= 24 * 3600
 
 
 def test_task_state_of_a_long_task_id(tmp_path):
-    task = "x" * 245              # the longest file name: 250 characters
+    task = "x" * 245  # the longest file name: 250 characters
     path = write_task_state(tmp_path, task, {"status": "done"})
     assert len(path.name) == 250
     assert read_task_states(tmp_path)[task]["status"] == "done"
@@ -528,6 +558,7 @@ def test_children_of_a_finalize_run_in_a_worker_are_counted(tmp_path):
 #   Scope of shards (`Shard(scope=)`, `Policy.scope/covers/expects/audit`)
 # ----------------------------------------------------------------------
 
+
 class ToyContext(Context):
     """A run that wants some units (`wanted`)."""
 
@@ -553,8 +584,9 @@ class ToyPolicy(Policy):
 
     def covers(self, old, new, seen):
         if "u" in seen:
-            return all(u in old["wanted"] for u in seen["u"]
-                       if u in new["wanted"])
+            return all(
+                u in old["wanted"] for u in seen["u"] if u in new["wanted"]
+            )
         return set(new["wanted"]) <= set(old["wanted"])
 
     def expects(self, path, ctx):
@@ -589,9 +621,15 @@ def counted_shard(ctx, *args, **kwargs):
 
 def toy_producer(units=("a", "b"), scoped=True, **kwargs):
     def producer(ctx):
-        yield Shard(counted_shard, list(units), id="demo/toy",
-                    inputs=[ctx.root / "src.txt"],
-                    scope={"toy": True} if scoped else None, **kwargs)
+        yield Shard(
+            counted_shard,
+            list(units),
+            id="demo/toy",
+            inputs=[ctx.root / "src.txt"],
+            scope={"toy": True} if scoped else None,
+            **kwargs,
+        )
+
     return producer
 
 
@@ -599,8 +637,13 @@ def toy_run(tmp_path, wanted, *, jobs=1, **kwargs):
     if not (tmp_path / "src.txt").exists():
         (tmp_path / "src.txt").write_text("input")
     ctx = ToyContext(tmp_path, wanted)
-    return run(toy_producer(**kwargs), ctx, policy=ToyPolicy(), jobs=jobs,
-               display=False)
+    return run(
+        toy_producer(**kwargs),
+        ctx,
+        policy=ToyPolicy(),
+        jobs=jobs,
+        display=False,
+    )
 
 
 def toy_record(tmp_path):
@@ -619,30 +662,41 @@ def test_undeclared_shard_signature_has_the_fingerprint(tmp_path, counted):
     record = toy_record(tmp_path)
     src = tmp_path / "src.txt"
     stat = src.stat()
-    blob = json.dumps({
-        "version": engine_module._SIGNATURE_VERSION,
-        "inputs": [[str(src), stat.st_size, stat.st_mtime_ns]],
-        "wanted": ["a", "b"]}, sort_keys=True, default=str)
+    blob = json.dumps(
+        {
+            "version": engine_module._SIGNATURE_VERSION,
+            "inputs": [[str(src), stat.st_size, stat.st_mtime_ns]],
+            "wanted": ["a", "b"],
+        },
+        sort_keys=True,
+        default=str,
+    )
     assert record["config_hash"] == hashlib.sha256(blob.encode()).hexdigest()
     assert "scopes" not in record and "seen" not in record
     toy_run(tmp_path, {"a", "b"}, scoped=False)
     assert len(counted) == 1
-    toy_run(tmp_path, {"a"}, scoped=False)              # narrower: runs
+    toy_run(tmp_path, {"a"}, scoped=False)  # narrower: runs
     assert len(counted) == 2
 
 
 def test_scoped_shard_signature_has_no_fingerprint(tmp_path):
     (tmp_path / "src.txt").write_text("input")
-    shard = Shard(toy_shard, id="demo/toy", inputs=[tmp_path / "src.txt"],
-                  scope={"toy": True})
+    shard = Shard(
+        toy_shard,
+        id="demo/toy",
+        inputs=[tmp_path / "src.txt"],
+        scope={"toy": True},
+    )
     sign = engine_module._signature
     one, two = ToyContext(tmp_path, {"a"}), ToyContext(tmp_path, {"b"})
     scope = {"wanted": ["a"]}
-    assert sign(one, ToyPolicy(), shard, scope) == \
-        sign(two, ToyPolicy(), shard, scope)
+    assert sign(one, ToyPolicy(), shard, scope) == sign(
+        two, ToyPolicy(), shard, scope
+    )
     assert sign(one, ToyPolicy(), shard) != sign(two, ToyPolicy(), shard)
-    assert sign(one, ToyPolicy(), shard, scope) != \
-        sign(one, ToyPolicy(), shard)
+    assert sign(one, ToyPolicy(), shard, scope) != sign(
+        one, ToyPolicy(), shard
+    )
 
 
 @pytest.mark.parametrize("jobs", [1, 2])
@@ -700,7 +754,7 @@ def test_scopes_are_carried(tmp_path, counted):
     assert len(counted) == 2
     # the same scope again moves last
     toy_run(tmp_path, {"a", "b"})
-    toy_run(tmp_path, {"a"}, config=1)                  # (re-signed)
+    toy_run(tmp_path, {"a"}, config=1)  # (re-signed)
     assert toy_record(tmp_path)["scopes"] == [{"wanted": ["a"]}]
 
 
@@ -747,10 +801,10 @@ def test_a_failed_audit_is_never_skipped(tmp_path, counted, caplog):
 
 def test_seen_without_a_task_does_nothing(tmp_path):
     ctx = Context(tmp_path)
-    ctx.seen("sub", "01")               # (no reporter)
+    ctx.seen("sub", "01")  # (no reporter)
 
     def producer(ctx):
-        ctx.seen("sub", "01")           # (no task)
+        ctx.seen("sub", "01")  # (no task)
         yield WriteText("x", ctx.root / "x.txt")
 
     assert not run(producer, ctx, display=False).errors
@@ -779,8 +833,9 @@ def test_interrupted_shard_is_not_done(tmp_path):
     ctx = Context(tmp_path, state=tmp_path / "state")
     with pytest.raises(KeyboardInterrupt):
         run(producer, ctx, display=False)
-    assert read_task_states(tmp_path / "state")["demo/stop"]["status"] == \
-        "failed"
+    assert (
+        read_task_states(tmp_path / "state")["demo/stop"]["status"] == "failed"
+    )
 
 
 @pytest.mark.parametrize("stop", [KeyboardInterrupt, SystemExit])
@@ -788,8 +843,9 @@ def test_interrupted_shard_in_a_worker_is_not_done(tmp_path, stop):
     (tmp_path / "src.txt").write_text("input")
 
     def producer(ctx):
-        yield Shard(interrupted_by, stop, id="demo/stop",
-                    inputs=[ctx.root / "src.txt"])
+        yield Shard(
+            interrupted_by, stop, id="demo/stop", inputs=[ctx.root / "src.txt"]
+        )
 
     ctx = Context(tmp_path, state=tmp_path / "state")
     with pytest.raises(stop):

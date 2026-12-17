@@ -44,6 +44,7 @@ Not migrated here: the tables of hosted datasets (`datasets/indi/engine.py`
 `read_table`/`format_tsv`, `bids/hosted.py`), which have byte-exact tests
 of their own.
 """
+
 from __future__ import annotations
 
 import csv
@@ -84,7 +85,7 @@ __all__ = [
 ]
 
 #: Values that mean "missing" (written `n/a`)
-NANS = frozenset({'', 'n/a', 'N/A', 'nan', 'NaN', 'NAN', 'na', 'NA'})
+NANS = frozenset({"", "n/a", "N/A", "nan", "NaN", "NAN", "na", "NA"})
 
 #: Encodings of text tables, tried in order (some are not UTF-8)
 ENCODINGS = ("utf-8-sig", "cp1252", "latin-1")
@@ -103,6 +104,7 @@ class TableError(ValueError):
 # ----------------------------------------------------------------------
 #   Warnings
 # ----------------------------------------------------------------------
+
 
 def warn_once(key, message: str) -> None:
     """
@@ -130,8 +132,9 @@ def _file_key(path) -> tuple:
         return (str(path),)
 
 
-def row_warning(sheet: Sheet, line: int, message: str, *,
-                unit: str = "line") -> None:
+def row_warning(
+    sheet: Sheet, line: int, message: str, *, unit: str = "line"
+) -> None:
     """
     Warn about a row of a source table, once.
 
@@ -154,6 +157,7 @@ def row_warning(sheet: Sheet, line: int, message: str, *,
 #   Cells
 # ----------------------------------------------------------------------
 
+
 def column_key(name) -> str:
     """Key of a column name (upper case, without whitespace)."""
     return re.sub(r"\s+", "", "" if name is None else str(name)).upper()
@@ -166,8 +170,14 @@ def _shortest(value: float) -> str:
     return repr(value)
 
 
-def clean(value, *, nans: Iterable[str] = NANS, quotes: str = "'",
-          counts: Counter | None = None, numeric: bool = False) -> str:
+def clean(
+    value,
+    *,
+    nans: Iterable[str] = NANS,
+    quotes: str = "'",
+    counts: Counter | None = None,
+    numeric: bool = False,
+) -> str:
     """
     Make one cell safe for an unquoted TSV table.
 
@@ -223,8 +233,11 @@ def clean(value, *, nans: Iterable[str] = NANS, quotes: str = "'",
 
 #: `Units` of a data dictionary that are a date or time format
 #: (`YYYY-MM-DD`, `hh:mm:ss`, ISO 8601), not a unit of a number
-_DATE_UNITS = re.compile(r"YYYY|hh:|:mm|ISO\s*8601|^(date|datetime|time|"
-                         r"timestamp)$", re.IGNORECASE)
+_DATE_UNITS = re.compile(
+    r"YYYY|hh:|:mm|ISO\s*8601|^(date|datetime|time|"
+    r"timestamp)$",
+    re.IGNORECASE,
+)
 #: `Format` of a numeric column (BIDS data dictionaries)
 NUMERIC_FORMATS = ("number", "integer")
 
@@ -255,8 +268,11 @@ def numeric_columns(sidecar: Mapping | None) -> set[str]:
         if form is not None:
             if str(form).lower() in NUMERIC_FORMATS:
                 out.add(column)
-        elif isinstance(units, str) and units.strip() and \
-                not _DATE_UNITS.search(units.strip()):
+        elif (
+            isinstance(units, str)
+            and units.strip()
+            and not _DATE_UNITS.search(units.strip())
+        ):
             out.add(column)
     return out
 
@@ -302,8 +318,10 @@ def cleaned_message(name: str, counts: Mapping[str, int]) -> str | None:
     if counts.get("quotes"):
         parts.append(f"'\"' replaced by \"'\" in {counts['quotes']} cells")
     if counts.get("breaks"):
-        parts.append(f"tabs or line breaks replaced by a space in "
-                     f"{counts['breaks']} cells")
+        parts.append(
+            f"tabs or line breaks replaced by a space in "
+            f"{counts['breaks']} cells"
+        )
     if not parts:
         return None
     return f"{name}: {', '.join(parts)} (BIDS tables are not quoted)"
@@ -312,6 +330,7 @@ def cleaned_message(name: str, counts: Mapping[str, int]) -> str | None:
 # ----------------------------------------------------------------------
 #   Reading
 # ----------------------------------------------------------------------
+
 
 @dataclass
 class Sheet:
@@ -349,8 +368,9 @@ class Sheet:
             self.index.setdefault(column_key(column), i)
         self.key = _file_key(self.path) if self.path else (self.name,)
 
-    def find(self, names: str | Sequence[str],
-             default: int | None = None) -> int | None:
+    def find(
+        self, names: str | Sequence[str], default: int | None = None
+    ) -> int | None:
         """
         Find a column by name.
 
@@ -368,8 +388,14 @@ class Sheet:
             Its index
         """
         names = (names,) if isinstance(names, str) else names
-        return next((self.index[column_key(n)] for n in names
-                     if column_key(n) in self.index), default)
+        return next(
+            (
+                self.index[column_key(n)]
+                for n in names
+                if column_key(n) in self.index
+            ),
+            default,
+        )
 
     def require(self, names: str | Sequence[str]) -> int:
         """
@@ -393,8 +419,9 @@ class Sheet:
         index = self.find(names)
         if index is None:
             names = (names,) if isinstance(names, str) else names
-            raise TableError(f"{self.name}: no column "
-                             f"{' or '.join(map(repr, names))}")
+            raise TableError(
+                f"{self.name}: no column {' or '.join(map(repr, names))}"
+            )
         return index
 
     def locate(self, columns: Sequence[str | Sequence[str]]) -> list[int]:
@@ -423,8 +450,10 @@ class Sheet:
                 missing.append(f"{name!r} (column {i + 1}: {given!r})")
             index.append(found)
         if missing:
-            lg.warning(f"{self.name}: columns not found by name, read by "
-                       f"position: {', '.join(missing)}")
+            lg.warning(
+                f"{self.name}: columns not found by name, read by "
+                f"position: {', '.join(missing)}"
+            )
         return index
 
     @staticmethod
@@ -456,19 +485,25 @@ def _blank(row: Sequence) -> bool:
     return not any(c is not None and str(c).strip() for c in row)
 
 
-def _sheet(name: str, rows: list[tuple[int, list]], path=None,
-           **kwargs) -> Sheet:
+def _sheet(
+    name: str, rows: list[tuple[int, list]], path=None, **kwargs
+) -> Sheet:
     """Make a `Sheet` of numbered rows (header first)."""
-    header = ["" if c is None else str(c) for c in rows[0][1]] \
-        if rows else []
+    header = ["" if c is None else str(c) for c in rows[0][1]] if rows else []
     body = [(n, row) for n, row in rows[1:] if not _blank(row)]
-    return Sheet(name, header, body, path=Path(path) if path else None,
-                 **kwargs)
+    return Sheet(
+        name, header, body, path=Path(path) if path else None, **kwargs
+    )
 
 
-def read_csv(src: str | Path | IO[bytes], *, delimiter: str = ",",
-             encodings: Sequence[str] = ENCODINGS, name: str | None = None,
-             **csv_options) -> Sheet:
+def read_csv(
+    src: str | Path | IO[bytes],
+    *,
+    delimiter: str = ",",
+    encodings: Sequence[str] = ENCODINGS,
+    name: str | None = None,
+    **csv_options,
+) -> Sheet:
     r"""
     Read a CSV (or TSV) table.
 
@@ -503,16 +538,18 @@ def read_csv(src: str | Path | IO[bytes], *, delimiter: str = ",",
         If `encodings` is empty
     """
     path = None if hasattr(src, "read") else Path(src)
-    name = name or (path.name if path else
-                    Path(getattr(src, "name", "table")).name)
+    name = name or (
+        path.name if path else Path(getattr(src, "name", "table")).name
+    )
     if path is None:
         data = src.read()
     else:
         try:
             data = path.read_bytes()
         except OSError as e:
-            raise TableError(f"{name}: cannot be read ({type(e).__name__}: "
-                             f"{e})") from e
+            raise TableError(
+                f"{name}: cannot be read ({type(e).__name__}: {e})"
+            ) from e
     if not encodings:
         raise ValueError("read_csv: no encoding to try")
     text = error = None
@@ -523,33 +560,36 @@ def read_csv(src: str | Path | IO[bytes], *, delimiter: str = ",",
         except UnicodeDecodeError as e:
             error = e
     if text is None:
-        raise TableError(f"{name}: cannot be read (UnicodeDecodeError: "
-                         f"{error})") from error
+        raise TableError(
+            f"{name}: cannot be read (UnicodeDecodeError: {error})"
+        ) from error
     if encoding != encodings[0]:
         first = "UTF-8" if encodings[0].startswith("utf-8") else encodings[0]
         lg.info(f"{name}: not {first}, read as {encoding}")
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter,
-                        **csv_options)
+    reader = csv.reader(
+        io.StringIO(text, newline=""), delimiter=delimiter, **csv_options
+    )
     rows, line = [], 0
     try:
         for row in reader:
-            rows.append((line + 1, row))      # (first line of the record)
+            rows.append((line + 1, row))  # (first line of the record)
             line = reader.line_num
     except csv.Error as e:
-        raise TableError(f"{name}: cannot be read (csv.Error: "
-                         f"{e})") from e
+        raise TableError(f"{name}: cannot be read (csv.Error: {e})") from e
     return _sheet(name, rows, path)
 
 
-def _missing(name: str, module: str, extra: str | None,
-             error: ImportError) -> TableError:
+def _missing(
+    name: str, module: str, extra: str | None, error: ImportError
+) -> TableError:
     """Describe a missing optional dependency (`TableError`)."""
     hint = f": pip install brainspresso[{extra}]" if extra else ""
     return TableError(f"{name}: {module} is needed to read it{hint}")
 
 
-def read_xlsx(path: str | Path, *, sheet: int = 0,
-              extra: str | None = None) -> Sheet:
+def read_xlsx(
+    path: str | Path, *, sheet: int = 0, extra: str | None = None
+) -> Sheet:
     """
     Read a sheet of an Excel workbook (`.xlsx`, with openpyxl).
 
@@ -584,22 +624,27 @@ def read_xlsx(path: str | Path, *, sheet: int = 0,
         raise _missing(path.name, "openpyxl", extra, e) from e
     try:
         book = openpyxl.load_workbook(path, data_only=True)
-    except Exception as e:      # (openpyxl raises many kinds of errors)
-        raise TableError(f"{path.name}: cannot be read "
-                         f"({type(e).__name__}: {e})") from e
+    except Exception as e:  # (openpyxl raises many kinds of errors)
+        raise TableError(
+            f"{path.name}: cannot be read ({type(e).__name__}: {e})"
+        ) from e
     try:
-        rows = [list(row) for row in
-                book.worksheets[sheet].iter_rows(values_only=True)]
-    except Exception as e:      # (idem)
-        raise TableError(f"{path.name}: cannot be read "
-                         f"({type(e).__name__}: {e})") from e
+        rows = [
+            list(row)
+            for row in book.worksheets[sheet].iter_rows(values_only=True)
+        ]
+    except Exception as e:  # (idem)
+        raise TableError(
+            f"{path.name}: cannot be read ({type(e).__name__}: {e})"
+        ) from e
     finally:
         book.close()
     return _sheet(path.name, list(enumerate(rows, start=1)), path)
 
 
-def read_xls(path: str | Path, *, sheet: int = 0,
-             extra: str | None = None) -> Sheet:
+def read_xls(
+    path: str | Path, *, sheet: int = 0, extra: str | None = None
+) -> Sheet:
     """
     Read a sheet of a legacy Excel workbook (`.xls`, with xlrd).
 
@@ -632,15 +677,16 @@ def read_xls(path: str | Path, *, sheet: int = 0,
         book = xlrd.open_workbook(path)
         try:
             data = book.sheet_by_index(sheet)
-            rows = [[c.value for c in data.row(n)]
-                    for n in range(data.nrows)]
+            rows = [[c.value for c in data.row(n)] for n in range(data.nrows)]
         finally:
             book.release_resources()
-    except Exception as e:      # (xlrd raises many kinds of errors)
-        raise TableError(f"{path.name}: cannot be read "
-                         f"({type(e).__name__}: {e})") from e
-    return _sheet(path.name, list(enumerate(rows, start=1)), path,
-                  datemode=book.datemode)
+    except Exception as e:  # (xlrd raises many kinds of errors)
+        raise TableError(
+            f"{path.name}: cannot be read ({type(e).__name__}: {e})"
+        ) from e
+    return _sheet(
+        path.name, list(enumerate(rows, start=1)), path, datemode=book.datemode
+    )
 
 
 def xls_date(value: float, datemode: int) -> str:
@@ -669,8 +715,10 @@ def xls_date(value: float, datemode: int) -> str:
 #   Writing
 # ----------------------------------------------------------------------
 
-def clean_rows(rows: Iterable[Iterable], name: str, key=(),
-               numeric: Iterable[str] = ()) -> Iterator[list[str]]:
+
+def clean_rows(
+    rows: Iterable[Iterable], name: str, key=(), numeric: Iterable[str] = ()
+) -> Iterator[list[str]]:
     """
     Clean every cell of a table (`clean`), warned once.
 
@@ -694,14 +742,20 @@ def clean_rows(rows: Iterable[Iterable], name: str, key=(),
     numeric = set(numeric)
     columns = None
     for row in rows:
-        if columns is None:             # (the header)
+        if columns is None:  # (the header)
             row = [clean(value, nans=(), counts=counts) for value in row]
             columns = [column in numeric for column in row]
             yield row
             continue
-        yield [clean(value, nans=(), counts=counts,
-                     numeric=i < len(columns) and columns[i])
-               for i, value in enumerate(row)]
+        yield [
+            clean(
+                value,
+                nans=(),
+                counts=counts,
+                numeric=i < len(columns) and columns[i],
+            )
+            for i, value in enumerate(row)
+        ]
     message = cleaned_message(name, counts)
     if message:
         warn_once(key, message)
@@ -715,10 +769,13 @@ def _sidecar(sidecar, name: str) -> Mapping | None:
         with open(sidecar, encoding="utf-8") as f:
             value = json.load(f)
     except (OSError, ValueError) as e:
-        warn_once(_file_key(sidecar), f"{name}: data dictionary "
-                                      f"{Path(sidecar).name} cannot be read "
-                                      f"({type(e).__name__}: {e}): no "
-                                      f"column read as numeric")
+        warn_once(
+            _file_key(sidecar),
+            f"{name}: data dictionary "
+            f"{Path(sidecar).name} cannot be read "
+            f"({type(e).__name__}: {e}): no "
+            f"column read as numeric",
+        )
         return None
     return value if isinstance(value, Mapping) else None
 
@@ -756,18 +813,22 @@ def sidecar_name(ctx, dst: str | Path) -> str:
     except ValueError:
         rel = Path(dst.name)
     for suffix in ("sessions", "scans"):
-        if rel.stem.endswith(f"_{suffix}") and rel.parts[0].startswith(
-                "sub-"):
+        if rel.stem.endswith(f"_{suffix}") and rel.parts[0].startswith("sub-"):
             return f"{suffix}.json"
     return rel.with_suffix(".json").as_posix()
 
 
-def table_action(ctx, dst: str | Path,
-                 rows: Iterable[Iterable] | Callable[[], Iterable],
-                 src, *, tag: str = "meta", pristine: bool = True,
-                 name: str | None = None,
-                 sidecar: Mapping | str | Path | bool | None = True
-                 ) -> Action:
+def table_action(
+    ctx,
+    dst: str | Path,
+    rows: Iterable[Iterable] | Callable[[], Iterable],
+    src,
+    *,
+    tag: str = "meta",
+    pristine: bool = True,
+    name: str | None = None,
+    sidecar: Mapping | str | Path | bool | None = True,
+) -> Action:
     """
     Write a roasted table (participants, sessions, phenotypes).
 
@@ -815,13 +876,20 @@ def table_action(ctx, dst: str | Path,
         sidecar = ctx.resource(sidecar_name(ctx, dst))
     elif sidecar is False:
         sidecar = None
-    return Action(src, out, partial(_write, rows, name, src, sidecar),
-                  mode="t", input="path", tag=tag)
+    return Action(
+        src,
+        out,
+        partial(_write, rows, name, src, sidecar),
+        mode="t",
+        input="path",
+        tag=tag,
+    )
 
 
 # ----------------------------------------------------------------------
 #   Mapping of columns (ABIDE)
 # ----------------------------------------------------------------------
+
 
 def _label(value) -> str:
     """Default label of a subject: its identifier, stripped."""
@@ -884,8 +952,9 @@ class Table:
         names = self.columns[column]
         return (names,) if isinstance(names, str) else tuple(names)
 
-    def convert(self, column: str, value, counts: Counter | None = None
-                ) -> str:
+    def convert(
+        self, column: str, value, counts: Counter | None = None
+    ) -> str:
         """
         Convert one cell.
 
@@ -921,11 +990,12 @@ class Table:
         except (TypeError, IndexError, ValueError):
             return float("inf")
         if value in self.nans or not math.isfinite(order):
-            return float("inf")             # (missing: `-9999`, `nan`)
+            return float("inf")  # (missing: `-9999`, `nan`)
         return order
 
-    def rows(self, sources: Iterable[Path | Sheet],
-             name: str = "table") -> Iterator[list[str]]:
+    def rows(
+        self, sources: Iterable[Path | Sheet], name: str = "table"
+    ) -> Iterator[list[str]]:
         """
         Rows of the table (header first) from source tables.
 
@@ -953,17 +1023,20 @@ class Table:
         seen = set()
         found = set()
         counts = Counter()
-        sheets = [s if isinstance(s, Sheet) else read_csv(s)
-                  for s in sources]
+        sheets = [s if isinstance(s, Sheet) else read_csv(s) for s in sources]
         for sheet in sheets:
-            where = {column: sheet.find(self.names(column))
-                     for column in self.columns}
+            where = {
+                column: sheet.find(self.names(column))
+                for column in self.columns
+            }
             found.update(c for c, i in where.items() if i is not None)
             sub = where["participant_id"]
             if sub is None:
-                lg.warning(f"{sheet.name}: no column "
-                           f"{' or '.join(self.names('participant_id'))}: "
-                           f"skipped")
+                lg.warning(
+                    f"{sheet.name}: no column "
+                    f"{' or '.join(self.names('participant_id'))}: "
+                    f"skipped"
+                )
                 continue
             order = sheet.find(self.baseline) if self.baseline else None
             kept: dict[str, list] = {}
@@ -974,36 +1047,54 @@ class Table:
                     continue
                 label = self.label(str(row[sub]))
                 if not label.isalnum():
-                    row_warning(sheet, line, f"row skipped (subject "
-                                             f"{label!r} is not a label)")
+                    row_warning(
+                        sheet,
+                        line,
+                        f"row skipped (subject {label!r} is not a label)",
+                    )
                     continue
                 if label in seen or label in kept:
                     twice.append((line, label))
-                    if label in kept and order is not None and \
-                            self._order(row, order) < \
-                            self._order(kept[label], order):
+                    if (
+                        label in kept
+                        and order is not None
+                        and self._order(row, order)
+                        < self._order(kept[label], order)
+                    ):
                         kept[label] = row
                     continue
                 kept[label] = row
             seen.update(kept)
             if len(twice) == 1:
-                row_warning(sheet, twice[0][0], f"row skipped (subject "
-                                                f"{twice[0][1]} listed "
-                                                f"twice)")
+                row_warning(
+                    sheet,
+                    twice[0][0],
+                    f"row skipped (subject {twice[0][1]} listed twice)",
+                )
             elif twice:
                 labels = sorted({label for _, label in twice})
-                which = (f"the row of the lowest {self.baseline} kept"
-                         if order is not None else "the first row kept")
-                row_warning(sheet, 0, f"{len(twice)} rows skipped (subjects "
-                                      f"listed more than once: "
-                                      f"{', '.join(labels[:5])}"
-                                      f"{'...' if len(labels) > 5 else ''}; "
-                                      f"{which})")
+                which = (
+                    f"the row of the lowest {self.baseline} kept"
+                    if order is not None
+                    else "the first row kept"
+                )
+                row_warning(
+                    sheet,
+                    0,
+                    f"{len(twice)} rows skipped (subjects "
+                    f"listed more than once: "
+                    f"{', '.join(labels[:5])}"
+                    f"{'...' if len(labels) > 5 else ''}; "
+                    f"{which})",
+                )
             for label, row in kept.items():
                 out = [f"{self.prefix}{label}"]
                 for column in list(self.columns)[1:]:
-                    out.append(self.convert(
-                        column, sheet.cell(row, where[column]), counts))
+                    out.append(
+                        self.convert(
+                            column, sheet.cell(row, where[column]), counts
+                        )
+                    )
                 yield out
         key = tuple(sheet.key for sheet in sheets)
         message = cleaned_message(name, counts)
@@ -1011,7 +1102,10 @@ class Table:
             warn_once(key, message)
         absent = [c for c in self.columns if c not in found]
         if sheets and absent and len(absent) < len(self.columns):
-            warn_once(key, f"{name}: no CSV file has a column for "
-                           f"{', '.join(absent)} (n/a): "
-                           f"{', '.join(s.name for s in sheets[:3])}"
-                           f"{'...' if len(sheets) > 3 else ''}")
+            warn_once(
+                key,
+                f"{name}: no CSV file has a column for "
+                f"{', '.join(absent)} (n/a): "
+                f"{', '.join(s.name for s in sheets[:3])}"
+                f"{'...' if len(sheets) > 3 else ''}",
+            )

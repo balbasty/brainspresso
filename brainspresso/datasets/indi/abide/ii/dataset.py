@@ -1,4 +1,5 @@
 """`bx abide2`: ABIDE-II (autism spectrum disorders)."""
+
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.abide.ii.harvest import DEFAULTS, sources
 from brainspresso.datasets.indi.abide.ii.roaster import (
@@ -56,8 +57,11 @@ class ABIDE2(Dataset):
         if len(parts) < 5:
             return None
         sub, ses, folder = parts[-4:-1]
-        if not (sub.isdigit() and SESSION_FOLDER.fullmatch(ses)
-                and SCAN_FOLDER.fullmatch(folder)):
+        if not (
+            sub.isdigit()
+            and SESSION_FOLDER.fullmatch(ses)
+            and SCAN_FOLDER.fullmatch(folder)
+        ):
             return None
         return participant_label(sub)
 

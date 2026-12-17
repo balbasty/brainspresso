@@ -7,6 +7,7 @@ of output is intended, regenerate the baseline with
 `python scripts/golden.py record` and paste `python scripts/golden.py
 diff` in the pull request.
 """
+
 import contextlib
 import sys
 from pathlib import Path
@@ -19,20 +20,37 @@ import golden  # noqa: E402
 #: Fixtures whose roasts read the data packages (`datasets.bundled`):
 #: with both installed, the outputs are the golden ones; without them,
 #: these are skipped (`requires_data`)
-NEEDS_DATA = {"abide1-nitrc", "abide1-xnat", "abide2", "bullitt", "ixi",
-              "oasis1", "oasis3", "prime", "prime-georgetown", "prime-sites",
-              "prime-utrecht"}
+NEEDS_DATA = {
+    "abide1-nitrc",
+    "abide1-xnat",
+    "abide2",
+    "bullitt",
+    "ixi",
+    "oasis1",
+    "oasis3",
+    "prime",
+    "prime-georgetown",
+    "prime-sites",
+    "prime-utrecht",
+}
 
 
-@pytest.mark.parametrize("name", [
-    pytest.param(name, marks=pytest.mark.requires_data)
-    if name in NEEDS_DATA else name for name in golden.CI_MATRIX])
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(name, marks=pytest.mark.requires_data)
+        if name in NEEDS_DATA
+        else name
+        for name in golden.CI_MATRIX
+    ],
+)
 def test_golden(name, tmp_path):
     lines = golden.check({name: golden.CI_MATRIX[name]}, tmp_path)
     assert not lines, (
         "roasted outputs differ from the golden baseline "
         f"(regenerate with `{golden.RECORD}` if intended):\n"
-        + "\n".join(lines))
+        + "\n".join(lines)
+    )
 
 
 @pytest.mark.parametrize("source", ["root", "cwd", "user", "env"])
@@ -43,15 +61,17 @@ def test_golden_ignores_user_config(source, tmp_path, monkeypatch):
     hostile = tmp_path / "hostile"
     (hostile / ".brainspresso").mkdir(parents=True)
     (hostile / ".brainspresso" / "config.toml").write_text(
-        "[roast]\nsidecars = 'no'\n")
+        "[roast]\nsidecars = 'no'\n"
+    )
     if source == "root":
         monkeypatch.setenv("BDP_PATH", str(hostile))
     elif source == "cwd":
         monkeypatch.delenv("BDP_PATH")
         monkeypatch.chdir(hostile)
     elif source == "user":
-        monkeypatch.setenv("BRAINSPRESSO_CONFIG_HOME",
-                           str(hostile / ".brainspresso"))
+        monkeypatch.setenv(
+            "BRAINSPRESSO_CONFIG_HOME", str(hostile / ".brainspresso")
+        )
     else:
         monkeypatch.setenv("BRAINSPRESSO_OPT_ROAST__SIDECARS", "no")
     selection = {"cobre": [("study", "default")]}
@@ -71,8 +91,12 @@ def test_work_folder_reused(tmp_path):
 
 def test_diff_base_errors(capsys):
     """A bad revision is an error, not an empty baseline"""
-    assert golden.main(["diff", "--base", "no-such-revision^^^",
-                        "--datasets", "cobre"]) == 2
+    assert (
+        golden.main(
+            ["diff", "--base", "no-such-revision^^^", "--datasets", "cobre"]
+        )
+        == 2
+    )
     assert "not a git revision" in capsys.readouterr().err
     with pytest.raises(golden.GitError):
         golden.load("cobre", "no-such-revision^^^")
@@ -90,7 +114,20 @@ def test_record_prune(tmp_path, monkeypatch):
     golden.save("x", {"study/b": 4}, prune=True)
     assert golden.load("x") == {"study/b": 4}
     golden.save("cobre", {"study/stale": {}})
-    assert golden.main(["record", "--datasets", "cobre", "--layouts",
-                        "study", "--cases", "keys-meta", "--prune",
-                        "--verbose"]) == 0
+    assert (
+        golden.main(
+            [
+                "record",
+                "--datasets",
+                "cobre",
+                "--layouts",
+                "study",
+                "--cases",
+                "keys-meta",
+                "--prune",
+                "--verbose",
+            ]
+        )
+        == 0
+    )
     assert list(golden.load("cobre")) == ["study/keys-meta"]

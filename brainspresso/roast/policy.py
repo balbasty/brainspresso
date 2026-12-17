@@ -79,6 +79,7 @@ outputs of a run are inside its declaration (keys, category folders,
 subjects); `expects` limits the existence test of a skipped shard to
 the outputs that the run still selects.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -107,9 +108,10 @@ _MODES = {"keys": 0, "exclude": 1, "all": 2}
 
 def _keeps(filters: dict, label: str) -> bool:
     """`Selection.keeps_subject` on recorded subject filters (globs too)."""
-    return Selection(sub=filters.get("sub") or (),
-                     exclude_sub=filters.get("exclude_sub") or ()
-                     ).keeps_subject(label)
+    return Selection(
+        sub=filters.get("sub") or (),
+        exclude_sub=filters.get("exclude_sub") or (),
+    ).keeps_subject(label)
 
 
 class RoastPolicy(Policy):
@@ -127,8 +129,9 @@ class RoastPolicy(Policy):
     def __init__(self, track: bool = True):
         self.track = track
 
-    def accept(self, action: Action, ctx: RoastContext, *,
-               staging: bool = False) -> bool:
+    def accept(
+        self, action: Action, ctx: RoastContext, *, staging: bool = False
+    ) -> bool:
         """
         Decide whether an action of a roast runs (see the module).
 
@@ -158,17 +161,19 @@ class RoastPolicy(Policy):
             # (a sub-action of a staging claim is staging too: `prepare`)
             action.staging = True
         if action.claim is not None:
-            return not all(ctx.keeps(p, partial=True) is False
-                           for p in action.claim.paths)
+            return not all(
+                ctx.keeps(p, partial=True) is False for p in action.claim.paths
+            )
         declared = action.declared
         if not declared:
-            return True             # no output (`Fail`): nothing hides it
+            return True  # no output (`Fail`): nothing hides it
         if not action.kind_given:
             kinds = kinds_of(declared)
             if len(kinds) > 1:
                 raise Rejected(
                     f"outputs of several kinds ({', '.join(sorted(kinds))})"
-                    f": the action needs an explicit `kind`")
+                    f": the action needs an explicit `kind`"
+                )
             action.kind = kinds.pop()
         if not staging and not ctx.accepts(action.kind):
             return False
@@ -189,8 +194,11 @@ class RoastPolicy(Policy):
         """
         table = action.claim is None and action.kind == "table"
         declared = action.declared
-        pristine = table and bool(declared) and all(
-            _pristine(ctx, p) for p in declared)
+        pristine = (
+            table
+            and bool(declared)
+            and all(_pristine(ctx, p) for p in declared)
+        )
         if table and not action.compare_given:
             action.compare = True
         if action.ifexists_given:
@@ -201,18 +209,25 @@ class RoastPolicy(Policy):
                 mode = IfExists.DIFFERENT
             action.ifexists = mode
             return
-        tracked = action.claim is None and not action.staging and \
-            len(declared) == 1 and action.kind in ("sidecar", "table")
+        tracked = (
+            action.claim is None
+            and not action.staging
+            and len(declared) == 1
+            and action.kind in ("sidecar", "table")
+        )
         if not tracked:
-            action.ifexists = IfExists.DIFFERENT \
-                if mode is IfExists.UPDATE else mode
+            action.ifexists = (
+                IfExists.DIFFERENT if mode is IfExists.UPDATE else mode
+            )
             return
         action.track = self.track
         action.ifexists = mode
         if mode is IfExists.SKIP:
             return
-        if mode in (IfExists.DIFFERENT, IfExists.UPDATE) and \
-                not action.compare_given:
+        if (
+            mode in (IfExists.DIFFERENT, IfExists.UPDATE)
+            and not action.compare_given
+        ):
             action.compare = True
         if mode is not IfExists.UPDATE:
             return
@@ -229,7 +244,8 @@ class RoastPolicy(Policy):
             # not recorded, e.g. a killed roast) is adopted, not kept
             action.keep_edit = (
                 f"{dst} was edited since brainspresso wrote it: kept "
-                f"(--if-exists different or overwrite replaces it)")
+                f"(--if-exists different or overwrite replaces it)"
+            )
 
     def fingerprint(self, ctx: RoastContext) -> dict:
         """
@@ -283,28 +299,42 @@ class RoastPolicy(Policy):
             kept = sorted(wanted if keys is None else set(wanted) & set(keys))
         bids = set(getattr(ctx.aliases, "bids", None) or ())
         if keys is not None and not set(keys) & bids:
-            mode = None             # (no BIDS key: rules 2-6 do not apply)
+            mode = None  # (no BIDS key: rules 2-6 do not apply)
         elif not selection.filtered:
             mode = "all"
         else:
             mode = "exclude" if selection.exclude_only else "keys"
-        base = {k: v for k, v in normalize(selection.base).items()
-                if k not in ("sub", "exclude_sub")}
+        base = {
+            k: v
+            for k, v in normalize(selection.base).items()
+            if k not in ("sub", "exclude_sub")
+        }
         if isinstance(sub, list):
-            kept_sub = {"kept": [s for s in sub
-                                 if selection.keeps_subject(s)]}
+            kept_sub = {"kept": [s for s in sub if selection.keeps_subject(s)]}
         else:
-            kept_sub = {"sub": sorted(selection.base.sub),
-                        "exclude_sub": sorted(selection.base.exclude_sub)}
+            kept_sub = {
+                "sub": sorted(selection.base.sub),
+                "exclude_sub": sorted(selection.base.exclude_sub),
+            }
         # (as it reads back from a record)
-        return json.loads(json.dumps({
-            "fixed": {"json": ctx.json, "base": base,
-                      "declared": {"keys": None if keys is None
-                                   else sorted(keys), "sub": sub}},
-            "keys": kept,
-            "mode": mode,
-            "sub": kept_sub,
-        }, default=str))
+        return json.loads(
+            json.dumps(
+                {
+                    "fixed": {
+                        "json": ctx.json,
+                        "base": base,
+                        "declared": {
+                            "keys": None if keys is None else sorted(keys),
+                            "sub": sub,
+                        },
+                    },
+                    "keys": kept,
+                    "mode": mode,
+                    "sub": kept_sub,
+                },
+                default=str,
+            )
+        )
 
     def covers(self, old: dict, new: dict, seen: dict) -> bool:
         """
@@ -330,30 +360,41 @@ class RoastPolicy(Policy):
         if new["keys"] is None:
             if old.get("keys") is not None:
                 return False
-        elif old.get("keys") is not None and \
-                not set(new["keys"]) <= set(old["keys"]):
+        elif old.get("keys") is not None and not set(new["keys"]) <= set(
+            old["keys"]
+        ):
             return False
-        if new["mode"] is not None and \
-                _MODES[new["mode"]] > _MODES.get(old.get("mode"), -1):
+        if new["mode"] is not None and _MODES[new["mode"]] > _MODES.get(
+            old.get("mode"), -1
+        ):
             return False
         before, after = old.get("sub") or {}, new["sub"]
         if "kept" in after:
             return set(after["kept"]) <= set(before.get("kept", ()))
         if new["fixed"]["declared"]["sub"] == SEEN and "sub" in seen:
-            return all(_keeps(before, s) for s in seen["sub"]
-                       if _keeps(after, s))
+            return all(
+                _keeps(before, s) for s in seen["sub"] if _keeps(after, s)
+            )
         # (subjects unknown: by the filters themselves; a glob is no
         # subject, so filters with globs cover only the same filters)
-        filters = [(sorted(before.get(k) or ()), sorted(after.get(k) or ()))
-                   for k in ("sub", "exclude_sub")]
-        if any(_is_glob(str(label)) for pair in filters for side in pair
-               for label in side):
+        filters = [
+            (sorted(before.get(k) or ()), sorted(after.get(k) or ()))
+            for k in ("sub", "exclude_sub")
+        ]
+        if any(
+            _is_glob(str(label))
+            for pair in filters
+            for side in pair
+            for label in side
+        ):
             return all(old == new for old, new in filters)
         if not before.get("sub"):
-            return all(not _keeps(after, s)
-                       for s in before.get("exclude_sub") or ())
+            return all(
+                not _keeps(after, s) for s in before.get("exclude_sub") or ()
+            )
         return bool(after.get("sub")) and all(
-            _keeps(before, s) for s in after["sub"] if _keeps(after, s))
+            _keeps(before, s) for s in after["sub"] if _keeps(after, s)
+        )
 
     def expects(self, path: Path, ctx: RoastContext) -> bool:
         """
@@ -373,8 +414,9 @@ class RoastPolicy(Policy):
         """
         return ctx.keeps(path) is not False
 
-    def audit(self, ctx: RoastContext, scope: dict, outputs: list[str],
-              seen: dict) -> str | None:
+    def audit(
+        self, ctx: RoastContext, scope: dict, outputs: list[str], seen: dict
+    ) -> str | None:
         """
         Find an output outside the declared scope of a shard.
 
@@ -423,19 +465,25 @@ class RoastPolicy(Policy):
                 if found is not None and found[0] == Path(ctx.layout.raw):
                     key = ctx.selection.key_of(found[1])
                     if key is not None and key not in keys:
-                        return (f"{output} is a file of key {key!r}, which "
-                                f"the shard does not declare")
+                        return (
+                            f"{output} is a file of key {key!r}, which "
+                            f"the shard does not declare"
+                        )
                 for categories in ctx._categories(path):
                     if not categories & set(keys):
-                        return (f"{output} is in the folder of "
-                                f"{', '.join(sorted(categories))}, which "
-                                f"the shard does not declare")
+                        return (
+                            f"{output} is in the folder of "
+                            f"{', '.join(sorted(categories))}, which "
+                            f"the shard does not declare"
+                        )
             if subjects is not None:
                 label = _subject(output)
                 if label is not None and label not in subjects:
                     what = "seen" if sub == SEEN else "declared"
-                    return (f"{output} is a file of sub-{label}, which the "
-                            f"shard has not {what}")
+                    return (
+                        f"{output} is a file of sub-{label}, which the "
+                        f"shard has not {what}"
+                    )
         return None
 
 

@@ -1,4 +1,5 @@
 """`bx adni1`: ADNI-1 (not in the catalog yet)."""
+
 from pathlib import Path
 from typing import Annotated
 
@@ -23,10 +24,14 @@ ADNI-1 dataset (Alzheimer's Disease)
 class URLOptions(OptionGroup):
     """`--urls`."""
 
-    urls: Annotated[tuple[str, ...], Parameter(
-        help="URL(s) to download (from the LONI portal); a file lists one "
-        "per line", consume_multiple=True,
-    )] = ()
+    urls: Annotated[
+        tuple[str, ...],
+        Parameter(
+            help="URL(s) to download (from the LONI portal); a file lists one "
+            "per line",
+            consume_multiple=True,
+        ),
+    ] = ()
 
     def all_urls(self) -> list[str]:
         """URLs, with those of the files read."""
@@ -35,8 +40,7 @@ class URLOptions(OptionGroup):
             if Path(url).exists():
                 # ("utf-8-sig": a BOM is not part of the first URL)
                 text = Path(url).read_text(encoding="utf-8-sig")
-                out += [x.strip() for x in text.splitlines()
-                        if x.strip()]
+                out += [x.strip() for x in text.splitlines() if x.strip()]
             else:
                 out.append(url)
         return out
@@ -58,6 +62,9 @@ class ADNI1(Dataset):
 
     def sources(self, args=None):
         """`urls` (from `--urls`), `local`."""
-        urls = args.extra("urls").all_urls() if args is not None and \
-            args.extra("urls") is not None else ()
+        urls = (
+            args.extra("urls").all_urls()
+            if args is not None and args.extra("urls") is not None
+            else ()
+        )
         return sources(urls)

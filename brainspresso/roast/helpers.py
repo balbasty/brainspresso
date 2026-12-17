@@ -18,6 +18,7 @@ yield from missing_input("IXI-T1.tar not found", name="IXI-T1",
 They only factor the plumbing (resources, pruning, progress, task ids);
 what a dataset converts stays in its roaster.
 """
+
 from __future__ import annotations
 
 import logging
@@ -35,14 +36,22 @@ from brainspresso.roast.policy import SEEN
 from brainspresso.roast.tables import TableError
 from brainspresso.sources.index import skipped_archives
 
-__all__ = ["archive_shards", "attempt", "copy_templates", "missing_input",
-           "named_keys", "scope", "subject_shards"]
+__all__ = [
+    "archive_shards",
+    "attempt",
+    "copy_templates",
+    "missing_input",
+    "named_keys",
+    "scope",
+    "subject_shards",
+]
 
 lg = logging.getLogger(__name__)
 
 
-def scope(keys: Iterable[str] | None = None,
-          sub: Iterable[str] | str | None = None) -> dict:
+def scope(
+    keys: Iterable[str] | None = None, sub: Iterable[str] | str | None = None
+) -> dict:
     """
     Declare what of a roast can change the outputs of a shard.
 
@@ -73,13 +82,14 @@ def scope(keys: Iterable[str] | None = None,
     if isinstance(keys, str):
         keys = [keys]
     if isinstance(sub, str) and sub != SEEN:
-        raise ValueError(f"sub must be a list of labels, SEEN or None: "
-                         f"{sub!r}")
+        raise ValueError(
+            f"sub must be a list of labels, SEEN or None: {sub!r}"
+        )
     if sub is not None and sub != SEEN:
-        sub = sorted({str(s)[4:] if str(s).startswith("sub-") else str(s)
-                      for s in sub})
-    return {"keys": None if keys is None else sorted(set(keys)),
-            "sub": sub}
+        sub = sorted(
+            {str(s)[4:] if str(s).startswith("sub-") else str(s) for s in sub}
+        )
+    return {"keys": None if keys is None else sorted(set(keys)), "sub": sub}
 
 
 def copy_templates(
@@ -120,7 +130,7 @@ def copy_templates(
         items = [(name, Path(dst)) for name, dst in names.items()]
     else:
         items = [(name, folder / name) for name in names]
-    bundled: dict[str, list[str]] = {}     # (package -> names missing)
+    bundled: dict[str, list[str]] = {}  # (package -> names missing)
     for name, dst in items:
         src = ctx.resource(name)
         if src is None:
@@ -128,18 +138,28 @@ def copy_templates(
             if package is not None:
                 bundled.setdefault(package, []).append(str(name))
                 continue
-            yield Fail(f"{name} not found (in {ctx.source} or in the "
-                       f"templates of the dataset)", name=dst.name, tag=tag)
+            yield Fail(
+                f"{name} not found (in {ctx.source} or in the "
+                f"templates of the dataset)",
+                name=dst.name,
+                tag=tag,
+            )
             continue
         copy = CopyJSON if str(name).endswith(".json") else CopyBytes
         yield copy(src, dst, tag=tag)
     # (files of a data package that is not installed: one note, not an
     # error, `datasets.bundled`)
     for package, names in bundled.items():
-        what = names[0] if len(names) == 1 else \
-            f"{len(names)} files ({', '.join(names)})"
-        yield Note(missing_note(package, what) + ": not written",
-                   name=Path(names[0]).name, tag=tag)
+        what = (
+            names[0]
+            if len(names) == 1
+            else f"{len(names)} files ({', '.join(names)})"
+        )
+        yield Note(
+            missing_note(package, what) + ": not written",
+            name=Path(names[0]).name,
+            tag=tag,
+        )
 
 
 def subject_shards(
@@ -190,18 +210,28 @@ def subject_shards(
     Shard
         One per selected subject
     """
-    labels = [label for label in labels
-              if ctx.selection.keeps_subject(label)]
+    labels = [label for label in labels if ctx.selection.keeps_subject(label)]
     ctx.progress(total=len(labels), tag=tag)
     for label in labels:
-        declared = None if scope_keys is None else scope(
-            keys=None if scope_keys == "all" else scope_keys, sub=[label])
+        declared = (
+            None
+            if scope_keys is None
+            else scope(
+                keys=None if scope_keys == "all" else scope_keys, sub=[label]
+            )
+        )
         yield Shard(
-            fn, label, *args, tag=tag, advance=tag,
-            id=f"roast/{tag}/sub-{label}", unit={"sub": label},
+            fn,
+            label,
+            *args,
+            tag=tag,
+            advance=tag,
+            id=f"roast/{tag}/sub-{label}",
+            unit={"sub": label},
             inputs=inputs(label) if inputs else None,
             config=config(label) if callable(config) else config,
-            scope=declared, **kwargs,
+            scope=declared,
+            **kwargs,
         )
 
 
@@ -255,7 +285,10 @@ def archive_shards(
     ctx.progress(total=len(archives), tag=tag)
     for path in archives:
         yield Shard(
-            fn, path, tag=tag, advance=tag,
+            fn,
+            path,
+            tag=tag,
+            advance=tag,
             id=id(path) if id else f"roast/{tag}/{path.name}",
             inputs=inputs(path) if inputs else [path],
             config=config(path) if config else None,
@@ -263,11 +296,15 @@ def archive_shards(
         )
 
 
-def attempt(fn: Callable, *args, fail_name: str, fail_tag: str,
-            fail_what: str | None = None,
-            fail_errors: tuple[type[BaseException], ...] = (OSError,
-                                                            ValueError),
-            **kwargs) -> tuple[object, Fail | None]:
+def attempt(
+    fn: Callable,
+    *args,
+    fail_name: str,
+    fail_tag: str,
+    fail_what: str | None = None,
+    fail_errors: tuple[type[BaseException], ...] = (OSError, ValueError),
+    **kwargs,
+) -> tuple[object, Fail | None]:
     """
     Call a reader while producing actions; its error is a `Fail`.
 
@@ -318,8 +355,10 @@ def attempt(fn: Callable, *args, fail_name: str, fail_tag: str,
         if isinstance(e, (TableError, ConvertError)):
             message = str(e)
         else:
-            message = (f"{fail_what or fail_name}: cannot be read "
-                       f"({type(e).__name__}: {e})")
+            message = (
+                f"{fail_what or fail_name}: cannot be read "
+                f"({type(e).__name__}: {e})"
+            )
         return None, Fail(message, name=fail_name, tag=fail_tag)
 
 
@@ -358,8 +397,9 @@ def named_keys(spec, keys, leaves: Iterable[str]) -> list[str]:
         `RoastContext.options` and in a shard's `config`)
     """
     keys = as_list(keys)
-    if not keys or {str(k).lower() for k in keys} == \
-            {str(k).lower() for k in spec.default}:
+    if not keys or {str(k).lower() for k in keys} == {
+        str(k).lower() for k in spec.default
+    }:
         return []
     return sorted(leaf for leaf in leaves if spec.selects(keys, leaf))
 
@@ -389,14 +429,22 @@ def skipped_by_harvest(ctx: RoastContext, name: str) -> bool:
     record = skipped_archives(ctx.layout).get(name)
     if record is None:
         return False
-    return not any(ctx.selection.keeps_subject(str(label))
-                   for label in record.get("subjects") or ())
+    return not any(
+        ctx.selection.keeps_subject(str(label))
+        for label in record.get("subjects") or ()
+    )
 
 
-def missing_input(message: str, *, name: str, required: bool,
-                  tag: str | None = None, info: str | None = None,
-                  level: int = logging.INFO,
-                  logger: logging.Logger | None = None) -> Iterator[Fail]:
+def missing_input(
+    message: str,
+    *,
+    name: str,
+    required: bool,
+    tag: str | None = None,
+    info: str | None = None,
+    level: int = logging.INFO,
+    logger: logging.Logger | None = None,
+) -> Iterator[Fail]:
     """
     Report an input that is not there: a `Fail` if required, else a line.
 
@@ -438,5 +486,4 @@ def missing_input(message: str, *, name: str, required: bool,
     if required:
         yield Fail(message, name=name, tag=tag)
         return
-    (logger or lg).log(level, f"{message} (skipped)" if info is None
-                       else info)
+    (logger or lg).log(level, f"{message} (skipped)" if info is None else info)

@@ -5,6 +5,7 @@ Filter participants with simple queries, and trim tables so that they
 only reference what has been downloaded (so that participant/session/scan
 tables describe the local subset).
 """
+
 from __future__ import annotations
 
 import csv
@@ -20,9 +21,12 @@ from brainspresso.errors import UsageError
 lg = getLogger(__name__)
 
 _OPS = {
-    "==": operator.eq, "!=": operator.ne,
-    ">=": operator.ge, "<=": operator.le,
-    ">": operator.gt, "<": operator.lt,
+    "==": operator.eq,
+    "!=": operator.ne,
+    ">=": operator.ge,
+    "<=": operator.le,
+    ">": operator.gt,
+    "<": operator.lt,
 }
 _QUERY = re.compile(r"^\s*([^\s=!<>]+)\s*(==|!=|>=|<=|>|<|=)\s*(.*?)\s*$")
 
@@ -45,7 +49,10 @@ def write_tsv(path: Path, header: list[str], rows: Iterable[dict]) -> None:
     """
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
-            f, header, delimiter="\t", lineterminator="\n",
+            f,
+            header,
+            delimiter="\t",
+            lineterminator="\n",
             extrasaction="ignore",
         )
         writer.writeheader()
@@ -147,20 +154,28 @@ def trim_tables(
         folder = (root / relpath).parent
         if name == "participants.tsv":
             base = Path(subjects) if subjects is not None else folder
-            rows = [r for r in rows
-                    if (base / r.get("participant_id", "")).is_dir()]
+            rows = [
+                r
+                for r in rows
+                if (base / r.get("participant_id", "")).is_dir()
+            ]
         elif is_phenotype(relpath):
             base = Path(subjects) if subjects is not None else folder.parent
-            rows = [r for r in rows
-                    if (base / r.get("participant_id", "")).is_dir()]
+            rows = [
+                r
+                for r in rows
+                if (base / r.get("participant_id", "")).is_dir()
+            ]
             if sessions and "session_id" in header:
                 rows = known_sessions(rows, base, relpath)
         elif name.endswith("_sessions.tsv"):
-            rows = [r for r in rows
-                    if (folder / r.get("session_id", "")).is_dir()]
+            rows = [
+                r for r in rows if (folder / r.get("session_id", "")).is_dir()
+            ]
         elif name.endswith("_scans.tsv"):
-            rows = [r for r in rows
-                    if (folder / r.get("filename", "")).exists()]
+            rows = [
+                r for r in rows if (folder / r.get("filename", "")).exists()
+            ]
         else:
             continue
         (root / relpath).parent.mkdir(parents=True, exist_ok=True)
@@ -169,8 +184,9 @@ def trim_tables(
     return written
 
 
-def known_sessions(rows: list[dict], subjects: Path,
-                   relpath: str = "") -> list[dict]:
+def known_sessions(
+    rows: list[dict], subjects: Path, relpath: str = ""
+) -> list[dict]:
     """
     Set the `session_id` of phenotype rows to n/a if not on disk.
 
@@ -183,14 +199,18 @@ def known_sessions(rows: list[dict], subjects: Path,
     out, unknown = [], 0
     for row in rows:
         ses = row.get("session_id") or "n/a"
-        if ses != "n/a" and not (
-                subjects / row.get("participant_id", "") / ses).is_dir():
+        if (
+            ses != "n/a"
+            and not (subjects / row.get("participant_id", "") / ses).is_dir()
+        ):
             row = {**row, "session_id": "n/a"}
             unknown += 1
         out.append(row)
     if unknown:
-        lg.info(f"{relpath}: session_id n/a in {unknown} of {len(rows)} "
-                f"rows (no such session on disk)")
+        lg.info(
+            f"{relpath}: session_id n/a in {unknown} of {len(rows)} "
+            f"rows (no such session on disk)"
+        )
     return out
 
 
@@ -227,7 +247,7 @@ def is_trimmable(relpath: str) -> bool:
     """Whether a table is trimmed (participants, sessions, scans)."""
     name = Path(relpath).name
     return (
-        relpath == "participants.tsv" or
-        name.endswith("_sessions.tsv") or
-        name.endswith("_scans.tsv")
+        relpath == "participants.tsv"
+        or name.endswith("_sessions.tsv")
+        or name.endswith("_scans.tsv")
     )

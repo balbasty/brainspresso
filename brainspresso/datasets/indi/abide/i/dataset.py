@@ -1,4 +1,5 @@
 """`bx abide1`: ABIDE-I (autism spectrum disorders)."""
+
 from brainspresso.datasets.base import Dataset, KeySpec
 from brainspresso.datasets.indi.abide.i.keys import allkeys
 from brainspresso.datasets.indi.abide.i.roaster import (
@@ -33,8 +34,13 @@ class ABIDE1(Dataset):
     help = HELP
     # (the QA, on the bucket only: 170,000 files of the QAP, harvested
     # only when named)
-    keys = KeySpec(allkeys, tuple(flatten_keys(allkeys)), ("all",),
-                   off=("qa-man", "qa-pcp"), implies=FS_ADD_ON)
+    keys = KeySpec(
+        allkeys,
+        tuple(flatten_keys(allkeys)),
+        ("all",),
+        off=("qa-man", "qa-pcp"),
+        implies=FS_ADD_ON,
+    )
     subject_width = 5
     site_names = SITES
     credentials = "login"

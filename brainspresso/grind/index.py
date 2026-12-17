@@ -19,6 +19,7 @@ The **index** has one row per subject (and session) on disk, with the
 columns of each raw dataset's `participants.tsv` and `sessions.tsv`.
 `--where` conditions select rows.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -27,8 +28,14 @@ from typing import Any, Sequence
 
 from brainspresso.grind.graph import DatasetScope
 
-__all__ = ["WHERE_OPERATORS", "DatasetRef", "Where", "build_index",
-           "parse_where", "resolve_datasets"]
+__all__ = [
+    "WHERE_OPERATORS",
+    "DatasetRef",
+    "Where",
+    "build_index",
+    "parse_where",
+    "resolve_datasets",
+]
 
 #: Operators of `--where` conditions (`in`: one of a comma-separated
 #: list; `~`: regular expression)

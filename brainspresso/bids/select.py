@@ -52,6 +52,7 @@ outside of the optional folders. `keeps(path)` judges one path without a
 listing, and `could_keep(claim)` a folder or the start of file names
 (roast).
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -65,16 +66,35 @@ if TYPE_CHECKING:
     from brainfilter import BidsFilter
 
 OPTIONAL_FOLDERS = (
-    "derivatives", "sourcedata", "code", "stimuli", "docs", "logs",
+    "derivatives",
+    "sourcedata",
+    "code",
+    "stimuli",
+    "docs",
+    "logs",
 )
 # Dataset-level files, always kept
-TOP_LEVEL_FILES = frozenset({
-    "dataset_description.json", "participants.tsv", "participants.json",
-    "samples.tsv", "samples.json", "genetic_info.json",
-    "README", "README.md", "README.txt", "README.rst",
-    "LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE.rst",
-    "CHANGES", "CITATION.cff", ".bidsignore",
-})
+TOP_LEVEL_FILES = frozenset(
+    {
+        "dataset_description.json",
+        "participants.tsv",
+        "participants.json",
+        "samples.tsv",
+        "samples.json",
+        "genetic_info.json",
+        "README",
+        "README.md",
+        "README.txt",
+        "README.rst",
+        "LICENSE",
+        "LICENSE.md",
+        "LICENSE.txt",
+        "LICENSE.rst",
+        "CHANGES",
+        "CITATION.cff",
+        ".bidsignore",
+    }
+)
 
 _DIR_ENTITY = re.compile(r"(sub|ses)-([A-Za-z0-9]+)")
 
@@ -82,8 +102,12 @@ _DIR_ENTITY = re.compile(r"(sub|ses)-([A-Za-z0-9]+)")
 #: BIDS entities and of the command line): a `TypeError` names the new
 #: one (`check_former_names`)
 FORMER_NAMES = {
-    "subs": "sub", "exclude_subs": "exclude_sub", "sessions": "ses",
-    "datatypes": "datatype", "suffixes": "suffix", "tasks": "task",
+    "subs": "sub",
+    "exclude_subs": "exclude_sub",
+    "sessions": "ses",
+    "datatypes": "datatype",
+    "suffixes": "suffix",
+    "tasks": "task",
 }
 
 
@@ -118,15 +142,15 @@ def check_former_names(function: str, kwargs) -> None:
     """
     old = sorted(FORMER_NAMES.keys() & set(kwargs))
     if old:
-        raise TypeError(f"{function}() got an unexpected keyword argument "
-                        f"{old[0]!r} (use {FORMER_NAMES[old[0]]!r})")
+        raise TypeError(
+            f"{function}() got an unexpected keyword argument "
+            f"{old[0]!r} (use {FORMER_NAMES[old[0]]!r})"
+        )
 
 
 def _strip(value, prefix: str) -> str:
     value = str(value)
-    return value[len(prefix):] if value.startswith(prefix) else value
-
-
+    return value[len(prefix) :] if value.startswith(prefix) else value
 
 
 @dataclass
@@ -173,7 +197,7 @@ class Selection:
     task: Collection[str] = ()
     include: Collection[str] = ()
     exclude: Collection[str] = ()
-    folders: Collection[str] = ()     # subset of OPTIONAL_FOLDERS
+    folders: Collection[str] = ()  # subset of OPTIONAL_FOLDERS
     entities: Mapping[str, Collection[str]] = field(default_factory=dict)
 
     def __post_init__(self):
@@ -223,7 +247,7 @@ class Selection:
             return False
         return not _label_in(label, self.exclude_sub)
 
-    keep_subject = keeps_subject      # backward compatibility
+    keep_subject = keeps_subject  # backward compatibility
 
     def keeps(self, relpath: str) -> bool:
         """
@@ -313,12 +337,14 @@ class Selection:
         elif self.sub or self.exclude_sub:
             verdicts.append(missing)
         if self.ses:
-            verdicts.append(_label_in(entities["ses"], self.ses)
-                            if "ses" in entities else missing)
+            verdicts.append(
+                _label_in(entities["ses"], self.ses)
+                if "ses" in entities
+                else missing
+            )
         if False in verdicts:
             return False
         return None if None in verdicts else True
-
 
 
 # ----------------------------------------------------------------------
@@ -365,12 +391,18 @@ def _globs(patterns: Iterable[str]) -> list[re.Pattern]:
 #   The filter
 # ----------------------------------------------------------------------
 
+
 def _key(sel: Selection) -> tuple:
     """Return a frozen snapshot of the filters of a selection (cache key)."""
     return (
-        frozenset(sel.sub), frozenset(sel.exclude_sub), frozenset(sel.ses),
-        frozenset(sel.datatype), frozenset(sel.suffix), frozenset(sel.task),
-        frozenset(sel.include), frozenset(sel.exclude),
+        frozenset(sel.sub),
+        frozenset(sel.exclude_sub),
+        frozenset(sel.ses),
+        frozenset(sel.datatype),
+        frozenset(sel.suffix),
+        frozenset(sel.task),
+        frozenset(sel.include),
+        frozenset(sel.exclude),
         frozenset((k, frozenset(v)) for k, v in sel.entities.items() if v),
     )
 
@@ -456,13 +488,17 @@ def _visible(paths: list[str]) -> list[str]:
 
 def _excluded(sel: Selection, path: str) -> bool:
     """Whether `exclude` drops a kept path (never the description)."""
-    return bool(sel.exclude) and path != _DESCRIPTION and \
-        _exclude_for(frozenset(sel.exclude)).matches(path) is False
+    return (
+        bool(sel.exclude)
+        and path != _DESCRIPTION
+        and _exclude_for(frozenset(sel.exclude)).matches(path) is False
+    )
 
 
 # ----------------------------------------------------------------------
 #   Policy: where a path goes
 # ----------------------------------------------------------------------
+
 
 def _inheritable(name: str) -> bool:
     """Whether a top-level file is metadata that subject files inherit."""
@@ -506,6 +542,7 @@ def _hidden(path: str) -> bool:
 #   Predicates
 # ----------------------------------------------------------------------
 
+
 def _select(sel: Selection, paths: Iterable[str]) -> list[str]:
     """Return the subset of `paths` that a selection keeps (sorted)."""
     key = _key(sel)
@@ -515,11 +552,12 @@ def _select(sel: Selection, paths: Iterable[str]) -> list[str]:
         if place == _BIDS:
             rest.append(path)
         elif place == _KEEP or (
-            place == _FOLDER and path.partition("/")[0] in sel.folders
+            place == _FOLDER
+            and path.partition("/")[0] in sel.folders
             and sel._keeps_folder_file(path)
         ):
             if "/." in path:
-                check.append(path)      # (hidden: brainfilter tells)
+                check.append(path)  # (hidden: brainfilter tells)
             else:
                 kept.add(path)
     if check:
@@ -547,22 +585,28 @@ def _select_bids(sel: Selection, key: tuple, rest: list[str]) -> set[str]:
     f = _filter_for(key)
     kept = set(f.select(rest, associated=True))
     # sidecars of images that the listing does not hold
-    stems = {p.partition(".")[0] for p in rest
-             if not p.endswith(_SIDECAR_EXTENSIONS)}
+    stems = {
+        p.partition(".")[0]
+        for p in rest
+        if not p.endswith(_SIDECAR_EXTENSIONS)
+    }
     ghosts = []
     for path in kept:
-        if path.endswith(_SIDECAR_EXTENSIONS) and "/" in path \
-                and path.partition(".")[0] not in stems:
+        if (
+            path.endswith(_SIDECAR_EXTENSIONS)
+            and "/" in path
+            and path.partition(".")[0] not in stems
+        ):
             p = PureBidsPath(path)
             image = _image_of(p) if p.subject is not None else None
             if image is not None:
                 ghosts.append(image)
     # (an image that the filters do not match brings nothing: `include`)
-    ghosts = sorted(g for g in set(ghosts) - set(rest)
-                    if f.matches(g) is not False)
+    ghosts = sorted(
+        g for g in set(ghosts) - set(rest) if f.matches(g) is not False
+    )
     if ghosts:
-        kept = set(f.select([*rest, *ghosts], associated=True)) \
-            - set(ghosts)
+        kept = set(f.select([*rest, *ghosts], associated=True)) - set(ghosts)
     return kept
 
 
@@ -590,9 +634,14 @@ def _image_of(p) -> str | None:
         return None
     for extension in _DATA_EXTENSIONS:
         data = p.with_extension(extension)
-        probe = data if p.subject is not None else PureBidsPath(
-            # (a top-level sidecar: as the file of a subject is named)
-            f"sub-0/sub-0_{data.name}")
+        probe = (
+            data
+            if p.subject is not None
+            else PureBidsPath(
+                # (a top-level sidecar: as the file of a subject is named)
+                f"sub-0/sub-0_{data.name}"
+            )
+        )
         if probe.kind == "data":
             return data.as_posix()
     return None
@@ -621,8 +670,11 @@ def _may_apply(sel: Selection, relpath: str) -> bool:
     if p.session is not None:
         has.add("ses")
     f = _filter_for(
-        _key(sel), include=False, only=frozenset(has - _OWN_ENTITIES),
-        datatype=p.datatype is not None, suffix=_image_sidecar(p),
+        _key(sel),
+        include=False,
+        only=frozenset(has - _OWN_ENTITIES),
+        datatype=p.datatype is not None,
+        suffix=_image_sidecar(p),
     )
     return f.matches(relpath) is not False
 
@@ -662,9 +714,11 @@ def _keeps(sel: Selection, relpath: str) -> bool:
     if place == _SKIP:
         return False
     if place == _FOLDER:
-        ok = relpath.partition("/")[0] in sel.folders \
-            and bool(sel._keeps_folder_file(relpath)) \
+        ok = (
+            relpath.partition("/")[0] in sel.folders
+            and bool(sel._keeps_folder_file(relpath))
             and not _hidden(relpath)
+        )
     elif place == _KEEP:
         ok = not _hidden(relpath)
     else:
@@ -710,8 +764,9 @@ def _claim(parts: tuple[str, ...]) -> tuple[str, frozenset, bool, str]:
         suffix = tokens.pop()
     tokens = [t for t in tokens if t]
     entities.update(t.partition("-")[0] for t in tokens)
-    prefix = "/".join(folder) + ("/" + "_".join(tokens) + "_" if tokens
-                                 else "")
+    prefix = "/".join(folder) + (
+        "/" + "_".join(tokens) + "_" if tokens else ""
+    )
     return prefix, frozenset(entities), datatype, suffix
 
 
@@ -733,7 +788,8 @@ def _names_data(parts: tuple[str, ...]) -> bool:
     stem = "/".join((*parts[:-1], parts[-1].partition(".")[0]))
     return PureBidsPath(stem + ".nii.gz").kind == "data" and not any(
         PureBidsPath(stem + e).kind == "companion"
-        for e in _COMPANION_EXTENSIONS)
+        for e in _COMPANION_EXTENSIONS
+    )
 
 
 def _could_keep(sel: Selection, prefix: str) -> bool:
@@ -755,18 +811,29 @@ def _could_keep(sel: Selection, prefix: str) -> bool:
         return True
     top = parts[0]
     if top in OPTIONAL_FOLDERS:
-        return top in sel.folders and \
-            sel._keeps_folder_file(rel, missing=None) is not False
+        return (
+            top in sel.folders
+            and sel._keeps_folder_file(rel, missing=None) is not False
+        )
     if not top.startswith("sub-"):
-        return _keeps(sel, rel)          # dataset files and folders
+        return _keeps(sel, rel)  # dataset files and folders
     if _hidden(rel):
         return False
     start, entities, datatype, suffix = _claim(parts)
-    if suffix is not None and sel.suffix and \
-            not _label_in(suffix, sel.suffix) and _names_data(parts):
+    if (
+        suffix is not None
+        and sel.suffix
+        and not _label_in(suffix, sel.suffix)
+        and _names_data(parts)
+    ):
         # (a claim of companions, `*_events`, may hold files that apply
         # to kept data: their suffix does not rule them out)
         return False
-    f = _filter_for(_key(sel), include=False, only=entities,
-                    datatype=datatype, suffix=False)
+    f = _filter_for(
+        _key(sel),
+        include=False,
+        only=entities,
+        datatype=datatype,
+        suffix=False,
+    )
     return f.could_match(start)

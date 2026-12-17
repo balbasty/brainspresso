@@ -6,6 +6,7 @@ A **level** is the tuple of entities that groups a dataset into units:
 A **unit** is one group: the filter "these entities have these labels",
 with an identity (its label), the files it holds and containment.
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -65,9 +66,7 @@ class Unit:
     @property
     def entities(self) -> dict[str, str]:
         """Return the labels of the unit, without the absent ones."""
-        return {
-            k: v for k, v in zip(self.level, self.labels) if v is not None
-        }
+        return {k: v for k, v in zip(self.level, self.labels) if v is not None}
 
     @property
     def label(self) -> str:
@@ -84,10 +83,12 @@ class Unit:
     @property
     def filter(self) -> BidsFilter:
         """Return the unit as a brainfilter filter."""
-        return BidsFilter(**{
-            k: Missing if v is None else v
-            for k, v in zip(self.level, self.labels)
-        })
+        return BidsFilter(
+            **{
+                k: Missing if v is None else v
+                for k, v in zip(self.level, self.labels)
+            }
+        )
 
     def __and__(self, other: object) -> BidsFilter:
         """Combine the unit's filter with another one."""
@@ -113,7 +114,9 @@ class Unit:
         )
 
     def files(
-        self, filter: BidsFilter | None = None, **conditions: Any,  # noqa: A002, ANN401
+        self,
+        filter: BidsFilter | None = None,
+        **conditions: Any,  # noqa: A002, ANN401
     ) -> list:
         """
         Return the data files of the unit that match conditions.
@@ -140,7 +143,9 @@ class Unit:
 
 
 def find_units(
-    path: Any, level: tuple[str, ...], dataset: str | None = None,  # noqa: ANN401
+    path: Any,
+    level: tuple[str, ...],
+    dataset: str | None = None,  # noqa: ANN401
 ) -> list[Unit]:
     """
     Return the units of a level in a (filtered) dataset.

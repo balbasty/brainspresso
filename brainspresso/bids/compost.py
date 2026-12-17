@@ -28,6 +28,7 @@ dataset), source data is `layout.source`, derivatives are
 `layout.list_derivatives()`. A "sites" layout is composted site by site
 (see `datasets.compost`).
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -196,11 +197,19 @@ def is_filtering(selection: Selection | None, where=()) -> bool:
         return True
     if selection is None:
         return False
-    return any((
-        selection.sub, selection.exclude_sub, selection.ses,
-        selection.datatype, selection.suffix, selection.task,
-        selection.entities, selection.include, selection.exclude,
-    ))
+    return any(
+        (
+            selection.sub,
+            selection.exclude_sub,
+            selection.ses,
+            selection.datatype,
+            selection.suffix,
+            selection.task,
+            selection.entities,
+            selection.include,
+            selection.exclude,
+        )
+    )
 
 
 def _bids_candidates(paths: Iterable[str]) -> list[str]:
@@ -245,8 +254,10 @@ def pristine_files(layout: Layout) -> set[str]:
     """
     manifest = read_manifest(layout.state) or {}
     return {
-        entry["source"] for entry in (manifest.get("files") or {}).values()
-        if isinstance(entry, dict) and entry.get("origin") == "roasted"
+        entry["source"]
+        for entry in (manifest.get("files") or {}).values()
+        if isinstance(entry, dict)
+        and entry.get("origin") == "roasted"
         and isinstance(entry.get("source"), str)
     }
 
@@ -272,8 +283,11 @@ def unfetched_files(layout: Layout) -> list[str]:
     files = manifest.get("files")
     if not isinstance(files, dict):
         return []
-    return sorted(k for k, v in files.items()
-                  if isinstance(v, dict) and v.get("fetched") is False)
+    return sorted(
+        k
+        for k, v in files.items()
+        if isinstance(v, dict) and v.get("fetched") is False
+    )
 
 
 def _filter_tree(tree: Path, selection: Selection) -> list[str]:
@@ -390,13 +404,14 @@ def plan_compost(
         unfetched = unfetched_files(layout)
         if unfetched:
             listed = {
-                _relative(root / k, bids): k for k in unfetched
+                _relative(root / k, bids): k
+                for k in unfetched
                 if (root / k).is_relative_to(bids)
             }
-            kept = set(selection.select(
-                list_files(bids, bids) + list(listed)))
-            plan.forgotten = sorted(k for rel, k in listed.items()
-                                    if rel not in kept)
+            kept = set(selection.select(list_files(bids, bids) + list(listed)))
+            plan.forgotten = sorted(
+                k for rel, k in listed.items() if rel not in kept
+            )
 
         # Subjects that will still have a folder after composting
         removed = set(plan.data)
@@ -459,8 +474,10 @@ def retrim_tables(layout: Layout) -> list[str]:
     root, bids = layout.root, layout.raw
     manifest = read_manifest(layout.state) or {}
     rendered = {
-        k for k, v in (manifest.get("files") or {}).items()
-        if isinstance(v, dict) and v.get("source")
+        k
+        for k, v in (manifest.get("files") or {}).items()
+        if isinstance(v, dict)
+        and v.get("source")
         and v.get("origin") in ("roasted", "generated")
     }
 
@@ -490,8 +507,11 @@ def retrim_tables(layout: Layout) -> list[str]:
 def update_manifest(layout: Layout, plan: CompostPlan, record: dict) -> None:
     """Record the compost run in `.brainspresso/manifest.json`, if any."""
     record_run(
-        layout, "compost", {**record, "nb_files": len(plan.files)},
-        deleted=[*plan.files, *plan.forgotten], create=False,
+        layout,
+        "compost",
+        {**record, "nb_files": len(plan.files)},
+        deleted=[*plan.files, *plan.forgotten],
+        create=False,
     )
 
 
@@ -614,8 +634,10 @@ def compost(
     # (no file to delete, but unfetched entries to forget: no question)
     if dry_run or not (plan.files or plan.forgotten):
         return plan
-    if plan.files and not yes and not confirm(
-        f"Permanently delete {len(plan.files)} files?", ask
+    if (
+        plan.files
+        and not yes
+        and not confirm(f"Permanently delete {len(plan.files)} files?", ask)
     ):
         print("Aborted.")
         plan.sourcedata, plan.data, plan.derivatives = [], [], []
@@ -640,10 +662,14 @@ def compost(
     lg.info(f"Deleted {count} files under {root}")
 
     filters = _filters(selection) if filtering else {}
-    update_manifest(plan.layout, plan, {
-        "sourcedata": bool(plan.sourcedata),
-        "filters": filters,
-        "where": list(where or []),
-    })
+    update_manifest(
+        plan.layout,
+        plan,
+        {
+            "sourcedata": bool(plan.sourcedata),
+            "filters": filters,
+            "where": list(where or []),
+        },
+    )
     print(f"Composted {count} files ({naturalsize(freed)}).")
     return plan

@@ -12,6 +12,7 @@ source = FCP("ABIDE/RawData", provides={"raw"})
 source.harvest(layout, selection)
 ```
 """
+
 from __future__ import annotations
 
 from logging import getLogger
@@ -47,8 +48,7 @@ class FCP(S3Prefix):
     name = "s3"
 
     def __init__(self, prefix: str = "", **kwargs):
-        super().__init__(_bucket, f"{PROJECTS}/{prefix.strip('/')}",
-                         **kwargs)
+        super().__init__(_bucket, f"{PROJECTS}/{prefix.strip('/')}", **kwargs)
 
     def holds(self, layout) -> bool:
         """Whether `sourcedata/` holds a copy of the bucket (`RawData/`)."""

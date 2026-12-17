@@ -13,6 +13,7 @@ empty header field, unknown element type, data file missing or not a
 file, data shorter than declared, compressed data that neither zlib nor
 gzip reads).
 """
+
 from __future__ import annotations
 
 import gzip
@@ -24,16 +25,27 @@ import numpy as np
 
 from brainspresso.convert.base import ConvertError, check_size, input_errors
 
-__all__ = ["ELEMENT_TYPES", "metaimage_to_nifti", "read", "read_header",
-           "sources"]
+__all__ = [
+    "ELEMENT_TYPES",
+    "metaimage_to_nifti",
+    "read",
+    "read_header",
+    "sources",
+]
 
 ELEMENT_TYPES = {
-    "MET_CHAR": "i1", "MET_UCHAR": "u1",
-    "MET_SHORT": "i2", "MET_USHORT": "u2",
-    "MET_INT": "i4", "MET_UINT": "u4",
-    "MET_LONG": "i8", "MET_ULONG": "u8",
-    "MET_LONG_LONG": "i8", "MET_ULONG_LONG": "u8",
-    "MET_FLOAT": "f4", "MET_DOUBLE": "f8",
+    "MET_CHAR": "i1",
+    "MET_UCHAR": "u1",
+    "MET_SHORT": "i2",
+    "MET_USHORT": "u2",
+    "MET_INT": "i4",
+    "MET_UINT": "u4",
+    "MET_LONG": "i8",
+    "MET_ULONG": "u8",
+    "MET_LONG_LONG": "i8",
+    "MET_ULONG_LONG": "u8",
+    "MET_FLOAT": "f4",
+    "MET_DOUBLE": "f8",
 }
 #: Fields that a header must have (`ElementDataFile` is the last one)
 REQUIRED = ("NDims", "DimSize", "ElementType", "ElementDataFile")
@@ -75,8 +87,10 @@ def read_header(path: str | Path) -> tuple[dict, int]:
             if key == "ElementDataFile":
                 break
     if not header:
-        raise ConvertError(f"{path.name}: not a MetaImage header (empty "
-                           f"file, or no `key = value` line)")
+        raise ConvertError(
+            f"{path.name}: not a MetaImage header (empty "
+            f"file, or no `key = value` line)"
+        )
     missing = [key for key in REQUIRED if key not in header]
     empty = [key for key in REQUIRED if key in header and not header[key]]
     if missing or empty:
@@ -85,10 +99,15 @@ def read_header(path: str | Path) -> tuple[dict, int]:
             problems.append(f"no {', '.join(missing)}")
         if empty:
             problems.append(f"empty {', '.join(empty)}")
-        cut = " (truncated header?)" if "ElementDataFile" in missing or \
-            "ElementDataFile" in empty else ""
-        raise ConvertError(f"{path.name}: incomplete MetaImage header: "
-                           f"{'; '.join(problems)}{cut}")
+        cut = (
+            " (truncated header?)"
+            if "ElementDataFile" in missing or "ElementDataFile" in empty
+            else ""
+        )
+        raise ConvertError(
+            f"{path.name}: incomplete MetaImage header: "
+            f"{'; '.join(problems)}{cut}"
+        )
     return header, offset
 
 
@@ -114,8 +133,7 @@ def sources(path: str | Path) -> list[Path]:
     except ConvertError:
         return [path]
     datafile = header["ElementDataFile"]
-    if datafile == "LOCAL" or datafile.split()[0] == "LIST" or \
-            "%" in datafile:
+    if datafile == "LOCAL" or datafile.split()[0] == "LIST" or "%" in datafile:
         return [path]
     data = path.parent / datafile
     return [path, data] if data.is_file() else [path]
@@ -145,15 +163,20 @@ def _data(path: Path, header: dict, offset: int) -> bytes:
         with input_errors(name):
             raw = path.read_bytes()[offset:]
     elif datafile.split()[0] == "LIST" or "%" in datafile:
-        raise ConvertError(f"{name}: ElementDataFile {datafile!r}: data "
-                           f"in several files is not supported")
+        raise ConvertError(
+            f"{name}: ElementDataFile {datafile!r}: data "
+            f"in several files is not supported"
+        )
     else:
         source = path.parent / datafile
         if not source.is_file():
-            raise ConvertError(f"{name}: ElementDataFile {datafile!r} is "
-                               f"not a file (missing, or a folder)")
-        with input_errors(name, f"ElementDataFile {datafile!r} cannot be "
-                                f"read"):
+            raise ConvertError(
+                f"{name}: ElementDataFile {datafile!r} is "
+                f"not a file (missing, or a folder)"
+            )
+        with input_errors(
+            name, f"ElementDataFile {datafile!r} cannot be read"
+        ):
             raw = source.read_bytes()
     if header.get("CompressedData", "False").lower() == "true":
         try:
@@ -164,7 +187,8 @@ def _data(path: Path, header: dict, offset: int) -> bytes:
             except (OSError, EOFError, zlib.error) as e:
                 raise ConvertError(
                     f"{name}: compressed data that neither zlib nor gzip "
-                    f"can read ({type(e).__name__}: {e})") from e
+                    f"can read ({type(e).__name__}: {e})"
+                ) from e
     return raw
 
 
@@ -196,17 +220,25 @@ def read(path: str | Path) -> tuple[np.ndarray, np.ndarray, dict]:
     header, offset = read_header(path)
     ndim = _int(header, "NDims", name)
     if ndim < 3:
-        raise ConvertError(f"{name}: only 3D (or more) MetaImages are "
-                           f"supported (NDims = {ndim})")
+        raise ConvertError(
+            f"{name}: only 3D (or more) MetaImages are "
+            f"supported (NDims = {ndim})"
+        )
     shape = _ints(header, "DimSize", name)
     if len(shape) != ndim or min(shape) < 1:
-        raise ConvertError(f"{name}: invalid DimSize {header['DimSize']!r} "
-                           f"(NDims = {ndim} positive sizes expected)")
-    channels = _int(header, "ElementNumberOfChannels", name) \
-        if "ElementNumberOfChannels" in header else 1
+        raise ConvertError(
+            f"{name}: invalid DimSize {header['DimSize']!r} "
+            f"(NDims = {ndim} positive sizes expected)"
+        )
+    channels = (
+        _int(header, "ElementNumberOfChannels", name)
+        if "ElementNumberOfChannels" in header
+        else 1
+    )
     if header["ElementType"] not in ELEMENT_TYPES:
-        raise ConvertError(f"{name}: unknown ElementType "
-                           f"{header['ElementType']!r}")
+        raise ConvertError(
+            f"{name}: unknown ElementType {header['ElementType']!r}"
+        )
     dtype = np.dtype(ELEMENT_TYPES[header["ElementType"]])
     msb = header.get(
         "BinaryDataByteOrderMSB", header.get("ElementByteOrderMSB", "False")
@@ -216,13 +248,14 @@ def read(path: str | Path) -> tuple[np.ndarray, np.ndarray, dict]:
     # (Python integers: `np.prod` overflows for an absurd `DimSize`)
     check_size(name, [*shape, channels], dtype.itemsize, field="DimSize")
     raw = _data(path, header, offset)
-    nbytes = check_size(name, [*shape, channels], dtype.itemsize, len(raw),
-                        field="DimSize")
+    nbytes = check_size(
+        name, [*shape, channels], dtype.itemsize, len(raw), field="DimSize"
+    )
     data = np.frombuffer(raw, dtype=dtype, count=nbytes // dtype.itemsize)
     # x varies fastest (Fortran order); channels, if any, fastest of all
     if channels > 1:
         data = data.reshape([*shape[::-1], channels])
-        data = np.moveaxis(data, -1, 0).T     # x, y, z, channels
+        data = np.moveaxis(data, -1, 0).T  # x, y, z, channels
     else:
         data = data.reshape(shape[::-1]).T
     data = data.astype(dtype.newbyteorder("="))
@@ -232,10 +265,15 @@ def read(path: str | Path) -> tuple[np.ndarray, np.ndarray, dict]:
             header.get("ElementSpacing", "1 " * ndim).split(), float
         )[:3]
         directions = np.asarray(
-            header.get("TransformMatrix", " ".join(
-                "1" if i == j else "0"
-                for i in range(ndim) for j in range(ndim)
-            )).split(), float
+            header.get(
+                "TransformMatrix",
+                " ".join(
+                    "1" if i == j else "0"
+                    for i in range(ndim)
+                    for j in range(ndim)
+                ),
+            ).split(),
+            float,
         ).reshape(ndim, ndim)[:3, :3]
         origin = np.asarray(
             header.get("Offset", header.get("Origin", "0 " * ndim)).split(),
@@ -251,9 +289,7 @@ def read(path: str | Path) -> tuple[np.ndarray, np.ndarray, dict]:
     return data, affine, header
 
 
-def metaimage_to_nifti(
-    inp: str | Path, out: str | Path
-) -> nib.Nifti1Image:
+def metaimage_to_nifti(inp: str | Path, out: str | Path) -> nib.Nifti1Image:
     """
     Convert a MetaImage (`.mha`/`.mhd`) file to NIfTI.
 

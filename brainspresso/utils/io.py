@@ -22,7 +22,7 @@ def read_json(src, **kwargs):
         Nested structure
     """
     if isinstance(src, (str, Path)):
-        with open(src, 'rt', encoding='utf-8') as fsrc:
+        with open(src, "rt", encoding="utf-8") as fsrc:
             return read_json(fsrc, **kwargs)
     return json.load(src, **kwargs)
 
@@ -45,12 +45,12 @@ def write_json(src, dst, makedirs=True, **kwargs):
     """
     if isinstance(dst, (str, Path)):
         dst = Path(dst)
-        lg.info(f'write {dst.name}')
+        lg.info(f"write {dst.name}")
         if makedirs:
             os.makedirs(dst.parent, exist_ok=True)
-        with open(dst, 'wt', encoding='utf-8', newline='\n') as fdst:
+        with open(dst, "wt", encoding="utf-8", newline="\n") as fdst:
             return write_json(src, fdst, **kwargs)
-    kwargs.setdefault('indent', 2)
+    kwargs.setdefault("indent", 2)
     json.dump(src, dst, **kwargs)
 
 
@@ -73,15 +73,15 @@ def copy_json(src, dst, makedirs=True, **kwargs):
     """
     if isinstance(dst, (str, Path)):
         dst = Path(dst)
-        lg.info(f'write {dst.name}')
+        lg.info(f"write {dst.name}")
         if makedirs:
             os.makedirs(dst.parent, exist_ok=True)
-        with open(dst, 'wt', encoding='utf-8', newline='\n') as fdst:
+        with open(dst, "wt", encoding="utf-8", newline="\n") as fdst:
             return copy_json(src, fdst, **kwargs, makedirs=False)
     if isinstance(src, (str, Path)):
-        with open(src, 'rt', encoding='utf-8') as fsrc:
+        with open(src, "rt", encoding="utf-8") as fsrc:
             return copy_json(fsrc, dst, **kwargs, makedirs=False)
-    kwargs.setdefault('indent', 2)
+    kwargs.setdefault("indent", 2)
     json.dump(json.load(src), dst, **kwargs)
 
 
@@ -117,23 +117,23 @@ def write_tsv(src, dst, makedirs=True, **kwargs):
         If a field contains a line break (the message names its row and
         column)
     """
-    rows = _tsv_rows(src, dst)             # (checked once)
+    rows = _tsv_rows(src, dst)  # (checked once)
     if isinstance(dst, (str, Path)):
         dst = Path(dst)
-        lg.info(f'write {dst.name}')
+        lg.info(f"write {dst.name}")
         if makedirs:
             os.makedirs(dst.parent, exist_ok=True)
-        with open(dst, 'wt', encoding='utf-8', newline='') as fdst:
+        with open(dst, "wt", encoding="utf-8", newline="") as fdst:
             return _write_tsv_rows(rows, fdst, **kwargs)
     return _write_tsv_rows(rows, dst, **kwargs)
 
 
 def _write_tsv_rows(rows: list[list], dst, **kwargs) -> None:
     """Write checked rows to an open text file (`write_tsv`)."""
-    kwargs.setdefault('delimiter', '\t')
-    kwargs.setdefault('quoting', csv.QUOTE_NONE)
+    kwargs.setdefault("delimiter", "\t")
+    kwargs.setdefault("quoting", csv.QUOTE_NONE)
     # (`csv` ends rows with "\r\n" by default; BIDS tables use "\n")
-    kwargs.setdefault('lineterminator', '\n')
+    kwargs.setdefault("lineterminator", "\n")
     writer = csv.writer(dst, **kwargs)
     writer.writerows(rows)
 
@@ -174,10 +174,10 @@ def write_from_buffer(src, dst, makedirs=True):
     """
     if isinstance(dst, (str, Path)):
         dst = Path(dst)
-        lg.info(f'write {dst.name}')
+        lg.info(f"write {dst.name}")
         if makedirs:
             os.makedirs(dst.parent, exist_ok=True)
-        with open(dst, 'wb') as fdst:
+        with open(dst, "wb") as fdst:
             return write_from_buffer(src, fdst, makedirs=False)
     if isinstance(src, bytes):
         dst.write(src)
@@ -203,10 +203,10 @@ def write_text(src, dst, makedirs=True):
     """
     if isinstance(dst, (str, Path)):
         dst = Path(dst)
-        lg.info(f'write {dst.name}')
+        lg.info(f"write {dst.name}")
         if makedirs:
             os.makedirs(dst.parent, exist_ok=True)
-        with open(dst, 'wt', encoding='utf-8', newline='\n') as fdst:
+        with open(dst, "wt", encoding="utf-8", newline="\n") as fdst:
             return write_text(src, fdst, makedirs=False)
     dst.write(src)
 
@@ -228,13 +228,13 @@ def copy_from_buffer(src, dst, makedirs=True):
         Create all directories needs to write the file
     """
     if isinstance(dst, (str, Path)):
-        lg.info(f'write {os.path.basename(dst)}')
+        lg.info(f"write {os.path.basename(dst)}")
         if makedirs:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-        with open(dst, 'wb') as fdst:
+        with open(dst, "wb") as fdst:
             return copy_from_buffer(src, fdst, makedirs=False)
     if isinstance(src, (str, Path)):
-        with open(src, 'rb') as fsrc:
+        with open(src, "rb") as fsrc:
             return copy_from_buffer(fsrc, dst, makedirs=False)
     if isinstance(src, bytes):
         dst.write(src)

@@ -51,23 +51,22 @@ class NitrcIR(XNAT):
 
     def keep_assessor(self, subject, experiment, assessor, wants) -> bool:
         label = assessor.get("label", "")
-        return any(wants(key) and filter_list([label], pattern)
-                   for pattern, key in ASSESSOR_KEYS.items())
+        return any(
+            wants(key) and filter_list([label], pattern)
+            for pattern, key in ASSESSOR_KEYS.items()
+        )
 
     async def extra(self, client, selection, wants) -> list:
         if not wants("meta"):
             return []
         subject = {"label": DATA_SUBJECT}
         experiment = {"label": DATA_EXPERIMENT}
-        scans = await client.scans(self.project, DATA_SUBJECT,
-                                   DATA_EXPERIMENT)
-        return [self.entry(client, subject, experiment, scan)
-                for scan in scans]
+        scans = await client.scans(self.project, DATA_SUBJECT, DATA_EXPERIMENT)
+        return [
+            self.entry(client, subject, experiment, scan) for scan in scans
+        ]
 
 
 def sources() -> dict:
     """Sources of OASIS-III"""
     return {"xnat": NitrcIR()}
-
-
-

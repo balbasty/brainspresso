@@ -17,6 +17,7 @@ type of a field says how many files it takes: `BidsPath` (one),
 `BidsPath | None` (one at most), `list[BidsPath]` (at least one);
 `Claim` marks an output folder.
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -56,7 +57,11 @@ class Input:
     """
 
     def __init__(
-        self, filter: BidsFilter | None = None, /, *, copy: bool = False,  # noqa: A002
+        self,
+        filter: BidsFilter | None = None,
+        /,
+        *,
+        copy: bool = False,  # noqa: A002
         **conditions: Any,  # noqa: ANN401
     ) -> None:
         self.filter = filter
@@ -97,8 +102,12 @@ class Output:
     """
 
     def __init__(
-        self, like: str | None = None, path: str | None = None, *,
-        when: str | None = None, claim: bool = False,
+        self,
+        like: str | None = None,
+        path: str | None = None,
+        *,
+        when: str | None = None,
+        claim: bool = False,
         entities: dict[str, Any] | None = None,
         **derive: Any,  # noqa: ANN401
     ) -> None:
@@ -116,8 +125,9 @@ class Output:
 
     def __repr__(self) -> str:
         """Show the declaration."""
-        args = [f"like={self.like!r}"] if self.like else \
-            [f"path={self.path!r}"]
+        args = (
+            [f"like={self.like!r}"] if self.like else [f"path={self.path!r}"]
+        )
         args += [f"{k}={v!r}" for k, v in self.derive.items()]
         if self.when:
             args.append(f"when={self.when!r}")
@@ -196,7 +206,8 @@ def declared(cls: type, kind: type, owner: type) -> type:
     made = dataclasses.make_dataclass(
         cls.__name__,
         [(n, Any, dataclasses.field(default=None)) for n in slots],
-        frozen=True, kw_only=True,
+        frozen=True,
+        kw_only=True,
     )
     made.__module__ = cls.__module__
     made.__qualname__ = f"{owner.__qualname__}.{cls.__name__}"
@@ -209,8 +220,10 @@ def _slot(name: str, decl: Input | Output, hint: Any, owner: type) -> Slot:  # n
     """Analyse the type of a field."""
     optional = False
     args = typing.get_args(hint)
-    if typing.get_origin(hint) in (Union, types.UnionType) and \
-            type(None) in args:
+    if (
+        typing.get_origin(hint) in (Union, types.UnionType)
+        and type(None) in args
+    ):
         rest = [a for a in args if a is not type(None)]
         if len(rest) != 1:
             raise TypeError(f"{owner.__name__}: {name}: {hint} is ambiguous")

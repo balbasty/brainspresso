@@ -1,4 +1,3 @@
-
 from brainspresso.sources.base import LocalSource, StaticURLs
 
 
@@ -12,5 +11,3 @@ def sources(urls=()) -> dict:
         "urls": StaticURLs({"raw": list(urls)}, name="urls"),
         "local": LocalSource(provides={"raw", "meta"}),
     }
-
-

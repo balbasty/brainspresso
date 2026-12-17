@@ -1,4 +1,5 @@
 """Remote files, read as streams of bytes."""
+
 # std
 import inspect
 import time
@@ -61,15 +62,15 @@ class RemoteFile:
     AUTH_STATUSES = (401, 403)
 
     def __init__(
-            self,
-            url: str | ParseResult,
-            session: Session | Callable[[], Session] | dict | None = None,
-            auth: Callable[[Session], None] | None = None,
-            chunk_size: int = CHUNK_SIZE,
-            offset: int = 0,
-            get_opt: dict = {},
-            if_range: str | None = None,
-            insecure: bool = False,
+        self,
+        url: str | ParseResult,
+        session: Session | Callable[[], Session] | dict | None = None,
+        auth: Callable[[Session], None] | None = None,
+        chunk_size: int = CHUNK_SIZE,
+        offset: int = 0,
+        get_opt: dict = {},
+        if_range: str | None = None,
+        insecure: bool = False,
     ):
         """
         Prepare the reading of a remote file.
@@ -224,8 +225,10 @@ class RemoteFile:
     @property
     async def mtime(self):
         """Last-modified time of the remote file."""
-        r = self.response if self.response is not None else (
-            await self._head_once()
+        r = (
+            self.response
+            if self.response is not None
+            else (await self._head_once())
         )
         if r and "Last-Modified" in r.headers:
             try:
@@ -270,9 +273,11 @@ class RemoteFile:
         if not r:
             return {"size": None, "etag": None, "last_modified": None}
         offset = self.offset if r is self.response else 0
-        return {"size": self._size_from(r, offset),
-                "etag": r.headers.get("ETag") or None,
-                "last_modified": await self.mtime}
+        return {
+            "size": self._size_from(r, offset),
+            "etag": r.headers.get("ETag") or None,
+            "last_modified": await self.mtime,
+        }
 
     @property
     def validator(self) -> str | None:
@@ -300,12 +305,14 @@ class RemoteFile:
         if self.response.status == 416:
             # The partial file is (at least) as large as the remote file.
             size = self._size_from(self.response)
-            self.complete = (size is not None and size == self.offset)
+            self.complete = size is not None and size == self.offset
             if not self.complete:
                 self.response.release()
                 raise aiohttp.ClientResponseError(
-                    self.response.request_info, (),
-                    status=416, message="Range Not Satisfiable",
+                    self.response.request_info,
+                    (),
+                    status=416,
+                    message="Range Not Satisfiable",
                     headers=self.response.headers,
                 )
             self.iterator = _empty()
@@ -360,8 +367,8 @@ class RemoteFile:
         new_speed = nbytes / time
         old_speed = self.mean_speed
         if old_speed:
-            mean_speed = (1-MOM) * self.total / old_speed + MOM * time
-            mean_speed = ((1-MOM) * self.total + MOM * nbytes) / mean_speed
+            mean_speed = (1 - MOM) * self.total / old_speed + MOM * time
+            mean_speed = ((1 - MOM) * self.total + MOM * nbytes) / mean_speed
         else:
             mean_speed = new_speed
         self.mean_speed = mean_speed

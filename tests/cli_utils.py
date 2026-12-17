@@ -1,4 +1,5 @@
 """Run `bx` commands in tests."""
+
 from brainspresso.cli import main
 
 

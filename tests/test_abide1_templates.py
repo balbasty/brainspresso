@@ -1,4 +1,5 @@
 """ABIDE-I: every site spelling of every source resolves to a template."""
+
 import gzip
 import io
 import json
@@ -29,16 +30,23 @@ def _stem(url):
 # NITRC tarballs and S3 `RawData/` folders: `<Site>[_<sample>][_<part>]`
 NITRC = sorted({_stem(u) for v in sources.URLS.values() for u in v["raw"]})
 # phenotypic site IDs (`phenotypic_<SITE_ID>.csv`, SITE_ID column)
-PHENO = sorted({_stem(u)[len("phenotypic_"):]
-                for v in sources.URLS.values() for u in v["meta"]})
+PHENO = sorted(
+    {
+        _stem(u)[len("phenotypic_") :]
+        for v in sources.URLS.values()
+        for u in v["meta"]
+    }
+)
 # XNAT: subject labels `<site>_<id>` (`rsplit('_', 1)` in the roast),
 # scan-parameter folders
-XNAT = sorted({
-    "Caltech_0051456".rsplit("_", 1)[0],      # test_sources fixture
-    "MaxMun_a_0051330".rsplit("_", 1)[0],
-    "CMU_50642".rsplit("_", 1)[0],
-    *sources.XNAT_SITES,
-})
+XNAT = sorted(
+    {
+        "Caltech_0051456".rsplit("_", 1)[0],  # test_sources fixture
+        "MaxMun_a_0051330".rsplit("_", 1)[0],
+        "CMU_50642".rsplit("_", 1)[0],
+        *sources.XNAT_SITES,
+    }
+)
 SITES = sorted({*sites.SITES, *NITRC, *PHENO, *XNAT})
 
 
@@ -60,33 +68,36 @@ def test_template_hires(site):
     assert site_template(site, "acq-hires_T2w.json").is_file()
 
 
-@pytest.mark.parametrize("site, name, expected", [
-    # sample given, in any spelling
-    ("MaxMun_b", "bold.json", "MaxMun_b/bold.json"),
-    ("Leuven-2", "T1w.json", "Leuven_2/T1w.json"),
-    ("LEUVEN_2", "bold.json", "Leuven_2/bold.json"),
-    ("UCLA2", "bold.json", "UCLA_2/bold.json"),
-    ("UM_2", "T1w.json", "UM_2/T1w.json"),
-    ("CMU_b", "T1w.json", "CMU_b/T1w.json"),
-    ("CMU_b", "bold.json", "CMU_b/bold.json"),
-    # no anatomical printout for CMU_a: site sidecar
-    ("CMU_a", "T1w.json", "CMU/T1w.json"),
-    # sample unknown, samples differ: what the samples share
-    ("CMU", "bold.json", "CMU/bold.json"),
-    ("CMU_50642".rsplit("_", 1)[0], "bold.json", "CMU/bold.json"),
-    ("CMU", "T1w.json", "CMU/T1w.json"),
-    ("MaxMun", "bold.json", "MaxMun/bold.json"),
-    ("MAX_MUN", "bold.json", "MaxMun/bold.json"),
-    # sample unknown, samples share one protocol: first sample
-    ("MaxMun", "T1w.json", "MaxMun_a/T1w.json"),
-    ("Leuven", "bold.json", "Leuven_1/bold.json"),
-    ("UCLA", "T1w.json", "UCLA_1/T1w.json"),
-    ("UM", "bold.json", "UM_1/bold.json"),
-    # sites without samples: suffix (tarball part) ignored
-    ("NYU_c", "bold.json", "NYU/bold.json"),
-    ("CALTECH", "T1w.json", "Caltech/T1w.json"),
-    ("USM", "T1w.json", "USM/T1w.json"),
-])
+@pytest.mark.parametrize(
+    "site, name, expected",
+    [
+        # sample given, in any spelling
+        ("MaxMun_b", "bold.json", "MaxMun_b/bold.json"),
+        ("Leuven-2", "T1w.json", "Leuven_2/T1w.json"),
+        ("LEUVEN_2", "bold.json", "Leuven_2/bold.json"),
+        ("UCLA2", "bold.json", "UCLA_2/bold.json"),
+        ("UM_2", "T1w.json", "UM_2/T1w.json"),
+        ("CMU_b", "T1w.json", "CMU_b/T1w.json"),
+        ("CMU_b", "bold.json", "CMU_b/bold.json"),
+        # no anatomical printout for CMU_a: site sidecar
+        ("CMU_a", "T1w.json", "CMU/T1w.json"),
+        # sample unknown, samples differ: what the samples share
+        ("CMU", "bold.json", "CMU/bold.json"),
+        ("CMU_50642".rsplit("_", 1)[0], "bold.json", "CMU/bold.json"),
+        ("CMU", "T1w.json", "CMU/T1w.json"),
+        ("MaxMun", "bold.json", "MaxMun/bold.json"),
+        ("MAX_MUN", "bold.json", "MaxMun/bold.json"),
+        # sample unknown, samples share one protocol: first sample
+        ("MaxMun", "T1w.json", "MaxMun_a/T1w.json"),
+        ("Leuven", "bold.json", "Leuven_1/bold.json"),
+        ("UCLA", "T1w.json", "UCLA_1/T1w.json"),
+        ("UM", "bold.json", "UM_1/bold.json"),
+        # sites without samples: suffix (tarball part) ignored
+        ("NYU_c", "bold.json", "NYU/bold.json"),
+        ("CALTECH", "T1w.json", "Caltech/T1w.json"),
+        ("USM", "T1w.json", "USM/T1w.json"),
+    ],
+)
 def test_template_mapping(site, name, expected):
     assert site_template(site, name) == TPL / expected
 
@@ -109,9 +120,11 @@ def test_template_errors():
 
 def test_parts_match_sources():
     """Tarball parts of sites without samples are those of the sources."""
-    expected = {site: tuple(p.lstrip("_") for p in parts)
-                for site, parts in sources.PARTS.items()
-                if site not in sites.SAMPLES}
+    expected = {
+        site: tuple(p.lstrip("_") for p in parts)
+        for site, parts in sources.PARTS.items()
+        if site not in sites.SAMPLES
+    }
     assert sites.PARTS == expected
 
 
@@ -124,8 +137,7 @@ def _load(path):
 def test_unknown_sample_never_borrows(site, name):
     """With no sample in the data, a site whose samples differ uses a
     template holding only what they share, never one sample's values."""
-    samples = [TPL / f"{site}_{s}" / name
-               for s in sites.SAMPLES[site]]
+    samples = [TPL / f"{site}_{s}" / name for s in sites.SAMPLES[site]]
     samples = [_load(p) for p in samples if p.is_file()]
     if not samples:
         return
@@ -135,8 +147,11 @@ def test_unknown_sample_never_borrows(site, name):
         assert got in samples
     else:
         assert common.is_file()
-        assert got == {k: v for k, v in samples[0].items()
-                       if all(s.get(k, object()) == v for s in samples)}
+        assert got == {
+            k: v
+            for k, v in samples[0].items()
+            if all(s.get(k, object()) == v for s in samples)
+        }
 
 
 def test_unknown_sample_warns(caplog):
@@ -153,10 +168,14 @@ def test_unknown_sample_warns(caplog):
 
 def test_samples_match_templates():
     """Every per-sample template folder is declared, and vice versa."""
-    folders = {p.name for p in TPL.iterdir() if p.is_dir()
-               and p.name != "phenotype"}
-    declared = {f"{site}_{s}" for site, samples in
-                sites.SAMPLES.items() for s in samples}
+    folders = {
+        p.name for p in TPL.iterdir() if p.is_dir() and p.name != "phenotype"
+    }
+    declared = {
+        f"{site}_{s}"
+        for site, samples in sites.SAMPLES.items()
+        for s in samples
+    }
     assert {f for f in folders if "_" in f} == declared
     assert {f for f in folders if "_" not in f} <= set(sites.SITES)
     for site in sites.SITES:
@@ -168,15 +187,22 @@ def bold_bytes(tr=None, unit="sec"):
     """Gzipped 4D NIfTI-1 with TR `tr` (pixdim[4]) in `unit`."""
     img = nib.Nifti1Image(np.zeros((2, 2, 2, 3), dtype=np.int16), np.eye(4))
     if tr is not None:
-        img.header.set_zooms((1., 1., 1., tr))
+        img.header.set_zooms((1.0, 1.0, 1.0, tr))
         img.header.set_xyzt_units("mm", unit)
     return gzip.compress(img.to_bytes())
 
 
-@pytest.mark.parametrize("tr, unit, expected", [
-    (1.5, "sec", 1.5), (2000., "msec", 2.0), (None, "sec", None),
-    (1.5, "unknown", None), (0., "sec", None), (300., "sec", None),
-])
+@pytest.mark.parametrize(
+    "tr, unit, expected",
+    [
+        (1.5, "sec", 1.5),
+        (2000.0, "msec", 2.0),
+        (None, "sec", None),
+        (1.5, "unknown", None),
+        (0.0, "sec", None),
+        (300.0, "sec", None),
+    ],
+)
 def test_header_tr(tr, unit, expected):
     f = io.BytesIO(bold_bytes(tr, unit))
     assert header_tr(f, "rest.nii.gz") == expected
@@ -193,18 +219,27 @@ def test_roast_unsampled_sites(tmp_path, caplog):
     init_layout(root, "study")
     src = root / "sourcedata"
     src.mkdir(parents=True)
-    make_tar(src / "CMU.tgz", {
-        # TR from the header (not in the common CMU/bold.json)
-        "CMU/0050642/session_1/rest_1/rest.nii.gz": bold_bytes(1.5),
-        # no TR in the header: sidecar error
-        "CMU/0050643/session_1/rest_1/rest.nii.gz": bold_bytes(),
-    })
-    make_tar(src / "MaxMun.tgz", {
-        "MaxMun/0051330/session_1/anat_1/mprage.nii.gz": nii_bytes(),
-    })
-    make_tar(src / "Nowhere.tgz", {
-        "Nowhere/0099999/session_1/anat_1/mprage.nii.gz": nii_bytes(),
-    })
+    make_tar(
+        src / "CMU.tgz",
+        {
+            # TR from the header (not in the common CMU/bold.json)
+            "CMU/0050642/session_1/rest_1/rest.nii.gz": bold_bytes(1.5),
+            # no TR in the header: sidecar error
+            "CMU/0050643/session_1/rest_1/rest.nii.gz": bold_bytes(),
+        },
+    )
+    make_tar(
+        src / "MaxMun.tgz",
+        {
+            "MaxMun/0051330/session_1/anat_1/mprage.nii.gz": nii_bytes(),
+        },
+    )
+    make_tar(
+        src / "Nowhere.tgz",
+        {
+            "Nowhere/0099999/session_1/anat_1/mprage.nii.gz": nii_bytes(),
+        },
+    )
     with caplog.at_level(logging.ERROR):
         report = roast(root, keys={"T1w", "rest"}, display=False)
 
@@ -214,17 +249,23 @@ def test_roast_unsampled_sites(tmp_path, caplog):
     def tpl(path):
         return json.loads((TPL / path).read_text())
 
-    assert "RepetitionTime" not in tpl("CMU/bold.json")    # 2 s / 1.5 s
+    assert "RepetitionTime" not in tpl("CMU/bold.json")  # 2 s / 1.5 s
     bold = sidecar("sub-50642/func/sub-50642_task-rest_bold.json")
-    assert bold == {**tpl("CMU/bold.json"), "TaskName": "rest",
-                    "RepetitionTime": 1.5}
-    assert raw_file(root, "sub-50643/func/sub-50643_task-rest_bold.nii.gz"
-                    ).exists()
-    assert not raw_file(root, "sub-50643/func/sub-50643_task-rest_bold.json"
-                        ).exists()
+    assert bold == {
+        **tpl("CMU/bold.json"),
+        "TaskName": "rest",
+        "RepetitionTime": 1.5,
+    }
+    assert raw_file(
+        root, "sub-50643/func/sub-50643_task-rest_bold.nii.gz"
+    ).exists()
+    assert not raw_file(
+        root, "sub-50643/func/sub-50643_task-rest_bold.json"
+    ).exists()
     assert "has no RepetitionTime (REQUIRED)" in caplog.text
-    assert sidecar("sub-51330/anat/sub-51330_T1w.json") \
-        == tpl("MaxMun_a/T1w.json")
+    assert sidecar("sub-51330/anat/sub-51330_T1w.json") == tpl(
+        "MaxMun_a/T1w.json"
+    )
     # unknown site: image converted, sidecar error logged and counted
     assert raw_file(root, "sub-99999/anat/sub-99999_T1w.nii.gz").exists()
     assert not raw_file(root, "sub-99999/anat/sub-99999_T1w.json").exists()

@@ -7,7 +7,7 @@ See `docs/design/grinders-draft.md` in brainspresso. The public API:
 * `SESSION`, `SUBJECT`, `DATASET`, `Unit`: levels and units;
 * `Input`, `Output`, `Claim`: declarations of inputs and outputs;
 * `Stage`, `Grinder`, `Resources`, `Blocked`;
-* `Tool`, `command`, `ImageRecipe`, `Installation`, `install`;
+* `Tool`, `command`, `Script`, `ImageRecipe`, `Installation`, `install`;
 * `Host`, `Image`: environments;
 * `Kitchen`: the temporary folder of a task;
 * `grind`, `run_task`, `Report`: running locally.
@@ -24,6 +24,7 @@ from braingrinder.tools import (
     ImageRecipe,
     Installation,
     NoInstallation,
+    Script,
     Tool,
     command,
     install,
@@ -34,7 +35,7 @@ __all__ = [
     "DATASET", "SESSION", "SUBJECT",
     "BidsPath", "Blocked", "Claim", "Config", "Environment", "Grinder",
     "Host", "Image", "ImageRecipe", "Input", "Installation", "Kitchen",
-    "NoInstallation", "Output", "Report", "Resources", "Stage",
+    "NoInstallation", "Output", "Report", "Resources", "Script", "Stage",
     "TaskResult", "Tool", "ToolError", "Unit", "command", "find_units",
     "grind", "install", "run_task",
 ]

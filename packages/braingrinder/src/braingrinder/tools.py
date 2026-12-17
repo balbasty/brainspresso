@@ -25,6 +25,7 @@ import functools
 import os
 import shutil
 from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from braingrinder.environments import RUNTIMES, Environment, Host, Image
@@ -33,9 +34,13 @@ if TYPE_CHECKING:
     from braingrinder.kitchen import Kitchen
 
 __all__ = [
-    "ImageRecipe", "Installation", "NoInstallation", "Tool", "command",
-    "install",
+    "ImageRecipe", "Installation", "NoInstallation", "Script", "Tool",
+    "command", "install",
 ]
+
+#: Interpreter of a script, by extension (none: the file runs itself)
+INTERPRETERS = {".py": "python", ".sh": "bash", ".R": "Rscript",
+                ".r": "Rscript"}
 
 #: Brew methods, in the default order of preference
 BREW = ("image", "env", "host")
@@ -96,6 +101,36 @@ class Installation:
 
 
 @dataclasses.dataclass(frozen=True)
+class Script:
+    """
+    A script shipped with a grinder, run as a command of its tool.
+
+    Attributes
+    ----------
+    file : path or `importlib.resources` file
+        The script (`files(__package__) / "n4.py"`)
+    interpreter : str | None
+        The logical command that runs it (default: by extension,
+        `INTERPRETERS`; none: the file runs itself)
+    """
+
+    file: Any
+    interpreter: str | None = None
+
+    @property
+    def name(self) -> str:
+        """Return the file's name."""
+        return self.file.name
+
+    @property
+    def runner(self) -> str | None:
+        """Return the interpreter: given, else by extension."""
+        if self.interpreter is not None:
+            return self.interpreter
+        return INTERPRETERS.get(os.path.splitext(self.name)[1])
+
+
+@dataclasses.dataclass(frozen=True)
 class ImageRecipe:
     """
     How to get a tool from an image.
@@ -145,6 +180,9 @@ class Tool:
     files : Mapping[str, str]
         Host files it needs (licences), by variable, with their default
         path
+    scripts : Mapping[str, Script | path]
+        Scripts shipped with the grinder, by command: copied into the
+        kitchen and run with their interpreter
     image : ImageRecipe | None
         Its recipe for the image method
     """
@@ -156,6 +194,7 @@ class Tool:
     reads: ClassVar[tuple[str, ...] | None] = None
     writes: ClassVar[str | None] = None
     files: ClassVar[Mapping[str, str]] = {}
+    scripts: ClassVar[Mapping[str, Any]] = {}
     image: ClassVar[ImageRecipe | None] = None
 
     def __init__(self) -> None:
@@ -173,9 +212,25 @@ class Tool:
         return f"<{type(self).__name__} {self.name}{bound}>"
 
     @classmethod
+    def shipped(cls) -> dict[str, Script]:
+        """Return the tool's scripts, by command."""
+        return {
+            name: s if isinstance(s, Script) else
+            Script(Path(s) if isinstance(s, str) else s)
+            for name, s in cls.scripts.items()
+        }
+
+    @classmethod
     def declared(cls) -> tuple[str, ...]:
-        """Return the tool's commands: probe's, `commands`, helpers'."""
+        """
+        Return the tool's commands.
+
+        Those of its probe, `commands`, scripts (and their
+        interpreters) and helpers.
+        """
         names = list(cls.probe[:1]) + list(cls.commands)
+        for name, script in cls.shipped().items():
+            names += [name] + ([script.runner] if script.runner else [])
         for attr in dir(cls):
             cmd = getattr(getattr(cls, attr, None), "__command__", None)
             if cmd:
@@ -186,9 +241,10 @@ class Tool:
         """
         Return the tool's install on this machine, if it finds one.
 
-        The host method. By default: every declared command on `PATH`.
+        The host method. By default: every declared command on `PATH`,
+        but scripts (shipped: their interpreters are looked for).
         """
-        names = self.declared()
+        names = [n for n in self.declared() if n not in self.scripts]
         if names and all(shutil.which(n) for n in names):
             return Installation(Host(), method="host")
         return None
@@ -202,6 +258,7 @@ class Tool:
         bound = copy.copy(self)
         bound._kitchen = kitchen
         bound._installation = installation
+        kitchen.add_scripts(bound)
         return bound
 
     def command(self, name: str, *args: Any) -> Any:  # noqa: ANN401

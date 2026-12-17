@@ -7,7 +7,10 @@ brainspresso. It lives here until it moves to a repository of its own.
 A grinder declares its inputs (brainfilter conditions) and outputs (how
 their names derive from the inputs); a task runs in a *kitchen*, a
 temporary folder that mirrors the datasets; tools run on the host or in
-an image.
+an image. A tool's program is either installed with it (the grinder only
+knows its name), or a script shipped with the grinder
+(`scripts = {"n4": files(__package__) / "n4.py"}`), copied into the
+kitchen and run with an interpreter of the tool's environment.
 
 ```python
 from braingrinder import SESSION, BidsPath, Grinder, Input, Output, Tool, command

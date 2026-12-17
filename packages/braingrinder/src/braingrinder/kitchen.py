@@ -7,7 +7,8 @@ The kitchen: the temporary folder of one task.
 ├── out/            the outputs, at their paths in the derivative dataset
 ├── tmp/            scratch: batch files, intermediate files
 ├── logs/           one log per command
-└── task.json       the resolved task
+├── task.json       the resolved task
+└── .grind/scripts/ the tool's scripts, copied when it is bound
 ```
 
 Its steps: **stock** (stage the inputs: links, copies or conversions;
@@ -63,6 +64,7 @@ class Kitchen:
         self.local = local
         self.mounts: list[Path] = []
         self.environment: Environment | None = None
+        self.scripts: dict[str, tuple[Path, str | None]] = {}
         self._count = 0
 
     @classmethod
@@ -135,6 +137,17 @@ class Kitchen:
         dst.parent.mkdir(parents=True, exist_ok=True)
         return dst
 
+    def add_scripts(self, tool: Tool) -> None:
+        """Copy a tool's scripts into `.grind/scripts/`."""
+        for name, script in tool.shipped().items():
+            if name in self.scripts:
+                continue
+            path = self.root / ".grind" / "scripts" / script.name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(script.file.read_bytes())
+            path.chmod(0o755)
+            self.scripts[name] = (path, script.runner)
+
     # --- prep -------------------------------------------------------
 
     def prep(
@@ -192,7 +205,8 @@ class Kitchen:
         from braingrinder.tools import license_files  # noqa: PLC0415 (cycle)
 
         env = installation.environment
-        argv = installation.argv(name) + [self._arg(a, env) for a in args]
+        argv = self._line(installation, name, env) + \
+            [self._arg(a, env) for a in args]
         files = license_files(installation, tool)
         variables: dict[str, str] = {"TMPDIR": self._arg(self.tmp, env)}
         variables.update(files)
@@ -205,6 +219,24 @@ class Kitchen:
         with open(log, "a") as stream:
             return env.run(argv, kitchen=self.root, variables=variables,
                            mounts=mounts, log=stream)
+
+    def _line(
+        self, installation: Installation, name: str, env: Environment,
+    ) -> list[str]:
+        """
+        Return the command line of a logical command.
+
+        The installation's, if it maps the command (the user's own
+        install of a program); else a script's, run by its interpreter;
+        else the command's name.
+        """
+        if name in installation.commands:
+            return installation.argv(name)
+        if name in self.scripts:
+            path, runner = self.scripts[name]
+            first = installation.argv(runner) if runner else []
+            return [*first, self._arg(path, env)]
+        return [name]
 
     # --- serve ------------------------------------------------------
 

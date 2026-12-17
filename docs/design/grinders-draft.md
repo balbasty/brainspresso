@@ -88,6 +88,7 @@ Stage                        one kind of task
 
 Tool                         a program: probe, version constraint, formats, methods
 │   reads, writes            the formats it reads and writes (default: anything)
+│   scripts                  scripts shipped with the grinder: {command: file}
 │   variables(kitchen)       environment variables it needs in a kitchen
 │   @command(name)           a helper that builds a command's arguments; declares the command
 │   .<command>(*args)        bound to a kitchen: runs a logical command (recon-all: .recon_all)
@@ -284,7 +285,8 @@ dataset only at the end.
 ├── logs/        the tool's stdout and stderr
 ├── task.json    the resolved task: unit, config, every file's source or destination
 ├── result.json  what a Python tool returns (sidecar fields, metrics)
-└── .grind/      the runner, and the grinder's source on PYTHONPATH (Python tools)
+└── .grind/      the tool's scripts (`scripts/`), the runner, and the grinder's
+                 source on PYTHONPATH (Python tools)
 ```
 
 What happens in it, in order. The steps have names, used in the docs,
@@ -294,7 +296,7 @@ when a stage overrides it; the rest is automatic:
 
 | step | what | who |
 |---|---|---|
-| **stock** | make the folders; stage the inputs at their mirrored paths, as links (`--stage shared`) or copies (`--stage local`, or `copy=True`), converted when the tool cannot read them; point every `Outputs` field at its mirrored path under `out/` (with the extension the tool writes); write `task.json` (and, for a `PythonFunction`, add the runner and mount the source) | automatic |
+| **stock** | make the folders; stage the inputs at their mirrored paths, as links (`--stage shared`) or copies (`--stage local`, or `copy=True`), converted when the tool cannot read them; point every `Outputs` field at its mirrored path under `out/` (with the extension the tool writes); write `task.json`; copy the tool's scripts into `.grind/scripts/` (and, for a `PythonFunction`, add the runner and mount the source) | automatic |
 | **prep** | write text files: `kitchen.prep(template, **fields)` (batch files, scripts) | `process` |
 | **cook** | run the tool: `self.tool.<command>(*args)` (below) | `process` |
 | **pickup** | find each output where the tool put it: `pickup(inputs, outputs)`; each must exist, unless optional or its `when` is false | automatic; a stage overrides it |
@@ -452,6 +454,41 @@ commands serve to:
 3. refuse an unknown name in an override (`commands.smp = [...]` in a
    profile is a typo, not a new command);
 4. show what a tool needs in `bx grinder <name>`.
+
+### Scripts shipped with the grinder
+
+A program can live in two places:
+
+* **installed with the tool** (in the image, the conda or pip package,
+  the host): the grinder only knows the command's name, and the probe
+  gives its version. Right for a program used by several grinders,
+  released on its own, or written by someone else;
+* **shipped with the grinder**, in its package: the tool's `scripts`.
+  Right for a script written for this grinder: its code is covered by
+  the grinder's version, and the environment holds only third-party
+  libraries, so an image need not be rebuilt when the script changes.
+
+```python
+class N4Script(Tool):
+    scripts = {"n4": files(__package__) / "n4.py"}   # command -> file
+    env = CondaRecipe(files(__package__) / "environment.yml")  # SimpleITK
+
+    @command("n4")
+    def correct(self, src, dst, shrink):
+        return [src, dst, "--shrink", shrink]
+```
+
+A script is a command of the tool. When a task is stocked, it is copied
+into the kitchen (`.grind/scripts/n4.py`), and its command runs it with
+an interpreter of the environment, chosen by its extension (`.py`:
+`python`, `.sh`: `bash`, `.R`: `Rscript`; another extension: the file
+itself, which must be executable), or given:
+`scripts = {"n4": Script(files(...) / "n4", interpreter="python3")}`.
+The interpreter is a logical command too: an installation can map it
+(`commands.python = ["/opt/conda/bin/python"]`), and the host method's
+`find()` looks for it on `PATH` (not for the script). An installation
+that maps the script's own command (`commands.n4 = [...]`) runs that
+instead: the user's own install of the program.
 
 ### Installations and their identity
 
@@ -904,6 +941,93 @@ How the call works:
 If the function needed uncompressed images, the tool would say so
 (`PythonFunction(..., reads=(".nii",))`), and neither the declarations
 nor the function would change.
+
+### Variant: N4 as a script
+
+The same processing as a plain script with its own command line,
+shipped with the grinder (section 3, "Scripts shipped with the
+grinder"). It knows nothing of grinders, tasks or the runner: it gets
+paths and options as arguments.
+
+```
+bx-n4/
+└── bx_n4/
+    ├── grinder.py        the Grinder and its Tool (imported by brainspresso)
+    ├── n4.py             the script: SimpleITK only, its own command line
+    └── environment.yml   SimpleITK and Python
+```
+
+`bx_n4/n4.py`:
+
+```python
+"""N4 bias field correction: n4.py SRC DST [--shrink N] [--iterations N...]."""
+import argparse
+
+import SimpleITK as sitk
+
+parser = argparse.ArgumentParser()
+parser.add_argument("src")
+parser.add_argument("dst")
+parser.add_argument("--bias")
+parser.add_argument("--shrink", type=int, default=4)
+parser.add_argument("--iterations", type=int, nargs="+", default=[50, 50, 30, 20])
+args = parser.parse_args()
+
+img = sitk.ReadImage(args.src, sitk.sitkFloat32)
+mask = sitk.OtsuThreshold(img, 0, 1, 200)
+n4 = sitk.N4BiasFieldCorrectionImageFilter()
+n4.SetMaximumNumberOfIterations(args.iterations)
+s = [args.shrink] * 3
+n4.Execute(sitk.Shrink(img, s), sitk.Shrink(mask, s))
+bias = sitk.Exp(n4.GetLogBiasFieldAsImage(img))
+sitk.WriteImage(img / bias, args.dst)
+if args.bias:
+    sitk.WriteImage(bias, args.bias)
+```
+
+`bx_n4/grinder.py`:
+
+```python
+class N4Script(Tool):
+    """n4.py, in an environment with SimpleITK."""
+
+    scripts = {"n4": files("bx_n4") / "n4.py"}
+    image = ImageRecipe("ghcr.io/<org>/simpleitk:2.4")   # no n4.py inside
+    env = CondaRecipe(files("bx_n4") / "environment.yml")
+    # host: find() looks for `python` on PATH
+
+    @command("n4")
+    def correct(self, src, dst, bias, shrink, iterations):
+        return [src, dst, "--bias", bias, "--shrink", shrink,
+                "--iterations", *iterations]
+
+
+class N4(Grinder):
+    """N4 bias field correction (SimpleITK)."""
+
+    name = "n4"
+    version = "0.1.0"
+    level = SESSION
+    Config = N4Config
+    tool = N4Script()
+
+    class Inputs:
+        t1w: BidsPath = Input(datatype="anat", suffix="T1w")
+
+    class Outputs:
+        corrected: BidsPath = Output(like="t1w", desc="n4")
+        bias: BidsPath = Output(like="t1w", desc="n4bias")
+
+    def process(self, kitchen, inputs, outputs):
+        self.tool.correct(inputs.t1w, outputs.corrected, outputs.bias,
+                          self.config.shrink, self.config.iterations)
+```
+
+Compared with the `PythonFunction` version: the script runs (and can be
+tested) on its own, `n4.py in.nii.gz out.nii.gz`, and the grinder writes
+a `process` that passes the options; the `PythonFunction` version needs
+no `process` but its function receives a `task`. Both keep SimpleITK out
+of brainspresso's environment, and neither depends on `braingrinder`.
 
 ## 7. Example C: a BIDS App (MRIQC)
 

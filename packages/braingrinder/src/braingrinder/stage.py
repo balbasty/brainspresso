@@ -57,6 +57,10 @@ class Stage:
     ----------
     level : tuple[str, ...]
         The entities that group the data into units (default: SESSION)
+    scope : Mapping | BidsFilter | None
+        The files that make units (default: every data file selected): a
+        stage of T1w images can have one unit per T1w, without a unit
+        for each other image
     tool : Tool | None
         The program it runs; bound to the kitchen during a task
     resources : Resources | None
@@ -68,6 +72,7 @@ class Stage:
     """
 
     level: ClassVar[tuple[str, ...]] = SESSION
+    scope: ClassVar[Any] = None
     tool: Tool | None = None
     resources: ClassVar[Resources | None] = None
     config: Config | None = None
@@ -78,7 +83,7 @@ class Stage:
     class Outputs:
         """No output."""
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         cls.Inputs = declared(cls.Inputs, Input, cls)
         cls.Outputs = declared(cls.Outputs, Output, cls)
@@ -92,7 +97,7 @@ class Stage:
 
     # --- plan time --------------------------------------------------
 
-    def inputs(self, unit: Unit) -> Any:  # noqa: ANN401
+    def inputs(self, unit: Unit) -> Any:
         """
         Select the inputs of a unit.
 
@@ -110,14 +115,15 @@ class Stage:
             values[name] = _fit(slot, found, unit)
         return self.Inputs(**values)
 
-    def outputs(self, derivative: Any, inputs: Any, unit: Unit) -> Any:  # noqa: ANN401
+    def outputs(self, derivative: Any, inputs: Any, unit: Unit) -> Any:
         """
         Return where the outputs of a unit go.
 
         Default: each field's destination: the path of its `like` input
         derived into `derivative` (brainfilter's `derive`), or its
-        `path` with the unit's entities. None for an output whose `when`
-        is false.
+        `path` with the unit's entities (`{sub}`, `{ses}`) and
+        `{prefix}` (`sub-01_ses-1`, `sub-01` without session). None for
+        an output whose `when` is false.
         """
         values = {}
         for name, slot in _slots(self.Outputs).items():
@@ -139,19 +145,19 @@ class Stage:
                 )
             else:
                 values[name] = derivative / decl.path.format(
-                    **unit.entities
+                    **unit.entities, prefix=unit.prefix
                 ).rstrip("/")
         return self.Outputs(**values)
 
     # --- run time ---------------------------------------------------
 
-    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:  # noqa: ANN401
+    def process(self, kitchen: Any, inputs: Any, outputs: Any) -> None:
         """Run the tool (`inputs` and `outputs`: paths in the kitchen)."""
         raise NotImplementedError(
             f"{type(self).__name__} defines no `process`"
         )
 
-    def pickup(self, inputs: Any, outputs: Any) -> Mapping[str, Path]:  # noqa: ANN401
+    def pickup(self, inputs: Any, outputs: Any) -> Mapping[str, Path]:
         """
         Return where the tool put each output.
 
@@ -189,7 +195,7 @@ class Grinder(Stage):
     description: ClassVar[str] = ""
     code_url: ClassVar[str | None] = None
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         if not cls.__dict__.get("description") and cls.__doc__:
             cls.description = cls.__doc__.strip().splitlines()[0]
@@ -197,7 +203,7 @@ class Grinder(Stage):
     def __init__(
         self,
         config: Config | None = None,
-        **options: Any,  # noqa: ANN401
+        **options: Any,
     ) -> None:
         if self.Config is None:
             if config is not None or options:
@@ -214,7 +220,17 @@ class Grinder(Stage):
             f"{self.config!r}>"
         )
 
-    def grind(self, dataset: str | os.PathLike | Any, **options: Any) -> Any:  # noqa: ANN401
+    def folder(self) -> str:
+        """
+        Return the name of the derivative dataset (default: `name`).
+
+        A grinder whose options change what its outputs are made with
+        (a tool version) names its folder after them, so that outputs of
+        two of them never mix.
+        """
+        return self.name
+
+    def grind(self, dataset: str | os.PathLike | Any, **options: Any) -> Any:
         """Run on a dataset (see `braingrinder.run.grind`)."""
         from braingrinder.run import grind  # noqa: PLC0415 (cycle)
 
@@ -225,7 +241,7 @@ def _slots(cls: type) -> dict[str, Slot]:
     return cls.__slots_decl__  # type: ignore[attr-defined]
 
 
-def _fit(slot: Slot, found: list, unit: Unit) -> Any:  # noqa: ANN401
+def _fit(slot: Slot, found: list, unit: Unit) -> Any:
     """Check the files of an input field against its type."""
     where = f"{slot.name} in {unit.label}"
     if slot.many:

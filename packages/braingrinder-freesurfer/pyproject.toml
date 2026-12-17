@@ -1,0 +1,39 @@
+[build-system]
+# (PEP 639 metadata: `license` as an SPDX expression)
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "braingrinder-freesurfer"
+version = "0.0.1"
+description = "Grinders of FreeSurfer: recon-all, SAMSEG, SynthStrip, SynthSeg"
+readme = "README.md"
+# The code is MIT; FreeSurfer itself is not part of the package: it runs
+# from FreeSurfer's images, or from the user's install, under its own
+# licence (https://surfer.nmr.mgh.harvard.edu/fswiki/FreeSurferSoftwareLicense)
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    # until it is on PyPI: install ../braingrinder first
+    "braingrinder",
+    # SAMSEG's segmentation is served as NIfTI (from .mgz)
+    "nibabel",
+]
+classifiers = [
+    "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "nibabel"]
+
+[project.entry-points."braingrinder.grinders"]
+freesurfer = "braingrinder_freesurfer.recon:ReconAll"
+samseg = "braingrinder_freesurfer.samseg:Samseg"
+synthstrip = "braingrinder_freesurfer.synth:SynthStrip"
+synthseg = "braingrinder_freesurfer.synth:SynthSeg"
+
+[project.urls]
+Source = "https://github.com/brainspresso/brainspresso"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -188,7 +188,13 @@ class Image(Environment):
         variables: Mapping[str, str],
         mounts: Sequence[Path],
     ) -> list[str]:
-        """Return the `docker run` or `apptainer exec` command line."""
+        """
+        Return the `docker run` or `apptainer exec` command line.
+
+        The program runs as the calling user, whose home in the image is
+        not writable: `HOME` is the kitchen's `tmp/` unless set.
+        """
+        variables = {"HOME": f"{WORK}/tmp", **variables}
         if self.runtime == "docker":
             line = ["docker", "run", "--rm"]
             if hasattr(os, "getuid"):
@@ -199,7 +205,9 @@ class Image(Environment):
             line += ["--workdir", WORK]
             for k, v in variables.items():
                 line += ["--env", f"{k}={v}"]
-            return [*line, self.image, *argv]
+            # the command replaces the image's entry point, if it has one
+            line += ["--entrypoint", argv[0]]
+            return [*line, self.image, *argv[1:]]
         line = ["apptainer", "exec", "--cleanenv"]
         line += ["--bind", f"{kitchen}:{WORK}"]
         for m in mounts:

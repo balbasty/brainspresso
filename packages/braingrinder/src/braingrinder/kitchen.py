@@ -100,7 +100,7 @@ class Kitchen:
         self,
         src: Any,
         rel: PurePosixPath,
-        *,  # noqa: ANN401
+        *,
         reads: tuple[str, ...] | None = None,
         copy: bool = False,
         root: Path | None = None,
@@ -166,9 +166,9 @@ class Kitchen:
         self,
         template: str | string.Template | Any,
         /,
-        *,  # noqa: ANN401
+        *,
         name: str | None = None,
-        **fields: Any,  # noqa: ANN401
+        **fields: Any,
     ) -> Path:
         """
         Write a text file (a batch, a script) under `tmp/`.
@@ -205,7 +205,7 @@ class Kitchen:
 
     # --- cook -------------------------------------------------------
 
-    def _arg(self, value: Any, env: Environment | None = None) -> str:  # noqa: ANN401
+    def _arg(self, value: Any, env: Environment | None = None) -> str:
         """Return an argument as the program sees it."""
         env = env or self.environment
         if isinstance(value, os.PathLike):
@@ -218,7 +218,7 @@ class Kitchen:
         installation: Installation,
         name: str,
         args: tuple,
-    ) -> Any:  # noqa: ANN401
+    ) -> Any:
         """Run a command of a bound tool (see `Tool.command`)."""
         from braingrinder.tools import license_files  # noqa: PLC0415 (cycle)
 
@@ -267,7 +267,7 @@ class Kitchen:
 
     # --- serve ------------------------------------------------------
 
-    def serve(self, made: Path, dest: Any) -> Path:  # noqa: ANN401
+    def serve(self, made: Path, dest: Any) -> Path:
         """
         Commit an output to its destination.
 

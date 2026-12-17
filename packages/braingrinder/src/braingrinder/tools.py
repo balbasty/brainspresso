@@ -70,7 +70,7 @@ def command(name: str | Callable | None = None) -> Callable:
         cmd = cmd or fn.__name__
 
         @functools.wraps(fn)
-        def helper(self: Tool, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+        def helper(self: Tool, *args: Any, **kwargs: Any) -> Any:
             return self.command(cmd, *fn(self, *args, **kwargs))
 
         helper.__command__ = cmd  # type: ignore[attr-defined]
@@ -212,7 +212,7 @@ class Tool:
         self._kitchen: Kitchen | None = None
         self._installation: Installation | None = None
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         if cls.__dict__.get("name") is None:
             cls.name = cls.__name__.lower()
@@ -273,7 +273,7 @@ class Tool:
         kitchen.add_scripts(bound)
         return bound
 
-    def command(self, name: str, *args: Any) -> Any:  # noqa: ANN401
+    def command(self, name: str, *args: Any) -> Any:
         """
         Run a declared command.
 
@@ -382,6 +382,13 @@ def install(
 
 
 def license_files(installation: Installation, tool: Tool) -> dict[str, str]:
-    """Return the host files of a tool, by variable, user's first."""
+    """
+    Return the host files of a tool that exist, by variable.
+
+    The installation's (the user's) before the tool's defaults. A file
+    that does not exist is left out (not mounted, its variable not
+    set): a command that needs it fails, and the tool says why.
+    """
     files = {**tool.files, **installation.files}
-    return {k: os.path.expanduser(v) for k, v in files.items()}
+    files = {k: os.path.expanduser(v) for k, v in files.items()}
+    return {k: v for k, v in files.items() if os.path.exists(v)}

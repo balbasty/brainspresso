@@ -8,6 +8,7 @@ and an output to the extension of its destination when it serves it.
 
 from __future__ import annotations
 
+import csv
 import gzip
 import os
 import shutil
@@ -54,13 +55,13 @@ def register(src: str, dst: str) -> Callable:
     return decorate
 
 
-def copy(src: Any, dst: Path) -> None:  # noqa: ANN401
+def copy(src: Any, dst: Path) -> None:
     """Copy a file (local or not) to a local path."""
     with src.open("rb") as r, open(dst, "wb") as w:
         shutil.copyfileobj(r, w)
 
 
-def convert(src: Any, dst: Path) -> None:  # noqa: ANN401
+def convert(src: Any, dst: Path) -> None:
     """
     Write `src` at `dst`, converted to the extension of `dst`.
 
@@ -78,12 +79,12 @@ def convert(src: Any, dst: Path) -> None:  # noqa: ANN401
     fn(src, dst)
 
 
-def _gzip(src: Any, dst: Path) -> None:  # noqa: ANN401
+def _gzip(src: Any, dst: Path) -> None:
     with src.open("rb") as r, gzip.open(dst, "wb") as w:
         shutil.copyfileobj(r, w)
 
 
-def _gunzip(src: Any, dst: Path) -> None:  # noqa: ANN401
+def _gunzip(src: Any, dst: Path) -> None:
     with (
         src.open("rb") as r,
         gzip.GzipFile(fileobj=r) as z,
@@ -97,7 +98,17 @@ for _ext in (".nii", ".tsv", ".json"):
     register(_ext + ".gz", _ext)(_gunzip)
 
 
-def _nibabel(src: Any, dst: Path) -> None:  # noqa: ANN401
+def _csv_to_tsv(src: Any, dst: Path) -> None:
+    with src.open("r", newline="") as r, open(dst, "w", newline="") as w:
+        csv.writer(w, delimiter="\t", lineterminator="\n").writerows(
+            csv.reader(r)
+        )
+
+
+register(".csv", ".tsv")(_csv_to_tsv)
+
+
+def _nibabel(src: Any, dst: Path) -> None:
     import nibabel  # noqa: PLC0415 (optional: only for these conversions)
 
     try:

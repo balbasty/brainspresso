@@ -75,6 +75,12 @@ class Unit:
         return "/".join(parts) or "dataset"
 
     @property
+    def prefix(self) -> str:
+        """Return the unit as a name prefix: `sub-01_ses-1`, or `dataset`."""
+        parts = [f"{k}-{v}" for k, v in self.entities.items()]
+        return "_".join(parts) or "dataset"
+
+    @property
     def filter(self) -> BidsFilter:
         """Return the unit as a brainfilter filter."""
         return BidsFilter(
@@ -110,7 +116,7 @@ class Unit:
     def files(
         self,
         filter: BidsFilter | None = None,
-        **conditions: Any,  # noqa: A002, ANN401
+        **conditions: Any,  # noqa: A002
     ) -> list:
         """
         Return the data files of the unit that match conditions.
@@ -139,7 +145,7 @@ class Unit:
 def find_units(
     path: Any,
     level: tuple[str, ...],
-    dataset: str | None = None,  # noqa: ANN401
+    dataset: str | None = None,
 ) -> list[Unit]:
     """
     Return the units of a level in a (filtered) dataset.

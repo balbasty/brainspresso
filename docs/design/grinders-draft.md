@@ -512,14 +512,20 @@ and `GeneratedBy`:
 * the **tool version** (from the probe), comparable across methods;
 * the **build** (the column above), comparable within one method only.
 
-**Proposal: the tool version decides staleness, the build is
-recorded.** Outputs made with FreeSurfer 7.4.1 from an image stay done
-when the same version is later run from a host install; a different
-version makes them stale. A user who cares about bit-for-bit
-reproducibility sets `[grind] identity = "build"`, and then a different
-build (another digest, another set of packages, another method) makes
-outputs stale too. This relaxes §7, where a changed image digest makes
-a task stale.
+**Decided: what makes outputs stale is an option,
+`--stale-on version|build`** (default `version`; a profile or
+`[grind] stale_on` may change it), next to `--if-stale error|redo|keep`
+(§7), which says what to do with stale outputs.
+
+* `version`: the tool version decides. Outputs made with FreeSurfer 7.4.1
+  from an image stay done when the same version is later run from a host
+  install; a different version makes them stale.
+* `build`: for bit-for-bit reproducibility, a different build (another
+  digest, another set of packages, another method) makes outputs stale
+  too, as a changed image digest does in §7.
+
+Both identities are recorded either way, so a run can be checked against
+the stricter one later.
 
 ### The `env` method: managers, where environments live, users' own
 
@@ -1205,7 +1211,8 @@ run time (on the node)
 9. clean       kitchen removed (kept on failure with --keep-failed)
 ```
 
-**Kitchen location and copies: one option, `--stage local|shared`.**
+**Kitchen location and copies: one option, `--stage local|shared`**
+(decided).
 
 * `local`: the kitchen is on node-local disk (`$SLURM_TMPDIR`,
   `$TMPDIR`, or the profile's path), and inputs are copied into it. A
@@ -1264,6 +1271,7 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
 | `bx <ds> grind <name> --brew M` | runs with that method only (or `M1,M2`, in that order) |
 | `bx <ds> grind <name> --allow-version` | accepts a tool whose version does not satisfy `requires`: a deviation (section 4) |
 | `bx <ds> grind <name> --keep-failed` | keeps the kitchen of a task that failed |
+| `bx <ds> grind <name> --stale-on version\|build` | what makes outputs stale: another tool version (default), or another build (section 3) |
 | `bx grinder <name> --run task.json` | runs one task by hand |
 | `bx <ds> grind <name>` | plans and runs (§7) |
 | `bx <ds> label` | what was `bx <ds> info` |
@@ -1294,12 +1302,13 @@ type cannot say (≥ 1, rules across fields) go in `__post_init__`.
   probe, version constraint), recipes for three brew methods (`image`,
   `env`, `host`), installations and environments. `--container-runtime
   docker|apptainer|none` → `--brew` and the `[grind] image` setting.
-* Staleness: the tool version decides by default, the build (image
-  digest, packages) is recorded; `[grind] identity = "build"` restores
-  the §7 rule that a changed digest makes a task stale.
+* Staleness: `--stale-on version|build` (decided; default `version`):
+  the tool version decides, the build (image digest, packages) is
+  recorded; `build` keeps the §7 rule that a changed digest makes a task
+  stale.
 * The model classes move from `brainspresso/grind/` to `braingrinder`;
   brainspresso keeps planning, records, plans and execution.
-* `--stage none|inputs|all` → `--stage local|shared`;
+* `--stage none|inputs|all` → `--stage local|shared` (decided);
   `--keep-scratch-on-failure` → `--keep-failed`.
 * New: deviations (another tool version, a replaced recipe, changed
   code) give the grinder a local version (`0.1.0+u3f2a9c1e`).

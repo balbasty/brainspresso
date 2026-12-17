@@ -50,3 +50,16 @@ licence. recon-all needs a licence file (`$FS_LICENSE`, else
 `~/.freesurfer/license.txt`, or the tool's installation: `files =
 {FS_LICENSE = ...}`): without one, its task fails at once and says where
 to get it. SynthStrip, SynthSeg and SAMSEG do not need it.
+
+## Known issues
+
+* SynthSeg of FreeSurfer 7.3.2 with `threads` of 2 or more died of
+  `std::bad_alloc` on a machine with 15 GB of memory (one thread works,
+  in about 6 minutes on a CPU). Other releases are not checked yet.
+
+## Tests
+
+Stand-ins for FreeSurfer's programs (`tests/fake/`) check the command
+lines and outputs. SynthStrip also runs for real in its image (docker,
+0.4 GB; in CI), and SynthSeg in FreeSurfer 7.3.2's image where it has
+been pulled (`docker pull freesurfer/freesurfer:7.3.2`: 22.5 GB).

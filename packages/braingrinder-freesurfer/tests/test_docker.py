@@ -1,7 +1,8 @@
-"""SynthStrip, for real, in its image (docker).
+"""SynthStrip and SynthSeg, for real, in their images (docker).
 
-Runs only where docker works and the image is there (or may be pulled:
-`BRAINGRINDER_DOCKER=1`).
+SynthStrip runs where docker works and its image is there (or may be
+pulled: `BRAINGRINDER_DOCKER=1`); SynthSeg only where FreeSurfer's image
+is already there (22.5 GB: tests never pull it).
 """
 from __future__ import annotations
 
@@ -10,28 +11,35 @@ import shutil
 import subprocess
 
 import pytest
-from braingrinder_freesurfer import SynthStrip
+from braingrinder_freesurfer import SynthSeg, SynthStrip
 
 IMAGE = "freesurfer/synthstrip:1.8"
+#: FreeSurfer's smallest image with SynthSeg (22.5 GB): only where present
+FREESURFER = "freesurfer/freesurfer:7.3.2"
 
 
-def _docker_ready() -> bool:
+def _docker_ready(image: str = IMAGE, pull: bool = True) -> bool:
     if shutil.which("docker") is None:
         return False
     try:
         if subprocess.run(["docker", "info"], capture_output=True,
                           timeout=30).returncode:
             return False
-        if os.environ.get("BRAINGRINDER_DOCKER") == "1":
+        if pull and os.environ.get("BRAINGRINDER_DOCKER") == "1":
             return True
-        return subprocess.run(["docker", "image", "inspect", IMAGE],
+        return subprocess.run(["docker", "image", "inspect", image],
                               capture_output=True, timeout=30).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
 
-pytestmark = pytest.mark.skipif(
+needs_synthstrip = pytest.mark.skipif(
     not _docker_ready(), reason=f"docker, or the image {IMAGE}, not available"
+)
+needs_freesurfer = pytest.mark.skipif(
+    not _docker_ready(FREESURFER, pull=False),
+    reason=f"docker, or the image {FREESURFER} (not pulled by tests), "
+    "not available",
 )
 
 
@@ -58,6 +66,7 @@ def head(tmp_path):
     return root
 
 
+@needs_synthstrip
 def test_synthstrip_in_its_image(head):
     nibabel = pytest.importorskip("nibabel")
     report = SynthStrip(threads=2).grind(head, brew=("image",),
@@ -71,3 +80,21 @@ def test_synthstrip_in_its_image(head):
     assert brain.shape == mask.shape == source.shape
     inside = mask.get_fdata() > 0
     assert inside.any() and not inside.all()
+
+
+@needs_freesurfer
+def test_synthseg_in_freesurfer(head):
+    """SynthSeg in FreeSurfer 7.3.2 (about 6 minutes on a CPU)."""
+    nibabel = pytest.importorskip("nibabel")
+    # one thread: with 2 or more, 7.3.2's mri_synthseg died of
+    # std::bad_alloc on a machine with 15 GB of memory
+    report = SynthSeg(version="7.3.2", threads=1, qc=True).grind(
+        head, brew=("image",), runtime="docker")
+    [result] = report.results
+    assert result.status == "done", result.reason
+    anat = head / "derivatives" / "synthseg-7.3.2" / "sub-01" / "anat"
+    dseg = nibabel.load(anat / "sub-01_desc-synthseg_dseg.nii.gz")
+    assert dseg.header.get_zooms()[:3] == (1.0, 1.0, 1.0)  # resampled
+    volumes = (anat / "sub-01_desc-synthseg_volumes.tsv").read_text()
+    assert volumes.split("\t")[:2] == ["subject", "total intracranial"]
+    assert (anat / "sub-01_desc-synthseg_qc.tsv").exists()
